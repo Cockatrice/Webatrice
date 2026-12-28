@@ -90,6 +90,8 @@ test('two clients create+join, load decks, draw, play, end turn', async ({ newCo
   await expect.poll(() => Promise.all([active.canAdvancePhase(), waiting.canAdvancePhase()]), {
     timeout: 15_000,
   }).toEqual([false, true]);
+  // The first count can pass before the opponent sees a duplicate draw.
+  expect(await waiting.zoneStackCount('deck', waiting.opponentBoard)).toBe(libraryBefore - 1);
 
   await hostGame.leaveGame();
 
