@@ -77,6 +77,7 @@ A newer server keeps every capability, because the gates compare versions. Event
 | `npm run lint` | ESLint with module boundaries. |
 | `npm test` | Vitest unit tests. |
 | `npm run test:integration` | Integration suites in `integration/`. |
+| `npm run typecheck` | Checks the library in isolation, then checks source, unit tests and integration tests together. The root typecheck builds Sockatrice first. |
 | `npm run build` | `tsup` ESM bundle + `tsc --emitDeclarationOnly` for `.d.ts`. |
 
 ESM-only (`"type": "module"`, `sideEffects: false`), Node ≥20.19.0, GPL-2.0-or-later.

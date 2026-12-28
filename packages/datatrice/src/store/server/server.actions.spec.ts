@@ -40,7 +40,7 @@ describe('Actions', () => {
   });
 
   it('loginFailed', () => {
-    expect(Actions.loginFailed()).toEqual({ type: Types.LOGIN_FAILED, payload: undefined });
+    expect(Actions.loginFailed(undefined)).toEqual({ type: Types.LOGIN_FAILED, payload: undefined });
   });
 
   it('connectionFailed', () => {

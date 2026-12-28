@@ -239,7 +239,7 @@ describe('cardAttrFields', () => {
     [CardAttribute.AttrPT, '3/3', { pt: '3/3' }],
     [CardAttribute.AttrAnnotation, 'note', { annotation: 'note' }],
     [CardAttribute.AttrDoesntUntap, '1', { doesntUntap: true }],
-    [CardAttribute.AttrNone, '1', undefined],
+    [9999 as CardAttribute, '1', undefined],
   ])('maps attribute %s = %j to %o', (attribute, value, fields) => {
     expect(cardAttrFields(attribute, value)).toEqual(fields);
   });

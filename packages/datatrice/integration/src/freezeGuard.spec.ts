@@ -1,7 +1,7 @@
 import { create, isMessage } from '@bufbuild/protobuf';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
-import { attachResponseHandlers, createStore, games } from '../../src';
+import { attachResponseHandlers, createStore, games, type RootState } from '../../src';
 import {
   CardAttribute,
   Event_ChangeZonePropertiesSchema,
@@ -36,7 +36,7 @@ import {
 // intentionally not covered; see the expression-site comment in
 // src/store/freezeMessagesMiddleware.ts.
 
-type Store = ReturnType<typeof createStore>;
+type Store = ReturnType<typeof createStore<RootState>>;
 
 const GAME_ID = 42;
 

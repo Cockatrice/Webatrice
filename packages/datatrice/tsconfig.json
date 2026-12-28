@@ -1,13 +1,14 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "typeRoots": ["node_modules/@types"],
+    "types": ["node", "vitest/globals"],
     "allowJs": true,
     "noEmit": true,
     "jsx": "react-jsx",
     "noFallthroughCasesInSwitch": false
   },
   "include": [
-    "src"
+    "src",
+    "integration"
   ]
 }

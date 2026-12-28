@@ -1,6 +1,7 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "types": [],
     "noEmit": false,
     "rootDir": "src",
     "outDir": "dist",
@@ -9,6 +10,7 @@
     "sourceMap": true,
     "inlineSources": true
   },
+  "include": ["src"],
   "exclude": [
     "**/*.spec.ts",
     "**/*.spec.tsx",

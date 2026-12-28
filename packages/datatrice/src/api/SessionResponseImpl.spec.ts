@@ -205,7 +205,7 @@ describe('SessionResponseImpl forwards', () => {
   it('loginFailed', () => {
     const { impl, dispatch } = setup();
     impl.loginFailed();
-    expect(dispatch).toHaveBeenCalledWith(ServerActions.loginFailed());
+    expect(dispatch).toHaveBeenCalledWith(ServerActions.loginFailed(undefined));
   });
 
   it('loginFailed forwards the rejecting response code', () => {
@@ -498,7 +498,7 @@ describe('SessionResponseImpl forwards', () => {
 
   it('gameJoined dispatches a GameActions action with the data', () => {
     const { impl, dispatch } = setup();
-    const data = create(Event_GameJoinedSchema, { gameId: 7 });
+    const data = create(Event_GameJoinedSchema, { gameInfo: { gameId: 7 } });
     impl.gameJoined(data);
     expect(dispatch).toHaveBeenCalledWith(GameActions.gameJoined({ data }));
   });

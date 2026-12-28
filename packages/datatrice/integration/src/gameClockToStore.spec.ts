@@ -7,10 +7,10 @@ import {
   installMockWebSocketHarness,
 } from '@cockatrice/sockatrice/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { attachResponseHandlers, createStore } from '../../src';
+import { attachResponseHandlers, createStore, type RootState } from '../../src';
 
 describe('game clocks through the WebClient and store', () => {
-  let store: ReturnType<typeof createStore>;
+  let store: ReturnType<typeof createStore<RootState>>;
   let client: WebClient;
   let socket: ReturnType<typeof installMockWebSocketHarness>;
 

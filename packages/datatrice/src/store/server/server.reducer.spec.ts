@@ -116,7 +116,7 @@ describe('Account & Connection', () => {
 describe('Login failure code', () => {
   it('clears a local authentication refusal on error reset and store initialization', () => {
     const state = makeServerState({ loginLocalFailure: 'passwordRequired' });
-    for (const action of [Actions.loginFailed(), Actions.clearStore(), Actions.initialized()]) {
+    for (const action of [Actions.loginFailed(undefined), Actions.clearStore(), Actions.initialized()]) {
       expect(serverReducer(state, action).loginLocalFailure).toBeNull();
     }
   });
@@ -135,7 +135,7 @@ describe('Login failure code', () => {
 
   it('LOGIN_FAILED without a code → records null', () => {
     const state = makeServerState({ loginFailureCode: 12 });
-    const result = serverReducer(state, Actions.loginFailed());
+    const result = serverReducer(state, Actions.loginFailed(undefined));
     expect(result.loginFailureCode).toBeNull();
   });
 

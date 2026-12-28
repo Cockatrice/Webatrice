@@ -9,12 +9,12 @@ describe('Actions', () => {
   });
 
   it('updateRooms', () => {
-    const rooms = [makeRoom()];
+    const rooms = [makeRoom().info];
     expect(Actions.updateRooms({ rooms })).toEqual({ type: Types.UPDATE_ROOMS, payload: { rooms } });
   });
 
   it('joinRoom', () => {
-    const roomInfo = makeRoom({ roomId: 2 });
+    const roomInfo = makeRoom({ roomId: 2 }).info;
     expect(Actions.joinRoom({ roomInfo })).toEqual({ type: Types.JOIN_ROOM, payload: { roomInfo } });
   });
 
@@ -28,7 +28,7 @@ describe('Actions', () => {
   });
 
   it('updateGames', () => {
-    const games = [makeGame()];
+    const games = [makeGame().info];
     expect(Actions.updateGames({ roomId: 1, games })).toEqual({ type: Types.UPDATE_GAMES, payload: { roomId: 1, games } });
   });
 

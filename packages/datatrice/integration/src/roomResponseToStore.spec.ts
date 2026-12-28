@@ -1,6 +1,7 @@
-import { create } from '@bufbuild/protobuf';
+import { create, type MessageInitShape } from '@bufbuild/protobuf';
 
 import { attachResponseHandlers, createStore, rooms } from '../../src';
+import { makeMessage } from '../../src/testing/fixtures/rooms';
 import {
   Event_RoomSay_RoomMessageType,
   ServerInfo_Game,
@@ -28,7 +29,7 @@ function makeRoom(roomId: number, name: string): ServerInfo_Room {
   });
 }
 
-function makeGame(gameId: number, overrides: Partial<ServerInfo_Game> = {}): ServerInfo_Game {
+function makeGame(gameId: number, overrides: MessageInitShape<typeof ServerInfo_GameSchema> = {}): ServerInfo_Game {
   return create(ServerInfo_GameSchema, {
     gameId, roomId: 1, description: `game ${gameId}`,
     gameTypes: [1], playerCount: 1, maxPlayers: 4, started: false,
@@ -221,32 +222,32 @@ describe('integration: room chat and users', () => {
     const response = attachResponseHandlers(store);
     response.room.joinRoom(makeRoom(1, 'Main'));
 
-    response.room.addMessage(1, { senderName: 'alice', message: 'hello', timeReceived: 1 });
-    response.room.addMessage(1, { senderName: 'bob', message: 'hi', timeReceived: 2 });
+    response.room.addMessage(1, makeMessage({ name: 'alice', message: 'hello', timeReceived: 1 }));
+    response.room.addMessage(1, makeMessage({ name: 'bob', message: 'hi', timeReceived: 2 }));
 
     const messages = rooms.Selectors.getRoomMessages(store.getState(), 1);
     expect(messages).toHaveLength(2);
-    expect(messages[1]).toMatchObject({ senderName: 'bob', message: 'hi' });
+    expect(messages[1]).toMatchObject({ name: 'bob', message: 'bob: hi', timeReceived: 2 });
   });
 
   it('drops messages from ignored senders as they arrive, history included', () => {
     const store = createStore();
     const response = attachResponseHandlers(store);
     response.room.joinRoom(makeRoom(1, 'Main'));
-    response.room.addMessage(1, { name: 'troll', message: 'before', timeReceived: 1 });
+    response.room.addMessage(1, makeMessage({ name: 'troll', message: 'before', timeReceived: 1 }));
 
     response.session.addToIgnoreList(makeRoomUser('troll'));
-    response.room.addMessage(1, { name: 'troll', message: 'live', timeReceived: 2 });
-    response.room.addMessage(1, {
+    response.room.addMessage(1, makeMessage({ name: 'troll', message: 'live', timeReceived: 2 }));
+    response.room.addMessage(1, makeMessage({
       name: 'troll', message: 'old', messageType: Event_RoomSay_RoomMessageType.ChatHistory, timeOf: 5n, timeReceived: 3,
-    });
-    response.room.addMessage(1, { name: 'alice', message: 'hi', timeReceived: 4 });
+    }));
+    response.room.addMessage(1, makeMessage({ name: 'alice', message: 'hi', timeReceived: 4 }));
 
     expect(rooms.Selectors.getRoomMessages(store.getState(), 1).map(m => m.message))
       .toEqual(['troll: before', 'alice: hi']);
 
     response.session.removeFromIgnoreList('troll');
-    response.room.addMessage(1, { name: 'troll', message: 'after', timeReceived: 5 });
+    response.room.addMessage(1, makeMessage({ name: 'troll', message: 'after', timeReceived: 5 }));
     expect(rooms.Selectors.getRoomMessages(store.getState(), 1).map(m => m.message))
       .toEqual(['troll: before', 'alice: hi', 'troll: after']);
   });
@@ -266,16 +267,15 @@ describe('integration: room chat and users', () => {
     const response = attachResponseHandlers(store);
     response.room.joinRoom(makeRoom(1, 'Main'));
 
-    response.room.addMessage(1, { name: 'troll', message: 'spam1', timeReceived: 1 });
-    response.room.addMessage(1, { senderName: 'alice', message: 'real', timeReceived: 2 });
-    response.room.addMessage(1, { name: 'troll', message: 'spam2', timeReceived: 3 });
+    response.room.addMessage(1, makeMessage({ name: 'troll', message: 'spam1', timeReceived: 1 }));
+    response.room.addMessage(1, makeMessage({ name: 'alice', message: 'real', timeReceived: 2 }));
+    response.room.addMessage(1, makeMessage({ message: 'notice', timeReceived: 3 }));
+    response.room.addMessage(1, makeMessage({ name: 'troll', message: 'spam2', timeReceived: 4 }));
 
     response.room.removeMessages(1, 'troll', 2);
     const messages = rooms.Selectors.getRoomMessages(store.getState(), 1);
-    // Both `troll:`-prefixed messages are removed; alice's survives. Her
-    // message used `senderName` (not `name`) so normalizeUserMessage left it
-    // unprefixed.
-    expect(messages.map(m => m.message)).toEqual(['real']);
+    // Both spam messages are removed. The unnamed server message stays unprefixed.
+    expect(messages.map(m => m.message)).toEqual(['alice: real', 'notice']);
   });
 
   it('userJoined and userLeft maintain the sorted room user list', () => {

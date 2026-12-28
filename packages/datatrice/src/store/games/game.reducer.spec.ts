@@ -2,12 +2,28 @@
 import { configureStore, PayloadAction } from '@reduxjs/toolkit';
 import {
   CardAttribute,
+  Event_AttachCardSchema,
   Event_ChangeZonePropertiesSchema,
+  Event_CreateArrowSchema,
+  Event_CreateCounterSchema,
+  Event_CreateTokenSchema,
+  Event_DelCounterSchema,
+  Event_DeleteArrowSchema,
+  Event_DestroyCardSchema,
+  Event_DrawCardsSchema,
+  Event_DumpZoneSchema,
+  Event_FlipCardSchema,
   Event_GameJoinedSchema,
   Event_GameLogNotice_NoticeType,
   Event_GameStateChangedSchema,
   Event_MoveCard,
+  Event_MoveCardSchema,
+  Event_RevealCardsSchema,
+  Event_RollDieSchema,
   Event_SetCardAttrSchema,
+  Event_SetCardCounterSchema,
+  Event_SetCounterSchema,
+  Event_ShuffleSchema,
   ServerInfo_Card,
   ServerInfo_CardCounterSchema,
   ServerInfo_GameSchema,
@@ -167,7 +183,7 @@ describe('2B: Game state & player management', () => {
 
     const result = dispatchThroughStore(state, Actions.gameStateChanged({
       gameId: 1,
-      data: { playerList },
+      data: create(Event_GameStateChangedSchema, { playerList }),
     }));
 
     const player = result.games[1].players[7];
@@ -205,7 +221,7 @@ describe('2B: Game state & player management', () => {
 
     const result = dispatchThroughStore(state, Actions.gameStateChanged({
       gameId: 1,
-      data: { playerList },
+      data: create(Event_GameStateChangedSchema, { playerList }),
     }));
 
     expect(result.games[1].players[1].properties.userInfo?.name).toBe('Alice');
@@ -395,7 +411,7 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 10,
         cardName: '',
         startPlayerId: 1,
@@ -408,7 +424,7 @@ describe('2C: CARD_MOVED', () => {
         newCardId: -1,
         faceDown: false,
         newCardProviderId: '',
-      },
+      }),
     }));
 
     expect(cardsIn(result, 1, 1, 'hand')).toHaveLength(0);
@@ -445,7 +461,7 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 100,
         cardName: 'Island',
         startPlayerId: 1,
@@ -458,7 +474,7 @@ describe('2C: CARD_MOVED', () => {
         newCardId: -1,
         faceDown: false,
         newCardProviderId: '',
-      },
+      }),
     }));
 
     const revealed = result.games[1].players[1].zones['deck'].revealedCards!;
@@ -490,10 +506,10 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 2, cardName: 'Mountain', startPlayerId: 1, startZone: 'deck', position: 2,
         targetPlayerId: 1, targetZone: '', x: 0, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
 
     const revealed = result.games[1].players[1].zones['deck'].revealedCards!;
@@ -524,10 +540,10 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 12, cardName: '', startPlayerId: 1, startZone: 'grave', position: 2,
         targetPlayerId: 1, targetZone: '', x: 0, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
 
     // id 12 reordered to the front, not pushed to the end by the cross-zone path.
@@ -554,7 +570,7 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: -1,
         cardName: '',
         startPlayerId: 1,
@@ -567,7 +583,7 @@ describe('2C: CARD_MOVED', () => {
         newCardId: -1,
         faceDown: false,
         newCardProviderId: '',
-      },
+      }),
     }));
 
     expect(cardsIn(result, 1, 1, 'deck')).toHaveLength(0);
@@ -593,7 +609,7 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: -1,
         cardName: 'Hidden',
         startPlayerId: 1,
@@ -606,7 +622,7 @@ describe('2C: CARD_MOVED', () => {
         newCardId: 7,
         faceDown: true,
         newCardProviderId: 'prov',
-      },
+      }),
     }));
 
     expect(result.games[1].players[1].zones['deck'].cardCount).toBe(4);
@@ -641,7 +657,7 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 20,
         cardName: '',
         startPlayerId: 1,
@@ -654,7 +670,7 @@ describe('2C: CARD_MOVED', () => {
         newCardId: -1,
         faceDown: false,
         newCardProviderId: '',
-      },
+      }),
     }));
 
     expect(cardsIn(result, 1, 1, 'hand')).toHaveLength(0);
@@ -666,7 +682,7 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 10,
         cardName: '',
         startPlayerId: 1,
@@ -679,7 +695,7 @@ describe('2C: CARD_MOVED', () => {
         newCardId: 999,
         faceDown: false,
         newCardProviderId: '',
-      },
+      }),
     }));
 
     expect(cardsIn(result, 1, 1, 'table')[0].id).toBe(999);
@@ -690,7 +706,7 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 10,
         cardName: 'New Name',
         startPlayerId: 1,
@@ -703,7 +719,7 @@ describe('2C: CARD_MOVED', () => {
         newCardId: -1,
         faceDown: false,
         newCardProviderId: 'new-prov',
-      },
+      }),
     }));
 
     const moved = cardsIn(result, 1, 1, 'table')[0];
@@ -716,7 +732,7 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 10,
         cardName: '',
         startPlayerId: 1,
@@ -729,7 +745,7 @@ describe('2C: CARD_MOVED', () => {
         newCardId: -1,
         faceDown: false,
         newCardProviderId: '',
-      },
+      }),
     }));
     expect(cardsIn(result, 1, 1, 'hand')).toHaveLength(1);
     expect(result.games[1].players[1].zones['nonexistent']).toBeUndefined();
@@ -757,11 +773,11 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: -1, cardName: '', startPlayerId: 1, startZone: 'deck',
         position: -1, targetPlayerId: 1, targetZone: 'hand',
         x: 0, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
 
     expect(result.games[1].players[1].zones['deck'].cardCount).toBe(4);
@@ -790,11 +806,11 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 10, cardName: '', startPlayerId: 1, startZone: 'hand',
         position: -1, targetPlayerId: 1, targetZone: 'table',
         x: 0, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
 
     const movedCard = cardsIn(result, 1, 1, 'table')[0];
@@ -823,11 +839,11 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 10, cardName: '', startPlayerId: 1, startZone: 'table',
         position: -1, targetPlayerId: 1, targetZone: 'grave',
         x: 0, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
 
     const movedCard = cardsIn(result, 1, 1, 'grave')[0];
@@ -854,11 +870,11 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 10, cardName: '', startPlayerId: 1, startZone: 'table',
         position: -1, targetPlayerId: 1, targetZone: 'table',
         x: 4, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
 
     const movedCard = cardsIn(result, 1, 1, 'table')[0];
@@ -896,11 +912,11 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 10, cardName: '', startPlayerId: 1, startZone: 'table',
         position: -1, targetPlayerId: 1, targetZone: 'grave',
         x: 0, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
 
     const movedCard = cardsIn(result, 1, 1, 'grave')[0];
@@ -932,11 +948,11 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 10, cardName: '', startPlayerId: 1, startZone: 'table',
         position: -1, targetPlayerId: 1, targetZone: 'table',
         x: 4, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
 
     const movedCard = cardsIn(result, 1, 1, 'table')[0];
@@ -963,11 +979,11 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 10, cardName: '', startPlayerId: 1, startZone: 'table',
         position: -1, targetPlayerId: 1, targetZone: 'table',
         x: 3, y: 1, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
 
     const tableCards = cardsIn(result, 1, 1, 'table');
@@ -999,11 +1015,11 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 10, cardName: '', startPlayerId: 1, startZone: 'table',
         position: -1, targetPlayerId: 1, targetZone: 'table',
         x: 3, y: 1, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
 
     const nextZone = result.games[1].players[1].zones['table'];
@@ -1033,12 +1049,12 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 15, cardName: '', startPlayerId: 1, startZone: 'table',
         // targetZone is stripped on the wire when source and target zones match.
         position: -1, targetPlayerId: 1, targetZone: '',
         x: 18, y: 1, newCardId: 15, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
 
     const tableCards = cardsIn(result, 1, 1, 'table');
@@ -1071,11 +1087,11 @@ describe('2C: CARD_MOVED', () => {
     const result = dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 10, cardName: '', startPlayerId: 1, startZone: 'table',
         position: -1, targetPlayerId: 1, targetZone: 'table',
         x: 6, y: 2, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
 
     const tableCards = cardsIn(result, 1, 1, 'table').sort((a, b) => a.id - b.id);
@@ -1142,11 +1158,11 @@ describe('2C: CARD_MOVED', () => {
       const result = dispatchCardMoved(state, Actions.cardMoved({
         gameId: 1,
         playerId: 1,
-        data: {
+        data: create(Event_MoveCardSchema, {
           cardId: 10, cardName: '', startPlayerId: 1, startZone: 'table',
           position: -1, targetPlayerId: 2, targetZone: 'table',
           x: 0, y: 0, newCardId: 99, faceDown: false, newCardProviderId: '',
-        },
+        }),
       }));
 
       // Parent now lives in player 2's table at id 99.
@@ -1171,11 +1187,11 @@ describe('2C: CARD_MOVED', () => {
       const result = dispatchCardMoved(state, Actions.cardMoved({
         gameId: 1,
         playerId: 1,
-        data: {
+        data: create(Event_MoveCardSchema, {
           cardId: 10, cardName: '', startPlayerId: 1, startZone: 'table',
           position: -1, targetPlayerId: 1, targetZone: 'table',
           x: 5, y: 1, newCardId: -1, faceDown: false, newCardProviderId: '',
-        },
+        }),
       }));
 
       const p1Table = cardsIn(result, 1, 1, 'table');
@@ -1222,11 +1238,11 @@ describe('2C: CARD_MOVED', () => {
       const result = dispatchCardMoved(state, Actions.cardMoved({
         gameId: 1,
         playerId: 1,
-        data: {
+        data: create(Event_MoveCardSchema, {
           cardId: 10, cardName: '', startPlayerId: 1, startZone: 'table',
           position: -1, targetPlayerId: 1, targetZone: 'hand',
           x: 0, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
-        },
+        }),
       }));
 
       const aura = cardsIn(result, 1, 1, 'table').find((c) => c.id === 11)!;
@@ -1264,7 +1280,7 @@ describe('2D: Card mutations', () => {
     const result = dispatchThroughStore(state, Actions.cardFlipped({
       gameId: 1,
       playerId: 1,
-      data: { zoneName: 'hand', cardId: 5, cardName: 'Revealed', faceDown: true, cardProviderId: 'new-prov' },
+      data: create(Event_FlipCardSchema, { zoneName: 'hand', cardId: 5, cardName: 'Revealed', faceDown: true, cardProviderId: 'new-prov' }),
     }));
 
     const card = cardsIn(result, 1, 1, 'hand')[0];
@@ -1278,7 +1294,7 @@ describe('2D: Card mutations', () => {
     const result = dispatchThroughStore(state, Actions.cardDestroyed({
       gameId: 1,
       playerId: 1,
-      data: { zoneName: 'hand', cardId: 5 },
+      data: create(Event_DestroyCardSchema, { zoneName: 'hand', cardId: 5 }),
     }));
 
     expect(cardsIn(result, 1, 1, 'hand')).toHaveLength(0);
@@ -1290,7 +1306,7 @@ describe('2D: Card mutations', () => {
     const result = dispatchThroughStore(state, Actions.cardAttached({
       gameId: 1,
       playerId: 1,
-      data: { startZone: 'table', cardId: 5, targetPlayerId: 2, targetZone: 'table', targetCardId: 99 },
+      data: create(Event_AttachCardSchema, { startZone: 'table', cardId: 5, targetPlayerId: 2, targetZone: 'table', targetCardId: 99 }),
     }));
 
     const card = cardsIn(result, 1, 1, 'table')[0];
@@ -1309,7 +1325,7 @@ describe('2D: Card mutations', () => {
     const attached = dispatchThroughStore(state, Actions.cardAttached({
       gameId: 1,
       playerId: 1,
-      data: { startZone: 'table', cardId: 5, targetPlayerId: 2, targetZone: 'table', targetCardId: 99 },
+      data: create(Event_AttachCardSchema, { startZone: 'table', cardId: 5, targetPlayerId: 2, targetZone: 'table', targetCardId: 99 }),
     }));
     expect(cardsIn(attached, 1, 1, 'table')[0].attachCardId).toBe(99);
 
@@ -1317,7 +1333,7 @@ describe('2D: Card mutations', () => {
     const unattached = dispatchThroughStore(attached, Actions.cardAttached({
       gameId: 1,
       playerId: 1,
-      data: { startZone: 'table', cardId: 5, targetPlayerId: 0, targetZone: '', targetCardId: 0 },
+      data: create(Event_AttachCardSchema, { startZone: 'table', cardId: 5, targetPlayerId: 0, targetZone: '', targetCardId: 0 }),
     }));
     const card = cardsIn(unattached, 1, 1, 'table')[0];
     expect(card.attachPlayerId).toBe(-1);
@@ -1337,23 +1353,23 @@ describe('2D: Card mutations', () => {
     const attached = dispatchThroughStore(state, Actions.cardAttached({
       gameId: 1,
       playerId: 1,
-      data: { startZone: 'table', cardId: 5, targetPlayerId: 2, targetZone: 'table', targetCardId: 99 },
+      data: create(Event_AttachCardSchema, { startZone: 'table', cardId: 5, targetPlayerId: 2, targetZone: 'table', targetCardId: 99 }),
     }));
 
     const detached = dispatchThroughStore(attached, Actions.cardAttached({
       gameId: 1,
       playerId: 1,
-      data: { startZone: 'table', cardId: 5, targetPlayerId: 0, targetZone: '', targetCardId: 0 },
+      data: create(Event_AttachCardSchema, { startZone: 'table', cardId: 5, targetPlayerId: 0, targetZone: '', targetCardId: 0 }),
     }));
 
     const moved = dispatchCardMoved(detached, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 5, cardName: '', startPlayerId: 1, startZone: 'table', position: -1,
         targetPlayerId: 1, targetZone: 'table', x: 4, y: 1,
         newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
 
     const final = cardsIn(moved, 1, 1, 'table')[0];
@@ -1375,17 +1391,17 @@ describe('2D: Card mutations', () => {
     const attached = dispatchThroughStore(state, Actions.cardAttached({
       gameId: 1,
       playerId: 1,
-      data: { startZone: 'table', cardId: 5, targetPlayerId: 1, targetZone: 'table', targetCardId: 99 },
+      data: create(Event_AttachCardSchema, { startZone: 'table', cardId: 5, targetPlayerId: 1, targetZone: 'table', targetCardId: 99 }),
     }));
 
     const moved = dispatchCardMoved(attached, Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 5, cardName: '', startPlayerId: 1, startZone: 'table', position: -1,
         targetPlayerId: 1, targetZone: 'table', x: 7, y: 0,
         newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
 
     const card = cardsIn(moved, 1, 1, 'table')[0];
@@ -1413,7 +1429,7 @@ describe('2D: Card mutations', () => {
     const result = dispatchThroughStore(state, Actions.tokenCreated({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_CreateTokenSchema, {
         zoneName: 'table',
         cardId: 77,
         cardName: 'Goblin',
@@ -1425,7 +1441,7 @@ describe('2D: Card mutations', () => {
         y: 4,
         cardProviderId: 'prov',
         faceDown: false,
-      },
+      }),
     }));
 
     const zone = result.games[1].players[1].zones['table'];
@@ -1458,7 +1474,7 @@ describe('2D: Card mutations', () => {
       const before = state.games[1].players[1].zones['table'];
       const result = dispatchThroughStore(state, Actions.cardAttached({
         gameId: 1, playerId: 1,
-        data: { startZone: 'table', cardId: 1, targetPlayerId: 1, targetZone: 'table', targetCardId: 2 },
+        data: create(Event_AttachCardSchema, { startZone: 'table', cardId: 1, targetPlayerId: 1, targetZone: 'table', targetCardId: 2 }),
       }));
       expect(result.games[1].players[1].zones['table']).not.toBe(before);
     });
@@ -1468,7 +1484,7 @@ describe('2D: Card mutations', () => {
       const before = state.games[1].players[1].zones['table'];
       const result = dispatchThroughStore(state, Actions.cardFlipped({
         gameId: 1, playerId: 1,
-        data: { zoneName: 'table', cardId: 1, cardName: '', faceDown: true, cardProviderId: '' },
+        data: create(Event_FlipCardSchema, { zoneName: 'table', cardId: 1, cardName: '', faceDown: true, cardProviderId: '' }),
       }));
       expect(result.games[1].players[1].zones['table']).not.toBe(before);
     });
@@ -1478,7 +1494,7 @@ describe('2D: Card mutations', () => {
       const before = state.games[1].players[1].zones['table'];
       const result = dispatchThroughStore(state, Actions.cardAttrChanged({
         gameId: 1, playerId: 1,
-        data: { zoneName: 'table', cardId: 1, attribute: CardAttribute.AttrTapped, attrValue: '1' },
+        data: create(Event_SetCardAttrSchema, { zoneName: 'table', cardId: 1, attribute: CardAttribute.AttrTapped, attrValue: '1' }),
       }));
       expect(result.games[1].players[1].zones['table']).not.toBe(before);
     });
@@ -1488,7 +1504,7 @@ describe('2D: Card mutations', () => {
       const before = state.games[1].players[1].zones['table'];
       const result = dispatchThroughStore(state, Actions.cardCounterChanged({
         gameId: 1, playerId: 1,
-        data: { zoneName: 'table', cardId: 1, counterId: 0, counterValue: 1 },
+        data: create(Event_SetCardCounterSchema, { zoneName: 'table', cardId: 1, counterId: 0, counterValue: 1 }),
       }));
       expect(result.games[1].players[1].zones['table']).not.toBe(before);
     });
@@ -1526,7 +1542,7 @@ describe('2E: CARD_ATTR_CHANGED', () => {
     return dispatchThroughStore(state, Actions.cardAttrChanged({
       gameId: 1,
       playerId: 1,
-      data: { zoneName: 'table', cardId: 3, attribute, attrValue },
+      data: create(Event_SetCardAttrSchema, { zoneName: 'table', cardId: 3, attribute, attrValue }),
     }));
   }
 
@@ -1729,7 +1745,7 @@ describe('2F: CARD_COUNTER_CHANGED', () => {
     const result = dispatchThroughStore(state, Actions.cardCounterChanged({
       gameId: 1,
       playerId: 1,
-      data: { zoneName: 'table', cardId: 4, counterId: 1, counterValue: 3 },
+      data: create(Event_SetCardCounterSchema, { zoneName: 'table', cardId: 4, counterId: 1, counterValue: 3 }),
     }));
     expect(cardsIn(result, 1, 1, 'table')[0].counterList).toEqual([expect.objectContaining({ id: 1, value: 3 })]);
   });
@@ -1739,7 +1755,7 @@ describe('2F: CARD_COUNTER_CHANGED', () => {
     const result = dispatchThroughStore(state, Actions.cardCounterChanged({
       gameId: 1,
       playerId: 1,
-      data: { zoneName: 'table', cardId: 4, counterId: 1, counterValue: 7 },
+      data: create(Event_SetCardCounterSchema, { zoneName: 'table', cardId: 4, counterId: 1, counterValue: 7 }),
     }));
     expect(cardsIn(result, 1, 1, 'table')[0].counterList).toEqual([expect.objectContaining({ id: 1, value: 7 })]);
   });
@@ -1749,7 +1765,7 @@ describe('2F: CARD_COUNTER_CHANGED', () => {
     const result = dispatchThroughStore(state, Actions.cardCounterChanged({
       gameId: 1,
       playerId: 1,
-      data: { zoneName: 'table', cardId: 4, counterId: 1, counterValue: 0 },
+      data: create(Event_SetCardCounterSchema, { zoneName: 'table', cardId: 4, counterId: 1, counterValue: 0 }),
     }));
     expect(cardsIn(result, 1, 1, 'table')[0].counterList).toEqual([]);
   });
@@ -1762,7 +1778,7 @@ describe('2G: Arrows', () => {
     const result = dispatchThroughStore(state, Actions.arrowCreated({
       gameId: 1,
       playerId: 1,
-      data: { arrowInfo: arrow },
+      data: create(Event_CreateArrowSchema, { arrowInfo: arrow }),
     }));
     expect(result.games[1].players[1].arrows[9]).toEqual(arrow);
   });
@@ -1781,7 +1797,7 @@ describe('2G: Arrows', () => {
     const result = gamesReducer(state, Actions.arrowDeleted({
       gameId: 1,
       playerId: 1,
-      data: { arrowId: 9 },
+      data: create(Event_DeleteArrowSchema, { arrowId: 9 }),
     }));
     expect(result.games[1].players[1].arrows[9]).toBeUndefined();
   });
@@ -1794,7 +1810,7 @@ describe('2H: Player counters', () => {
     const result = gamesReducer(state, Actions.counterCreated({
       gameId: 1,
       playerId: 1,
-      data: { counterInfo: counter },
+      data: create(Event_CreateCounterSchema, { counterInfo: counter }),
     }));
     expect(result.games[1].players[1].counters[5]).toEqual(counter);
   });
@@ -1805,7 +1821,7 @@ describe('2H: Player counters', () => {
     const result = gamesReducer(state, Actions.counterCreated({
       gameId: 1,
       playerId: 1,
-      data: { counterInfo: counter },
+      data: create(Event_CreateCounterSchema, { counterInfo: counter }),
     }));
     expect(result.games[1].players[1].counters[5]).not.toBe(counter);
   });
@@ -1824,7 +1840,7 @@ describe('2H: Player counters', () => {
     const result = dispatchThroughStore(state, Actions.counterSet({
       gameId: 1,
       playerId: 1,
-      data: { counterId: 5, value: 14 },
+      data: create(Event_SetCounterSchema, { counterId: 5, value: 14 }),
     }));
     expect(result.games[1].players[1].counters[5].count).toBe(14);
   });
@@ -1843,7 +1859,7 @@ describe('2H: Player counters', () => {
     const result = gamesReducer(state, Actions.counterDeleted({
       gameId: 1,
       playerId: 1,
-      data: { counterId: 5 },
+      data: create(Event_DelCounterSchema, { counterId: 5 }),
     }));
     expect(result.games[1].players[1].counters[5]).toBeUndefined();
   });
@@ -1870,7 +1886,7 @@ describe('2I: Zone operations', () => {
     const result = dispatchThroughStore(state, Actions.cardsDrawn({
       gameId: 1,
       playerId: 1,
-      data: { number: 2, cards: [drawnCard] },
+      data: create(Event_DrawCardsSchema, { number: 2, cards: [drawnCard] }),
     }));
 
     expect(result.games[1].players[1].zones['deck'].cardCount).toBe(38);
@@ -1897,7 +1913,7 @@ describe('2I: Zone operations', () => {
     const result = dispatchThroughStore(state, Actions.cardsDrawn({
       gameId: 1,
       playerId: 1,
-      data: { number: 1, cards: [drawnCard] },
+      data: create(Event_DrawCardsSchema, { number: 1, cards: [drawnCard] }),
     }));
 
     expect(result.games[1].players[1].zones['hand'].cardCount).toBe(1);
@@ -1923,7 +1939,7 @@ describe('2I: Zone operations', () => {
     const result = gamesReducer(state, Actions.cardsRevealed({
       gameId: 1,
       playerId: 1,
-      data: { zoneName: 'deck', cards: [{ ...existing, name: 'Revealed Name' }] },
+      data: create(Event_RevealCardsSchema, { zoneName: 'deck', cards: [makeCard({ id: 2, name: 'Revealed Name' })] }),
     }));
 
     expect(cardsIn(result, 1, 1, 'deck')[0].name).toBe('Revealed Name');
@@ -1950,7 +1966,7 @@ describe('2I: Zone operations', () => {
     const result = gamesReducer(state, Actions.cardsRevealed({
       gameId: 1,
       playerId: 1,
-      data: { zoneName: 'deck', cards: [newCard] },
+      data: create(Event_RevealCardsSchema, { zoneName: 'deck', cards: [newCard] }),
     }));
 
     expect(cardsIn(result, 1, 1, 'deck')).toHaveLength(2);
@@ -1977,7 +1993,7 @@ describe('2I: Zone operations', () => {
     const result = gamesReducer(state, Actions.cardsRevealed({
       gameId: 1,
       playerId: 1,
-      data: { zoneName: 'deck', cards: [revealedCard] },
+      data: create(Event_RevealCardsSchema, { zoneName: 'deck', cards: [revealedCard] }),
     }));
 
     const stored = cardsIn(result, 1, 1, 'deck')[0];
@@ -2213,7 +2229,7 @@ describe('2I: Zone operations', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardsRevealed({
       gameId: 1, playerId: 1,
-      data: { zoneName: 'nonexistent', cards: [makeCard({ id: 0 })] },
+      data: create(Event_RevealCardsSchema, { zoneName: 'nonexistent', cards: [makeCard({ id: 0 })] }),
     }))).toBe(state);
   });
 
@@ -2237,7 +2253,7 @@ describe('2I: Zone operations', () => {
     const revealed = makeCard({ id: 0, name: 'Sol Ring' });
 
     const result = gamesReducer(state, Actions.cardsRevealed({
-      gameId: 1, playerId: 1, data: { zoneName: 'deck', cards: [revealed] },
+      gameId: 1, playerId: 1, data: create(Event_RevealCardsSchema, { zoneName: 'deck', cards: [revealed] }),
     }));
 
     expect(result.games[1].players[1].zones['deck'].topRevealedCard?.name).toBe('Sol Ring');
@@ -2262,7 +2278,7 @@ describe('2I: Zone operations', () => {
 
     const result = gamesReducer(state, Actions.cardsRevealed({
       gameId: 1, playerId: 1,
-      data: { zoneName: 'deck', cards: [makeCard({ id: 0, name: 'Forest' })] },
+      data: create(Event_RevealCardsSchema, { zoneName: 'deck', cards: [makeCard({ id: 0, name: 'Forest' })] }),
     }));
 
     expect(result.games[1].players[1].zones['deck'].topRevealedCard?.name).toBe('Forest');
@@ -2286,10 +2302,10 @@ describe('2I: Zone operations', () => {
 
     const result = gamesReducer(state, Actions.cardsRevealed({
       gameId: 1, playerId: 1,
-      data: {
+      data: create(Event_RevealCardsSchema, {
         zoneName: 'deck',
         cards: [makeCard({ id: 0, name: 'Forest' }), makeCard({ id: 1, name: 'Island' })],
-      },
+      }),
     }));
 
     expect(result.games[1].players[1].zones['deck'].topRevealedCard).toBeUndefined();
@@ -2329,6 +2345,7 @@ describe('2I: Zone operations', () => {
     // reveal replaces any pending one.
     const state = makeState();
     const payload = {
+      gameId: 1,
       sourceOwnerId: 2,
       zoneName: 'hand',
       cards: [makeCard({ id: 0, name: 'Bolt' })],
@@ -2341,6 +2358,7 @@ describe('2I: Zone operations', () => {
   it('INCOMING_REVEAL_DISMISSED → clears the incoming-reveal payload', () => {
     const state = makeState();
     state.incomingReveal = {
+      gameId: 1,
       sourceOwnerId: 2,
       zoneName: 'hand',
       cards: [],
@@ -2525,7 +2543,7 @@ describe('2J: Turn, phase, and chat', () => {
 describe('2K: Log-only actions', () => {
   it('ZONE_SHUFFLED → appends an event-log message', () => {
     const state = makeState();
-    const result = gamesReducer(state, Actions.zoneShuffled({ gameId: 1, playerId: 1, data: {} }));
+    const result = gamesReducer(state, Actions.zoneShuffled({ gameId: 1, playerId: 1, data: create(Event_ShuffleSchema) }));
     const msgs = result.games[1].messages;
     expect(msgs.length).toBe(1);
     expect(msgs[0].kind).toBe('event');
@@ -2536,7 +2554,7 @@ describe('2K: Log-only actions', () => {
     const state = makeState();
     const result = gamesReducer(state, Actions.zoneDumped({
       gameId: 1, playerId: 1,
-      data: { zoneOwnerId: 1, zoneName: 'deck', numberCards: 3, isReversed: false },
+      data: create(Event_DumpZoneSchema, { zoneOwnerId: 1, zoneName: 'deck', numberCards: 3, isReversed: false }),
     }));
     const msgs = result.games[1].messages;
     expect(msgs.length).toBe(1);
@@ -2548,7 +2566,7 @@ describe('2K: Log-only actions', () => {
     const state = makeState();
     const result = gamesReducer(state, Actions.dieRolled({
       gameId: 1, playerId: 1,
-      data: { sides: 20, value: 17, values: [17] },
+      data: create(Event_RollDieSchema, { sides: 20, value: 17, values: [17] }),
     }));
     const msgs = result.games[1].messages;
     expect(msgs.length).toBe(1);
@@ -2587,7 +2605,7 @@ describe('2K: Log-only actions', () => {
 
   it('ZONE_SHUFFLED with unknown gameId → state unchanged', () => {
     const state = makeState();
-    const result = gamesReducer(state, Actions.zoneShuffled({ gameId: 999, playerId: 1, data: {} }));
+    const result = gamesReducer(state, Actions.zoneShuffled({ gameId: 999, playerId: 1, data: create(Event_ShuffleSchema) }));
     expect(result).toBe(state);
   });
 
@@ -2620,7 +2638,7 @@ describe('2K: Log-only actions', () => {
     state.games[1].players[1].zones['deck'].revealedCards = [makeCard({ id: 0, name: 'Forest' })];
 
     const result = gamesReducer(state, Actions.zoneShuffled({
-      gameId: 1, playerId: 1, data: { zoneName: 'deck' },
+      gameId: 1, playerId: 1, data: create(Event_ShuffleSchema, { zoneName: 'deck' }),
     }));
 
     const deck = result.games[1].players[1].zones['deck'];
@@ -2652,7 +2670,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
 
   it('GAME_STATE_CHANGED with unknown gameId → state unchanged', () => {
     const state = makeState();
-    expect(gamesReducer(state, Actions.gameStateChanged({ gameId: UNKNOWN_GAME, data: {} }))).toBe(state);
+    expect(gamesReducer(state, Actions.gameStateChanged({ gameId: UNKNOWN_GAME, data: create(Event_GameStateChangedSchema) }))).toBe(state);
   });
 
   it('PLAYER_JOINED with unknown gameId → state unchanged', () => {
@@ -2688,10 +2706,10 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(dispatchCardMoved(state, Actions.cardMoved({
       gameId: UNKNOWN_GAME, playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 1, cardName: '', startPlayerId: 1, startZone: 'hand', position: -1,
         targetPlayerId: 1, targetZone: 'hand', x: 0, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }))).toBe(state);
   });
 
@@ -2699,10 +2717,10 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1, playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 1, cardName: '', startPlayerId: UNKNOWN_PLAYER, startZone: 'hand', position: -1,
         targetPlayerId: 1, targetZone: 'hand', x: 0, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }))).toBe(state);
   });
 
@@ -2710,10 +2728,10 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(dispatchCardMoved(state, Actions.cardMoved({
       gameId: 1, playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 1, cardName: '', startPlayerId: 1, startZone: 'nonexistent', position: -1,
         targetPlayerId: 1, targetZone: 'hand', x: 0, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }))).toBe(state);
   });
 
@@ -2721,7 +2739,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardFlipped({
       gameId: UNKNOWN_GAME, playerId: 1,
-      data: { zoneName: 'hand', cardId: 1, cardName: '', faceDown: false, cardProviderId: '' },
+      data: create(Event_FlipCardSchema, { zoneName: 'hand', cardId: 1, cardName: '', faceDown: false, cardProviderId: '' }),
     }))).toBe(state);
   });
 
@@ -2729,7 +2747,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardFlipped({
       gameId: 1, playerId: UNKNOWN_PLAYER,
-      data: { zoneName: 'hand', cardId: 1, cardName: '', faceDown: false, cardProviderId: '' },
+      data: create(Event_FlipCardSchema, { zoneName: 'hand', cardId: 1, cardName: '', faceDown: false, cardProviderId: '' }),
     }))).toBe(state);
   });
 
@@ -2737,7 +2755,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardFlipped({
       gameId: 1, playerId: 1,
-      data: { zoneName: 'nonexistent', cardId: 1, cardName: '', faceDown: false, cardProviderId: '' },
+      data: create(Event_FlipCardSchema, { zoneName: 'nonexistent', cardId: 1, cardName: '', faceDown: false, cardProviderId: '' }),
     }))).toBe(state);
   });
 
@@ -2745,7 +2763,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardFlipped({
       gameId: 1, playerId: 1,
-      data: { zoneName: 'hand', cardId: 9999, cardName: '', faceDown: false, cardProviderId: '' },
+      data: create(Event_FlipCardSchema, { zoneName: 'hand', cardId: 9999, cardName: '', faceDown: false, cardProviderId: '' }),
     }))).toBe(state);
   });
 
@@ -2753,7 +2771,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardDestroyed({
       gameId: UNKNOWN_GAME, playerId: 1,
-      data: { zoneName: 'hand', cardId: 1 },
+      data: create(Event_DestroyCardSchema, { zoneName: 'hand', cardId: 1 }),
     }))).toBe(state);
   });
 
@@ -2761,7 +2779,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardDestroyed({
       gameId: 1, playerId: UNKNOWN_PLAYER,
-      data: { zoneName: 'hand', cardId: 1 },
+      data: create(Event_DestroyCardSchema, { zoneName: 'hand', cardId: 1 }),
     }))).toBe(state);
   });
 
@@ -2769,7 +2787,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardDestroyed({
       gameId: 1, playerId: 1,
-      data: { zoneName: 'nonexistent', cardId: 1 },
+      data: create(Event_DestroyCardSchema, { zoneName: 'nonexistent', cardId: 1 }),
     }))).toBe(state);
   });
 
@@ -2777,7 +2795,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardAttached({
       gameId: UNKNOWN_GAME, playerId: 1,
-      data: { startZone: 'hand', cardId: 1, targetPlayerId: 1, targetZone: 'hand', targetCardId: 1 },
+      data: create(Event_AttachCardSchema, { startZone: 'hand', cardId: 1, targetPlayerId: 1, targetZone: 'hand', targetCardId: 1 }),
     }))).toBe(state);
   });
 
@@ -2785,7 +2803,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardAttached({
       gameId: 1, playerId: UNKNOWN_PLAYER,
-      data: { startZone: 'hand', cardId: 1, targetPlayerId: 1, targetZone: 'hand', targetCardId: 1 },
+      data: create(Event_AttachCardSchema, { startZone: 'hand', cardId: 1, targetPlayerId: 1, targetZone: 'hand', targetCardId: 1 }),
     }))).toBe(state);
   });
 
@@ -2793,7 +2811,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardAttached({
       gameId: 1, playerId: 1,
-      data: { startZone: 'nonexistent', cardId: 1, targetPlayerId: 1, targetZone: 'hand', targetCardId: 1 },
+      data: create(Event_AttachCardSchema, { startZone: 'nonexistent', cardId: 1, targetPlayerId: 1, targetZone: 'hand', targetCardId: 1 }),
     }))).toBe(state);
   });
 
@@ -2801,7 +2819,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardAttached({
       gameId: 1, playerId: 1,
-      data: { startZone: 'hand', cardId: 9999, targetPlayerId: 1, targetZone: 'hand', targetCardId: 1 },
+      data: create(Event_AttachCardSchema, { startZone: 'hand', cardId: 9999, targetPlayerId: 1, targetZone: 'hand', targetCardId: 1 }),
     }))).toBe(state);
   });
 
@@ -2809,10 +2827,10 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.tokenCreated({
       gameId: UNKNOWN_GAME, playerId: 1,
-      data: {
+      data: create(Event_CreateTokenSchema, {
         zoneName: 'hand', cardId: 1, cardName: 'T', color: '', pt: '', annotation: '',
         destroyOnZoneChange: false, x: 0, y: 0, cardProviderId: '', faceDown: false,
-      },
+      }),
     }))).toBe(state);
   });
 
@@ -2820,10 +2838,10 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.tokenCreated({
       gameId: 1, playerId: UNKNOWN_PLAYER,
-      data: {
+      data: create(Event_CreateTokenSchema, {
         zoneName: 'hand', cardId: 1, cardName: 'T', color: '', pt: '', annotation: '',
         destroyOnZoneChange: false, x: 0, y: 0, cardProviderId: '', faceDown: false,
-      },
+      }),
     }))).toBe(state);
   });
 
@@ -2831,10 +2849,10 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.tokenCreated({
       gameId: 1, playerId: 1,
-      data: {
+      data: create(Event_CreateTokenSchema, {
         zoneName: 'nonexistent', cardId: 1, cardName: 'T', color: '', pt: '', annotation: '',
         destroyOnZoneChange: false, x: 0, y: 0, cardProviderId: '', faceDown: false,
-      },
+      }),
     }))).toBe(state);
   });
 
@@ -2842,7 +2860,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardAttrChanged({
       gameId: UNKNOWN_GAME, playerId: 1,
-      data: { zoneName: 'hand', cardId: 1, attribute: 1, attrValue: '1' },
+      data: create(Event_SetCardAttrSchema, { zoneName: 'hand', cardId: 1, attribute: 1, attrValue: '1' }),
     }))).toBe(state);
   });
 
@@ -2850,7 +2868,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardAttrChanged({
       gameId: 1, playerId: UNKNOWN_PLAYER,
-      data: { zoneName: 'hand', cardId: 1, attribute: 1, attrValue: '1' },
+      data: create(Event_SetCardAttrSchema, { zoneName: 'hand', cardId: 1, attribute: 1, attrValue: '1' }),
     }))).toBe(state);
   });
 
@@ -2858,7 +2876,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardAttrChanged({
       gameId: 1, playerId: 1,
-      data: { zoneName: 'nonexistent', cardId: 1, attribute: 1, attrValue: '1' },
+      data: create(Event_SetCardAttrSchema, { zoneName: 'nonexistent', cardId: 1, attribute: 1, attrValue: '1' }),
     }))).toBe(state);
   });
 
@@ -2866,7 +2884,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardAttrChanged({
       gameId: 1, playerId: 1,
-      data: { zoneName: 'hand', cardId: 9999, attribute: 1, attrValue: '1' },
+      data: create(Event_SetCardAttrSchema, { zoneName: 'hand', cardId: 9999, attribute: 1, attrValue: '1' }),
     }))).toBe(state);
   });
 
@@ -2874,7 +2892,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardCounterChanged({
       gameId: UNKNOWN_GAME, playerId: 1,
-      data: { zoneName: 'hand', cardId: 1, counterId: 1, counterValue: 1 },
+      data: create(Event_SetCardCounterSchema, { zoneName: 'hand', cardId: 1, counterId: 1, counterValue: 1 }),
     }))).toBe(state);
   });
 
@@ -2882,7 +2900,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardCounterChanged({
       gameId: 1, playerId: UNKNOWN_PLAYER,
-      data: { zoneName: 'hand', cardId: 1, counterId: 1, counterValue: 1 },
+      data: create(Event_SetCardCounterSchema, { zoneName: 'hand', cardId: 1, counterId: 1, counterValue: 1 }),
     }))).toBe(state);
   });
 
@@ -2890,7 +2908,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardCounterChanged({
       gameId: 1, playerId: 1,
-      data: { zoneName: 'nonexistent', cardId: 1, counterId: 1, counterValue: 1 },
+      data: create(Event_SetCardCounterSchema, { zoneName: 'nonexistent', cardId: 1, counterId: 1, counterValue: 1 }),
     }))).toBe(state);
   });
 
@@ -2898,37 +2916,49 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardCounterChanged({
       gameId: 1, playerId: 1,
-      data: { zoneName: 'hand', cardId: 9999, counterId: 1, counterValue: 1 },
+      data: create(Event_SetCardCounterSchema, { zoneName: 'hand', cardId: 9999, counterId: 1, counterValue: 1 }),
     }))).toBe(state);
   });
 
   it('ARROW_CREATED with unknown gameId → state unchanged', () => {
     const state = makeState();
     const arrow = makeArrow({ id: 1 });
-    expect(gamesReducer(state, Actions.arrowCreated({ gameId: UNKNOWN_GAME, playerId: 1, data: { arrowInfo: arrow } }))).toBe(state);
+    expect(gamesReducer(state, Actions.arrowCreated({
+      gameId: UNKNOWN_GAME, playerId: 1,
+      data: create(Event_CreateArrowSchema, { arrowInfo: arrow }),
+    }))).toBe(state);
   });
 
   it('ARROW_CREATED with unknown playerId → state unchanged', () => {
     const state = makeState();
     const arrow = makeArrow({ id: 1 });
-    expect(gamesReducer(state, Actions.arrowCreated({ gameId: 1, playerId: UNKNOWN_PLAYER, data: { arrowInfo: arrow } }))).toBe(state);
+    expect(gamesReducer(state, Actions.arrowCreated({
+      gameId: 1, playerId: UNKNOWN_PLAYER,
+      data: create(Event_CreateArrowSchema, { arrowInfo: arrow }),
+    }))).toBe(state);
   });
 
   it('ARROW_DELETED with unknown gameId → state unchanged', () => {
     const state = makeState();
-    expect(gamesReducer(state, Actions.arrowDeleted({ gameId: UNKNOWN_GAME, playerId: 1, data: { arrowId: 1 } }))).toBe(state);
+    expect(gamesReducer(state, Actions.arrowDeleted({
+      gameId: UNKNOWN_GAME, playerId: 1,
+      data: create(Event_DeleteArrowSchema, { arrowId: 1 }),
+    }))).toBe(state);
   });
 
   it('ARROW_DELETED with unknown playerId → state unchanged', () => {
     const state = makeState();
-    expect(gamesReducer(state, Actions.arrowDeleted({ gameId: 1, playerId: UNKNOWN_PLAYER, data: { arrowId: 1 } }))).toBe(state);
+    expect(gamesReducer(state, Actions.arrowDeleted({
+      gameId: 1, playerId: UNKNOWN_PLAYER,
+      data: create(Event_DeleteArrowSchema, { arrowId: 1 }),
+    }))).toBe(state);
   });
 
   it('COUNTER_CREATED with unknown gameId → state unchanged', () => {
     const state = makeState();
     const counter = makeCounter({ id: 1 });
     expect(gamesReducer(state, Actions.counterCreated({
-      gameId: UNKNOWN_GAME, playerId: 1, data: { counterInfo: counter },
+      gameId: UNKNOWN_GAME, playerId: 1, data: create(Event_CreateCounterSchema, { counterInfo: counter }),
     }))).toBe(state);
   });
 
@@ -2936,50 +2966,59 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     const counter = makeCounter({ id: 1 });
     expect(gamesReducer(state, Actions.counterCreated({
-      gameId: 1, playerId: UNKNOWN_PLAYER, data: { counterInfo: counter },
+      gameId: 1, playerId: UNKNOWN_PLAYER, data: create(Event_CreateCounterSchema, { counterInfo: counter }),
     }))).toBe(state);
   });
 
   it('COUNTER_VALUE_UPDATED with unknown gameId → state unchanged', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.counterValueUpdated({
-      gameId: UNKNOWN_GAME, playerId: 1, data: { counterId: 1, value: 5 },
+      gameId: UNKNOWN_GAME, playerId: 1, data: create(Event_SetCounterSchema, { counterId: 1, value: 5 }),
     }))).toBe(state);
   });
 
   it('COUNTER_VALUE_UPDATED with unknown playerId → state unchanged', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.counterValueUpdated({
-      gameId: 1, playerId: UNKNOWN_PLAYER, data: { counterId: 1, value: 5 },
+      gameId: 1, playerId: UNKNOWN_PLAYER, data: create(Event_SetCounterSchema, { counterId: 1, value: 5 }),
     }))).toBe(state);
   });
 
   it('COUNTER_VALUE_UPDATED with unknown counterId → state unchanged', () => {
     const state = makeState();
-    expect(gamesReducer(state, Actions.counterValueUpdated({ gameId: 1, playerId: 1, data: { counterId: 9999, value: 5 } }))).toBe(state);
+    expect(gamesReducer(state, Actions.counterValueUpdated({
+      gameId: 1, playerId: 1,
+      data: create(Event_SetCounterSchema, { counterId: 9999, value: 5 }),
+    }))).toBe(state);
   });
 
   it('COUNTER_DELETED with unknown gameId → state unchanged', () => {
     const state = makeState();
-    expect(gamesReducer(state, Actions.counterDeleted({ gameId: UNKNOWN_GAME, playerId: 1, data: { counterId: 1 } }))).toBe(state);
+    expect(gamesReducer(state, Actions.counterDeleted({
+      gameId: UNKNOWN_GAME, playerId: 1,
+      data: create(Event_DelCounterSchema, { counterId: 1 }),
+    }))).toBe(state);
   });
 
   it('COUNTER_DELETED with unknown playerId → state unchanged', () => {
     const state = makeState();
-    expect(gamesReducer(state, Actions.counterDeleted({ gameId: 1, playerId: UNKNOWN_PLAYER, data: { counterId: 1 } }))).toBe(state);
+    expect(gamesReducer(state, Actions.counterDeleted({
+      gameId: 1, playerId: UNKNOWN_PLAYER,
+      data: create(Event_DelCounterSchema, { counterId: 1 }),
+    }))).toBe(state);
   });
 
   it('CARDS_DRAWN with unknown gameId → state unchanged', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardsDrawn({
-      gameId: UNKNOWN_GAME, playerId: 1, data: { number: 1, cards: [] },
+      gameId: UNKNOWN_GAME, playerId: 1, data: create(Event_DrawCardsSchema, { number: 1, cards: [] }),
     }))).toBe(state);
   });
 
   it('CARDS_DRAWN with unknown playerId → state unchanged', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardsDrawn({
-      gameId: 1, playerId: UNKNOWN_PLAYER, data: { number: 1, cards: [] }
+      gameId: 1, playerId: UNKNOWN_PLAYER, data: create(Event_DrawCardsSchema, { number: 1, cards: [] })
     }))).toBe(state);
   });
 
@@ -2993,27 +3032,30 @@ describe('2L: Null-guard / missing entity early-returns', () => {
         }),
       },
     });
-    expect(gamesReducer(state, Actions.cardsDrawn({ gameId: 1, playerId: 1, data: { number: 1, cards: [] } }))).toBe(state);
+    expect(gamesReducer(state, Actions.cardsDrawn({
+      gameId: 1, playerId: 1,
+      data: create(Event_DrawCardsSchema, { number: 1, cards: [] }),
+    }))).toBe(state);
   });
 
   it('CARDS_REVEALED with unknown gameId → state unchanged', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardsRevealed({
-      gameId: UNKNOWN_GAME, playerId: 1, data: { zoneName: 'hand', cards: [] },
+      gameId: UNKNOWN_GAME, playerId: 1, data: create(Event_RevealCardsSchema, { zoneName: 'hand', cards: [] }),
     }))).toBe(state);
   });
 
   it('CARDS_REVEALED with unknown playerId → state unchanged', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardsRevealed({
-      gameId: 1, playerId: UNKNOWN_PLAYER, data: { zoneName: 'hand', cards: [] },
+      gameId: 1, playerId: UNKNOWN_PLAYER, data: create(Event_RevealCardsSchema, { zoneName: 'hand', cards: [] }),
     }))).toBe(state);
   });
 
   it('CARDS_REVEALED with unknown zone → state unchanged', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.cardsRevealed({
-      gameId: 1, playerId: 1, data: { zoneName: 'nonexistent', cards: [] },
+      gameId: 1, playerId: 1, data: create(Event_RevealCardsSchema, { zoneName: 'nonexistent', cards: [] }),
     }))).toBe(state);
   });
 
@@ -3021,7 +3063,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.zonePropertiesChanged({
       gameId: UNKNOWN_GAME, playerId: 1,
-      data: { zoneName: 'hand', alwaysRevealTopCard: true, alwaysLookAtTopCard: true },
+      data: create(Event_ChangeZonePropertiesSchema, { zoneName: 'hand', alwaysRevealTopCard: true, alwaysLookAtTopCard: true }),
     }))).toBe(state);
   });
 
@@ -3029,7 +3071,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.zonePropertiesChanged({
       gameId: 1, playerId: UNKNOWN_PLAYER,
-      data: { zoneName: 'hand', alwaysRevealTopCard: true, alwaysLookAtTopCard: true },
+      data: create(Event_ChangeZonePropertiesSchema, { zoneName: 'hand', alwaysRevealTopCard: true, alwaysLookAtTopCard: true }),
     }))).toBe(state);
   });
 
@@ -3037,7 +3079,7 @@ describe('2L: Null-guard / missing entity early-returns', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.zonePropertiesChanged({
       gameId: 1, playerId: 1,
-      data: { zoneName: 'nonexistent', alwaysRevealTopCard: true, alwaysLookAtTopCard: true },
+      data: create(Event_ChangeZonePropertiesSchema, { zoneName: 'nonexistent', alwaysRevealTopCard: true, alwaysLookAtTopCard: true }),
     }))).toBe(state);
   });
 
@@ -3056,7 +3098,7 @@ describe('malformed input', () => {
       }) },
     });
     const result = gamesReducer(state, Actions.cardsRevealed({
-      gameId: 1, playerId: 1, data: { zoneName: 'hand', cards: [] },
+      gameId: 1, playerId: 1, data: create(Event_RevealCardsSchema, { zoneName: 'hand', cards: [] }),
     }));
     expect(cardsIn(result, 1, 1, 'hand')).toEqual([baseCard]);
   });
@@ -3069,7 +3111,7 @@ describe('malformed input', () => {
     });
     expect(gamesReducer(state, Actions.cardFlipped({
       gameId: 1, playerId: 1,
-      data: { zoneName: 'hand', cardId: 9999, cardName: '', faceDown: true, cardProviderId: '' },
+      data: create(Event_FlipCardSchema, { zoneName: 'hand', cardId: 9999, cardName: '', faceDown: true, cardProviderId: '' }),
     }))).toBe(state);
   });
 
@@ -3086,7 +3128,7 @@ describe('malformed input', () => {
     const state = makeState();
     expect(gamesReducer(state, Actions.zoneDumped({
       gameId: 999, playerId: 1,
-      data: { zoneOwnerId: 1, zoneName: 'deck', numberCards: 3, isReversed: false },
+      data: create(Event_DumpZoneSchema, { zoneOwnerId: 1, zoneName: 'deck', numberCards: 3, isReversed: false }),
     }))).toBe(state);
   });
 
