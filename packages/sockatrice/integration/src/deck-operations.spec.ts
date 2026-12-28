@@ -141,20 +141,27 @@ describe('deck operations: nested folder structures', () => {
     );
   });
 
-  it('deckList with empty root does not dispatch updateServerDecks when root is missing', () => {
+  it.each(['extension', 'root'])('fails a list missing its %s and accepts an empty library on retry', (missing) => {
     connectAndLogin();
-
+    const session = getMockResponse().session;
     SessionCommands.deckList();
-
     const { cmdId } = findLastSessionCommand(Data.Command_DeckList_ext);
     deliverMessage(buildResponseMessage(buildResponse({
       cmdId,
-      responseCode: Data.Response_ResponseCode.RespOk,
       ext: Data.Response_DeckList_ext,
-      value: create(Data.Response_DeckListSchema),
+      value: missing === 'root' ? create(Data.Response_DeckListSchema) : undefined,
     })));
+    expect(session.updateServerDecks).not.toHaveBeenCalled();
+    expect(session.deckListFailed).toHaveBeenCalledExactlyOnceWith(Data.Response_ResponseCode.RespInternalError, undefined);
 
-    expect(getMockResponse().session.updateServerDecks).not.toHaveBeenCalled();
+    SessionCommands.deckList();
+    const retry = findLastSessionCommand(Data.Command_DeckList_ext);
+    const empty = create(Data.Response_DeckListSchema, { root: {} });
+    deliverMessage(buildResponseMessage(buildResponse({ cmdId, ext: Data.Response_DeckList_ext, value: empty })));
+    expect(session.updateServerDecks).not.toHaveBeenCalled();
+    deliverMessage(buildResponseMessage(buildResponse({ cmdId: retry.cmdId, ext: Data.Response_DeckList_ext, value: empty })));
+    expect(session.updateServerDecks).toHaveBeenCalledExactlyOnceWith(empty);
+    expect(session.deckListFailed).toHaveBeenCalledOnce();
   });
 });
 
