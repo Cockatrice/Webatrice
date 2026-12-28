@@ -24,6 +24,7 @@ describe('colorScheme', () => {
   afterEach(() => {
     media?.restore();
     media = undefined;
+    vi.unstubAllGlobals();
     localStorage.clear();
     delete document.documentElement.dataset.theme;
     delete document.documentElement.dataset.scheme;
@@ -54,6 +55,7 @@ describe('colorScheme', () => {
   });
 
   test('assumes dark where the browser cannot report a preference', () => {
+    vi.stubGlobal('matchMedia', undefined);
     expect(window.matchMedia).toBeUndefined();
     expect(systemColorScheme()).toBe('dark');
     expect(subscribeToSystemColorScheme(vi.fn())).toEqual(expect.any(Function));

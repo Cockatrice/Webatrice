@@ -30,7 +30,7 @@ export async function mountBoardStyles(): Promise<HTMLStyleElement> {
       return root.toString();
     });
   const style = document.createElement('style');
-  style.textContent = (await compiled).replace(/:hover/g, '[data-test-hover]');
+  style.textContent = (await compiled).replace(/(?<!\\):hover/g, '[data-test-hover]');
   document.head.appendChild(style);
   return style;
 }
