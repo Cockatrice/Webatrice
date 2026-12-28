@@ -6,6 +6,7 @@ import { Decks, clearDeckEditorCache, clearDecksListCache } from '@app/features/
 import { dexieService, parseCod } from '@app/services';
 import { RouteEnum } from '@app/types';
 import sidebarCopy from '../../../src/features/decks/components/list/DeckStorageSidebar.i18n.json';
+import { deckPathSiblings, privateName, publicName } from '../../../src/features/decks/fixtures/deckPathSiblings';
 import defaultCopy from '../../../src/i18n-default.json';
 import {
   Command_DeckDel_ext,
@@ -166,6 +167,22 @@ describe('Decks (integration)', () => {
       expect([value.path, value.dirName]).toEqual(['Tournament', 'Side-Plans']);
       acknowledge(cmdId);
       expect(await screen.findByText('Side-Plans')).toBeInTheDocument();
+    });
+
+    it('keeps both folders when deleting one would address its 255-byte public sibling', async () => {
+      await loadTree(deckPathSiblings().root!.items);
+      openFolder(privateName);
+      fireEvent.click(await screen.findByRole('button', { name: 'DeckGridToolbar.folderActions' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'DeckFolders.deleteFolder' }));
+      fireEvent.click(screen.getByRole('button', { name: 'DeleteFolder.delete' }));
+
+      expect(findAllSessionCommands(Command_DeckDelDir_ext)).toHaveLength(0);
+      expect(screen.getByText('Decks.folderPathTooLong')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: privateName })).toBeInTheDocument();
+      expect(tile('Private')).toBeInTheDocument();
+      fireEvent.click(within(folderTree()).getByText(publicName));
+      expect(await screen.findByRole('heading', { level: 2, name: publicName })).toBeInTheDocument();
+      expect(tile('Public')).toBeInTheDocument();
     });
 
     it('deletes a folder after naming what goes with it, through Command_DeckDelDir', async () => {

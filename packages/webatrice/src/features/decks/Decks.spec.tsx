@@ -17,6 +17,8 @@ import { ShortcutProvider } from '@app/feature-widgets/shortcuts';
 
 import { renderWithProviders, connected31State, connectedState, disconnectedState } from '../../__test-utils__';
 import Decks from './Decks';
+import { hasUnloadRisk } from '../../services/unloadGuard';
+import { deckPathSiblings, privatePath, similarDeckFolders } from './fixtures/deckPathSiblings';
 import type { DecksLocationState } from './deckShortcuts';
 
 const prefetchMocks = vi.hoisted(() => ({
@@ -31,6 +33,45 @@ vi.mock('../../RoutePrefetch', () => ({
 // coverage (create/delete flows, useReduxEffect navigation) lives in
 // integration tests to be added alongside Piece 3.
 describe('Decks (MyDecks page)', () => {
+  it.each(['create', 'import'])('explains a blocked %s before submission', (operation) => {
+    const { store, webClient } = renderWithProviders(<Decks />, {
+      route: `/decks?folder=${encodeURIComponent(privatePath)}`, preloadedState: connected31State,
+    });
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: deckPathSiblings() })));
+    if (operation === 'create') {
+      fireEvent.click(screen.getByRole('button', { name: 'Decks.list.newDeck' }));
+    } else {
+      fireEvent.click(screen.getByRole('button', { name: 'ImportMenu.import' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'ImportMenu.pasteOrOpen' }));
+    }
+    expect(screen.getByRole('dialog')).toHaveTextContent('Decks.folderPathTooLong');
+    expect(screen.queryByText('DeckImport.error.notConnected')).toBeNull();
+    expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+  });
+
+  it('keeps pasted text and unload protection when the selected folder becomes ambiguous', () => {
+    const { store, webClient } = renderWithProviders(<Decks />, {
+      route: '/decks?folder=w%C3%B3rk', preloadedState: connected31State,
+    });
+    const initial = similarDeckFolders();
+    initial.root!.items.shift();
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: initial })));
+    fireEvent.click(screen.getByRole('button', { name: 'ImportMenu.import' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'ImportMenu.pasteOrOpen' }));
+    const input = screen.getByRole('textbox', { name: 'ImportDeckDialog.decklist' });
+    fireEvent.change(input, { target: { value: '4 Lightning Bolt' } });
+    expect(hasUnloadRisk()).toBe(true);
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: similarDeckFolders() })));
+    expect(screen.getByRole('alert')).toHaveTextContent('Decks.folderPathAmbiguous');
+    expect(screen.getByRole('textbox', { name: 'ImportDeckDialog.decklist' })).toHaveValue('4 Lightning Bolt');
+    expect(screen.getByRole('button', { name: 'ImportDeckDialog.next' })).toBeDisabled();
+    expect(hasUnloadRisk()).toBe(true);
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: initial })));
+    expect(screen.getByRole('button', { name: 'ImportDeckDialog.next' })).toBeEnabled();
+    expect(input).toHaveValue('4 Lightning Bolt');
+    expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+  });
+
   it('registers deck editor idle prefetch on mount', () => {
     renderWithProviders(<Decks />, { preloadedState: connectedState });
     expect(prefetchMocks.hook).toHaveBeenCalled();

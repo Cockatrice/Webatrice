@@ -38,6 +38,8 @@ const PROBLEM_KEYS = {
   tooLarge: 'DeckMigration.problem.tooLarge',
   exists: 'DeckMigration.problem.exists',
   pathTooLong: 'DeckMigration.problem.pathTooLong',
+  nameTooLong: 'CreateFolder.problem.nameTooLong',
+  ambiguous: 'Decks.folderPathAmbiguous',
 } as const;
 
 const FAILURE_KEYS = {
@@ -153,7 +155,7 @@ function SourceStep({ migration, onPasteInstead }: { migration: DeckMigration; o
       <p className="text-sm text-text-secondary">{t('DeckMigration.source.intro')}</p>
       {!migration.canStoreDecks && (
         <p className="rounded-ui border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text-primary">
-          {migration.isConnected ? t('DeckMigration.guest') : t('DeckMigration.offline')}
+          {migration.storageNotice}
         </p>
       )}
       <div
@@ -405,8 +407,15 @@ function PreviewStep({ migration }: { migration: DeckMigration }) {
               </span>
             </div>
             {!migration.canStoreDecks && (
-              <p className="text-xs text-text-muted">{migration.isConnected ? t('DeckMigration.guest') : t('DeckMigration.offline')}</p>
+              <p className="text-xs text-text-muted">{migration.storageNotice}</p>
             )}
+            {migration.canStoreDecks && [...new Set(migration.plan.skipped.map((skip) => skip.reason))]
+              .filter((reason) => reason !== 'exists')
+              .map((reason) => (
+                <p key={reason} role="alert" className="text-xs text-warning">
+                  {t(reason === 'pathTooLong' ? 'Decks.folderPathTooLong' : PROBLEM_KEYS[reason])}
+                </p>
+              ))}
             <div className="rounded-ui border border-border-subtle">
               {groups.map(({ folder, decks }) => (
                 <div key={folder} className="border-b border-border-subtle last:border-b-0">

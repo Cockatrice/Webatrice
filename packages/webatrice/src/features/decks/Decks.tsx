@@ -154,14 +154,18 @@ function Decks() {
       return;
     }
     const parent = parentDeckPath(pendingFolderDelete.path);
-    list.deleteFolder(pendingFolderDelete.path);
+    const sent = list.deleteFolder(pendingFolderDelete.path);
     setPendingFolderDelete(null);
+    if (!sent) {
+      return;
+    }
     if (list.folder.path === pendingFolderDelete.path || list.folder.path.startsWith(`${pendingFolderDelete.path}/`)) {
       openFolder(parent);
     }
   };
 
   const { folder, currentFolder } = list;
+  const creationBlocked = (createOpen || newFolderOpen) && list.folderError != null;
   const canMove = list.folderPaths.length > 1;
   const folderCount = currentFolder ? currentFolder.folderCount : list.folderPaths.length - 1;
 
@@ -338,7 +342,7 @@ function Decks() {
       )}
 
       <CreateFolderDialog
-        open={newFolderOpen}
+        open={newFolderOpen && !creationBlocked}
         parentPath={folder.path}
         siblings={folder.folders.map((f) => f.name)}
         onClose={() => setNewFolderOpen(false)}
@@ -350,6 +354,7 @@ function Decks() {
 
       <ImportDeckDialog
         open={importOpen}
+        blockedReason={list.folderError}
         onClose={() => setImportOpen(false)}
         onImport={handleImport}
       />
@@ -365,9 +370,19 @@ function Decks() {
       />
 
       <CreateDeckDialog
-        open={createOpen}
+        open={createOpen && !creationBlocked}
         onClose={() => setCreateOpen(false)}
         onCreate={handleCreate}
+      />
+
+      <AlertDialog
+        isOpen={creationBlocked}
+        title={t('Decks.list.title')}
+        message={list.folderError ?? ''}
+        onDismiss={() => {
+          setCreateOpen(false);
+          setNewFolderOpen(false);
+        }}
       />
 
       <ShareDeckDialog

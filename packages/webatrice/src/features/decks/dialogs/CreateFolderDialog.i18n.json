@@ -6,6 +6,7 @@
     "cancel": "Cancel",
     "problem": {
       "empty": "Enter a folder name.",
+      "nameTooLong": "Shorten each folder name to 30 characters or fewer.",
       "tooLong": "This name makes the folder path too long for the server.",
       "exists": "A folder with this name already exists here."
     }

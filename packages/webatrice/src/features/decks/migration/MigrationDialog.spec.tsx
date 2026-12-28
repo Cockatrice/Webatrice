@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 
-import { ServerInfo_User_UserLevelFlag } from '@cockatrice/sockatrice/generated';
+import { create } from '@bufbuild/protobuf';
+import { Response_DeckListSchema, ServerInfo_User_UserLevelFlag } from '@cockatrice/sockatrice/generated';
 import { lookupCards } from '@app/services';
 
 import { connectedState, createMockWebClient, makeUser, renderWithProviders } from '../../../__test-utils__';
@@ -13,7 +14,11 @@ vi.mock('@app/services', async (importOriginal) => ({
 
 const registered = {
   ...connectedState,
-  server: { ...(connectedState.server as object), user: makeUser({ userLevel: ServerInfo_User_UserLevelFlag.IsRegistered }) },
+  server: {
+    ...(connectedState.server as object),
+    user: makeUser({ userLevel: ServerInfo_User_UserLevelFlag.IsRegistered }),
+    backendDecks: create(Response_DeckListSchema, { root: {} }),
+  },
 } as typeof connectedState;
 
 function setup(state = registered) {
@@ -51,6 +56,20 @@ it('picks a folder and previews the decks it found', async () => {
   expect(await screen.findByText('burn')).toBeInTheDocument();
   expect(screen.getByText('Modern')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'DeckMigration.preview.import' })).toBeEnabled();
+});
+
+it('explains when all chosen paths are too long and recovers after shortening the destination', async () => {
+  setup();
+  const burn = new File(['4 Lightning Bolt'], 'burn.txt');
+  const part = '界'.repeat(26);
+  Object.defineProperty(burn, 'webkitRelativePath', { value: `Cockatrice/decks/${part}/${part}/${part}/burn.txt` });
+  fireEvent.change(screen.getByLabelText('DeckMigration.source.pickFolder'), { target: { files: [burn] } });
+  expect(await screen.findByText('Decks.folderPathTooLong')).toBeInTheDocument();
+  const submit = screen.getByRole('button', { name: 'DeckMigration.preview.import' });
+  expect(submit).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('DeckMigration.preview.destination'), { target: { value: 'New' } });
+  expect(screen.queryByText('Decks.folderPathTooLong')).toBeNull();
+  expect(submit).toBeEnabled();
 });
 
 it('explains that decks need a registered account', () => {

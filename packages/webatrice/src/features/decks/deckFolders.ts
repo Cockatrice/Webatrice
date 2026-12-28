@@ -2,7 +2,17 @@ import type { ServerInfo_DeckStorage_File, ServerInfo_DeckStorage_Folder } from 
 
 import { deckVisibility, flattenFolder, type DeckVisibility, type FlatDeck } from './deckTree';
 
-export const MAX_DECK_PATH_LENGTH = 0xff;
+const MAX_DECK_PATH_LENGTH = 0xff;
+
+// Servatrice truncates paths to 255 UTF-8 bytes before lookup, which can target a different folder.
+export function deckPathTooLong(path: string): boolean {
+  return new TextEncoder().encode(path).byteLength > MAX_DECK_PATH_LENGTH;
+}
+
+// decklist_folders.name is VARCHAR(30) with utf8mb4. Non-strict MySQL silently truncates longer names.
+export function deckFolderNameTooLong(name: string): boolean {
+  return Array.from(name).length > 30;
+}
 
 export interface DeckFolderEntry {
   name: string;
@@ -58,19 +68,25 @@ export function isUnderPublicFolder(root: ServerInfo_DeckStorage_Folder | undefi
 
 export type DeckMoveTarget = 'private' | 'public' | 'ambiguous' | 'missing';
 
+// Approximate utf8mb4_unicode_ci for known sibling collisions. Browser and database collation
+// tables vary, so only the server can guarantee an unambiguous lookup across all versions.
 const folderNames = new Intl.Collator('en', { sensitivity: 'base' });
 
+export function sameFolderName(left: string, right: string): boolean {
+  return folderNames.compare(left.trimEnd(), right.trimEnd()) === 0;
+}
+
 export function deckMoveTarget(root: ServerInfo_DeckStorage_Folder | undefined, path: string): DeckMoveTarget {
+  if (deckPathTooLong(path)) {
+    return 'ambiguous';
+  }
   if (!root) {
     return 'missing';
-  }
-  if (new TextEncoder().encode(path).byteLength > MAX_DECK_PATH_LENGTH) {
-    return 'ambiguous';
   }
   let folder = root;
   let isPublic = folder.isPublic;
   for (const name of path ? path.split('/') : []) {
-    const matches = folder.items.filter((item) => item.folder && folderNames.compare(item.name.trimEnd(), name.trimEnd()) === 0);
+    const matches = folder.items.filter((item) => item.folder && sameFolderName(item.name, name));
     if (matches.length > 1) {
       return 'ambiguous';
     }
@@ -82,6 +98,14 @@ export function deckMoveTarget(root: ServerInfo_DeckStorage_Folder | undefined, 
     isPublic ||= folder.isPublic;
   }
   return isPublic ? 'public' : 'private';
+}
+
+export function deckPathError(root: ServerInfo_DeckStorage_Folder | undefined, path: string) {
+  const target = deckMoveTarget(root, path);
+  if (target === 'ambiguous') {
+    return deckPathTooLong(path) ? 'Decks.folderPathTooLong' : 'Decks.folderPathAmbiguous';
+  }
+  return root && target === 'missing' ? 'Decks.folderUnavailable' : null;
 }
 
 export function findDeckFolder(
@@ -206,7 +230,7 @@ export function deckFolderTree(root: ServerInfo_DeckStorage_Folder | undefined):
   return root ? walk(root, '', !!root.isPublic) : [];
 }
 
-export type FolderNameProblem = 'empty' | 'tooLong' | 'exists';
+export type FolderNameProblem = 'empty' | 'tooLong' | 'nameTooLong' | 'exists';
 
 export function checkNewFolderName(
   name: string,
@@ -217,10 +241,13 @@ export function checkNewFolderName(
   if (!cleaned) {
     return { problem: 'empty' };
   }
-  if (joinDeckPath(parentPath, cleaned).length > MAX_DECK_PATH_LENGTH) {
+  if (deckPathTooLong(joinDeckPath(parentPath, cleaned))) {
     return { problem: 'tooLong' };
   }
-  if (siblings.includes(cleaned)) {
+  if (deckFolderNameTooLong(cleaned)) {
+    return { problem: 'nameTooLong' };
+  }
+  if (siblings.some((sibling) => sameFolderName(sibling, cleaned))) {
     return { problem: 'exists' };
   }
   return { name: cleaned };

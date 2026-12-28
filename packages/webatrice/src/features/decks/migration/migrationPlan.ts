@@ -1,7 +1,10 @@
 import type { ServerInfo_DeckStorage_Folder } from '@cockatrice/sockatrice/generated';
 import type { ParsedDeck } from '@app/types';
 
-import { allDeckFolderPaths, decksUnderFolder, joinDeckPath, MAX_DECK_PATH_LENGTH } from '../deckFolders';
+import {
+  allDeckFolderPaths, checkNewFolderName, deckFolderNameTooLong, deckMoveTarget, deckPathTooLong, decksUnderFolder,
+  findDeckFolder, isUnderPublicFolder, joinDeckPath, parentDeckPath, sameFolderName,
+} from '../deckFolders';
 import { isDeckFileName, readDeckFile } from '../deckFiles';
 import type { SourceFile } from './fileSources';
 
@@ -105,10 +108,12 @@ export interface PlannedFolder {
   name: string;
 }
 
+export type DeckImportSkipReason = 'exists' | 'pathTooLong' | 'nameTooLong' | 'ambiguous';
+
 export interface DeckImportPlan {
   folders: PlannedFolder[];
   uploads: PlannedUpload[];
-  skipped: Array<{ id: string; reason: 'exists' | 'pathTooLong' }>;
+  skipped: Array<{ id: string; reason: DeckImportSkipReason }>;
 }
 
 export function folderName(segment: string): string {
@@ -148,23 +153,80 @@ export function conflictsWithServer(
   return Boolean(scanned.deck && index.get(targetPathOf(destination, scanned.folder))?.has(nameKey(scanned.deck.name)));
 }
 
+// The plan can outlive a local import, a paced wait or a flood retry. Check the acknowledged
+// tree for the next write, including folders this import has already created.
+export function canApplyDeckImportStep(
+  original: ServerInfo_DeckStorage_Folder,
+  current: ServerInfo_DeckStorage_Folder,
+  step: PlannedFolder | PlannedUpload,
+): boolean {
+  const path = 'parent' in step ? step.parent : step.path;
+  const target = deckMoveTarget(current, path);
+  if (target === 'ambiguous' || target === 'missing' || (target === 'public' && !isUnderPublicFolder(original, path))) {
+    return false;
+  }
+  const folder = findDeckFolder(current, path)!;
+  if ('parent' in step) {
+    const siblings = folder.items.filter((item) => item.folder).map((item) => item.name);
+    return 'name' in checkNewFolderName(step.name, path, siblings);
+  }
+  return !folder.items.some((item) => item.file && nameKey(item.name) === nameKey(step.name));
+}
+
 export function planDeckImport(
   scanned: readonly ScannedDeck[],
   root: ServerInfo_DeckStorage_Folder | undefined,
   { destination, choice, selected }: { destination: string; choice: ConflictChoice; selected: ReadonlySet<string> },
 ): DeckImportPlan {
-  const existingFolders = new Set(allDeckFolderPaths(root));
-  const names = existingNameIndex(root);
   const plan: DeckImportPlan = { folders: [], uploads: [], skipped: [] };
-  const plannedFolders = new Set<string>();
+  if (!root) {
+    return plan;
+  }
+  // Keep duplicate sibling names. Servatrice picks the first matching row, even for a different spelling.
+  const siblings = new Map<string, string[]>();
+  const remember = (parent: string, name: string) => {
+    const children = siblings.get(parent);
+    if (children) {
+      children.push(name);
+    } else {
+      siblings.set(parent, [name]);
+    }
+  };
+  for (const path of allDeckFolderPaths(root)) {
+    if (path) {
+      remember(parentDeckPath(path), path.slice(path.lastIndexOf('/') + 1));
+    }
+  }
+  const names = existingNameIndex(root);
 
   for (const item of scanned) {
     if (!item.deck || !selected.has(item.id)) {
       continue;
     }
     const path = targetPathOf(destination, item.folder);
-    if (path.length > MAX_DECK_PATH_LENGTH) {
+    if (deckPathTooLong(path)) {
       plan.skipped.push({ id: item.id, reason: 'pathTooLong' });
+      continue;
+    }
+    const segments = path ? path.split('/') : [];
+    if (segments.some(deckFolderNameTooLong)) {
+      plan.skipped.push({ id: item.id, reason: 'nameTooLong' });
+      continue;
+    }
+    const missing: PlannedFolder[] = [];
+    let parent = '';
+    for (const segment of segments) {
+      const matches = siblings.get(parent)?.filter((name) => sameFolderName(name, segment)) ?? [];
+      if (matches.length > 1 || (matches.length === 1 && matches[0] !== segment)) {
+        break;
+      }
+      if (!matches.length) {
+        missing.push({ parent, name: segment });
+      }
+      parent = joinDeckPath(parent, segment);
+    }
+    if (parent !== path) {
+      plan.skipped.push({ id: item.id, reason: 'ambiguous' });
       continue;
     }
     const taken = names.get(path) ?? new Set<string>();
@@ -181,13 +243,9 @@ export function planDeckImport(
     taken.add(nameKey(name));
     names.set(path, taken);
 
-    const segments = path ? path.split('/') : [];
-    for (let depth = 1; depth <= segments.length; depth++) {
-      const folderPath = segments.slice(0, depth).join('/');
-      if (!existingFolders.has(folderPath) && !plannedFolders.has(folderPath)) {
-        plannedFolders.add(folderPath);
-        plan.folders.push({ parent: segments.slice(0, depth - 1).join('/'), name: segments[depth - 1] });
-      }
+    for (const folder of missing) {
+      remember(folder.parent, folder.name);
+      plan.folders.push(folder);
     }
     plan.uploads.push({ id: item.id, path, name, ...(renamedFrom ? { renamedFrom } : {}) });
   }

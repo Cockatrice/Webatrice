@@ -2,7 +2,9 @@ import { act, waitFor } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 
 import { server } from '@cockatrice/datatrice';
-import { ServerInfo_DeckStorage_TreeItemSchema, ServerInfo_User_UserLevelFlag } from '@cockatrice/sockatrice/generated';
+import {
+  Response_DeckListSchema, ServerInfo_DeckStorage_TreeItemSchema, ServerInfo_User_UserLevelFlag,
+} from '@cockatrice/sockatrice/generated';
 import { importReplayFiles, lookupCards, parseCod } from '@app/services';
 import { hasUnloadRisk } from '../../../services/unloadGuard';
 
@@ -27,6 +29,7 @@ const registered = {
   server: {
     ...(connectedState.server as object),
     user: makeUser({ userLevel: ServerInfo_User_UserLevelFlag.IsRegistered }),
+    backendDecks: create(Response_DeckListSchema, { root: {} }),
   },
 } as typeof connectedState;
 
@@ -70,6 +73,60 @@ it('scans dropped files into a preview with folders, unknown cards and replays',
     { parent: '', name: 'Imported from desktop' },
     { parent: 'Imported from desktop', name: 'Burn' },
   ]);
+});
+
+it('keeps local imports available but never sends deck writes without a loaded list', async () => {
+  const pending = { ...registered, server: { ...registered.server, backendDecks: null } } as typeof registered;
+  const { webClient, store } = await previewed(pending);
+  expect(migration.canStoreDecks).toBe(false);
+  act(() => store.dispatch(server.Actions.deckListFailed({ responseCode: 3 })));
+  expect(migration.storageNotice).toBe('DeckMigration.waitForDecks');
+  await act(() => migration.start());
+  expect(migration.result?.replays?.imported).toHaveLength(1);
+  expect(migration.result?.decks).toBeNull();
+  expect(webClient.request.session.deckNewDir).not.toHaveBeenCalled();
+  expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+});
+
+it('rechecks the folder before writing if a public lookalike appeared during a local import', async () => {
+  const { webClient, store } = await previewed();
+  act(() => migration.setDestination('wórk'));
+  expect(migration.plan.folders[0]).toEqual({ parent: '', name: 'wórk' });
+  vi.mocked(importReplayFiles).mockImplementationOnce(async () => {
+    store.dispatch(server.Actions.backendDecks({ deckList: create(Response_DeckListSchema, {
+      root: { items: [{ name: 'Work', folder: { isPublic: true } }] },
+    }) }));
+    return { imported: [{ name: 'replay_1.cor' }], skipped: [], failed: [] };
+  });
+  await act(() => migration.start());
+  expect(migration.result?.replays?.imported).toHaveLength(1);
+  expect(migration.result?.decks?.notStarted).toBe(1);
+  expect(migration.result?.legErrors).toEqual([{ leg: 'decks', detail: 'DeckMigration.error.destinationChanged' }]);
+  expect(webClient.request.session.deckNewDir).not.toHaveBeenCalled();
+  expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+});
+
+it('does not retry a paced upload into a folder that has since become public', async () => {
+  const { webClient, store } = await previewed();
+  act(() => {
+    migration.setDestination('');
+    store.dispatch(server.Actions.backendDecks({ deckList: create(Response_DeckListSchema, {
+      root: { items: [{ name: 'Burn', folder: {} }] },
+    }) }));
+  });
+  let started!: Promise<void>;
+  act(() => {
+    started = migration.start();
+  });
+  await waitFor(() => expect(webClient.request.session.deckUpload).toHaveBeenCalledOnce());
+  const requestId = vi.mocked(webClient.request.session.deckUpload).mock.calls[0][5];
+  act(() => {
+    store.dispatch(server.Actions.deckVisibilityChanged({ folderPath: 'Burn', isPublic: true }));
+    store.dispatch(server.Actions.deckUploadFailed({ path: 'Burn', responseCode: 18, requestId }));
+  });
+  await act(() => started);
+  expect(webClient.request.session.deckUpload).toHaveBeenCalledOnce();
+  expect(migration.result?.legErrors).toEqual([{ leg: 'decks', detail: 'DeckMigration.error.destinationChanged' }]);
 });
 
 it('creates folders, uploads with pacing, retries a flood and summarises every leg', async () => {
@@ -123,6 +180,33 @@ it('creates folders, uploads with pacing, retries a flood and summarises every l
   expect(migration.result?.stoppedLegs).toEqual([]);
   expect(migration.result?.replays?.imported).toHaveLength(1);
   expect(vi.mocked(importReplayFiles).mock.calls[0][1]?.relativePathOf?.(SOURCES[1].file)).toBe('Cockatrice/replays/replay_1.cor');
+});
+
+it('ignores replies from an earlier migration after reopening the dialog', async () => {
+  const { webClient, store, rerender } = renderWithProviders(<Probe key="first" />, { preloadedState: registered });
+  let previous: string | undefined;
+  for (const attempt of [0, 1]) {
+    if (attempt) {
+      rerender(<Probe key="second" />);
+    }
+    await act(() => migration.addSources([source(`burn-${attempt}.txt`, '4 Lightning Bolt')]));
+    act(() => migration.setDestination(''));
+    let started!: Promise<void>;
+    act(() => {
+      started = migration.start();
+    });
+    await waitFor(() => expect(webClient.request.session.deckUpload).toHaveBeenCalledTimes(attempt + 1));
+    const requestId = vi.mocked(webClient.request.session.deckUpload).mock.calls[attempt][5];
+    if (previous) {
+      act(() => store.dispatch(server.Actions.deckUploadFailed({ path: '', requestId: previous, responseCode: 3 })));
+    }
+    act(() => store.dispatch(server.Actions.deckUpload({
+      path: '', requestId, treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, { id: 40 + attempt, name: `burn-${attempt}`, file: {} }),
+    })));
+    await act(() => started);
+    expect(migration.result?.decks?.imported[0]?.deckId).toBe(40 + attempt);
+    previous = requestId;
+  }
 });
 
 it('reports the decks under a folder the server refused instead of uploading them', async () => {

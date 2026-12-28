@@ -5,6 +5,7 @@ import {
   type ServerInfo_DeckStorage_Folder,
 } from '@cockatrice/sockatrice/generated';
 
+import { deckPathSiblings, privateName, publicName, publicPath, segment } from '../fixtures/deckPathSiblings';
 import type { SourceFile } from './fileSources';
 import {
   classifySources, groupByFolder, groupByReason, planDeckImport, scanDeckSource, targetPathOf, type ScannedDeck,
@@ -86,6 +87,11 @@ describe('planDeckImport', () => {
   const decks = [scanned('a', 'Burn', []), scanned('b', 'Atraxa', ['Commander', 'Testing'])];
   const selected = new Set(['a', 'b']);
 
+  it('does not plan writes until the deck list is loaded', () => {
+    expect(planDeckImport(decks, undefined, { destination: 'Imports', choice: 'skip', selected }))
+      .toEqual({ folders: [], uploads: [], skipped: [] });
+  });
+
   it('creates missing folders parents first and skips decks that are already there', () => {
     const plan = planDeckImport(decks, root, { destination: 'Imported from desktop', choice: 'skip', selected });
     expect(plan.folders).toEqual([
@@ -94,6 +100,39 @@ describe('planDeckImport', () => {
     ]);
     expect(plan.uploads).toEqual([{ id: 'b', path: 'Imported from desktop/Commander/Testing', name: 'Atraxa' }]);
     expect(plan.skipped).toEqual([{ id: 'a', reason: 'exists' }]);
+  });
+
+  it('skips 256-byte paths before planning any writes, including when the folder already exists', () => {
+    const items = [scanned('a', 'Safe', [segment, publicName]), scanned('b', 'Unsafe', [segment, privateName])];
+    const options = { destination: segment, choice: 'skip' as const, selected };
+    const plan = planDeckImport(items, deckPathSiblings().root, options);
+    expect(plan).toEqual({
+      folders: [], uploads: [{ id: 'a', path: publicPath, name: 'Safe' }], skipped: [{ id: 'b', reason: 'pathTooLong' }],
+    });
+    expect(planDeckImport([items[1]], folder([]), options)).toEqual({
+      folders: [], uploads: [], skipped: [{ id: 'b', reason: 'pathTooLong' }],
+    });
+  });
+
+  it('skips folder names that could resolve to different stored or planned siblings', () => {
+    const options = { destination: '', choice: 'skip' as const, selected };
+    const items = [scanned('a', 'Deck', ['Work']), scanned('b', 'Other', ['wórk', 'Inside'])];
+    const planned = planDeckImport(items, folder([]), options);
+    expect(planned.folders).toEqual([{ parent: '', name: 'Work' }]);
+    expect(planned.uploads).toEqual([{ id: 'a', path: 'Work', name: 'Deck' }]);
+    expect(planned.skipped).toEqual([{ id: 'b', reason: 'ambiguous' }]);
+    const stored = planDeckImport(items, folder([{ name: 'Work' }, { name: 'work' }]), options);
+    expect(stored).toEqual({
+      folders: [], uploads: [], skipped: [{ id: 'a', reason: 'ambiguous' }, { id: 'b', reason: 'ambiguous' }],
+    });
+  });
+
+  it('skips overlong destination and source names without creating any ancestors', () => {
+    const name = '🌱'.repeat(30);
+    const plan = planDeckImport([scanned('a', 'Deck', ['Outer', name + 'x'])], root, { destination: '', choice: 'skip', selected });
+    expect(plan).toEqual({ folders: [], uploads: [], skipped: [{ id: 'a', reason: 'nameTooLong' }] });
+    expect(planDeckImport(decks, root, { destination: name + 'x', choice: 'skip', selected }).uploads).toEqual([]);
+    expect(planDeckImport(decks, root, { destination: name, choice: 'skip', selected }).uploads).toHaveLength(2);
   });
 
   it('keeps both by numbering the new copy', () => {

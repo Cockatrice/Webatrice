@@ -6,6 +6,7 @@ import { Response_DeckShareCreateSchema } from '@cockatrice/sockatrice/generated
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
 import { connected31State, connectedState, createMockWebClient, renderWithProviders } from '../../../__test-utils__';
+import { privatePath, publicPath, similarDeckFolders } from '../fixtures/deckPathSiblings';
 import { useDeckShareCreate, useDeckSharingSupported, useDeckVisibility } from './useDeckSharing';
 
 let create$: ReturnType<typeof useDeckShareCreate>;
@@ -45,6 +46,45 @@ describe('useDeckSharingSupported', () => {
 });
 
 describe('useDeckShareCreate', () => {
+  it('blocks lookalike folder operations and still accepts deck IDs in those folders', () => {
+    const { webClient, store } = setup();
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: similarDeckFolders() })));
+    act(() => {
+      create$.create({ name: 'Private', folderPath: 'wórk' });
+      visibility.toggle({ folderPath: 'wórk' }, 'private');
+    });
+    expect(create$.state).toEqual({ status: 'failed', message: 'Decks.folderPathAmbiguous' });
+    expect(visibility.error).toBe('Decks.folderPathAmbiguous');
+    act(() => {
+      create$.create({ name: 'Private', items: [{ deckId: 2 }] });
+      visibility.toggle({ deckId: 2 }, 'private');
+    });
+    expect(webClient.request.session.deckShareCreate).toHaveBeenCalledExactlyOnceWith(
+      { name: 'Private', items: [{ deckId: 2 }] }, expect.any(String),
+    );
+    expect(webClient.request.session.deckSetVisibility).toHaveBeenCalledExactlyOnceWith({ deckId: 2, isPublic: true });
+  });
+
+  it('refuses a 256-byte folder path before sharing or publishing and accepts its 255-byte sibling', () => {
+    const { webClient } = setup();
+    act(() => {
+      create$.create({ name: 'Private', folderPath: privatePath });
+      visibility.toggle({ folderPath: privatePath }, 'private');
+    });
+    expect(create$.state).toEqual({ status: 'failed', message: 'Decks.folderPathTooLong' });
+    expect(visibility.error).toBe('Decks.folderPathTooLong');
+    expect(webClient.request.session.deckShareCreate).not.toHaveBeenCalled();
+    expect(webClient.request.session.deckSetVisibility).not.toHaveBeenCalled();
+    act(() => {
+      create$.create({ name: 'Public', folderPath: publicPath });
+      visibility.toggle({ folderPath: publicPath }, 'public');
+    });
+    expect(webClient.request.session.deckShareCreate).toHaveBeenCalledWith(
+      { name: 'Public', folderPath: publicPath }, expect.any(String),
+    );
+    expect(webClient.request.session.deckSetVisibility).toHaveBeenCalledWith({ folderPath: publicPath, isPublic: false });
+  });
+
   it('sends the share, then builds the link to this page and copies it', async () => {
     const { webClient, store } = setup();
     act(() => create$.create({ name: 'Shared decks', folderPath: 'Cube' }));

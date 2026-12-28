@@ -1983,6 +1983,9 @@
     "retry": "Retry",
     "moveFailed": "Couldn’t move {name}. The original deck is unchanged.",
     "uploadFailed": "Couldn’t save {name} to the server.",
+    "folderPathTooLong": "This folder path is too long for the server to identify safely. Choose a shorter path.",
+    "folderPathAmbiguous": "The server may confuse these folder names. Choose a different folder.",
+    "folderUnavailable": "This folder is unavailable. Refresh your deck list and select a folder.",
     "dismiss": "Dismiss",
     "list": {
       "title": "My Decks",
@@ -2500,6 +2503,7 @@
     "cancel": "Cancel",
     "problem": {
       "empty": "Enter a folder name.",
+      "nameTooLong": "Shorten each folder name to 30 characters or fewer.",
       "tooLong": "This name makes the folder path too long for the server.",
       "exists": "A folder with this name already exists here."
     }
@@ -2625,6 +2629,7 @@
   },
   "DeckMigration": {
     "title": "Import from Cockatrice",
+    "waitForDecks": "Load your deck list before importing decks. You can still import replays and custom sets.",
     "guest": "Decks are saved to your account on this server. Sign in with a registered account to import decks; replays and custom sets can still be imported into this browser.",
     "offline": "You're not connected to a server, so decks can't be imported right now. Replays and custom sets can still be imported into this browser.",
     "os": {
@@ -2718,6 +2723,7 @@
       }
     },
     "error": {
+      "destinationChanged": "Your deck library changed. Check the destination and try again.",
       "nothingFound": "No decks, replays or custom sets were found there. Choose your Cockatrice folder or its decks folder."
     },
     "leg": {

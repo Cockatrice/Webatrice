@@ -23,6 +23,7 @@ describe('CreateFolderDialog', () => {
   it.each([
     ['', 'CreateFolder.problem.empty'],
     ['Cube', 'CreateFolder.problem.exists'],
+    ['🌱'.repeat(31), 'CreateFolder.problem.nameTooLong'],
     ['x'.repeat(260), 'CreateFolder.problem.tooLong'],
   ])('refuses %j with %s', async (name, message) => {
     const props = renderDialog();

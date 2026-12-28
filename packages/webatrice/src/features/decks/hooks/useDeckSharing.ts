@@ -9,6 +9,7 @@ import { useCommandFailureMessage, useReduxEffect, useRequestTracker } from '@ap
 import { useAppSelector } from '@app/store';
 import { useKnownHosts } from '@app/feature-widgets/known-hosts';
 
+import { deckPathError } from '../deckFolders';
 import { buildDeckShareLink, shareServerFromEndpoint } from '../deckSharing';
 import type { DeckVisibility } from '../deckTree';
 
@@ -52,6 +53,7 @@ export function useDeckShareCreate() {
   const { t } = useTranslation();
   const describeFailure = useCommandFailureMessage();
   const shareServer = useShareServer();
+  const root = useAppSelector(server.Selectors.getBackendDecks)?.root;
   const [state, setState] = useState<DeckShareCreateState>({ status: 'idle' });
   const requests = useRequestTracker();
   const requestServer = useRef<NonNullable<typeof shareServer> | null>(null);
@@ -91,6 +93,11 @@ export function useDeckShareCreate() {
       setState({ status: 'failed', message: t('DeckSharing.noServer') });
       return;
     }
+    const problem = params.folderPath && deckPathError(root, params.folderPath);
+    if (problem) {
+      setState({ status: 'failed', message: t(problem) });
+      return;
+    }
     requestServer.current = shareServer;
     setState({ status: 'pending' });
     webClient.request.session.deckShareCreate(params, requests.begin());
@@ -110,6 +117,7 @@ export function useDeckVisibility() {
   const webClient = useWebClient();
   const { t } = useTranslation();
   const describeFailure = useCommandFailureMessage();
+  const root = useAppSelector(server.Selectors.getBackendDecks)?.root;
   const [error, setError] = useState<string | null>(null);
 
   useReduxEffect<SessionCommandFailedPayload>(({ payload: { command, responseCode, failure } }) => {
@@ -119,6 +127,11 @@ export function useDeckVisibility() {
   }, server.Types.SESSION_COMMAND_FAILED, [describeFailure, t]);
 
   const toggle = (target: VisibilityTarget, visibility: DeckVisibility) => {
+    const problem = 'folderPath' in target && deckPathError(root, target.folderPath);
+    if (problem) {
+      setError(t(problem));
+      return;
+    }
     const params: DeckSetVisibilityParams = { ...target, isPublic: visibility !== 'public' };
     webClient.request.session.deckSetVisibility(params);
   };

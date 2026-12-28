@@ -3,7 +3,7 @@ import type { RequestId } from '@cockatrice/sockatrice/types';
 import { onSessionEnd } from '@app/services/session';
 
 let nextFallbackId = 0;
-function newRequestId(): RequestId {
+export function newRequestId(): RequestId {
   return globalThis.crypto?.randomUUID?.() ?? `request-${++nextFallbackId}`;
 }
 

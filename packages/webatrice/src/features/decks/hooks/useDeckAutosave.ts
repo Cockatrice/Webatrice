@@ -3,7 +3,7 @@ import { useStore } from 'react-redux';
 
 import { server } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
-import { useReduxEffect } from '@app/hooks';
+import { newRequestId, useReduxEffect } from '@app/hooks';
 import type { RootState } from '@app/store';
 
 import { deleteCachedDraft } from '../deckEditorCache';
@@ -130,7 +130,7 @@ export function useDeckAutosave(
     }
     const signature = deckSaveSignature(current);
     if (draftUploadRef.current == null && signature !== draftSavedSignatureRef.current) {
-      const requestId = crypto.randomUUID();
+      const requestId = newRequestId();
       draftUploadRef.current = { signature, requestId };
       setDraftSaveState('saving');
       webClient.request.session.deckUpload('', 0, serializeDeckForSave(current), undefined, deckColorIdentity(current.cards), requestId);

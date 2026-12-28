@@ -22,12 +22,14 @@ export interface ImportDeckDialogProps {
   onClose: () => void;
   onImport: DeckImportHandler;
   initialText?: string;
+  blockedReason?: string | null;
 }
 
-export function ImportDeckDialog({ open, onClose, onImport, initialText }: ImportDeckDialogProps) {
+export function ImportDeckDialog({ open, onClose, onImport, initialText, blockedReason }: ImportDeckDialogProps) {
   const { t } = useTranslation();
   const flow = useDeckImportFlow(open, onImport, initialText);
   const titleId = useId();
+  const error = blockedReason || flow.error;
 
   if (!open) {
     return null;
@@ -56,13 +58,13 @@ export function ImportDeckDialog({ open, onClose, onImport, initialText }: Impor
         </p>
 
         <div data-dialog-content className="contents">
-          {flow.error && (
+          {error && (
             <div
               role="alert"
               className="mt-4 flex items-start gap-2 text-sm text-danger bg-danger/10 border border-danger/30 rounded-md px-3 py-2"
             >
               <CircleAlert size={14} className="shrink-0 mt-0.5" />
-              <span>{flow.error}</span>
+              <span>{error}</span>
             </div>
           )}
 
@@ -83,7 +85,7 @@ export function ImportDeckDialog({ open, onClose, onImport, initialText }: Impor
             <button
               type="button"
               onClick={() => void flow.resolve()}
-              disabled={!flow.text.trim()}
+              disabled={!!blockedReason || !flow.text.trim()}
               className={PRIMARY_BUTTON_CLASS}
             >
               {t('ImportDeckDialog.next')}
@@ -97,7 +99,7 @@ export function ImportDeckDialog({ open, onClose, onImport, initialText }: Impor
               <button
                 type="button"
                 onClick={flow.confirm}
-                disabled={flow.resolved.length === 0}
+                disabled={!!blockedReason || flow.resolved.length === 0}
                 className={PRIMARY_BUTTON_CLASS}
               >
                 <Upload size={14} /> {t('ImportDeckDialog.importCards', { count: flow.totalCount })}

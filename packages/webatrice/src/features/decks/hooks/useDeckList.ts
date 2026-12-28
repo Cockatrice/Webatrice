@@ -6,7 +6,7 @@ import { server } from '@cockatrice/datatrice';
 import type { CommandFailedPayload } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import type { ServerInfo_DeckStorage_TreeItem } from '@cockatrice/sockatrice/generated';
-import { useBackendDeckList, useCommandFailureMessage, useReduxEffect } from '@app/hooks';
+import { newRequestId, useBackendDeckList, useCommandFailureMessage, useReduxEffect } from '@app/hooks';
 import { emptyCod, parseCod } from '@app/services';
 import { onSessionEnd, sessionGeneration } from '@app/services/session';
 import type { RootState } from '@app/store';
@@ -16,9 +16,11 @@ import { trackDeckImport } from '../deckImportUnload';
 import { dropCleanCachedDecks, getDeckSaveRegistry } from '../deckSaveRegistry';
 import {
   allDeckFolderPaths,
+  checkNewFolderName,
   deckFolderEntry,
   deckFolderTree,
   deckMoveTarget,
+  deckPathError,
   decksUnderFolder,
   listDeckFolder,
   type DeckFolderEntry,
@@ -74,7 +76,7 @@ function storedName(xml: string): string {
 interface PendingUpload {
   path: string;
   name: string;
-  requestId?: string;
+  requestId: string;
 }
 
 export interface UseDeckList {
@@ -84,6 +86,7 @@ export interface UseDeckList {
   storageError: string | null;
   dismissStorageError: () => void;
   folder: DeckFolderView;
+  folderError: string | null;
   decks: FlatDeck[];
   folderTree: DeckFolderNode[];
   currentFolder: DeckFolderEntry | null;
@@ -100,7 +103,7 @@ export interface UseDeckList {
   importDeck: (xml: string, colorIdentity?: string) => boolean;
   deleteDeck: (deck: FlatDeck) => void;
   createFolder: (name: string) => void;
-  deleteFolder: (path: string) => void;
+  deleteFolder: (path: string) => boolean;
   moveDeck: (deck: FlatDeck, targetPath: string, onDone?: () => void) => void;
 }
 
@@ -203,21 +206,34 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     [describeFailure, t],
   );
 
+  const folderError = useMemo(
+    () => deckPathError(root, folderPath) ?? (folder.path !== folderPath ? 'Decks.folderUnavailable' : null),
+    [root, folderPath, folder.path],
+  );
+  const canWritePath = (error = folderError) => {
+    if (error) {
+      setStorageError(t(error));
+      return false;
+    }
+    return isConnected;
+  };
+
   const createDeck = (name: string, format: string): boolean => {
-    if (!isConnected) {
+    if (!canWritePath()) {
       return false;
     }
     const deckName = name || t('Decks.list.defaultDeckName');
-    pendingUploadsRef.current.push({ path: folder.path, name: deckName });
-    webClient.request.session.deckUpload(folder.path, 0, emptyCod(deckName, format), undefined, undefined);
+    const requestId = newRequestId();
+    pendingUploadsRef.current.push({ path: folder.path, name: deckName, requestId });
+    webClient.request.session.deckUpload(folder.path, 0, emptyCod(deckName, format), undefined, undefined, requestId);
     return true;
   };
 
   const importDeck = (xml: string, colorIdentity = ''): boolean => {
-    if (!isConnected) {
+    if (!canWritePath()) {
       return false;
     }
-    const requestId = crypto.randomUUID();
+    const requestId = newRequestId();
     trackDeckImport(store, requestId);
     pendingUploadsRef.current.push({ path: folder.path, name: storedName(xml), requestId });
     webClient.request.session.deckUpload(folder.path, 0, xml, undefined, colorIdentity, requestId);
@@ -230,20 +246,26 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
   };
 
   const createFolder = (name: string) => {
-    if (!isConnected) {
+    if (!canWritePath()) {
       return;
     }
-    webClient.request.session.deckNewDir(folder.path, name);
+    const checked = checkNewFolderName(name, folderPath, folder.folders.map((entry) => entry.name));
+    if ('problem' in checked) {
+      setStorageError(t(`CreateFolder.problem.${checked.problem}`));
+      return;
+    }
+    webClient.request.session.deckNewDir(folder.path, checked.name);
   };
 
   const deleteFolder = (path: string) => {
-    if (!isConnected || !path) {
-      return;
+    if (!path || !canWritePath(deckPathError(root, path))) {
+      return false;
     }
     for (const deck of decksUnderFolder(root, path)) {
       forgetDeck(deck.id);
     }
     webClient.request.session.deckDelDir(path);
+    return true;
   };
 
   const moveDeck = useDeckMove((deck, copyId) => {
@@ -361,6 +383,7 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     storageError,
     dismissStorageError: () => setStorageError(null),
     folder,
+    folderError: folderError ? t(folderError) : null,
     decks,
     folderTree,
     currentFolder,

@@ -4,6 +4,9 @@
     "retry": "Retry",
     "moveFailed": "Couldn’t move {name}. The original deck is unchanged.",
     "uploadFailed": "Couldn’t save {name} to the server.",
+    "folderPathTooLong": "This folder path is too long for the server to identify safely. Choose a shorter path.",
+    "folderPathAmbiguous": "The server may confuse these folder names. Choose a different folder.",
+    "folderUnavailable": "This folder is unavailable. Refresh your deck list and select a folder.",
     "dismiss": "Dismiss",
     "list": {
       "title": "My Decks",
