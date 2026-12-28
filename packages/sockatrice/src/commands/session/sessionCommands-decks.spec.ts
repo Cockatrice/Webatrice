@@ -237,7 +237,7 @@ describe('deck sharing outcome boundaries', () => {
     expect(vi.mocked(WebClient.instance.response.session.deckShareCreated!).mock.calls).toEqual([]);
   });
 
-  it('does not invent an uploaded file when a successful response omits newFile', () => {
+  it.each([{}, { newFile: { id: -1 } }])('fails an upload without a usable file ID (%o)', (reply) => {
     deckUpload('/imports', 0, '<deck/>', undefined, undefined, 'import-a');
     const calls = (WebClient.instance.protobuf.sendSessionCommand as Mock).mock.calls;
     expect(calls).toHaveLength(1);
@@ -245,8 +245,23 @@ describe('deck sharing outcome boundaries', () => {
     expect({ ...calls[0][1] }).toEqual({
       $typeName: 'Command_DeckUpload', path: '/imports', deckId: 0, deckList: '<deck/>',
     });
-    invokeOnSuccess({});
+    invokeOnSuccess(reply);
     expect(vi.mocked(WebClient.instance.response.session.uploadServerDeck).mock.calls).toEqual([]);
-    expect(vi.mocked(WebClient.instance.response.session.deckUploadFailed!).mock.calls).toEqual([]);
+    expect(WebClient.instance.response.session.deckUploadFailed).toHaveBeenCalledExactlyOnceWith(
+      '/imports', Response_ResponseCode.RespInternalError, undefined, 'import-a',
+    );
+  });
+
+  it('tolerates a missing failure callback for an invalid upload reply', () => {
+    const session = WebClient.instance.response.session;
+    const { deckUploadFailed } = session;
+    delete session.deckUploadFailed;
+    try {
+      deckUpload('', 0, '<deck/>');
+      expect(() => invokeOnSuccess({ newFile: { id: 0 } })).not.toThrow();
+      expect(session.uploadServerDeck).not.toHaveBeenCalled();
+    } finally {
+      session.deckUploadFailed = deckUploadFailed;
+    }
   });
 });

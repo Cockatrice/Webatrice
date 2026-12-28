@@ -240,7 +240,7 @@ describe('deck operations: multi-step flows', () => {
     expect(value.deckList).toBe('');
   });
 
-  it('deckUpload with non-zero deckId targets an overwrite of an existing file', () => {
+  it('deckUpload forwards a non-zero deckId alongside the path and reports the returned file', () => {
     connectAndLogin();
 
     SessionCommands.deckUpload('/folder', 13, '4 Counterspell');
@@ -388,23 +388,34 @@ describe('deck operations: update acknowledgements', () => {
 });
 
 describe('deck upload response identity', () => {
-  it.each([[] as [string?], ['import-a'] as [string?]])(
-    'keeps request identity client-side and tolerates an acknowledgement without a file (%s)', (...correlation) => {
+  it.each([
+    { problem: 'no extension', reply: undefined, correlation: ['import-a'] },
+    { problem: 'no file', reply: create(Data.Response_DeckUploadSchema), correlation: [] },
+    { problem: 'no ID', reply: create(Data.Response_DeckUploadSchema, { newFile: { name: 'Deck' } }), correlation: ['import-a'] },
+    {
+      problem: 'ID zero',
+      reply: create(Data.Response_DeckUploadSchema, { newFile: { id: 0, name: 'Deck', file: { creationTime: 1000 } } }),
+      correlation: ['import-a'],
+    },
+  ] as const)(
+    'keeps request identity client-side, fails RespOk with $problem and accepts a retry', ({ reply, correlation }) => {
       connectAndLogin();
       getMockWebSocket().send.mockClear();
       const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
       try {
         SessionCommands.deckUpload('/imports', 0, '<deck/>', undefined, undefined, ...correlation);
-        const empty = findLastSessionCommand(Data.Command_DeckUpload_ext);
-        expect({ ...empty.value }).toEqual({
+        const first = findLastSessionCommand(Data.Command_DeckUpload_ext);
+        expect({ ...first.value }).toEqual({
           $typeName: 'Command_DeckUpload', path: '/imports', deckId: 0, deckList: '<deck/>',
         });
         deliverMessage(buildResponseMessage(buildResponse({
-          cmdId: empty.cmdId, responseCode: Data.Response_ResponseCode.RespOk,
-          ext: Data.Response_DeckUpload_ext, value: create(Data.Response_DeckUploadSchema),
+          cmdId: first.cmdId, responseCode: Data.Response_ResponseCode.RespOk,
+          ext: Data.Response_DeckUpload_ext, value: reply,
         })));
         expect(vi.mocked(getMockResponse().session.uploadServerDeck).mock.calls).toEqual([]);
-        expect(vi.mocked(getMockResponse().session.deckUploadFailed!).mock.calls).toEqual([]);
+        expect(getMockResponse().session.deckUploadFailed).toHaveBeenCalledExactlyOnceWith(
+          '/imports', Data.Response_ResponseCode.RespInternalError, undefined, ...correlation,
+        );
 
         SessionCommands.deckUpload('/imports', 0, '<deck/>', true, 'WU', ...correlation);
         const uploaded = findLastSessionCommand(Data.Command_DeckUpload_ext);
@@ -429,6 +440,7 @@ describe('deck upload response identity', () => {
           cmdId: failed.cmdId, responseCode: Data.Response_ResponseCode.RespFunctionNotAllowed,
         })));
         expect(vi.mocked(getMockResponse().session.deckUploadFailed!).mock.calls).toEqual([
+          ['/imports', Data.Response_ResponseCode.RespInternalError, undefined, ...correlation],
           ['/imports', Data.Response_ResponseCode.RespFunctionNotAllowed, undefined, ...correlation],
         ]);
         expect(vi.mocked(getMockResponse().session.uploadServerDeck).mock.calls).toEqual([
