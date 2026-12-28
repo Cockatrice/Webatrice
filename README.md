@@ -20,7 +20,7 @@ React 19 + TypeScript, built with [Vite](https://vite.dev/) 8. State via Redux T
 
 Webatrice supports desktop Chrome and Edge 111+, Firefox 114+, and Safari 16.4+ on macOS. Phones and tablets are unsupported.
 The browser targets are declared in `packages/webatrice/package.json` `browserslist` (which also drives autoprefixer) and pinned as the Vite
-build target in `vite.config.ts`. The e2e suite runs on Chromium, Firefox and WebKit.
+build target in `vite.config.mts`. The e2e suite runs on Chromium, Firefox and WebKit.
 
 Before the app loads, a small classic script (`public/preflight.js`) checks that the browser can run it. When something
 required is missing (modern JavaScript syntax, ES modules, BigInt, WebSocket, IndexedDB, ResizeObserver, …), it shows an
@@ -38,7 +38,7 @@ npm install
 npm start
 ```
 
-`npm install` initializes the `vendor/cockatrice` git submodule (sparse-checked-out to `libcockatrice_protocol/` for Sockatrice's proto generation) via the `prepare` hook. `servatrice.sql` no longer lives in the submodule — the e2e stack extracts it from the pinned `ghcr.io/cockatrice/servatrice` image at compose time. `npm start` runs Turborepo (`turbo run dev`), which builds the `@cockatrice/*` packages in dependency order, then boots the Vite dev server and opens a browser tab at [http://localhost:5173](http://localhost:5173) automatically (configured via `server.open` in `vite.config.ts`). The first start runs `prebuild.js` via webatrice's `predev` hook to merge i18n catalogs, so give it a moment.
+`npm install` initializes the `vendor/cockatrice` git submodule (sparse-checked-out to `libcockatrice_protocol/` for Sockatrice's proto generation) via the `prepare` hook. `servatrice.sql` no longer lives in the submodule — the e2e stack extracts it from the pinned `ghcr.io/cockatrice/servatrice` image at compose time. `npm start` runs Turborepo (`turbo run dev`), which builds the `@cockatrice/*` packages in dependency order, then boots the Vite dev server and opens a browser tab at [http://localhost:5173](http://localhost:5173) automatically (configured via `server.open` in `vite.config.mts`). The first start runs `prebuild.js` via webatrice's `predev` hook to merge i18n catalogs, so give it a moment.
 
 ## Scripts
 

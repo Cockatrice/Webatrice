@@ -29,7 +29,7 @@ function lastCommitDate(): string {
 // are stubbed in `src/setupTests.ts`; there is no real network, no real
 // browser, no real server. Tests that need a real Redux store + Datatrice
 // reducers + protobuf round-trips belong in the integration suite
-// (`vitest.integration.config.ts`); tests that need a real browser against a
+// (`vitest.integration.config.mts`); tests that need a real browser against a
 // real Servatrice belong in the e2e suite (`playwright.config.ts`).
 export default defineConfig({
   plugins: [react(), serviceWorkerPlugin()],
