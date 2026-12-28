@@ -6,7 +6,7 @@ The Cockatrice web client — a React/TypeScript SPA that connects to a Servatri
 
 ![Application Architecture](architecture/simple.png?raw=true "Application Architecture")
 
-For the full set of diagrams (detailed layer map + command/response/event sequence) and the `npm run diagram` scripts that regenerate them, see [architecture/](architecture/). For prose — WebSocket layering, Redux store shape, test conventions — see [.github/instructions/root.instructions.md](.github/instructions/root.instructions.md).
+See [architecture/](architecture/) for the full diagrams and rendering commands. The contributor guides cover [WebSocket transport](.github/instructions/sockatrice-transport.instructions.md), [Redux state](.github/instructions/webatrice-store.instructions.md) and [testing](.github/instructions/webatrice-testing.instructions.md).
 
 ## Stack
 
@@ -14,7 +14,7 @@ React 19 + TypeScript, built with [Vite](https://vite.dev/) 8. State via Redux T
 
 ## Prerequisites
 
-- For development, use Node.js 24.24.0 and npm 11.21.3. Sockatrice and Datatrice support Node.js 20.19.0 and later for consumers.
+- For development, use Node.js 24.24.0 and npm 11.21.3. The core APIs of Sockatrice and Datatrice support Node.js 20.19.0 and later. Sockatrice’s optional testing helpers require Vitest `^5.1.2`, which does not support Node.js 20.
 
 ## Supported browsers
 
@@ -45,8 +45,8 @@ npm start
 ### Dev & build
 
 - `npm start` — build packages in dependency order + start the Vite dev server via Turborepo (`turbo run dev`; runs `prebuild.js` first via `predev`)
-- `npm run build` — production build into `build/` (also runs the prebuild hooks)
-- `npm run preview` — serve the built `build/` output locally to smoke-test a production build
+- `npm run build` — build the app in `packages/webatrice/build/`. Turbo caches library builds but always rebuilds the app to include the current commit SHA and date.
+- `npm run preview` — build the app and serve it locally.
 
 ### Tests
 
@@ -80,13 +80,12 @@ The [Update Translations workflow](.github/workflows/translations-pull.yml) down
 
 ## Generated files
 
-Produced by `prebuild.js` on every `npm start` / `npm run build`. Don't edit them by hand:
+The app runs [prebuild.js](packages/webatrice/prebuild.js) before starting the dev server and before each production build. It generates two files under `packages/webatrice/`.
 
 | File | Tracked? | Notes |
 |---|---|---|
-| `src/server-props.json` | Gitignored | Build metadata including the current git SHA. Written by `prebuild.js`; only appears after a first local run. |
-| `src/images/countries/*.svg` | Gitignored | Country flag SVGs copied from `vendor/cockatrice/cockatrice/resources/countries/` (sparse-checkout from the Cockatrice submodule). Materialized by `prebuild.js`. |
-| `src/i18n-default.json` | **Committed** | Merged i18n catalog. Regenerate with `npm run translate` and commit whenever it changes. |
+| `public/version.txt` | Gitignored | Current Git commit SHA. Vite copies it to `build/version.txt` for production. |
+| `src/i18n-default.json` | **Committed** | Merged i18n catalog. Run `npm run -w @cockatrice/webatrice translate` from the root and commit any changes. |
 
 ## Analytics on custom hosts
 
@@ -96,5 +95,5 @@ If your deployment writes `env.js`, switch to `env.json` for releases that ship 
 
 ## Further reading
 
-- [.github/instructions/root.instructions.md](.github/instructions/root.instructions.md) — architecture deep dive, conventions, and domain-knowledge invariants for working in this directory (the canonical AI-tool instruction surface for this package)
+- [Webatrice architecture and conventions](.github/instructions/webatrice.instructions.md)
 - [Vite docs](https://vite.dev/guide/) · [React docs](https://react.dev/) · [Vitest docs](https://vitest.dev/)
