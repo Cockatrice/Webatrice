@@ -7,7 +7,7 @@ import { usePushToast, useToast } from '@app/components';
 import { useFireOnce, useReduxEffect } from '@app/hooks';
 import { forgetPassword, useKnownHosts } from '@app/feature-widgets/known-hosts';
 import { useWebClient } from '@cockatrice/datatrice/react';
-import { server, withLoginCredential } from '@cockatrice/datatrice';
+import { server } from '@cockatrice/datatrice';
 import type { Host } from '@app/types';
 import { type RootState, useAppSelector } from '@app/store';
 import { getHostKey, getHostPort } from '@app/utils';
@@ -18,11 +18,11 @@ import type { LoginFormValues } from './forms/LoginForm/LoginForm';
 import type { RegisterFormValues } from './forms/RegisterForm/RegisterForm';
 import type { RequestPasswordResetFormValues } from './forms/RequestPasswordResetForm/RequestPasswordResetForm';
 import type { ResetPasswordFormValues } from './forms/ResetPasswordForm/ResetPasswordForm';
-import { matchesLoginEndpoint, sameAccount, sameLoginHost } from './forms/credentialTarget';
+import { sameAccount, sameLoginHost } from './forms/credentialTarget';
 import { loginAttempt, useLoginAttemptFailed } from './loginAttempt';
 import { loginFailureMessage } from './loginFailureMessage';
 import { useAutoLogin } from './useAutoLogin';
-import { persistLoginCredentials } from './persistLoginCredentials';
+import { persistOnLoginSuccess } from './persistLoginCredentials';
 import { autoLoginGate } from '../../services/session/autoLoginGate';
 
 export interface LoginDialogState {
@@ -92,7 +92,9 @@ export function useLogin(): Login {
   const store = useStore<RootState>();
   const { t } = useTranslation();
   const pushToast = usePushToast();
-  const onForgetFailed = () => pushToast(t('KnownHosts.forgetFailed'), { severity: 'warning' });
+  const onForgetFailed = useCallback(() => {
+    pushToast(t('KnownHosts.forgetFailed'), { severity: 'warning' });
+  }, [pushToast, t]);
 
   const knownHosts = useKnownHosts();
   const selectedHost = knownHosts.value?.selectedHost;
@@ -117,9 +119,13 @@ export function useLogin(): Login {
     useState<WebsocketTypes.PendingActivationContext | null>(null);
 
   const rememberLoginRef = useRef<{
-    selectedHost: Host; userName: string; password?: string; remember?: boolean;
+    selectedHost: Pick<Host, 'host' | 'port'>; userName: string; password?: string; remember?: boolean;
   } | null>(null);
   const pendingActivationPasswordRef = useRef<string | undefined>(undefined);
+  useEffect(() => () => {
+    rememberLoginRef.current = null;
+    pendingActivationPasswordRef.current = undefined;
+  }, []);
   const attemptFailed = useLoginAttemptFailed(selectedHost ? getHostKey(selectedHost) : null);
   const loginFailed = !isConnected && attemptFailed;
   const [dialogState, setDialogState] = useState<LoginDialogState>({
@@ -254,13 +260,21 @@ export function useLogin(): Login {
 
     webClient.request.authentication.login(options);
     // The connect dispatch is synchronous. Only a later connection can supersede this one.
+    const { id, host, port, credentialRevision, saveRevision } = selectedHost;
+    persistOnLoginSuccess(store, webClient, {
+      selectedHost: {
+        id, host, port, credentialRevision, saveRevision,
+        userName: selectedHost.userName, hadSavedPassword: Boolean(storedCredential),
+      },
+      remember, userName,
+    }, knownHosts.update, onForgetFailed);
     // Activation reconnects, so never reuse consent to downgrade a saved verifier.
     rememberLoginRef.current = {
-      userName, selectedHost: { ...selectedHost }, remember,
+      userName, selectedHost: { host, port }, remember,
       password: savedVerifier ? undefined : password,
     };
     loginAttempt.started(getHostKey(selectedHost));
-  }, [webClient]);
+  }, [webClient, store, knownHosts.update, onForgetFailed]);
 
   const [submitButtonDisabled, resetSubmitButton, handleLogin] = useFireOnce(onSubmitLogin);
 
@@ -288,20 +302,7 @@ export function useLogin(): Login {
     }
   }, [server.Types.CONNECTION_FAILED, server.Types.LOGIN_FAILED, server.Types.DISCONNECTED], []);
 
-  useReduxEffect<{ loginId: number }>(({ payload: { loginId } }) => {
-    const loginForm = rememberLoginRef.current;
-    if (loginForm?.remember !== undefined && matchesLoginEndpoint(loginForm.selectedHost, webClient.socket.target)
-      && sameAccount(loginForm.userName, server.Selectors.getUser(store.getState())?.name)) {
-      withLoginCredential(store, loginId, credential => {
-        void persistLoginCredentials(credential, {
-          selectedHost: loginForm.selectedHost, userName: loginForm.userName, remember: loginForm.remember,
-        }, knownHosts.update)?.catch(() => {
-          if (!loginForm.remember && loginForm.selectedHost.hashedPassword) {
-            onForgetFailed();
-          }
-        });
-      });
-    }
+  useReduxEffect(() => {
     rememberLoginRef.current = null;
     loginAttempt.succeeded();
   }, server.Types.LOGIN_SUCCESSFUL, []);
@@ -323,7 +324,7 @@ export function useLogin(): Login {
       country: country.toLowerCase(),
       realName,
     });
-    rememberLoginRef.current = { userName, password, selectedHost: { ...selectedHost } };
+    rememberLoginRef.current = { userName, password, selectedHost: getHostPort(selectedHost) };
   };
 
   const handleAccountActivationDialogSubmit = ({ token }: { token: string }) => {

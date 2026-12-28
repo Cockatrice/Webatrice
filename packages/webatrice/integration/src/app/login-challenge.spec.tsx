@@ -1,5 +1,6 @@
 import { createHmac, createHash, scryptSync } from 'node:crypto';
 import { create } from '@bufbuild/protobuf';
+import { Route, Routes } from 'react-router-dom';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,7 +9,7 @@ import { Login } from '@app/features/login';
 import BootSession, { prepareBootSession } from '../../../src/BootSession';
 import { useLogin } from '../../../src/features/login/useLogin';
 import { HostDTO, SettingDTO } from '@app/services';
-import { APP_USER } from '@app/types';
+import { APP_USER, RouteEnum } from '@app/types';
 import { settingsStore } from '../../../src/hooks/useSettings';
 import { knownHostsStore, updateKnownHost } from '../../../src/feature-widgets/known-hosts/useKnownHosts';
 import { autoLoginGate } from '../../../src/features/login/useAutoLogin';
@@ -61,9 +62,9 @@ function identifyServer(secure = true, challenge = secure) {
 const directPasswordChoice = () =>
   screen.getByRole('checkbox', { name: formMessages.LoginForm.label.allowDirectPassword });
 
-async function mountLogin(hashedPassword?: string, secure = true) {
+async function mountLogin(hashedPassword?: string, secure = true, autoConnect = false) {
   const setting = new SettingDTO(APP_USER);
-  setting.autoConnect = false;
+  setting.autoConnect = autoConnect;
   setting.signInCardArt = false;
   await setting.save();
   const hostId = Number(await HostDTO.add({
@@ -72,7 +73,14 @@ async function mountLogin(hashedPassword?: string, secure = true) {
   }));
   await settingsStore.whenReady();
   await knownHostsStore.whenReady();
-  const rendered = renderAppScreen(<Login />);
+  const rendered = renderAppScreen(autoConnect ? (
+    <BootSession preparation={prepareBootSession()}>
+      <Routes>
+        <Route path="/" element={<Login />} />
+        <Route path={RouteEnum.REPLAYS} element={<div>Replay library</div>} />
+      </Routes>
+    </BootSession>
+  ) : <Login />);
   await waitFor(() => expect(store.getState().server.testConnectionStatus).toBe('testing'));
   await act(async () => identifyServer(secure));
   if (secure) {
@@ -271,6 +279,44 @@ describe('challenge-response login from the sign-in screen', () => {
       `$challenge$${Buffer.from(nonce).toString('base64')}$${createHmac('sha256', key).update(nonce).digest('base64')}`,
     );
   });
+
+  it.each(['accepted', 'rejected', 'superseded'])(
+    'honours a manual opt-out after opening Watch a replay only if the original sign-in succeeds (%s)', async outcome => {
+      const { hostId } = await mountLogin(verifier, true, true);
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Save password' }));
+      await submitAndChallenge(false);
+      await waitFor(() => expect(findAllSessionCommands(Command_Login_ext)).toHaveLength(1));
+      fireEvent.click(screen.getByRole('link', { name: 'Watch a replay' }));
+      expect(await screen.findByText('Replay library')).toBeVisible();
+      expect(screen.queryByLabelText('Username')).toBeNull();
+
+      await act(async () => {
+        if (outcome === 'superseded') {
+          getWebClient().request.authentication.login({ host: 'server.example', port: '4748', userName: 'alice', password: '' });
+          identifyServer(false);
+        }
+        deliverMessage(buildResponseMessage(buildResponse({
+          cmdId: findLastSessionCommand(Command_Login_ext).cmdId,
+          responseCode: outcome === 'rejected' ? Response_ResponseCode.RespWrongPassword : Response_ResponseCode.RespOk,
+          ext: Response_Login_ext,
+          value: create(Response_LoginSchema, { userInfo: create(ServerInfo_UserSchema, { name: 'alice' }) }),
+        })));
+      });
+      expect(Boolean(store.getState().server.user)).toBe(outcome !== 'rejected');
+      expect(settingsStore.peek()?.autoConnect).toBe(true);
+      if (outcome === 'accepted') {
+        expect(loginAttempt.get().pending).toBe(false);
+      }
+      await waitFor(async () => expect((await HostDTO.get(hostId)).remember).toBe(outcome !== 'accepted'));
+      expect(Boolean((await HostDTO.get(hostId)).hashedPassword)).toBe(outcome !== 'accepted');
+      if (outcome === 'accepted') {
+        act(() => {
+          store.dispatch(server.Actions.disconnected());
+        });
+        expect(loginAttempt.get().failed).toBe(false);
+      }
+    },
+  );
 
   it('saves after a failed background probe without exposing the verifier to Redux snapshots or replay', async () => {
     const { hostId } = await mountLogin();

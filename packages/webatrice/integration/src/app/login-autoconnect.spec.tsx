@@ -254,6 +254,17 @@ describe('saved credentials on an edited host (real Dexie)', () => {
     expect(row.hashedPassword === selectedHost.hashedPassword).toBe(true);
   });
 
+  it('honours Alice’s pending opt-out after another tab resets Bob on the same server', async () => {
+    await seedAutoConnect('$scrypt$original');
+    const { selectedHost } = await getKnownHosts();
+    await forgetPassword(await HostDTO.get(selectedHost.id!), 'Bob');
+    await persistLoginCredentials(undefined, { selectedHost, userName: 'alice', remember: false }, updateKnownHost);
+    knownHostsStore.reset();
+    const { selectedHost: reloaded } = await getKnownHosts();
+    expect(reloaded.remember).toBe(false);
+    expect(Boolean(reloaded.hashedPassword)).toBe(false);
+  });
+
   it('matches the effective socket address, preserving other paths, accounts and malformed rows', async () => {
     const common = { name: 'Local', host: 'test.example/play', port: '4748', editable: true,
       userName: 'alice', remember: true, hashedPassword: 'saved' };

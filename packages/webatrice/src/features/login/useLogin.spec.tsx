@@ -59,8 +59,8 @@ function setup(preloadedState: Partial<RootState>) {
       </Provider>
     );
   }
-  const { result, rerender } = renderHook(() => useLogin(), { wrapper: Wrapper });
-  return { result, rerender, webClient, store, hostsUpdate };
+  const { result, rerender, unmount } = renderHook(() => useLogin(), { wrapper: Wrapper });
+  return { result, rerender, unmount, webClient, store, hostsUpdate };
 }
 
 const makeLoginValues = (overrides: any = {}) => ({
@@ -254,6 +254,49 @@ describe('useLogin', () => {
     expect(hostsUpdate).not.toHaveBeenCalled();
     expect(result.current.submitButtonDisabled).toBe(false);
   });
+
+  it.each(['success', 'rejection', 'disconnect', 'replacement', 'activation', 'anonymous', 'clear'])(
+    'settles an unmounted manual sign-in exactly once on %s', outcome => {
+      const { result, store, hostsUpdate, unmount } = setup(disconnectedState);
+      const selectedHost = makeHost({ userName: 'alice', hashedPassword: 'saved' });
+      const removed = vi.fn();
+      const subscribe = store.subscribe;
+      const spy = vi.spyOn(store, 'subscribe').mockImplementationOnce(listener => {
+        const stop = subscribe(listener);
+        return () => {
+          removed();
+          stop();
+        };
+      });
+      act(() => result.current.handleLogin(makeLoginValues({ userName: 'alice', selectedHost, remember: true })));
+      spy.mockRestore();
+      unmount();
+      expect(removed).not.toHaveBeenCalled();
+      const session = attachResponseHandlers(store).session;
+      const signIn = () => {
+        store.dispatch(server.Actions.updateUser({ user: makeUser({ name: 'alice' }) }));
+        session.loginSuccessful({ hashedPassword: 'updated' });
+      };
+      switch (outcome) {
+        case 'success': signIn(); break;
+        case 'rejection': store.dispatch(server.Actions.loginFailed(undefined)); break;
+        case 'disconnect': store.dispatch(server.Actions.disconnected()); break;
+        case 'replacement': store.dispatch(server.Actions.connectionAttempted()); break;
+        case 'activation': store.dispatch(server.Actions.accountAwaitingActivation({
+          options: { host: selectedHost.host, port: selectedHost.port, userName: 'alice' },
+        })); break;
+        case 'anonymous': session.loginSuccessful({}); break;
+        case 'clear': store.dispatch(server.Actions.clearStore()); break;
+      }
+      expect(removed).toHaveBeenCalledOnce();
+      signIn();
+      expect(hostsUpdate.mock.calls.length).toBe(outcome === 'success' ? 1 : 0);
+      if (outcome === 'success') {
+        const snapshot = hostsUpdate.mock.calls[0][2];
+        expect('password' in snapshot || 'hashedPassword' in snapshot).toBe(false);
+      }
+    },
+  );
 
   it('warns if turning off Save password succeeds at login but fails to remove the local credential', async () => {
     const { result, store, hostsUpdate } = setup(disconnectedState);

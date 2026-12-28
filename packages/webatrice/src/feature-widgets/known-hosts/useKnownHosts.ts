@@ -1,6 +1,6 @@
 import { buildWebSocketUrl } from '@cockatrice/sockatrice';
 import { HostDTO } from '@app/services';
-import { Host } from '@app/types';
+import type { Host, PendingLoginHost } from '@app/types';
 import { DefaultHosts } from '@app/utils';
 
 import { createSharedStore, Loadable, useSharedStore } from '@app/hooks';
@@ -69,7 +69,9 @@ function applyRemovals(hosts: HostDTO[], removals: Set<Removal>) {
     // A late save for Bob could be replacing Alice on this row. Invalidate
     // all earlier saves to the endpoint, but keep Alice's existing password.
     const clear = matches.some(r => !r.userName || !host.userName || r.userName.toLowerCase() === host.userName.toLowerCase());
-    return Object.assign(new HostDTO(), host, clear ? forgotten : {}, { credentialRevision: (host.credentialRevision ?? 0) + 1 });
+    return Object.assign(new HostDTO(), host, clear
+      ? { ...forgotten, credentialRevision: (host.credentialRevision ?? 0) + 1 }
+      : { saveRevision: (host.saveRevision ?? 0) + 1 });
   }));
 }
 
@@ -124,15 +126,20 @@ const add = (host: Host) => changeHosts(async hosts => {
   return created;
 });
 
-export const updateKnownHost = (id: number, patch: Partial<Host>, expected?: Host) => {
-  if (expected && patch.remember === false && expected.hashedPassword) {
+function hadPassword(host: Host | PendingLoginHost) {
+  return 'hadSavedPassword' in host ? host.hadSavedPassword : Boolean(host.hashedPassword);
+}
+
+export const updateKnownHost = (id: number, patch: Partial<Host>, expected?: Host | PendingLoginHost) => {
+  if (expected && patch.remember === false && hadPassword(expected)) {
     return requestRemoval({ endpoint: endpointKey(expected), row: { id, revision: expected.credentialRevision } });
   }
   return changeHosts(async hosts => {
     const row = hosts.find(h => h.id === id);
     if (!row || (expected && (row.host !== expected.host || row.port !== expected.port
-      || row.credentialRevision !== expected.credentialRevision
-      || row.userName !== expected.userName || row.hashedPassword !== expected.hashedPassword))) {
+      || row.credentialRevision !== expected.credentialRevision || row.saveRevision !== expected.saveRevision
+      || row.userName !== expected.userName || hadPassword(row) !== hadPassword(expected)
+      || ('hashedPassword' in expected && row.hashedPassword !== expected.hashedPassword)))) {
       return;
     }
     const edited = (patch.host !== undefined && patch.host !== row.host)
