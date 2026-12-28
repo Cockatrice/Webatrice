@@ -71,6 +71,8 @@ The flag is "experimental" by name but has been stable since `@changesets/cli@2.
 
 **On any `@changesets/cli` minor or major upgrade**, re-verify with `npx changeset status --verbose` that bump levels still match this policy. If the flag becomes default or is renamed, update the config accordingly.
 
+[Dependabot](../.github/dependabot.yml) skips major upgrades of `changesets/action` while this repository uses CLI v2. Migrate the CLI and both release workflows together before lifting the restriction. [Action v2](https://github.com/changesets/action/releases/tag/v2.0.0) requires CLI v3 and changes the token, publish command and output names.
+
 ## Semver policy
 
 A `major` bump is required when any of these change:
