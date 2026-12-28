@@ -1,11 +1,12 @@
 import { useCallback, useRef, useState } from 'react';
+import { useStore } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@app/components';
 import { useFireOnce, useReduxEffect } from '@app/hooks';
 import { useKnownHosts } from '@app/feature-widgets/known-hosts';
 import { useWebClient } from '@cockatrice/datatrice/react';
-import { getLoginCredential, server } from '@cockatrice/datatrice';
+import { server, withLoginCredential } from '@cockatrice/datatrice';
 import { useAppSelector } from '@app/store';
 import { getHostKey, getHostPort } from '@app/utils';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
@@ -68,6 +69,7 @@ export function useLogin(): Login {
   const loginMissingFeatures = useAppSelector(server.Selectors.getLoginMissingFeatures);
   const loginLocalFailure = useAppSelector(server.Selectors.getLoginLocalFailure);
   const webClient = useWebClient();
+  const store = useStore();
   const { t } = useTranslation();
 
   const passwordChangeRequired =
@@ -213,10 +215,12 @@ export function useLogin(): Login {
     loginAttempt.failed();
   }, [server.Types.CONNECTION_FAILED, server.Types.LOGIN_FAILED, server.Types.DISCONNECTED, server.Actions.connectUnreachable.type], []);
 
-  useReduxEffect<{ options: WebsocketTypes.LoginSuccessContext }>(({ payload: { options } }) => {
+  useReduxEffect<{ loginId: number }>(({ payload: { loginId } }) => {
     const loginForm = rememberLoginRef.current;
     if (loginForm && 'remember' in loginForm) {
-      persistLoginCredentials(getLoginCredential(options), loginForm, knownHosts.update);
+      withLoginCredential(store, loginId, credential => {
+        void persistLoginCredentials(credential, loginForm, knownHosts.update);
+      });
     }
     rememberLoginRef.current = null;
     loginAttempt.succeeded();

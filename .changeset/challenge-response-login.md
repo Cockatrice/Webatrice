@@ -8,4 +8,4 @@ Sign in with typed or saved passwords on Servatrice 3.1, including strict server
 
 Sockatrice and Datatrice require Node.js 20.19.0 or later. Implementations of `ISessionResponse.loginFailed` now receive an optional `LoginFailure` object instead of a numeric response code. Registration failures can also include a response code.
 
-Datatrice adds failure details to server state. Its login success action no longer contains a reusable password credential. Synchronous subscribers that save credentials must call `getLoginCredential(options)` during dispatch.
+Datatrice adds failure details to server state. Its login success action no longer contains a reusable password credential. Synchronous subscribers that save credentials must call `withLoginCredential(store, loginId, receive)` during dispatch.

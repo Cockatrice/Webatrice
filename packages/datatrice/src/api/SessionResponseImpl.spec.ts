@@ -25,7 +25,7 @@ import {
 } from '@cockatrice/sockatrice/generated';
 import { Actions as ServerActions } from '../store/server/server.actions';
 import { Actions as GameActions } from '../store/games/game.actions';
-import { getLoginCredential, SessionResponseImpl } from './SessionResponseImpl';
+import { withLoginCredential, SessionResponseImpl } from './SessionResponseImpl';
 
 function setup() {
   const store = createStore();
@@ -164,26 +164,42 @@ describe('SessionResponseImpl forwards', () => {
     expect(dispatch).toHaveBeenCalledWith(ServerActions.clearStore());
   });
 
-  it('makes the credential available only during dispatch and keeps it out of Redux', () => {
+  it('keeps credentials out of Redux and isolates nested and cross-store login deliveries', () => {
     const { store, impl, dispatch } = setup();
-    let credential: string | undefined;
+    const other = createStore();
+    const receive = vi.fn();
+    let firstId: number | undefined;
     store.subscribe(() => {
-      credential = getLoginCredential(dispatch.mock.lastCall![0].payload.options);
+      const { loginId } = (dispatch.mock.lastCall![0] as ReturnType<typeof ServerActions.loginSuccessful>).payload;
+      if (firstId === undefined) {
+        firstId = loginId!;
+        impl.loginSuccessful({ hashedPassword: 'inner' });
+      } else {
+        withLoginCredential(store, firstId, receive);
+      }
+      withLoginCredential(other, loginId!, receive);
+      withLoginCredential(store, loginId!, receive);
     });
     impl.loginSuccessful({ hashedPassword: 'private-verifier', missingFeatures: ['feature'] });
-    expect(credential).toBe('private-verifier');
-    const action = dispatch.mock.lastCall![0];
-    expect(action).toEqual(ServerActions.loginSuccessful({ options: { missingFeatures: ['feature'] } }));
-    expect(getLoginCredential(action.payload.options)).toBeUndefined();
-    expect(getLoginCredential({ ...action.payload.options })).toBeUndefined();
+    withLoginCredential(store, firstId!, receive);
+    expect(receive.mock.calls).toEqual([['inner'], ['private-verifier']]);
+    expect(dispatch.mock.calls[0][0]).toEqual(ServerActions.loginSuccessful({
+      options: { missingFeatures: ['feature'] }, loginId: firstId,
+    }));
+    expect(JSON.stringify(dispatch.mock.calls)).not.toContain('private-verifier');
     expect(JSON.stringify(store.getState())).not.toContain('private-verifier');
   });
 
-  it('loginSuccessful', () => {
-    const { impl, dispatch } = setup();
-    const options = { userName: 'alice' } as WebsocketTypes.LoginSuccessContext;
-    impl.loginSuccessful(options);
-    expect(dispatch).toHaveBeenCalledWith(ServerActions.loginSuccessful({ options }));
+  it('clears the handoff when a subscriber throws', () => {
+    const { store, impl, dispatch } = setup();
+    store.subscribe(() => {
+      throw new Error('listener failed');
+    });
+    expect(() => impl.loginSuccessful({ hashedPassword: 'private' })).toThrow('listener failed');
+    const action = dispatch.mock.lastCall![0] as ReturnType<typeof ServerActions.loginSuccessful>;
+    const receive = vi.fn();
+    withLoginCredential(store, action.payload.loginId!, receive);
+    expect(receive).not.toHaveBeenCalled();
   });
 
   it('loginFailed', () => {

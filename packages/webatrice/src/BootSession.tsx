@@ -1,10 +1,9 @@
 import { useLayoutEffect, type ReactNode } from 'react';
 import { useStore } from 'react-redux';
 import type { Store } from '@reduxjs/toolkit';
-import { rooms, getLoginCredential, server } from '@cockatrice/datatrice';
+import { rooms, server, withLoginCredential } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import type { WebClient } from '@cockatrice/sockatrice';
-import type { WebsocketTypes } from '@cockatrice/sockatrice/types';
 import type { ServerInfo_Room } from '@cockatrice/sockatrice/generated';
 import type { RootState } from '@app/store';
 import { getHostKey, getHostPort } from '@app/utils';
@@ -75,12 +74,14 @@ export function observeHomeSession(store: Store<RootState>, client: WebClient): 
       pendingRooms.clear();
       if (autoLoginGate.inFlight && autoLoginGate.source === 'boot') {
         const host = knownHostsStore.peek()?.selectedHost;
-        const { options } = action.payload as { options: WebsocketTypes.LoginSuccessContext };
+        const { loginId } = action.payload as { loginId: number };
         if (host && autoLoginGate.target === getHostKey(host)
           && host.userName === server.Selectors.getUser(state)?.name) {
-          void persistLoginCredentials(getLoginCredential(options), {
-            selectedHost: host, remember: true, userName: host.userName,
-          }, updateKnownHost)?.catch(() => undefined);
+          withLoginCredential(store, loginId, credential => {
+            void persistLoginCredentials(credential, {
+              selectedHost: host, remember: true, userName: host.userName,
+            }, updateKnownHost)?.catch(() => undefined);
+          });
         }
         loginAttempt.succeeded();
       }

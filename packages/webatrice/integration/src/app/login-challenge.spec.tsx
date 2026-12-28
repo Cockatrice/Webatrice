@@ -3,6 +3,7 @@ import { create } from '@bufbuild/protobuf';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { server, withLoginCredential } from '@cockatrice/datatrice';
 import { Login } from '@app/features/login';
 import { HostDTO, SettingDTO } from '@app/services';
 import { APP_USER } from '@app/types';
@@ -124,6 +125,35 @@ describe('challenge-response login from the sign-in screen', () => {
     expect(findLastSessionCommand(Command_Login_ext).value.hashedPassword).toBe(
       `$challenge$${Buffer.from(nonce).toString('base64')}$${createHmac('sha256', key).update(nonce).digest('base64')}`,
     );
+  });
+
+  it('saves a successful verifier without exposing it to cloned Redux snapshots or replay', async () => {
+    const { hostId } = await mountLogin();
+    await submitAndChallenge(false);
+    await waitFor(() => expect(findAllSessionCommands(Command_Login_ext)).toHaveLength(1), { timeout: 30000 });
+    const snapshots: unknown[] = [];
+    const unsubscribe = store.subscribe(() => {
+      const { action } = store.getState();
+      if (action.type === server.Types.LOGIN_SUCCESSFUL) {
+        snapshots.push(action.payload);
+      }
+    });
+    try {
+      await act(async () => {
+        deliverMessage(buildResponseMessage(buildResponse({
+          cmdId: findLastSessionCommand(Command_Login_ext).cmdId,
+          ext: Response_Login_ext,
+          value: create(Response_LoginSchema, { userInfo: create(ServerInfo_UserSchema, { name: 'alice' }) }),
+        })));
+      });
+      await waitFor(async () => expect((await HostDTO.get(hostId))?.hashedPassword).toBe(verifier));
+      expect(snapshots).toEqual([{ loginId: expect.any(Number), options: { missingFeatures: [] } }]);
+      const receive = vi.fn();
+      withLoginCredential(store, (snapshots[0] as { loginId: number }).loginId, receive);
+      expect(receive).not.toHaveBeenCalled();
+    } finally {
+      unsubscribe();
+    }
   });
 
   it('does not persist the derived verifier when the server rejects the typed password', async () => {

@@ -35,15 +35,15 @@ function invalidUsername(t: TFunction, reason: string | null): string {
     return `${title} ${t('Login.status.invalidUsername.fallback')}`;
   }
   const [min, max, lowercase, uppercase, numeric, firstPunctuation, characters, words = '', expressions = ''] = rules;
-  const allowed = (flag: string, yes: string, no: string) =>
-    t(`Login.status.invalidUsername.${Number(flag) > 0 ? yes : no}`);
   const list = [
     t('Login.status.invalidUsername.length', { min, max }),
-    allowed(lowercase, 'lowercase', 'noLowercase'),
-    allowed(uppercase, 'uppercase', 'noUppercase'),
-    allowed(numeric, 'numeric', 'noNumeric'),
+    Number(lowercase) > 0 ? t('Login.status.invalidUsername.lowercase') : t('Login.status.invalidUsername.noLowercase'),
+    Number(uppercase) > 0 ? t('Login.status.invalidUsername.uppercase') : t('Login.status.invalidUsername.noUppercase'),
+    Number(numeric) > 0 ? t('Login.status.invalidUsername.numeric') : t('Login.status.invalidUsername.noNumeric'),
     ...(characters ? [t('Login.status.invalidUsername.punctuation', { characters })] : []),
-    allowed(firstPunctuation, 'firstPunctuation', 'noFirstPunctuation'),
+    Number(firstPunctuation) > 0
+      ? t('Login.status.invalidUsername.firstPunctuation')
+      : t('Login.status.invalidUsername.noFirstPunctuation'),
   ];
   if (words.startsWith('\n')) {
     const serverRules = words.split('\n').filter(Boolean).join('; ');

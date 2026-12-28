@@ -1,2 +1,2 @@
-export { getLoginCredential } from './SessionResponseImpl';
+export { withLoginCredential } from './SessionResponseImpl';
 export { attachResponseHandlers } from './attachResponseHandlers';

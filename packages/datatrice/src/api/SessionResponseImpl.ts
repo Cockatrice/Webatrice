@@ -25,11 +25,17 @@ import { Actions as ServerActions } from '../store/server/server.actions';
 import { Actions as GameActions } from '../store/games/game.actions';
 
 type LoginSuccess = WebsocketTypes.LoginSuccessContext;
-const credentials = new WeakMap<LoginSuccess, string>();
+// The app snapshots actions with structuredClone. A non-secret ID survives that
+// copy, while the credential stays with the originating store for this dispatch.
+let nextLoginId = 0;
+const activeLogins = new WeakMap<Store, { loginId: number; credential?: string }>();
 
-/** Available only to synchronous subscribers during this login's dispatch, never in the action or state. */
-export function getLoginCredential(options: LoginSuccess): string | undefined {
-  return credentials.get(options);
+/** Synchronous only. Replayed actions, other stores and nested logins cannot read this credential. */
+export function withLoginCredential(store: Store, loginId: number, receive: (credential?: string) => void): void {
+  const current = activeLogins.get(store);
+  if (current && current.loginId === loginId) {
+    receive(current.credential);
+  }
 }
 
 type PendingActivation = WebsocketTypes.PendingActivationContext;
@@ -50,13 +56,17 @@ export class SessionResponseImpl implements WebsocketTypes.ISessionResponse {
   }
 
   loginSuccessful({ hashedPassword, ...options }: LoginSuccess): void {
-    if (hashedPassword) {
-      credentials.set(options, hashedPassword);
-    }
+    const loginId = ++nextLoginId;
+    const previous = activeLogins.get(this.store);
+    activeLogins.set(this.store, { loginId, credential: hashedPassword });
     try {
-      this.store.dispatch(ServerActions.loginSuccessful({ options }));
+      this.store.dispatch(ServerActions.loginSuccessful({ options, loginId }));
     } finally {
-      credentials.delete(options);
+      if (previous) {
+        activeLogins.set(this.store, previous);
+      } else {
+        activeLogins.delete(this.store);
+      }
     }
   }
 

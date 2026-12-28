@@ -55,7 +55,7 @@ Servatrice protocol behaviors the data layer accommodates:
 
 ## Login credentials
 
-Only synchronous subscribers to `server.Types.LOGIN_SUCCESSFUL` can call `getLoginCredential(options)` with that signal's options. Datatrice clears the private handoff when dispatch returns, even on failure. Keep reusable credentials out of actions, state and logs.
+Only synchronous subscribers to `server.Types.LOGIN_SUCCESSFUL` can call `withLoginCredential(store, loginId, receive)` with that signal's login ID. Datatrice clears the private handoff when dispatch returns, even on failure. Keep reusable credentials out of actions, state and logs.
 
 ## Server capabilities
 

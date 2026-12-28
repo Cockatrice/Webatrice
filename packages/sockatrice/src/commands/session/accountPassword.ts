@@ -2,7 +2,9 @@ import { create } from '@bufbuild/protobuf';
 import { WebClient } from '../../WebClient';
 import { CommandFailure } from '../../types/CommandFailure';
 
-import { Command_AccountPassword_ext, Command_AccountPasswordSchema, type AccountPasswordParams, Response_ResponseCode } from '../../generated';
+import {
+  Command_AccountPassword_ext, Command_AccountPasswordSchema, type AccountPasswordParams, Response_ResponseCode,
+} from '../../generated';
 import { generateSalt, generatePasswordVerifier, hashPassword } from '../../utils';
 import { prepareAuthentication } from './prepareAuthentication';
 
@@ -46,7 +48,9 @@ async function changePassword(
       ? generatePasswordVerifier(newPassword, signal)
       : hashPassword(generateSalt(), newPassword),
     () => onFailure?.(Response_ResponseCode.RespNotConnected, CommandFailure.Disconnected),
-    () => { throw new Error('Unable to prepare the new password'); },
+    () => {
+      throw new Error('Unable to prepare the new password');
+    },
     (hashedNewPassword) => sendAccountPassword({ oldPassword, hashedNewPassword }, onChanged, onFailure),
   );
 }
