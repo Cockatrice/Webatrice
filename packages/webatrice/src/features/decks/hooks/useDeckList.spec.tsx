@@ -362,6 +362,22 @@ describe('useDeckList', () => {
       expect(webClient.request.session.deckDelDir).not.toHaveBeenCalled();
     });
 
+    it('blocks writes to a private folder with a public supplementary-character sibling', () => {
+      const { webClient, store } = setup('Deck😃');
+      const deckList = create(Response_DeckListSchema, { root: { items: [
+        { id: 7, name: 'Deck😀', folder: { isPublic: true } },
+        { id: 8, name: 'Deck😃', folder: {} },
+      ] } });
+      act(() => store.dispatch(server.Actions.backendDecks({ deckList })));
+      act(() => {
+        latest.importDeck(COD('modern'));
+        latest.deleteFolder('Deck😃');
+      });
+      expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+      expect(webClient.request.session.deckDelDir).not.toHaveBeenCalled();
+      expect(latest.storageError).toBe('Decks.folderPathAmbiguous');
+    });
+
     it('rejects paths that would hit a public sibling before tracking uploads or evicting cached edits', () => {
       const { webClient, store, onDeckCreated } = setup(privatePath);
       act(() => store.dispatch(server.Actions.backendDecks({ deckList: deckPathSiblings() })));

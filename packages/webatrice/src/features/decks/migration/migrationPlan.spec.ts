@@ -127,6 +127,18 @@ describe('planDeckImport', () => {
     });
   });
 
+  it('does not create a supplementary-character alias of an existing or planned folder', () => {
+    const options = { destination: '', choice: 'skip' as const, selected };
+    const items = [scanned('a', 'Deck', ['Deck😀']), scanned('b', 'Other', ['Deck😃', 'Inside'])];
+    const planned = planDeckImport(items, folder([]), options);
+    expect(planned.folders).toEqual([{ parent: '', name: 'Deck😀' }]);
+    expect(planned.uploads).toEqual([{ id: 'a', path: 'Deck😀', name: 'Deck' }]);
+    expect(planned.skipped).toEqual([{ id: 'b', reason: 'ambiguous' }]);
+    expect(planDeckImport([items[1]], folder([{ name: 'Deck😀' }]), options)).toEqual({
+      folders: [], uploads: [], skipped: [{ id: 'b', reason: 'ambiguous' }],
+    });
+  });
+
   it('skips overlong destination and source names without creating any ancestors', () => {
     const name = '🌱'.repeat(30);
     const plan = planDeckImport([scanned('a', 'Deck', ['Outer', name + 'x'])], root, { destination: '', choice: 'skip', selected });

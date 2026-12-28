@@ -85,6 +85,26 @@ describe('deckMoveTarget', () => {
     expect(deckMoveTarget(tree, 'Outer/Work/Inner')).toBe('ambiguous');
   });
 
+  it('blocks supplementary-character collisions at each path level and during folder creation', () => {
+    const tree = create(ServerInfo_DeckStorage_FolderSchema, { items: [
+      { name: 'Deck😀', folder: { isPublic: true } }, folder('Deck😃', [folder('Inner', [])]),
+    ] });
+    expect(deckMoveTarget(tree, 'Deck😀')).toBe('ambiguous');
+    expect(deckMoveTarget(tree, 'Deck😃/Inner')).toBe('ambiguous');
+    expect(checkNewFolderName('Deck😃', '', ['Deck😀'])).toEqual({ problem: 'exists' });
+    expect(checkNewFolderName('déck😃', '', ['Deck😀 '])).toEqual({ problem: 'exists' });
+  });
+
+  it('keeps distinct names and exact single supplementary-character folders usable', () => {
+    const names = ['Deck', 'Deck😀', 'Deck\uFFFD', 'Other😃', 'Deck😃😃', '😃Deck'];
+    const tree = create(ServerInfo_DeckStorage_FolderSchema, { items: names.map((name) => folder(name, [])) });
+    for (const name of names) {
+      expect(deckMoveTarget(tree, name)).toBe('private');
+      expect(checkNewFolderName(name, '', names.filter((other) => other !== name))).toEqual({ name });
+    }
+    expect(deckMoveTarget(tree, 'Deck😃')).toBe('missing');
+  });
+
   it('blocks a private path that would be truncated to a public path at 255 UTF-8 bytes', () => {
     const { root } = deckPathSiblings();
     expect(deckMoveTarget(root, publicPath)).toBe('public');

@@ -72,8 +72,19 @@ export type DeckMoveTarget = 'private' | 'public' | 'ambiguous' | 'missing';
 // tables vary, so only the server can guarantee an unambiguous lookup across all versions.
 const folderNames = new Intl.Collator('en', { sensitivity: 'base' });
 
+// Legacy utf8mb4_unicode_ci can give different supplementary characters the
+// same weight. Keep one supplementary scalar per position, distinct from U+FFFD.
+const supplementary = /[\u{10000}-\u{10FFFF}]/gu;
+
 export function sameFolderName(left: string, right: string): boolean {
-  return folderNames.compare(left.trimEnd(), right.trimEnd()) === 0;
+  const a = left.trimEnd();
+  const b = right.trimEnd();
+  if (folderNames.compare(a, b) === 0) {
+    return true;
+  }
+  const legacyA = a.replace(supplementary, '\u{1F600}');
+  const legacyB = b.replace(supplementary, '\u{1F600}');
+  return (legacyA !== a || legacyB !== b) && folderNames.compare(legacyA, legacyB) === 0;
 }
 
 export function deckMoveTarget(root: ServerInfo_DeckStorage_Folder | undefined, path: string): DeckMoveTarget {
