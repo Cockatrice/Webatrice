@@ -81,6 +81,13 @@ describe('passwordHashAvailable', () => {
     expect(passwordHashAvailable()).toBe(true);
   });
 
+  it('uses the library fallback when subtle has no digest method', async () => {
+    vi.stubGlobal('crypto', { subtle: {} });
+    expect(await hashPassword('xyz', 'mypass')).toBe(
+      'xyzxkpMHfgOZf7oqwHI7ckjmVCjEMgZwjWrsUhzD7OPOsXk98+ILxHCn9bwl93QLLsD10b21dyANoqPNlqTb2f18g==',
+    );
+  });
+
   it('is false without crypto.subtle, as outside a secure context', () => {
     vi.stubGlobal('crypto', { getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto) });
     expect(passwordHashAvailable()).toBe(false);

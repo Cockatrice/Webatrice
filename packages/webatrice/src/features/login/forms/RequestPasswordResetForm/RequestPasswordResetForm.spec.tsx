@@ -128,15 +128,32 @@ describe('RequestPasswordResetForm', () => {
     expect(screen.getByText('RequestPasswordResetForm.error')).toBeTruthy();
   });
 
-  test('reveals the email field when RESET_PASSWORD_CHALLENGE is dispatched', () => {
+  test.each(['server', 'account', 'unchanged'])('accepts a challenge only for the submitted request (%s)', async edit => {
     const { store } = renderWithProviders(
       <RequestPasswordResetForm onSubmit={vi.fn()} skipTokenRequest={vi.fn()} />,
       { preloadedState: disconnectedState },
     );
+    fireEvent.click(screen.getByTestId('pick-host'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'RequestPasswordResetForm.request' }));
+    });
+    if (edit === 'account') {
+      fireEvent.change(screen.getByLabelText('Common.label.username'), { target: { value: 'bob' } });
+    } else if (edit === 'server') {
+      hoisted.host = makeHost({ id: 1, host: 'other.example', userName: 'preset' });
+      fireEvent.click(screen.getByTestId('pick-host'));
+    }
     act(() => {
+      store.dispatch(server.Actions.disconnected());
       store.dispatch({ type: server.Types.RESET_PASSWORD_CHALLENGE, payload: {} });
     });
-    expect(screen.getByLabelText('Common.label.email')).toBeTruthy();
-    expect(screen.getByText('RequestPasswordResetForm.mfaEnabled')).toBeTruthy();
+    if (edit === 'unchanged') {
+      expect(screen.getByLabelText('Common.label.email')).toBeInTheDocument();
+      expect(screen.getByText('RequestPasswordResetForm.mfaEnabled')).toBeInTheDocument();
+    } else {
+      expect(screen.queryByLabelText('Common.label.email')).toBeNull();
+      expect(screen.getByTestId('pick-host')).toBeEnabled();
+      expect(screen.getByLabelText('Common.label.username')).toBeEnabled();
+    }
   });
 });

@@ -50,6 +50,7 @@ it('cleans modules before remount, cancels requests synchronously and preserves 
     act(() => view.store.dispatch(server.Actions.clearStore()));
     expect(screen.getByRole('textbox')).toHaveValue('');
     expect(cleanup).toHaveBeenCalledTimes(2);
+    act(() => view.store.dispatch(server.Actions.updateUser({ user: { name: 'alice' } })));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'discard on disconnect' } });
     act(() => view.store.dispatch(server.Actions.updateStatus({
       status: { state: WebsocketTypes.StatusEnum.DISCONNECTED, description: null },
@@ -59,6 +60,26 @@ it('cleans modules before remount, cancels requests synchronously and preserves 
     view.unmount();
     act(() => view.store.dispatch(server.Actions.clearStore()));
     expect(cleanup).toHaveBeenCalledTimes(3);
+  } finally {
+    unsubscribe();
+  }
+});
+
+it('keeps what a signed-out page holds when its socket closes', () => {
+  const cleanup = vi.fn();
+  const unsubscribe = onSessionEnd(cleanup);
+  function Probe() {
+    const [draft, setDraft] = useState('');
+    return <input aria-label="draft" value={draft} onChange={(event) => setDraft(event.target.value)} />;
+  }
+  const { store } = renderWithProviders(<SessionScope><Probe /></SessionScope>, { preloadedState: disconnectedState });
+  try {
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'typed username' } });
+    act(() => store.dispatch(server.Actions.updateStatus({
+      status: { state: WebsocketTypes.StatusEnum.DISCONNECTED, description: 'Connection Closed' },
+    })));
+    expect(screen.getByRole('textbox')).toHaveValue('typed username');
+    expect(cleanup).not.toHaveBeenCalled();
   } finally {
     unsubscribe();
   }

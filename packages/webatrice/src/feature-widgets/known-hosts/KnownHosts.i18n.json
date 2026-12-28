@@ -11,6 +11,7 @@
       "success": "Server reachable",
       "failed": "Couldn't reach the server"
     },
+    "forgetFailed": "This browser couldn’t remove your saved password. It may still be used if you reload the page.",
     "toast": "Host successfully {mode, select, created {created} deleted {deleted} other {edited}}.",
     "public": {
       "title": "Public servers",

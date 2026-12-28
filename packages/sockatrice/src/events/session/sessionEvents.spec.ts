@@ -258,6 +258,12 @@ describe('listRooms', () => {
 
 describe('connectionClosed', () => {
 
+  it('reports a failed connection, so the reason is not hidden behind a dialog', () => {
+    connectionClosed(create(Event_ConnectionClosedSchema, { reasonStr: 'custom' }));
+    expect(WebClient.instance.response.session.connectionFailed).toHaveBeenCalled();
+    expect(SessionCmds.disconnect).toHaveBeenCalled();
+  });
+
   it('uses reasonStr when provided', () => {
     connectionClosed(create(Event_ConnectionClosedSchema, { reason: 0, reasonStr: 'custom' }));
     expect(SessionCmds.updateStatus).toHaveBeenCalledWith(expect.anything(), 'custom');
@@ -368,6 +374,7 @@ describe('serverIdentification', () => {
 
   it('disconnects on protocol version mismatch', () => {
     serverIdentification(makeInfo({ protocolVersion: 99 }));
+    expect(WebClient.instance.response.session.connectionFailed).toHaveBeenCalled();
     expect(SessionCmds.updateStatus).toHaveBeenCalledWith(StatusEnum.DISCONNECTED, expect.stringContaining('Protocol version mismatch'));
     expect(SessionCmds.disconnect).toHaveBeenCalled();
     expect(WebClient.instance.response.session.updateInfo).not.toHaveBeenCalled();
@@ -376,6 +383,7 @@ describe('serverIdentification', () => {
   it('disconnects with a user-facing message when pending options are missing (reconnect path)', () => {
     serverIdentification(makeInfo());
     expect(SessionCmds.updateStatus).toHaveBeenCalledWith(StatusEnum.DISCONNECTED, 'Connection lost — please log in again');
+    expect(WebClient.instance.response.session.connectionFailed).toHaveBeenCalled();
     expect(SessionCmds.disconnect).toHaveBeenCalled();
     expect(WebClient.instance.response.session.updateInfo).not.toHaveBeenCalled();
   });
@@ -396,7 +404,7 @@ describe('serverIdentification', () => {
     serverIdentification(makeInfo({ serverOptions: 1 }));
     expect(SessionCmds.requestPasswordSalt).toHaveBeenCalledWith(
       expect.objectContaining({ userName: 'alice' }),
-      expect.any(Function),
+      expect.objectContaining({ onResponse: expect.any(Function) }),
       expect.any(Function),
     );
   });
@@ -497,20 +505,20 @@ describe('serverIdentification', () => {
     expect(WebClient.instance.response.session.updateInfo).toHaveBeenCalledWith('TestServer', '1.0', true);
   });
 
-  describe('when the client cannot hash (no Web Crypto outside a secure context)', () => {
+  describe('when Web Crypto is absent', () => {
     beforeEach(() => {
       (passwordSaltSupported as Mock).mockReturnValue(true);
       (passwordHashAvailable as Mock).mockReturnValue(false);
     });
 
-    it('LOGIN → logs in with the plain password instead of requesting a salt', () => {
+    it('LOGIN → still requests a salt', () => {
       (consumePendingOptions as Mock).mockReturnValue(makeLoginOptions());
       serverIdentification(makeInfo({ serverOptions: 1 }));
-      expect(SessionCmds.requestPasswordSalt).not.toHaveBeenCalled();
-      expect(SessionCmds.login).toHaveBeenCalledWith(expect.objectContaining({ userName: 'alice' }), 'pw');
+      expect(SessionCmds.requestPasswordSalt).toHaveBeenCalled();
+      expect(SessionCmds.login).not.toHaveBeenCalled();
     });
 
-    it('REGISTER → registers with the plain password', async () => {
+    it('REGISTER → registers with a salted hash', async () => {
       (consumePendingOptions as Mock).mockReturnValue({
         host: 'h', port: '1', userName: 'alice', password: 'pw',
         email: 'a@b.com', country: 'US', realName: 'Al',
@@ -518,7 +526,7 @@ describe('serverIdentification', () => {
       });
       await serverIdentification(makeInfo({ serverOptions: 1 }));
       expect(SessionCmds.register).toHaveBeenCalledWith(
-        expect.not.objectContaining({ hashedPassword: expect.anything() }),
+        expect.objectContaining({ hashedPassword: 'hashedFromSalt' }),
         'pw',
       );
     });
@@ -551,21 +559,18 @@ describe('serverIdentification', () => {
     it('salt callback with non-empty salt → login with pre-computed hashedPassword', async () => {
       setup();
       const [, onSalt] = (SessionCmds.requestPasswordSalt as Mock).mock.calls[0];
-      await onSalt('xyz');
+      await onSalt.onResponse({ passwordSalt: 'xyz' });
+      await Promise.resolve();
       expect(SessionCmds.login).toHaveBeenCalledWith(
         expect.objectContaining({ userName: 'alice', hashedPassword: 'hashedFromSalt' }),
-        'pw',
       );
     });
 
-    it('salt callback with empty salt falls back to plain-password login', async () => {
+    it('salt callback with empty salt drops all credentials for a guest', async () => {
       setup();
       const [, onSalt] = (SessionCmds.requestPasswordSalt as Mock).mock.calls[0];
-      await onSalt('');
-      expect(SessionCmds.login).toHaveBeenCalledWith(
-        expect.not.objectContaining({ hashedPassword: expect.anything() }),
-        'pw',
-      );
+      await onSalt.onResponse({ passwordSalt: '' });
+      expect(SessionCmds.login).toHaveBeenCalledWith({ host: 'h', port: '1', userName: 'alice' });
     });
 
     it('failure callback dispatches loginFailed and disconnects', () => {
@@ -611,7 +616,7 @@ describe('serverIdentification', () => {
       const [, onSalt] = (SessionCmds.requestPasswordSalt as Mock).mock.calls[0];
       await onSalt('xyz');
       expect(SessionCmds.activate).toHaveBeenCalledWith(
-        expect.objectContaining({ userName: 'alice', token: 'tok' }), 'pw', 'hashedFromSalt',
+        expect.objectContaining({ userName: 'alice', token: 'tok' }), undefined, 'hashedFromSalt',
       );
     });
 
@@ -620,7 +625,7 @@ describe('serverIdentification', () => {
       const [, onSalt] = (SessionCmds.requestPasswordSalt as Mock).mock.calls[0];
       await onSalt('');
       expect(SessionCmds.activate).toHaveBeenCalledWith(
-        expect.objectContaining({ userName: 'alice', token: 'tok' }), 'pw', undefined,
+        expect.objectContaining({ userName: 'alice', token: 'tok' }),
       );
     });
 
@@ -674,18 +679,15 @@ describe('serverIdentification', () => {
       await onSalt('xyz');
       expect(SessionCmds.forgotPasswordReset).toHaveBeenCalledWith(
         expect.objectContaining({ userName: 'alice', token: 'tok', hashedNewPassword: 'hashedFromSalt' }),
-        'newpw',
       );
     });
 
-    it('salt callback with empty salt falls back to plain newPassword reset', async () => {
+    it('rejects an empty salt without sending a plain new password', async () => {
       setup();
       const [, onSalt] = (SessionCmds.requestPasswordSalt as Mock).mock.calls[0];
       await onSalt('');
-      expect(SessionCmds.forgotPasswordReset).toHaveBeenCalledWith(
-        expect.not.objectContaining({ hashedNewPassword: expect.anything() }),
-        'newpw',
-      );
+      expect(SessionCmds.forgotPasswordReset).not.toHaveBeenCalled();
+      expect(WebClient.instance.response.session.resetPasswordFailed).toHaveBeenCalled();
     });
 
     it('failure callback dispatches resetPasswordFailed and disconnects', () => {

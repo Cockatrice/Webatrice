@@ -24,10 +24,12 @@ export interface WebSocketServiceConfig {
 
 export class WebSocketService {
   private socket: WebSocket | null = null;
+  // disconnect() clears socket immediately but its final close still belongs
+  // to us until a replacement is created or the service is disposed.
+  private socketGeneration = 0;
 
   private config: WebSocketServiceConfig;
   private keepAliveService: KeepAliveService;
-  private hasReportedError = false;
 
   private keepalive: number;
 
@@ -80,6 +82,7 @@ export class WebSocketService {
   }
 
   public dispose(): void {
+    this.socketGeneration++;
     this.intentionalDisconnect = true;
     this.clearReconnectTimer();
     this.closeActiveSocket(true);
@@ -106,6 +109,8 @@ export class WebSocketService {
   }
 
   private createWebSocket(url: string): WebSocket {
+    const generation = ++this.socketGeneration;
+    let hasReportedError = false;
     const socket = new WebSocket(url);
     socket.binaryType = 'arraybuffer';
 
@@ -114,9 +119,11 @@ export class WebSocketService {
     this.clearConnectionTimer = clearConnectionTimer;
 
     socket.onopen = () => {
+      if (this.socket !== socket) {
+        return;
+      }
       this.hasEverOpened = true;
       clearConnectionTimer();
-      this.hasReportedError = false;
       this.reconnectAttempts = 0;
       this.config.onStatusChange(StatusEnum.CONNECTED, 'Connected');
 
@@ -126,10 +133,13 @@ export class WebSocketService {
     };
 
     socket.onclose = () => {
+      if (generation !== this.socketGeneration) {
+        return;
+      }
       clearConnectionTimer();
       this.keepAliveService.endPingLoop();
 
-      if (this.shouldAttemptReconnect()) {
+      if (!hasReportedError && this.shouldAttemptReconnect()) {
         this.scheduleReconnect();
         return;
       }
@@ -140,21 +150,25 @@ export class WebSocketService {
 
       // @critical onerror + onclose both fire on failed connects; don't overwrite the richer error status.
       // See .github/instructions/sockatrice-transport.instructions.md#websocket-lifecycle.
-      if (!this.hasReportedError) {
+      if (!hasReportedError) {
         this.config.onStatusChange(StatusEnum.DISCONNECTED, 'Connection Closed');
       }
-      this.hasReportedError = false;
     };
 
     socket.onerror = () => {
+      if (generation !== this.socketGeneration) {
+        return;
+      }
       clearConnectionTimer();
-      this.hasReportedError = true;
+      hasReportedError = true;
       this.config.onStatusChange(StatusEnum.DISCONNECTED, 'Connection Failed');
       this.config.onConnectionFailed();
     };
 
     socket.onmessage = (event: MessageEvent) => {
-      this.config.onMessage(event);
+      if (this.socket === socket) {
+        this.config.onMessage(event);
+      }
     };
 
     return socket;
@@ -166,9 +180,6 @@ export class WebSocketService {
       return false;
     }
 
-    if (this.hasReportedError) {
-      return false;
-    }
     if (!this.hasEverOpened) {
       return false;
     }

@@ -45,6 +45,8 @@ vi.mock('@app/services', () => ({
       return mockSave.call(this);
     };
 
+    static readWrite = (scope: () => Promise<unknown>) => scope();
+
     static getAll = vi.fn(async () => {
       return stored.map((h) => {
         const inst = new MockHostDTO() as unknown as StoredHost;

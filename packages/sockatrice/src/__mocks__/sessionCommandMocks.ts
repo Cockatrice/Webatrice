@@ -13,6 +13,7 @@
 export function makeWebClientMock() {
   return {
     connect: vi.fn(),
+    beginAuthentication: vi.fn(() => ({ signal: new AbortController().signal, complete: () => true })),
     testConnect: vi.fn(),
     disconnect: vi.fn(),
     updateStatus: vi.fn(),

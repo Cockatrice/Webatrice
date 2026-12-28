@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography';
 import { InputField } from '@app/components';
 import { KnownHosts } from '@app/feature-widgets/known-hosts';
 import type { HostDTO } from '@app/services';
+import { sameAccount, sameLoginHost } from '../credentialTarget';
 import { useRequestPasswordResetForm } from './useRequestPasswordResetForm';
 
 import {
@@ -26,7 +27,12 @@ interface RequestPasswordResetFormProps {
 
 const RequestPasswordResetForm = ({ onSubmit, skipTokenRequest }: RequestPasswordResetFormProps) => {
   const { t } = useTranslation();
-  const { errorMessage, setErrorMessage, isMFA, setIsMFA } = useRequestPasswordResetForm();
+  const requested = useRef<Pick<RequestPasswordResetFormValues, 'selectedHost' | 'userName'> | null>(null);
+  const { errorMessage, setErrorMessage, isMFA, setIsMFA } = useRequestPasswordResetForm(() => {
+    const target = requested.current;
+    return Boolean(target && sameLoginHost(target.selectedHost, getValues('selectedHost'))
+      && sameAccount(target.userName, getValues('userName')));
+  });
 
   const schema = useMemo(() => buildRequestPasswordResetFormSchema(t, isMFA), [t, isMFA]);
 
@@ -41,16 +47,20 @@ const RequestPasswordResetForm = ({ onSubmit, skipTokenRequest }: RequestPasswor
 
   const selectedHost = watch('selectedHost');
 
+  // Probe metadata and renames must not reset an in-progress token request.
   useEffect(() => {
-    if (!selectedHost) {
+    if (selectedHost?.id == null) {
       return;
     }
+    requested.current = null;
     setValue('userName', selectedHost.userName ?? '');
+    setValue('email', '');
     setIsMFA(false);
-  }, [selectedHost, setValue, setIsMFA]);
+  }, [selectedHost?.id, selectedHost?.host, selectedHost?.port, selectedHost?.userName, setValue, setIsMFA]);
 
   const submit = handleSubmit((values) => {
     setErrorMessage(false);
+    requested.current = { selectedHost: values.selectedHost, userName: values.userName };
     onSubmit(values);
   });
 

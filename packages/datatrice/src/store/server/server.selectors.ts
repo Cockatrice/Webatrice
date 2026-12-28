@@ -19,6 +19,7 @@ import { reportSelectors } from './server.selectors.reports';
 type State = { server: ServerState };
 
 const EMPTY_USERS: ServerInfo_User[] = [];
+const EMPTY_FEATURES: string[] = [];
 const EMPTY_REPLAYS: ServerInfo_ReplayMatch[] = [];
 const EMPTY_MESSAGES: PrivateMessage[] = [];
 const EMPTY_NOTICES: PrivateChatNotice[] = [];
@@ -46,6 +47,10 @@ export const Selectors = {
   getLatency: ({ server }: State) => server.latency ?? EMPTY_LATENCY,
   getConnectUnreachable: ({ server }: State) => server.connectUnreachable ?? false,
   getLoginFailureCode: ({ server }: State) => server.loginFailureCode ?? null,
+  getLoginDeniedEndTime: ({ server }: State) => server.loginDeniedEndTime ?? null,
+  getLoginDeniedReason: ({ server }: State) => server.loginDeniedReason ?? null,
+  getLoginMissingFeatures: ({ server }: State) => server.loginMissingFeatures ?? EMPTY_FEATURES,
+  getLoginLocalFailure: ({ server }: State) => server.loginLocalFailure ?? null,
   supports: ({ server }: State, capability: ServerCapability): boolean =>
     serverSupports(server.info.version, capability),
   getUser: ({ server }: State) => server.user,
@@ -144,6 +149,7 @@ export const Selectors = {
   getPublicDecks: ({ server }: State, userName: string): Response_DeckList | undefined => server.publicDecks[userName],
   getDownloadedReplay: ({ server }: State) => server.downloadedReplay,
   getRegistrationError: ({ server }: State) => server.registrationError,
+  getRegistrationDeniedEndTime: ({ server }: State) => server.registrationDeniedEndTime ?? null,
   getNotifications: ({ server }: State) => server.notifications,
   getServerShutdown: ({ server }: State) => server.serverShutdown,
   getSortUsersBy: ({ server }: State) => server.sortUsersBy,

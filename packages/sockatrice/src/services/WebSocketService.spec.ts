@@ -13,6 +13,7 @@ type WebSocketInternal = WebSocketService & {
 
 let MockWS: Mock;
 let mockInstance: ReturnType<typeof installMockWebSocketHarness>['mockInstance'];
+let sockets: ReturnType<typeof installMockWebSocketHarness>['instances'];
 let restoreWebSocket: ReturnType<typeof installMockWebSocketHarness>['restore'];
 let mockConfig: WebSocketServiceConfig;
 let mockOnConnectionFailed: Mock;
@@ -27,6 +28,7 @@ beforeEach(() => {
   const installed = installMockWebSocketHarness();
   MockWS = installed.MockWS;
   mockInstance = installed.mockInstance;
+  sockets = installed.instances;
   restoreWebSocket = installed.restore;
 
   mockOnConnectionFailed = vi.fn();
@@ -329,6 +331,26 @@ describe('WebSocketService', () => {
   });
 
   describe('connect (re-entry)', () => {
+    it('ignores a delayed error and close from an intentional disconnect after a retry opens', () => {
+      const service = new WebSocketService(mockConfig);
+      service.connect({ host: 'h', port: '1' });
+      sockets[0].onopen();
+      service.disconnect();
+      service.connect({ host: 'h', port: '2' });
+      sockets[1].onopen();
+      mockOnStatusChange.mockClear();
+
+      sockets[0].onerror?.();
+      sockets[0].onclose?.();
+      vi.advanceTimersByTime(mockConfig.keepalive);
+      expect(mockOnConnectionFailed).not.toHaveBeenCalled();
+      expect(mockOnStatusChange).not.toHaveBeenCalled();
+      expect(mockConfig.keepAliveFn).toHaveBeenCalledOnce();
+
+      sockets[1].onclose();
+      expect(mockOnStatusChange).toHaveBeenCalledExactlyOnceWith(StatusEnum.DISCONNECTED, 'Connection Closed');
+    });
+
     it('closes an already-open prior socket immediately when connect is called twice', () => {
       const service = new WebSocketService(mockConfig);
       service.connect({ host: 'h', port: '1' });
@@ -453,13 +475,13 @@ describe('WebSocketService', () => {
       createReconnectService();
       mockOnStatusChange.mockClear();
       // simulate a drop, advance timer to trigger reconnect attempt
-      mockInstance.onclose();
+      sockets[0].onclose();
       vi.advanceTimersByTime(reconnect.maxDelayMs);
       // manually open the new socket (simulated)
-      mockInstance.onopen();
+      sockets[1].onopen();
       mockOnStatusChange.mockClear();
       // another drop — the description should start the attempt counter from 1 again
-      mockInstance.onclose();
+      sockets[1].onclose();
       const firstReconnect = mockOnStatusChange.mock.calls.find(c => c[0] === StatusEnum.RECONNECTING);
       expect(firstReconnect?.[1]).toMatch(/attempt 1\//);
     });

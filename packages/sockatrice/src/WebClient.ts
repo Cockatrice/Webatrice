@@ -29,6 +29,7 @@ import type { ReplayEventOptions } from './types/WebSocketConfig';
 import { StatusEnum } from './types/StatusEnum';
 import { DEFAULT_COMMAND_TIMEOUT_MS, ProtobufService } from './services/ProtobufService';
 import { WebSocketService } from './services/WebSocketService';
+import { consumePendingOptions } from './utils/connectionState';
 import { buildWebSocketUrl } from './utils/buildWebSocketUrl';
 import { terminateSocket } from './utils/terminateSocket';
 import { passwordSaltSupported } from './utils/passwordHasher';
@@ -54,6 +55,8 @@ export class WebClient {
     }
     const client = WebClient._instance;
     client.disposed = true;
+    client.cancelAuthentication();
+    consumePendingOptions();
     try {
       client.socket.dispose();
       client.retireTestSocket();
@@ -69,6 +72,8 @@ export class WebClient {
   socket: WebSocketService;
   status: StatusEnum;
   serverSupportsPasswordHash = false;
+  serverSupportsChallengeResponse = false;
+  private authenticationAttempt?: { controller: AbortController; onLost: () => void };
   private testSocket: WebSocket | null = null;
   private clearTestTimer: (() => void) | undefined;
   private disposed = false;
@@ -98,6 +103,10 @@ export class WebClient {
       keepalive: clientOptions.keepalive,
       onStatusChange: (status, description) => {
         if (this.disposed) {
+          return;
+        }
+        if (status === StatusEnum.DISCONNECTED && this.status === StatusEnum.DISCONNECTED) {
+          this.cancelAuthentication(true);
           return;
         }
         this.updateStatus(status);
@@ -141,14 +150,43 @@ export class WebClient {
     this.response.session.initialized();
   }
 
+  private cancelAuthentication(lost = false): void {
+    const attempt = this.authenticationAttempt;
+    this.authenticationAttempt = undefined;
+    attempt?.controller.abort();
+    if (lost) {
+      attempt?.onLost();
+    }
+  }
+
+  public beginAuthentication(onLost: () => void) {
+    this.cancelAuthentication();
+    const attempt = { controller: new AbortController(), onLost };
+    this.authenticationAttempt = attempt;
+    return {
+      signal: attempt.controller.signal,
+      complete: () => {
+        if (this.authenticationAttempt !== attempt) {
+          return false;
+        }
+        this.authenticationAttempt = undefined;
+        return true;
+      },
+    };
+  }
+
   public connect(target: ConnectTarget): void {
     if (this.disposed || this.resetting) {
       return;
     }
     this.resetting = true;
+    this.cancelAuthentication();
+    this.serverSupportsPasswordHash = false;
+    this.serverSupportsChallengeResponse = false;
     try {
       this.protobuf.resetCommands();
       if (!this.disposed) {
+        this.status = StatusEnum.CONNECTING;
         this.response.session.connectionAttempted();
         this.socket.connect(target);
       }
@@ -238,6 +276,8 @@ export class WebClient {
   }
 
   public disconnect(): void {
+    consumePendingOptions();
+    this.cancelAuthentication(true);
     this.socket.disconnect();
   }
 
@@ -245,6 +285,8 @@ export class WebClient {
     this.status = status;
 
     if (status === StatusEnum.DISCONNECTED || status === StatusEnum.RECONNECTING) {
+      consumePendingOptions();
+      this.cancelAuthentication(true);
       this.protobuf.resetCommands();
     }
   }

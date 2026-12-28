@@ -53,11 +53,17 @@ Servatrice protocol behaviors the data layer accommodates:
 
 - **System-injected user messages can omit the username** (ban notifications targeting the current user, server announcements). [src/common/normalizers.ts](../../packages/datatrice/src/common/normalizers.ts) `normalizeUserMessage` preserves the omission as a no-op so the store always holds a clean string regardless of whether the server attributes the message to a user.
 
+## Login credentials
+
+Only synchronous subscribers to `server.Types.LOGIN_SUCCESSFUL` can call `withLoginCredential(store, loginId, receive)` with that signal's login ID. Datatrice clears the private handoff when dispatch returns, even on failure. Keep reusable credentials out of actions, state and logs.
+
 ## Server capabilities
 
-Webatrice must keep working against Servatrice 3.0.0 while Sockatrice speaks the 3.1 protocol. Servatrice advertises no feature list: `Event_ServerIdentification` carries `server_version`, `protocol_version` (14 on both releases, so it can't tell them apart) and only the `SupportsPasswordHash` option bit, and `Command_Login` feature negotiation runs one way (server-required client features). The server's version string, stored as `server.info.version`, is the one signal.
+Sockatrice speaks the Cockatrice 3.1.2 protocol. Webatrice must keep working against older servers back to Servatrice 3.0.0, and against newer ones while the protocol version stays the same. Servatrice advertises no general feature list. `Event_ServerIdentification` carries `server_version` and `protocol_version` (14 on both releases). The `SupportsPasswordHash` option bit and the separate `supports_challenge_response` field describe authentication. `Command_Login` only negotiates server-required client features. Use the server's version string, stored as `server.info.version`, to gate UI features.
 
 [server.capabilities.ts](../../packages/datatrice/src/store/server/server.capabilities.ts) maps it to named feature families (`ServerCapability.REPORTS`, `MODERATION_TOOLS`, `CARD_ART`, `PLAYMATS`, `DECK_SHARING`, `DEVELOPER_ROLE`). Gate 3.1-only UI with `server.Selectors.supports(state, ServerCapability.X)`, importing `ServerCapability` from the package root (tsup emits a const-and-type pair type-only inside the `server` namespace); never compare version strings in components. Each capability's minimum is the first `Development-3.1.0-beta.N` tag that contains it (betas share one protocol_version, so a beta.7 server lacks reports). A release with no label outranks every beta of the same version, and so does an untagged source build, which reports no label either. An unknown or unparseable version answers `false` so the action stays hidden rather than failing with `RespFunctionNotAllowed` / `RespInvalidCommand`. A new 3.x feature gets a new capability with its minimum version, pre-release label included, in `MIN_SERVER_VERSION`.
+
+A newer server keeps every capability, because the gates compare versions. Events and fields this client doesn't know are ignored, and an unknown response code counts as a failure (`ProtobufService.future-server.spec.ts`). A different `protocol_version` disconnects with a message.
 
 ## Store performance invariants
 
@@ -73,4 +79,4 @@ Webatrice must keep working against Servatrice 3.0.0 while Sockatrice speaks the
 | `npm run test:integration` | Integration suites in `integration/`. |
 | `npm run build` | `tsup` ESM bundle + `tsc --emitDeclarationOnly` for `.d.ts`. |
 
-ESM-only (`"type": "module"`, `sideEffects: false`), Node ≥20, GPL-2.0-or-later.
+ESM-only (`"type": "module"`, `sideEffects: false`), Node ≥20.19.0, GPL-2.0-or-later.

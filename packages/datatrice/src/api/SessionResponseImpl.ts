@@ -25,6 +25,19 @@ import { Actions as ServerActions } from '../store/server/server.actions';
 import { Actions as GameActions } from '../store/games/game.actions';
 
 type LoginSuccess = WebsocketTypes.LoginSuccessContext;
+// The app snapshots actions with structuredClone. A non-secret ID survives that
+// copy, while the credential stays with the originating store for this dispatch.
+let nextLoginId = 0;
+const activeLogins = new WeakMap<Store, { loginId: number; credential?: string }>();
+
+/** Synchronous only. Replayed actions, other stores and nested logins cannot read this credential. */
+export function withLoginCredential(store: Store, loginId: number, receive: (credential?: string) => void): void {
+  const current = activeLogins.get(store);
+  if (current && current.loginId === loginId) {
+    receive(current.credential);
+  }
+}
+
 type PendingActivation = WebsocketTypes.PendingActivationContext;
 
 export class SessionResponseImpl implements WebsocketTypes.ISessionResponse {
@@ -42,12 +55,23 @@ export class SessionResponseImpl implements WebsocketTypes.ISessionResponse {
     this.store.dispatch(ServerActions.clearStore());
   }
 
-  loginSuccessful(options: LoginSuccess): void {
-    this.store.dispatch(ServerActions.loginSuccessful({ options }));
+  loginSuccessful({ hashedPassword, ...options }: LoginSuccess): void {
+    const loginId = ++nextLoginId;
+    const previous = activeLogins.get(this.store);
+    activeLogins.set(this.store, { loginId, credential: hashedPassword });
+    try {
+      this.store.dispatch(ServerActions.loginSuccessful({ options, loginId }));
+    } finally {
+      if (previous) {
+        activeLogins.set(this.store, previous);
+      } else {
+        activeLogins.delete(this.store);
+      }
+    }
   }
 
-  loginFailed(responseCode?: number): void {
-    this.store.dispatch(ServerActions.loginFailed(responseCode === undefined ? undefined : { responseCode }));
+  loginFailed(failure?: WebsocketTypes.LoginFailure): void {
+    this.store.dispatch(ServerActions.loginFailed(failure));
   }
 
   connectionFailed(): void {
@@ -146,8 +170,12 @@ export class SessionResponseImpl implements WebsocketTypes.ISessionResponse {
     this.store.dispatch(ServerActions.registrationSuccess());
   }
 
-  registrationFailed(reason: string, endTime?: number): void {
-    this.store.dispatch(ServerActions.registrationFailed({ reason, endTime }));
+  registrationFailed(reason: string, endTime?: number, responseCode?: number): void {
+    this.store.dispatch(ServerActions.registrationFailed({
+      reason,
+      endTime,
+      ...(responseCode === undefined ? {} : { responseCode }),
+    }));
   }
 
   registrationEmailError(error: string): void {

@@ -1,5 +1,6 @@
+import { buildWebSocketUrl } from '@cockatrice/sockatrice';
 import { HostDTO } from '@app/services';
-import { Host } from '@app/types';
+import type { Host, PendingLoginHost } from '@app/types';
 import { DefaultHosts } from '@app/utils';
 
 import { createSharedStore, Loadable, useSharedStore } from '@app/hooks';
@@ -8,15 +9,6 @@ export interface KnownHostsValue {
   hosts: HostDTO[];
   selectedHost: HostDTO;
 }
-
-const loadAll = async (): Promise<HostDTO[]> => {
-  let hosts = await HostDTO.getAll();
-  if (!hosts?.length) {
-    await HostDTO.bulkAdd(DefaultHosts);
-    hosts = await HostDTO.getAll();
-  }
-  return hosts;
-};
 
 const fallbackHost = (hosts: HostDTO[]): HostDTO => {
   const [preferred] = DefaultHosts;
@@ -29,91 +21,167 @@ const normalize = (hosts: HostDTO[]): KnownHostsValue => {
 };
 
 export const knownHostsStore = createSharedStore<KnownHostsValue>(async () => {
-  const hosts = await loadAll();
-  return normalize(hosts);
+  let hosts = await HostDTO.getAll();
+  if (!hosts?.length) {
+    await HostDTO.bulkAdd(DefaultHosts);
+    hosts = await HostDTO.getAll();
+  }
+  return applyRemovals(hosts, pendingRemovals);
 });
-
-const store = knownHostsStore;
 
 export type KnownHostsHook = Loadable<KnownHostsValue> & {
   select: (id: number) => Promise<void>;
   add: (host: Host) => Promise<HostDTO>;
-  update: (id: number, patch: Partial<HostDTO>) => Promise<HostDTO>;
+  update: typeof updateKnownHost;
   remove: (id: number) => Promise<void>;
 };
 
-const requireValue = (method: string): KnownHostsValue => {
-  const current = store.peek();
-  if (!current) {
-    throw new Error(`useKnownHosts.${method} called before hosts loaded`);
-  }
-  return current;
+type Endpoint = Pick<Host, 'host' | 'port'>;
+type Removal = {
+  endpoint: string;
+  userName?: string;
+  row?: { id: number; revision?: number };
 };
 
-const select = async (id: number): Promise<void> => {
-  const { hosts } = requireValue('select');
+const forgotten = { remember: false, userName: null, hashedPassword: null };
+const pendingRemovals = new Set<Removal>();
+
+function endpointKey({ host, port }: Endpoint): string {
+  try {
+    return new URL(buildWebSocketUrl(host, port)).href;
+  } catch {
+    // Malformed legacy rows have no canonical endpoint. Match only their exact fields.
+    return JSON.stringify([host, port]);
+  }
+}
+
+function applyRemovals(hosts: HostDTO[], removals: Set<Removal>) {
+  if (!removals.size) {
+    return normalize(hosts);
+  }
+  return normalize(hosts.map(host => {
+    const endpoint = endpointKey(host);
+    const matches = [...removals].filter(r => r.endpoint === endpoint
+      && (!r.row || (r.row.id === host.id && r.row.revision === host.credentialRevision)));
+    if (!matches.length) {
+      return host;
+    }
+    // A late save for Bob could be replacing Alice on this row. Invalidate
+    // all earlier saves to the endpoint, but keep Alice's existing password.
+    const clear = matches.some(r => !r.userName || !host.userName || r.userName.toLowerCase() === host.userName.toLowerCase());
+    return Object.assign(new HostDTO(), host, clear
+      ? { ...forgotten, credentialRevision: (host.credentialRevision ?? 0) + 1 }
+      : { saveRevision: (host.saveRevision ?? 0) + 1 });
+  }));
+}
+
+// Use fresh rows in one transaction. Keep a failed removal masked in this tab
+// and retry with the next write, before a selection or probe can restore it.
+async function changeHosts<T>(change: (hosts: HostDTO[]) => Promise<T>): Promise<T> {
+  const { hosts, result, removals } = await HostDTO.readWrite(async () => {
+    const stored = await HostDTO.getAll();
+    const removals = new Set(pendingRemovals);
+    const { hosts } = applyRemovals(stored, removals);
+    for (const [index, host] of hosts.entries()) {
+      if (host !== stored[index]) {
+        await host.save();
+      }
+    }
+    return { hosts, result: await change(hosts), removals };
+  });
+  removals.forEach(r => pendingRemovals.delete(r));
+  knownHostsStore.setValue(applyRemovals(hosts, pendingRemovals));
+  return result;
+}
+
+function requestRemoval(removal: Removal) {
+  pendingRemovals.add(removal);
+  const current = knownHostsStore.peek();
+  if (current) {
+    knownHostsStore.setValue(applyRemovals(current.hosts, new Set([removal])));
+  }
+  return changeHosts(async () => undefined);
+}
+
+export function forgetPassword(target: Endpoint, userName: string) {
+  return requestRemoval({ endpoint: endpointKey(target), userName });
+}
+
+const select = (id: number) => changeHosts(async hosts => {
   const target = hosts.find((h) => h.id === id);
   if (!target) {
     throw new Error(`useKnownHosts.select: unknown host id ${id}`);
   }
-
-  const writes: Promise<unknown>[] = [];
-  for (const h of hosts) {
-    if (h === target) {
-      if (!h.lastSelected) {
-        h.lastSelected = true;
-        writes.push(h.save());
-      }
-    } else if (h.lastSelected) {
-      h.lastSelected = false;
-      writes.push(h.save());
+  for (const host of hosts) {
+    if (Boolean(host.lastSelected) !== (host === target)) {
+      host.lastSelected = host === target;
+      await host.save();
     }
   }
-  await Promise.all(writes);
+});
 
-  store.setValue({ hosts: [...hosts], selectedHost: target });
-};
-
-const add = async (host: Host): Promise<HostDTO> => {
-  const { hosts, selectedHost } = requireValue('add');
+const add = (host: Host) => changeHosts(async hosts => {
   const created = await HostDTO.get((await HostDTO.add(host)) as number);
-  store.setValue({ hosts: [...hosts, created], selectedHost });
+  hosts.push(created);
   return created;
-};
+});
 
-export const updateKnownHost = async (id: number, patch: Partial<HostDTO>): Promise<HostDTO> => {
-  const { hosts, selectedHost } = requireValue('update');
-  const existing = hosts.find((h) => h.id === id);
-  if (!existing) {
-    throw new Error(`useKnownHosts.update: unknown host id ${id}`);
+function hadPassword(host: Host | PendingLoginHost) {
+  return 'hadSavedPassword' in host ? host.hadSavedPassword : Boolean(host.hashedPassword);
+}
+
+export const updateKnownHost = (id: number, patch: Partial<Host>, expected?: Host | PendingLoginHost) => {
+  if (expected && patch.remember === false && hadPassword(expected)) {
+    return requestRemoval({ endpoint: endpointKey(expected), row: { id, revision: expected.credentialRevision } });
   }
-  Object.assign(existing, patch);
-  await existing.save();
-  store.setValue({
-    hosts: [...hosts],
-    selectedHost: selectedHost.id === id ? existing : selectedHost,
-  });
-  return existing;
-};
-
-const remove = async (id: number): Promise<void> => {
-  const { hosts, selectedHost } = requireValue('remove');
-  await HostDTO.delete(id);
-  const next = hosts.filter((h) => h.id !== id);
-  let nextSelected = selectedHost;
-  if (selectedHost.id === id) {
-    nextSelected = fallbackHost(next);
-    if (nextSelected) {
-      nextSelected.lastSelected = true;
-      await nextSelected.save();
+  return changeHosts(async hosts => {
+    const row = hosts.find(h => h.id === id);
+    if (!row || (expected && (row.host !== expected.host || row.port !== expected.port
+      || row.credentialRevision !== expected.credentialRevision || row.saveRevision !== expected.saveRevision
+      || row.userName !== expected.userName || hadPassword(row) !== hadPassword(expected)
+      || ('hashedPassword' in expected && row.hashedPassword !== expected.hashedPassword)))) {
+      return;
     }
-  }
-  store.setValue({ hosts: next, selectedHost: nextSelected });
+    const edited = (patch.host !== undefined && patch.host !== row.host)
+      || (patch.port !== undefined && patch.port !== row.port);
+    const changedAccount = 'userName' in patch && row.userName?.toLowerCase() !== patch.userName?.toLowerCase();
+    // An identical Auto Connect save in another tab must not invalidate a pending opt-out.
+    const sameLogin = row.remember && patch.remember && row.userName === patch.userName
+      && row.hashedPassword === patch.hashedPassword;
+    if (edited || changedAccount || ('hashedPassword' in patch && !sameLogin)) {
+      row.credentialRevision = (row.credentialRevision ?? 0) + 1;
+    }
+    Object.assign(row, patch);
+    if (edited) {
+      Object.assign(row, forgotten, { supportsHashedPassword: undefined });
+    } else if (changedAccount && row.hashedPassword && !('hashedPassword' in patch)) {
+      row.hashedPassword = null;
+      row.remember = false;
+    }
+    await row.save();
+    return row;
+  });
 };
+
+const remove = (id: number) => changeHosts(async hosts => {
+  const index = hosts.findIndex(h => h.id === id);
+  if (index < 0) {
+    return;
+  }
+  const { selectedHost } = normalize(hosts);
+  await HostDTO.delete(id);
+  hosts.splice(index, 1);
+  if (selectedHost.id === id && hosts.length) {
+    const next = fallbackHost(hosts);
+    next.lastSelected = true;
+    await next.save();
+  }
+});
 
 export function useKnownHosts(): KnownHostsHook {
-  const state = useSharedStore(store);
+  const state = useSharedStore(knownHostsStore);
   return { ...state, select, add, update: updateKnownHost, remove };
 }
 
-export const getKnownHosts = (): Promise<KnownHostsValue> => store.whenReady();
+export const getKnownHosts = (): Promise<KnownHostsValue> =>
+  Promise.resolve(knownHostsStore.peek() ?? knownHostsStore.whenReady());

@@ -115,8 +115,8 @@ describe('integration: fresh login on a hashed-password server', () => {
   });
 });
 
-describe('integration: server returns empty passwordSalt (effectively unsupported)', () => {
-  it('falls back to a plain-password Command_Login', async () => {
+describe('integration: server returns empty passwordSalt (guest login)', () => {
+  it('submits a guest Command_Login without credentials', async () => {
     (consumePendingOptions as Mock).mockReturnValue(makeLoginOptions());
     (passwordSaltSupported as Mock).mockReturnValue(1);
 
@@ -126,10 +126,10 @@ describe('integration: server returns empty passwordSalt (effectively unsupporte
     await flushMicrotasks();
 
     const calls = (WebClient.instance.protobuf.sendSessionCommand as Mock).mock.calls;
-    // Two commands: RequestPasswordSalt, then the fallback plain Command_Login.
+    // Two commands: RequestPasswordSalt, then the guest Command_Login.
     expect(calls.length).toBeGreaterThanOrEqual(2);
     const loginPayload = calls[1][1];
-    expect(loginPayload.password).toBe('mypass');
+    expect(loginPayload.password).toBe('');
     expect(loginPayload.hashedPassword).toBe('');
     // Empty salt should bypass hashing entirely.
     expect(hashPassword).not.toHaveBeenCalled();
@@ -143,8 +143,7 @@ describe('integration: server returns empty passwordSalt (effectively unsupporte
     invokeOnSuccess({ passwordSalt: '' });
     await flushMicrotasks();
 
-    // Missing salt is treated as "unsupported", not a failure — the client
-    // should let the plain login proceed without dispatching loginFailed.
+    // Unregistered guests still get to log in.
     expect(WebClient.instance.response.session.loginFailed).not.toHaveBeenCalled();
   });
 });

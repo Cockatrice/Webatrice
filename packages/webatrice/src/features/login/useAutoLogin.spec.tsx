@@ -94,6 +94,30 @@ describe('useAutoLogin', () => {
     expect(onLogin).not.toHaveBeenCalled();
   });
 
+  test('uses the current saved server if settings resolve after its address changed', async () => {
+    const onLogin = vi.fn();
+    configure({ autoConnect: true, remember: true, hashedPassword: 'hp' });
+    let release!: () => void;
+    getSettingsMock.mockReturnValue(new Promise(resolve => {
+      release = () => resolve(makeSettings({ autoConnect: true }));
+    }));
+    renderHook(() => useAutoLoginModule.useAutoLogin(onLogin, false));
+    const host = makeHost({ host: 'new.example', remember: false });
+    getKnownHostsMock.mockResolvedValue({ hosts: [host], selectedHost: host });
+    release();
+    await waitFor(() => expect(useAutoLoginModule.autoLoginGate.hasChecked).toBe(true));
+    expect(onLogin).not.toHaveBeenCalled();
+  });
+
+  test('does not send an unscoped credential without a saved username', async () => {
+    const onLogin = vi.fn();
+    configure({ autoConnect: true, remember: true, hashedPassword: 'hp', userName: '' });
+    renderHook(() => useAutoLoginModule.useAutoLogin(onLogin, false));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(onLogin).not.toHaveBeenCalled();
+  });
+
   test('does not fire when a connection attempt is already in flight', async () => {
     const onLogin = vi.fn();
     configure({ autoConnect: true, remember: true, hashedPassword: 'hp' });

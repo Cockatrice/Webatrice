@@ -6,6 +6,7 @@ import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 
 import { InputField } from '@app/components';
+import { sameAccount, sameLoginHost } from '../credentialTarget';
 import { KnownHosts } from '@app/feature-widgets/known-hosts';
 import type { HostDTO } from '@app/services';
 import { useResetPasswordForm } from './useResetPasswordForm';
@@ -27,7 +28,7 @@ const ResetPasswordForm = ({ onSubmit, userName }: ResetPasswordFormProps) => {
   const { t } = useTranslation();
   const { errorMessage } = useResetPasswordForm();
 
-  const { control, handleSubmit } = useForm<ResetPasswordFormValues>({
+  const { control, handleSubmit, getValues, setValue } = useForm<ResetPasswordFormValues>({
     defaultValues: {
       userName: userName ?? '',
       token: '',
@@ -37,6 +38,12 @@ const ResetPasswordForm = ({ onSubmit, userName }: ResetPasswordFormProps) => {
     },
     resolver: zodResolver(buildResetPasswordFormSchema(t)),
   });
+
+  const clearSecrets = () => {
+    setValue('token', '');
+    setValue('newPassword', '');
+    setValue('passwordAgain', '');
+  };
 
   const submit = handleSubmit(onSubmit);
 
@@ -50,6 +57,12 @@ const ResetPasswordForm = ({ onSubmit, userName }: ResetPasswordFormProps) => {
             render={({ field, fieldState }) => (
               <InputField
                 {...field}
+                onChange={event => {
+                  if (!sameAccount(field.value, event.target.value)) {
+                    clearSecrets();
+                  }
+                  field.onChange(event);
+                }}
                 label={t('Common.label.username')}
                 autoComplete='username'
                 readOnly={Boolean(userName)}
@@ -112,7 +125,12 @@ const ResetPasswordForm = ({ onSubmit, userName }: ResetPasswordFormProps) => {
             render={({ field, fieldState }) => (
               <KnownHosts
                 value={field.value}
-                onChange={field.onChange}
+                onChange={host => {
+                  if (!sameLoginHost(getValues('selectedHost'), host)) {
+                    clearSecrets();
+                  }
+                  field.onChange(host);
+                }}
                 error={fieldState.error?.message}
                 touched={fieldState.isTouched}
                 disabled

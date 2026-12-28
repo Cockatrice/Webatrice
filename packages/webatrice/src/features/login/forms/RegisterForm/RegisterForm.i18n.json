@@ -3,6 +3,9 @@
     "label": {
       "register": "Register"
     },
+    "error": {
+      "retryAfter": "{reason}. Please try again after {until}."
+    },
     "toast": {
       "registerSuccess": "Registration Successful!"
     }

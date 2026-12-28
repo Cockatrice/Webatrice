@@ -1,12 +1,13 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { create } from '@bufbuild/protobuf';
-import { rooms, server } from '@cockatrice/datatrice';
+import { attachResponseHandlers, rooms, server } from '@cockatrice/datatrice';
 import { ServerInfo_RoomSchema } from '@cockatrice/sockatrice/generated';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 import { makeGame } from '@cockatrice/datatrice/testing';
 import { createMockWebClient, disconnectedState, makeUser, renderWithProviders } from './__test-utils__';
 import { testI18n } from './__test-utils__/renderWithProviders';
+import { HostDTO } from '@app/services';
 import { makeSettings } from './hooks/__mocks__/useSettings';
 import { makeHost } from './feature-widgets/known-hosts/__mocks__/useKnownHosts';
 import { settingsStore } from './hooks/useSettings';
@@ -55,11 +56,13 @@ function setup({ autoConnect = true, userName = 'joe', remember = true } = {}) {
   const host = makeHost({ remember, userName, hashedPassword: 'hash', supportsHashedPassword: true });
   host.save = vi.fn().mockResolvedValue(undefined);
   const hosts = { hosts: [host], selectedHost: host };
+  vi.spyOn(HostDTO, 'getAll').mockImplementation(async () => [{ ...host } as HostDTO]);
   settingsStore.setValue(settings);
   knownHostsStore.setValue(hosts);
   vi.spyOn(settingsModule, 'getSettings').mockResolvedValue(settings);
   vi.spyOn(hostsModule, 'getKnownHosts').mockResolvedValue(hosts);
   const client = createMockWebClient();
+  Object.assign(client.socket, { target: { host: host.host, port: host.port } });
   client.clientOptions = { autojoinrooms: true, keepalive: 5000 };
   return { settings, hosts, client, preparation: Promise.resolve<[typeof settings, typeof hosts]>([settings, hosts]) };
 }
@@ -92,7 +95,7 @@ it('selects the snapshot before login, paints while disconnected, and replaces i
   expect(client.request.authentication.testConnection).not.toHaveBeenCalled();
   act(() => {
     store.dispatch(server.Actions.updateUser({ user: makeUser({ name: 'joe' }) }));
-    store.dispatch(server.Actions.loginSuccessful({ options: { hashedPassword: 'hash' } }));
+    attachResponseHandlers(store).session.loginSuccessful({ hashedPassword: 'hash' });
   });
   expect(client.request.authentication.testConnection).not.toHaveBeenCalled();
   act(() => {
@@ -190,6 +193,11 @@ it.each(['boot', 'page'] as const)('allows only the %s winner to log in and pers
   );
   await waitFor(() => expect(client.request.authentication.login).toHaveBeenCalledTimes(1));
   expect(autoLoginGate.source).toBe(winner);
+  act(() => {
+    store.dispatch(server.Actions.testConnectionFailed());
+    store.dispatch(server.Actions.connectUnreachable());
+  });
+  expect(autoLoginGate.inFlight).toBe(true);
   expect(within(screen.getByRole('heading', { name: 'Rooms' }).closest('section')!).getByText('Cached room')).toBeVisible();
   if (winner === 'page') {
     await act(async () => {
@@ -200,10 +208,67 @@ it.each(['boot', 'page'] as const)('allows only the %s winner to log in and pers
   expect(client.request.authentication.testConnection).not.toHaveBeenCalled();
   await act(async () => {
     store.dispatch(server.Actions.updateUser({ user: makeUser({ name: 'joe' }) }));
-    store.dispatch(server.Actions.loginSuccessful({ options: { hashedPassword: 'new hash' } }));
+    attachResponseHandlers(store).session.loginSuccessful({ hashedPassword: 'new hash' });
   });
   expect(hosts.selectedHost.save).toHaveBeenCalledTimes(1);
-  expect(hosts.selectedHost).toMatchObject({ remember: true, userName: 'joe', hashedPassword: 'new hash' });
+  expect(knownHostsStore.peek()?.selectedHost).toMatchObject({
+    remember: true, userName: 'joe', hashedPassword: 'new hash',
+  });
+});
+
+it('checks the latest host instead of using credentials cleared while boot was waiting', async () => {
+  const { client, preparation } = setup();
+  const edited = makeHost({ port: '4748' });
+  knownHostsStore.setValue({ hosts: [edited], selectedHost: edited });
+  await act(async () => {
+    renderWithProviders(<BootSession preparation={preparation}><div /></BootSession>, {
+      preloadedState: disconnectedState, webClient: client,
+    });
+  });
+  expect(autoLoginGate.hasChecked).toBe(true);
+  expect(client.request.authentication.login).not.toHaveBeenCalled();
+});
+
+it.each(['new connection', 'different target'])('drops a pending boot result on a %s', async change => {
+  const { client, preparation, hosts } = setup();
+  const { store } = renderWithProviders(<BootSession preparation={preparation}><div /></BootSession>, {
+    preloadedState: disconnectedState, webClient: client,
+  });
+  vi.mocked(client.request.authentication.login).mockImplementation(({ host, port }) => {
+    store.dispatch(server.Actions.connectionAttempted());
+    Object.assign(client.socket, { target: { host, port } });
+  });
+  await waitFor(() => expect(client.request.authentication.login).toHaveBeenCalledOnce());
+  expect(autoLoginGate.inFlight).toBe(true);
+  await act(async () => {
+    if (change === 'new connection') {
+      store.dispatch(server.Actions.connectionAttempted());
+    } else {
+      Object.assign(client.socket, { target: { host: 'other.example', port: '4747' } });
+    }
+    store.dispatch(server.Actions.updateUser({ user: makeUser({ name: 'joe' }) }));
+    attachResponseHandlers(store).session.loginSuccessful({ hashedPassword: 'replacement' });
+  });
+  expect(hosts.selectedHost.save).not.toHaveBeenCalled();
+});
+
+it('never redirects a pending boot result to another selected row for the same user and server', async () => {
+  const { client, preparation, hosts } = setup();
+  const { store } = renderWithProviders(<BootSession preparation={preparation}><div /></BootSession>, {
+    preloadedState: disconnectedState, webClient: client,
+  });
+  await waitFor(() => expect(client.request.authentication.login).toHaveBeenCalledOnce());
+  const original = hosts.selectedHost;
+  const duplicate = makeHost({ ...original, id: 2, save: vi.fn(), hashedPassword: 'unrelated' });
+  vi.mocked(HostDTO.getAll).mockResolvedValue([{ ...original, lastSelected: false } as HostDTO, duplicate]);
+  await act(async () => {
+    knownHostsStore.setValue({ hosts: [original, duplicate], selectedHost: duplicate });
+    store.dispatch(server.Actions.updateUser({ user: makeUser({ name: 'joe' }) }));
+    attachResponseHandlers(store).session.loginSuccessful({ hashedPassword: 'fresh' });
+  });
+  expect(original.save).toHaveBeenCalledOnce();
+  expect(duplicate.save).not.toHaveBeenCalled();
+  expect(knownHostsStore.peek()?.selectedHost.id).toBe(2);
 });
 
 it.each(['disconnect', 'failure', 'disable', 'switch'])(

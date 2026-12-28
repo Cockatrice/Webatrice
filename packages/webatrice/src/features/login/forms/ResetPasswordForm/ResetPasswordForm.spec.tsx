@@ -31,6 +31,7 @@ beforeEach(() => {
 });
 
 const fillValid = () => {
+  fireEvent.click(screen.getByTestId('pick-host'));
   fireEvent.change(screen.getByLabelText('Common.label.username'), {
     target: { value: 'alice' },
   });
@@ -43,10 +44,23 @@ const fillValid = () => {
   fireEvent.change(screen.getByLabelText('Common.label.passwordAgain'), {
     target: { value: 'password1' },
   });
-  fireEvent.click(screen.getByTestId('pick-host'));
 };
 
 describe('ResetPasswordForm', () => {
+  test('requires fresh secrets for a different user or an edited server', () => {
+    renderWithProviders(<ResetPasswordForm onSubmit={vi.fn()} />, { preloadedState: disconnectedState });
+    fillValid();
+    fireEvent.change(screen.getByLabelText('Common.label.username'), { target: { value: 'bob' } });
+    expect(screen.getByLabelText('Common.label.password')).toHaveValue('');
+    expect(screen.getByLabelText('Common.label.passwordAgain')).toHaveValue('');
+    fillValid();
+    hoisted.host = makeHost({ id: 1, port: '444' });
+    fireEvent.click(screen.getByTestId('pick-host'));
+    expect(screen.getByLabelText('Common.label.password')).toHaveValue('');
+    expect(screen.getByLabelText('Common.label.passwordAgain')).toHaveValue('');
+    expect(screen.getByLabelText('Common.label.token')).toHaveValue('');
+  });
+
   test('renders all the fields and the submit button', () => {
     renderWithProviders(<ResetPasswordForm onSubmit={vi.fn()} />, {
       preloadedState: disconnectedState,
@@ -95,6 +109,7 @@ describe('ResetPasswordForm', () => {
     renderWithProviders(<ResetPasswordForm onSubmit={onSubmit} />, {
       preloadedState: disconnectedState,
     });
+    fireEvent.click(screen.getByTestId('pick-host'));
     fireEvent.change(screen.getByLabelText('Common.label.username'), {
       target: { value: 'alice' },
     });
@@ -107,7 +122,6 @@ describe('ResetPasswordForm', () => {
     fireEvent.change(screen.getByLabelText('Common.label.passwordAgain'), {
       target: { value: 'mismatch1' },
     });
-    fireEvent.click(screen.getByTestId('pick-host'));
     await act(async () => {
       fireEvent.click(
         screen.getByRole('button', { name: 'ResetPasswordForm.label.reset' }),

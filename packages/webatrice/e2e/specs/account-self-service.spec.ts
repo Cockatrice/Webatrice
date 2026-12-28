@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures/test';
 import { E2E_HOST_LABEL, registerAndReachRooms } from '../fixtures/flows';
+import { savedLogin, signInSavingPassword } from '../fixtures/savedLogin';
 import { topBarTab } from '../pages';
 
 async function openAccount(page: Page, userName: string): Promise<void> {
@@ -13,6 +14,11 @@ async function openAccount(page: Page, userName: string): Promise<void> {
 test('edit profile and change password, then log in with the new password', async ({ page }) => {
   test.setTimeout(90_000);
   const { login, rooms, user } = await registerAndReachRooms(page);
+  await page.reload();
+  await login.selectHost(E2E_HOST_LABEL);
+  await signInSavingPassword(login, page, user.username, user.password, true);
+  await rooms.waitForRoomList();
+  await expect.poll(() => savedLogin(page, user.password)).toBe('saved');
   await openAccount(page, user.username);
 
   await page.getByRole('button', { name: /^edit$/i }).click();
@@ -34,15 +40,19 @@ test('edit profile and change password, then log in with the new password', asyn
   await change.getByRole('button', { name: /^ok$/i }).click();
   await expect(change.getByRole('alert')).toHaveText('The old password is incorrect.');
 
+  expect(await savedLogin(page, user.password)).toBe('saved');
   await change.getByLabel(/old password/i).fill(user.password);
   await change.getByRole('button', { name: /^ok$/i }).click();
   await expect(page.getByText('Password changed.')).toBeVisible();
   await expect(change).toBeHidden();
+  await expect.poll(() => savedLogin(page, user.password)).toBe('empty');
 
   await page.getByRole('button', { name: user.username }).click();
   await page.getByRole('menuitem', { name: /sign out/i }).click();
   await expect(login.hostPicker).toBeVisible();
-  await login.selectHost(E2E_HOST_LABEL);
+  await page.reload();
+  await expect(login.loginButton).toBeEnabled({ timeout: 15_000 });
+  await expect(page.getByLabel('Save password')).not.toBeChecked();
   await login.login(user.username, newPassword);
   await rooms.waitForRoomList();
 });

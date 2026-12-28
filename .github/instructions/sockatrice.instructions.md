@@ -16,7 +16,7 @@ Cockatrice protocol is vendored, not re-implemented. `vendor/cockatrice` is a sp
 
 | Subpath | Contents |
 |---|---|
-| `@cockatrice/sockatrice` | `WebClient`, `*Commands` namespaces, `*Events` namespaces, `PROTOCOL_VERSION`, `SOCKATRICE_FEATURES`, `setPendingOptions` / `consumePendingOptions`, password-hash utilities |
+| `@cockatrice/sockatrice` | `WebClient`, `*Commands` namespaces, `*Events` namespaces, `PROTOCOL_VERSION`, `SOCKATRICE_FEATURES`, `setPendingOptions` / `consumePendingOptions`, `buildWebSocketUrl`, password-hash utilities |
 | `@cockatrice/sockatrice/generated` | Raw proto types/schemas |
 | `@cockatrice/sockatrice/types` | `WebsocketTypes` (status enum, connect-options families, signal-payload contexts, request/response contracts) |
 | `@cockatrice/sockatrice/testing` | Proto builders + mock-WebSocket helpers (side-effect-free) |
@@ -26,7 +26,9 @@ Cockatrice protocol is vendored, not re-implemented. `vendor/cockatrice` is a sp
 
 `PROTOCOL_VERSION` (currently `14`) is the protocol Sockatrice speaks; the `serverIdentification` event mismatches it and disconnects. `SOCKATRICE_FEATURES` declares the features Sockatrice's command/event handlers actually implement — consumers spread it into their `ClientConfig.clientfeatures` and append identity/policy declarations on top (Webatrice adds e.g. `2.7.0_min_version`).
 
-Servatrice's `Event_ServerIdentification.serverOptions` is a bitmask, not a struct: `passwordSaltSupported(serverOptions)` reads `SupportsPasswordHash` and is the only sanctioned way to check it. An empty `passwordSalt` string in the response means the server advertised support but couldn't actually produce one — fall through to plain-password rather than failing (see `serverIdentification.ts`).
+`LoginConnectOptions.requirePasswordHash` prevents direct password submission on a connection that lacks both password hashing and challenge support. Set it for a legacy hash retry after probing a server that advertised hashing. When activation receives no credential, send only the activation command, report success and disconnect. A caller can then request a fresh sign-in without reusing a password from an earlier connection.
+
+Servatrice's `Event_ServerIdentification.serverOptions` is a bitmask, not a struct: `passwordSaltSupported(serverOptions)` reads `SupportsPasswordHash` and is the only sanctioned way to check it. The separate `supportsChallengeResponse` field controls challenge login. An empty salt with no challenge means a guest login and must carry no password or saved hash. A 3.1 SQL server in legacy mode can omit the nonce for an unmigrated row. Refuse a missing or malformed challenge for a verifier. Keep the browser resource bounds in `passwordChallenge.ts` and bind all asynchronous credential preparation to the current connection via `prepareAuthentication`.
 
 ## Response routing for new commands
 

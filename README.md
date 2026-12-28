@@ -18,17 +18,18 @@ React 19 + TypeScript, built with [Vite](https://vite.dev/) 8. State via Redux T
 
 ## Supported browsers
 
-Current Chrome, Edge, Firefox and Safari: Chrome/Edge 111, Firefox 114 and Safari 16.4 (macOS and iOS) or newer. They
-are declared in `packages/webatrice/package.json` `browserslist` (which also drives autoprefixer) and pinned as the Vite
+Webatrice supports desktop Chrome and Edge 111+, Firefox 114+, and Safari 16.4+ on macOS. Phones and tablets are unsupported.
+The browser targets are declared in `packages/webatrice/package.json` `browserslist` (which also drives autoprefixer) and pinned as the Vite
 build target in `vite.config.ts`. The e2e suite runs on Chromium, Firefox and WebKit.
 
 Before the app loads, a small classic script (`public/preflight.js`) checks that the browser can run it. When something
 required is missing (modern JavaScript syntax, ES modules, BigInt, WebSocket, IndexedDB, ResizeObserver, …), it shows an
 "Unsupported Browser" screen naming what is missing, and the app bundle is not downloaded.
 
-Serve the page over `https://` (or from `localhost`) where you can. Over plain `http://`, e.g. on a LAN, browsers hide
-Web Crypto, so the client cannot hash passwords and sends them to the server unhashed; the app warns about this at
-startup. The clipboard copy buttons also need a secure context.
+Serve the page over `https://` to protect it in transit. The clipboard requires a secure context such as HTTPS or localhost. When the browser
+doesn't expose Web Crypto's digest API, the client uses a local hashing library. Sign-in uses the challenge
+advertised by Servatrice 3.1 or the older salted password protocol on 3.0. Servers without either capability
+can still receive a typed password directly.
 
 ## Getting started
 

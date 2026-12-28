@@ -38,3 +38,5 @@ export const useKnownHosts = vi.fn<() => KnownHostsHook>(() => makeKnownHostsHoo
 export const getKnownHosts = vi.fn<() => Promise<KnownHostsValue>>(() =>
   Promise.resolve(makeKnownHostsValue())
 );
+
+export const forgetPassword = vi.fn().mockResolvedValue(undefined);

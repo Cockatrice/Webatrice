@@ -25,7 +25,7 @@ import {
 } from '@cockatrice/sockatrice/generated';
 import { Actions as ServerActions } from '../store/server/server.actions';
 import { Actions as GameActions } from '../store/games/game.actions';
-import { SessionResponseImpl } from './SessionResponseImpl';
+import { withLoginCredential, SessionResponseImpl } from './SessionResponseImpl';
 
 function setup() {
   const store = createStore();
@@ -33,19 +33,74 @@ function setup() {
   return { store, impl: new SessionResponseImpl(store), dispatch };
 }
 
+describe('SessionResponseImpl.registrationFailed', () => {
+  it('keeps a registration limit reason and epoch deadline visible through disconnect', () => {
+    const { store, impl } = setup();
+    impl.registrationFailed('Too many registration attempts', 1800000000, Response_ResponseCode.RespTooManyRequests);
+    impl.updateStatus(WebsocketTypes.StatusEnum.DISCONNECTED, 'Registration failed');
+    expect(store.getState().server.registrationError).toBe('Too many registration attempts');
+    expect(store.getState().server.registrationDeniedEndTime).toBe(1800000000);
+    impl.connectionAttempted();
+    expect(store.getState().server.registrationError).toBeNull();
+    expect(store.getState().server.registrationDeniedEndTime).toBeNull();
+  });
+});
+
 describe('SessionResponseImpl.loginFailed', () => {
+  it('keeps local refusal separate from server replies through disconnect, then clears it on retry', () => {
+    const { store, impl } = setup();
+    impl.loginFailed({ localFailure: 'authenticationDowngrade' });
+    impl.updateStatus(WebsocketTypes.StatusEnum.DISCONNECTED, 'Connection Closed');
+    expect(store.getState().server.loginFailureCode).toBeNull();
+    expect(store.getState().server.loginLocalFailure).toBe('authenticationDowngrade');
+    impl.connectionAttempted();
+    expect(store.getState().server.loginLocalFailure).toBeNull();
+    impl.loginFailed({ localFailure: 'passwordRequired' });
+    impl.loginFailed({ responseCode: Response_ResponseCode.RespClientUpdateRequired });
+    expect(store.getState().server.loginFailureCode).toBe(Response_ResponseCode.RespClientUpdateRequired);
+    expect(store.getState().server.loginLocalFailure).toBeNull();
+  });
+
+  it('keeps a login limit deadline through disconnect and clears it on the next attempt', () => {
+    const { store, impl } = setup();
+    impl.loginFailed({ responseCode: Response_ResponseCode.RespTooManyRequests, deniedEndTime: 1800000000 });
+    impl.updateStatus(WebsocketTypes.StatusEnum.DISCONNECTED, 'Too many login attempts');
+    expect(store.getState().server.loginFailureCode).toBe(Response_ResponseCode.RespTooManyRequests);
+    expect(store.getState().server.loginDeniedEndTime).toBe(1800000000);
+    impl.connectionAttempted();
+    expect(store.getState().server.loginDeniedEndTime).toBeNull();
+    impl.loginFailed({ responseCode: Response_ResponseCode.RespTooManyRequests, deniedEndTime: 1800000000 });
+    impl.loginFailed();
+    expect(store.getState().server.loginDeniedEndTime).toBeNull();
+  });
+
+  it('keeps the denial details through disconnect and clears them on the next attempt', () => {
+    const { store, impl } = setup();
+    impl.loginFailed({
+      responseCode: Response_ResponseCode.RespUserIsBanned,
+      deniedReason: 'Spamming',
+      missingFeatures: ['a'],
+    });
+    impl.updateStatus(WebsocketTypes.StatusEnum.DISCONNECTED, 'Login failed: banned user');
+    expect(store.getState().server.loginDeniedReason).toBe('Spamming');
+    expect(store.getState().server.loginMissingFeatures).toEqual(['a']);
+    impl.connectionAttempted();
+    expect(store.getState().server.loginDeniedReason).toBeNull();
+    expect(store.getState().server.loginMissingFeatures).toBeNull();
+  });
+
   it('keeps the rejection code through the disconnect that follows a rejected login', () => {
     const { store, impl } = setup();
     impl.connectionAttempted();
     impl.updateStatus(WebsocketTypes.StatusEnum.DISCONNECTED, 'Login failed: server is full');
-    impl.loginFailed(Response_ResponseCode.RespServerFull);
+    impl.loginFailed({ responseCode: Response_ResponseCode.RespServerFull });
     impl.updateStatus(WebsocketTypes.StatusEnum.DISCONNECTED, 'Login failed: server is full');
     expect(store.getState().server.loginFailureCode).toBe(Response_ResponseCode.RespServerFull);
   });
 
   it('clears the rejection code on the next connection attempt', () => {
     const { store, impl } = setup();
-    impl.loginFailed(Response_ResponseCode.RespPasswordChangeRequired);
+    impl.loginFailed({ responseCode: Response_ResponseCode.RespPasswordChangeRequired });
     impl.connectionAttempted();
     expect(store.getState().server.loginFailureCode).toBeNull();
   });
@@ -109,11 +164,42 @@ describe('SessionResponseImpl forwards', () => {
     expect(dispatch).toHaveBeenCalledWith(ServerActions.clearStore());
   });
 
-  it('loginSuccessful', () => {
-    const { impl, dispatch } = setup();
-    const options = { userName: 'alice' } as WebsocketTypes.LoginSuccessContext;
-    impl.loginSuccessful(options);
-    expect(dispatch).toHaveBeenCalledWith(ServerActions.loginSuccessful({ options }));
+  it('keeps credentials out of Redux and isolates nested and cross-store login deliveries', () => {
+    const { store, impl, dispatch } = setup();
+    const other = createStore();
+    const receive = vi.fn();
+    let firstId: number | undefined;
+    store.subscribe(() => {
+      const { loginId } = (dispatch.mock.lastCall![0] as ReturnType<typeof ServerActions.loginSuccessful>).payload;
+      if (firstId === undefined) {
+        firstId = loginId!;
+        impl.loginSuccessful({ hashedPassword: 'inner' });
+      } else {
+        withLoginCredential(store, firstId, receive);
+      }
+      withLoginCredential(other, loginId!, receive);
+      withLoginCredential(store, loginId!, receive);
+    });
+    impl.loginSuccessful({ hashedPassword: 'private-verifier', missingFeatures: ['feature'] });
+    withLoginCredential(store, firstId!, receive);
+    expect(receive.mock.calls).toEqual([['inner'], ['private-verifier']]);
+    expect(dispatch.mock.calls[0][0]).toEqual(ServerActions.loginSuccessful({
+      options: { missingFeatures: ['feature'] }, loginId: firstId,
+    }));
+    expect(JSON.stringify(dispatch.mock.calls)).not.toContain('private-verifier');
+    expect(JSON.stringify(store.getState())).not.toContain('private-verifier');
+  });
+
+  it('clears the handoff when a subscriber throws', () => {
+    const { store, impl, dispatch } = setup();
+    store.subscribe(() => {
+      throw new Error('listener failed');
+    });
+    expect(() => impl.loginSuccessful({ hashedPassword: 'private' })).toThrow('listener failed');
+    const action = dispatch.mock.lastCall![0] as ReturnType<typeof ServerActions.loginSuccessful>;
+    const receive = vi.fn();
+    withLoginCredential(store, action.payload.loginId!, receive);
+    expect(receive).not.toHaveBeenCalled();
   });
 
   it('loginFailed', () => {
@@ -124,7 +210,7 @@ describe('SessionResponseImpl forwards', () => {
 
   it('loginFailed forwards the rejecting response code', () => {
     const { impl, dispatch } = setup();
-    impl.loginFailed(Response_ResponseCode.RespServerFull);
+    impl.loginFailed({ responseCode: Response_ResponseCode.RespServerFull });
     expect(dispatch).toHaveBeenCalledWith(ServerActions.loginFailed({ responseCode: Response_ResponseCode.RespServerFull }));
   });
 

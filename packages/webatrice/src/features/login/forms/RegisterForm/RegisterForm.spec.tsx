@@ -29,6 +29,7 @@ beforeEach(() => {
 });
 
 const fillRequired = () => {
+  fireEvent.click(screen.getByTestId('pick-host'));
   fireEvent.change(screen.getByLabelText('Common.label.username'), {
     target: { value: 'alice' },
   });
@@ -38,10 +39,22 @@ const fillRequired = () => {
   fireEvent.change(screen.getByLabelText('Common.label.confirmPassword'), {
     target: { value: 'password1' },
   });
-  fireEvent.click(screen.getByTestId('pick-host'));
 };
 
 describe('RegisterForm', () => {
+  test('requires fresh secrets for a different user or an edited server', () => {
+    renderWithProviders(<RegisterForm onSubmit={vi.fn()} />, { preloadedState: disconnectedState });
+    fillRequired();
+    fireEvent.change(screen.getByLabelText('Common.label.username'), { target: { value: 'bob' } });
+    expect(screen.getByLabelText('Common.label.password')).toHaveValue('');
+    expect(screen.getByLabelText('Common.label.confirmPassword')).toHaveValue('');
+    fillRequired();
+    hoisted.host = makeHost({ id: 1, port: '444' });
+    fireEvent.click(screen.getByTestId('pick-host'));
+    expect(screen.getByLabelText('Common.label.password')).toHaveValue('');
+    expect(screen.getByLabelText('Common.label.confirmPassword')).toHaveValue('');
+  });
+
   test('renders all the form fields and the submit button', () => {
     renderWithProviders(<RegisterForm onSubmit={vi.fn()} />, {
       preloadedState: disconnectedState,
@@ -75,6 +88,7 @@ describe('RegisterForm', () => {
     renderWithProviders(<RegisterForm onSubmit={onSubmit} />, {
       preloadedState: disconnectedState,
     });
+    fireEvent.click(screen.getByTestId('pick-host'));
     fireEvent.change(screen.getByLabelText('Common.label.username'), {
       target: { value: 'alice' },
     });
@@ -84,7 +98,6 @@ describe('RegisterForm', () => {
     fireEvent.change(screen.getByLabelText('Common.label.confirmPassword'), {
       target: { value: 'mismatch1' },
     });
-    fireEvent.click(screen.getByTestId('pick-host'));
     await act(async () => {
       fireEvent.click(
         screen.getByRole('button', { name: 'RegisterForm.label.register' }),

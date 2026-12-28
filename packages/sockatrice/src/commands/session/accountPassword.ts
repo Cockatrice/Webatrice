@@ -1,9 +1,12 @@
 import { create } from '@bufbuild/protobuf';
 import { WebClient } from '../../WebClient';
-import type { CommandFailure } from '../../types/CommandFailure';
+import { CommandFailure } from '../../types/CommandFailure';
 
-import { Command_AccountPassword_ext, Command_AccountPasswordSchema, type AccountPasswordParams } from '../../generated';
-import { generateSalt, hashPassword, passwordHashAvailable } from '../../utils';
+import {
+  Command_AccountPassword_ext, Command_AccountPasswordSchema, type AccountPasswordParams, Response_ResponseCode,
+} from '../../generated';
+import { generateSalt, generatePasswordVerifier, hashPassword } from '../../utils';
+import { prepareAuthentication } from './prepareAuthentication';
 
 export function accountPassword(oldPassword: string, newPassword: string, hashedNewPassword: string): void;
 export function accountPassword(
@@ -35,11 +38,21 @@ async function changePassword(
   onChanged?: () => void,
   onFailure?: (responseCode: number, failure?: CommandFailure) => void,
 ): Promise<void> {
-  const credential = WebClient.instance.serverSupportsPasswordHash && passwordHashAvailable()
-    ? { hashedNewPassword: await hashPassword(generateSalt(), newPassword) }
-    : { newPassword };
-
-  sendAccountPassword({ oldPassword, ...credential }, onChanged, onFailure);
+  const client = WebClient.instance;
+  if (!client.serverSupportsChallengeResponse && !client.serverSupportsPasswordHash) {
+    sendAccountPassword({ oldPassword, newPassword }, onChanged, onFailure);
+    return;
+  }
+  return prepareAuthentication(
+    (signal) => client.serverSupportsChallengeResponse
+      ? generatePasswordVerifier(newPassword, signal)
+      : hashPassword(generateSalt(), newPassword),
+    () => onFailure?.(Response_ResponseCode.RespNotConnected, CommandFailure.Disconnected),
+    () => {
+      throw new Error('Unable to prepare the new password');
+    },
+    (hashedNewPassword) => sendAccountPassword({ oldPassword, hashedNewPassword }, onChanged, onFailure),
+  );
 }
 
 function sendAccountPassword(

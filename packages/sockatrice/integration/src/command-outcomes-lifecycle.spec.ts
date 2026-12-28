@@ -20,7 +20,8 @@ const cases = [
     capture: () => findLastSessionCommand(Data.Command_Login_ext),
     wire: create(Data.Command_LoginSchema, { ...CLIENT_CONFIG, userName: 'alice', password: 'secret' }),
     callback: () => getMockResponse().session.loginFailed,
-    args: (code: number, _outcome: string) => [code],
+    args: (code: number, outcome: string) => outcome === 'rejected' ? [{ responseCode: code }]
+      : outcome === 'timeout' ? [{}] : [],
     status: (outcome: string, code: number) => outcome === 'timeout'
       ? 'Login failed: the server did not respond' : `Login failed: unknown error: ${code}`,
   },
@@ -100,7 +101,11 @@ it.each(['success', 'rejected', 'timeout', 'disconnected'] as const)('reports ex
       getWebClient().disconnect();
     }
     const reason = outcome === 'rejected' ? undefined : outcome === 'timeout' ? CommandFailure.Timeout : CommandFailure.Disconnected;
-    expect(failure).toHaveBeenCalledExactlyOnceWith(reason);
+    if (outcome === 'rejected') {
+      expect(failure).toHaveBeenCalledExactlyOnceWith(undefined, Data.Response_ResponseCode.RespInvalidCommand);
+    } else {
+      expect(failure).toHaveBeenCalledExactlyOnceWith(reason);
+    }
     expect(success).not.toHaveBeenCalled();
     expect(vi.mocked(getMockResponse().session.updateStatus).mock.calls).toEqual([[StatusEnum.DISCONNECTED,
       outcome === 'disconnected' ? 'Connection Closed' : outcome === 'timeout'

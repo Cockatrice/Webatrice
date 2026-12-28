@@ -21,6 +21,8 @@ export interface LoginConnectOptions extends ConnectTransport {
   userName: string;
   password?: string;
   hashedPassword?: string;
+  /** Reject a login that would send the password directly, even after a successful hash-capable probe. */
+  requirePasswordHash?: boolean;
 }
 
 export interface RegisterConnectOptions extends ConnectTransport {

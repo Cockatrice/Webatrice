@@ -5,6 +5,8 @@ Developed inside the [Webatrice monorepo](https://github.com/Cockatrice/Webatric
 
 ## Installation
 
+Node.js consumers require Node 20.19.0 or later.
+
 Sockatrice is published to **GitHub Packages** under the `@cockatrice` scope.
 Add this to your project's `.npmrc`:
 

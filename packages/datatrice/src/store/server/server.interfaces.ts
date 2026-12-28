@@ -26,6 +26,8 @@ export type TestConnectionStatus = 'testing' | 'success' | 'failed' | null;
 
 export type PrivateMessage = Event_UserMessage & { timeReceived: number };
 
+export type LoginFailurePayload = WebsocketTypes.LoginFailure;
+
 export interface ServerState {
   initialized: boolean;
   sessionEpoch: number;
@@ -38,6 +40,10 @@ export interface ServerState {
   latency: ServerLatency;
   connectUnreachable: boolean;
   loginFailureCode?: number | null;
+  loginDeniedEndTime?: number | null;
+  loginDeniedReason?: string | null;
+  loginMissingFeatures?: string[] | null;
+  loginLocalFailure?: WebsocketTypes.LocalLoginFailure | null;
   logs: ServerStateLogs;
   user: ServerInfo_User | null;
   users: { [userName: string]: ServerInfo_User };
@@ -74,6 +80,7 @@ export interface ServerState {
   gamesOfUserRoomNames: { [userName: string]: { [roomId: number]: string } };
   gamesOfUserStatus: { [userName: string]: GamesOfUserStatus };
   registrationError: string | null;
+  registrationDeniedEndTime?: number | null;
   staff: ServerStateStaff;
   reports: ServerStateReports;
 }
