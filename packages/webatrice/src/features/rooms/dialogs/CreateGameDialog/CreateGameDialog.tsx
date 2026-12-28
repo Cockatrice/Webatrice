@@ -105,19 +105,11 @@ function PresetCard({
   const { t } = useTranslation();
   const id = useId();
   return (
-    <label
-      className={cx(
-        'flex flex-col gap-1.5 rounded-ui border p-3 text-left',
-        'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2',
-        'has-[:focus-visible]:outline-accent',
-        checked ? 'border-accent bg-accent/10' : 'border-border-subtle',
-        disabled ? 'cursor-not-allowed opacity-45' : 'cursor-pointer hover:border-accent/60',
-      )}
-    >
+    <label className="grid">
       <input
         type="radio"
         name={group}
-        className="sr-only"
+        className="peer sr-only"
         checked={checked}
         disabled={disabled}
         onChange={() => onPick(preset)}
@@ -125,17 +117,27 @@ function PresetCard({
         aria-labelledby={`${id}-name`}
         aria-describedby={[note && `${id}-note`, customised && `${id}-customised`].filter(Boolean).join(' ') || undefined}
       />
-      <span className={cx('flex items-center gap-2', checked ? 'text-accent' : 'text-text-secondary')}>
-        {PRESET_ICONS[preset.id]}
-        {customised && (
-          <span id={`${id}-customised`} className="ml-auto text-[11px] font-medium text-text-secondary">
-            {t('CreateGameDialog.preset.customised')}
-          </span>
+      <span
+        className={cx(
+          'flex flex-col gap-1.5 rounded-ui border p-3 text-left',
+          'peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2',
+          'peer-focus-visible:outline-accent',
+          checked ? 'border-accent bg-accent/10' : 'border-border-subtle',
+          disabled ? 'cursor-not-allowed opacity-45' : 'cursor-pointer hover:border-accent/60',
         )}
-        {checked && <Check size={14} className={customised ? undefined : 'ml-auto'} aria-hidden />}
+      >
+        <span className={cx('flex items-center gap-2', checked ? 'text-accent' : 'text-text-secondary')}>
+          {PRESET_ICONS[preset.id]}
+          {customised && (
+            <span id={`${id}-customised`} className="ml-auto text-[11px] font-medium text-text-secondary">
+              {t('CreateGameDialog.preset.customised')}
+            </span>
+          )}
+          {checked && <Check size={14} className={customised ? undefined : 'ml-auto'} aria-hidden />}
+        </span>
+        <span id={`${id}-name`} className="text-[13.5px] font-semibold text-text-primary">{name}</span>
+        {note && <span id={`${id}-note`} className="text-[12px] leading-snug text-text-muted">{note}</span>}
       </span>
-      <span id={`${id}-name`} className="text-[13.5px] font-semibold text-text-primary">{name}</span>
-      {note && <span id={`${id}-note`} className="text-[12px] leading-snug text-text-muted">{note}</span>}
     </label>
   );
 }
