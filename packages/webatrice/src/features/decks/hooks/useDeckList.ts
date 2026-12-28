@@ -86,6 +86,8 @@ interface PendingUpload {
   path: string;
   name: string;
   requestId: string;
+  importSession?: number;
+  onFailure?: (message: string) => void;
 }
 
 export interface FolderCheck {
@@ -125,7 +127,8 @@ export interface UseDeckList {
   publicDeckTotal: number;
   refresh: () => void;
   createDeck: (name: string, format: string) => boolean;
-  importDeck: (xml: string, colorIdentity?: string) => boolean;
+  importDeck: (xml: string, colorIdentity?: string, onFailure?: (message: string) => void) => boolean;
+  dismissImport: () => void;
   deleteDeck: (deck: FlatDeck) => void;
   createFolder: (name: string) => boolean;
   deleteFolder: (path: string) => boolean;
@@ -195,16 +198,24 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
   const publicDeckTotal = useMemo(() => allDecks.filter((deck) => deck.visibility !== 'private').length, [allDecks]);
 
   const pendingUploadsRef = useRef<PendingUpload[]>([]);
+  const session = server.Selectors.selectSessionEpoch(store.getState());
+  const takeUpload = (path: string, requestId?: string, treeItem?: ServerInfo_DeckStorage_TreeItem) => {
+    const pending = pendingUploadsRef.current;
+    // The server can shorten or replace a deck name. The import belongs to the request and path.
+    const index = pending.findIndex((p) => p.requestId === requestId && p.path === path
+      && (p.importSession !== undefined || !treeItem || p.name === treeItem.name));
+    if (index < 0) {
+      return;
+    }
+    const [upload] = pending.splice(index, 1);
+    if (upload.importSession === undefined || upload.importSession === server.Selectors.selectSessionEpoch(store.getState())) {
+      return upload;
+    }
+  };
 
   useReduxEffect<{ path: string; treeItem: ServerInfo_DeckStorage_TreeItem; requestId?: string }>(
     ({ payload: { path, treeItem, requestId } }) => {
-      const pending = pendingUploadsRef.current;
-      const index = pending.findIndex((p) => p.requestId === requestId && p.path === path && p.name === treeItem.name);
-      if (index < 0) {
-        return;
-      }
-      pending.splice(index, 1);
-      if (treeItem.id) {
+      if (takeUpload(path, requestId, treeItem) && treeItem.id) {
         onDeckCreated(treeItem.id);
       }
     },
@@ -214,13 +225,12 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
 
   useReduxEffect<CommandFailedPayload & { path: string; requestId?: string }>(
     ({ payload: { path, failure, requestId } }) => {
-      const pending = pendingUploadsRef.current;
-      const index = pending.findIndex((p) => p.requestId === requestId && p.path === path);
-      if (index < 0) {
+      const failed = takeUpload(path, requestId);
+      if (!failed) {
         return;
       }
-      const [failed] = pending.splice(index, 1);
-      setStorageError(describeFailure(failure, t('Decks.uploadFailed', { name: failed.name })));
+      const report = failed.onFailure ?? setStorageError;
+      report(describeFailure(failure, t('Decks.uploadFailed', { name: failed.name })));
     },
     server.Types.DECK_UPLOAD_FAILED,
     [describeFailure, t],
@@ -286,13 +296,13 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     return true;
   };
 
-  const importDeck = (xml: string, colorIdentity = ''): boolean => {
-    if (!canUpload(xml)) {
+  const importDeck: UseDeckList['importDeck'] = (xml, colorIdentity = '', onFailure) => {
+    if (session !== server.Selectors.selectSessionEpoch(store.getState()) || !canUpload(xml)) {
       return false;
     }
     const requestId = newRequestId();
     trackDeckImport(store, requestId);
-    pendingUploadsRef.current.push({ path: folder.path, name: storedName(xml), requestId });
+    pendingUploadsRef.current.push({ path: folder.path, name: storedName(xml), requestId, importSession: session, onFailure });
     webClient.request.session.deckUpload(folder.path, 0, xml, undefined, colorIdentity, requestId);
     return true;
   };
@@ -477,6 +487,11 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     uploadDestination,
     createDeck,
     importDeck,
+    dismissImport: () => {
+      // An already sent command still owns its unload guard until it settles.
+      pendingUploadsRef.current = pendingUploadsRef.current.filter((upload) => upload.importSession === undefined);
+      setConsent(null);
+    },
     deleteDeck,
     createFolder,
     deleteFolder,

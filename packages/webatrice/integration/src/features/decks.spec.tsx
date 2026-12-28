@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 import { Decks, clearDeckEditorCache, clearDecksListCache } from '@app/features/decks';
+import { CommandFailureNotices } from '@app/features/shell';
 import { dexieService, parseCod } from '@app/services';
 import { RouteEnum } from '@app/types';
 import sidebarCopy from '../../../src/features/decks/components/list/DeckStorageSidebar.i18n.json';
@@ -39,7 +40,7 @@ import {
 function renderDecks() {
   return renderFeatureScreen(
     <Routes>
-      <Route path={RouteEnum.DECKS} element={<Decks />} />
+      <Route path={RouteEnum.DECKS} element={<><CommandFailureNotices /><Decks /></>} />
       <Route path={RouteEnum.DECK} element={<LocationProbe />} />
     </Routes>,
     RouteEnum.DECKS,
@@ -464,7 +465,8 @@ describe('Decks (integration)', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'ImportMenu.pasteOrOpen' }));
     expect(screen.getByRole('heading', { name: 'ImportDeckDialog.title' })).toBeInTheDocument();
     const nameInput = screen.getByRole('textbox', { name: 'ImportDeckDialog.deckName' });
-    fireEvent.change(nameInput, { target: { value: 'Pasted' } });
+    const name = 'Pasted deck with a name longer than fifty characters';
+    fireEvent.change(nameInput, { target: { value: name } });
     fireEvent.change(screen.getByPlaceholderText('ImportDeckDialog.placeholder'), {
       target: { value: 'Deck\n2 Sol Ring\n1 Mystery Card\n\nSideboard\n1 Lightning Bolt\nnot a card line' },
     });
@@ -475,10 +477,10 @@ describe('Decks (integration)', () => {
     expect(screen.getAllByText('ImportDeckDialog.review.unknown')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'ImportDeckDialog.importCards' }));
 
-    const { value } = findLastSessionCommand(Command_DeckUpload_ext);
+    const { cmdId, value } = findLastSessionCommand(Command_DeckUpload_ext);
     expect(value.deckId).toBe(0);
     const parsed = parseCod(value.deckList);
-    expect(parsed.name).toBe('Pasted');
+    expect(parsed.name).toBe(name);
     expect(parsed.format).toBe('');
     expect(parsed.cards.map((c) => [c.name, c.quantity, c.category])).toEqual([
       ['Sol Ring', 2, 'main'],
@@ -486,6 +488,26 @@ describe('Decks (integration)', () => {
       ['Lightning Bolt', 1, 'sideboard'],
       ['not a card line', 1, 'sideboard'],
     ]);
+
+    acknowledge(cmdId); // RespOk without a file cannot confirm a saved deck.
+    const notice = await screen.findByRole('dialog', { name: 'CommandFailureNotices.deckUpload.title' });
+    fireEvent.click(within(notice).getByRole('button'));
+    const review = within(await screen.findByRole('dialog', { name: 'ImportDeckDialog.title' }));
+    expect(review.getByRole('alert')).toHaveTextContent('Decks.uploadFailed');
+    expect(review.getAllByText('ImportDeckDialog.review.unknown')).toHaveLength(2);
+    expect(findAllSessionCommands(Command_DeckUpload_ext)).toHaveLength(1);
+    fireEvent.click(review.getByRole('button', { name: 'ImportDeckDialog.importCards' }));
+    const requests = findAllSessionCommands(Command_DeckUpload_ext);
+    expect(requests).toHaveLength(2);
+    expect(requests[1].value).toEqual(value);
+    act(() => {
+      deliverMessage(buildResponseMessage(buildResponse({
+        cmdId: requests[1].cmdId,
+        ext: Response_DeckUpload_ext,
+        value: create(Response_DeckUploadSchema, { newFile: { id: 91, name: name.slice(0, 50) } }),
+      })));
+    });
+    expect(await screen.findByTestId('location')).toHaveTextContent('/deck/91');
   });
 
   it('reviews a .cod file before importing, preserving its metadata and format', async () => {

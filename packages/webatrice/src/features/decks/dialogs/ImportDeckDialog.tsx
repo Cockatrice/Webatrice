@@ -84,7 +84,7 @@ export function ImportDeckDialog({ open, onClose, onImport, initialText, blocked
 
         <div className="mt-6 flex items-center justify-end gap-2 shrink-0">
           <button type="button" onClick={onClose} className={SECONDARY_BUTTON_CLASS}>
-            {t('Common.action.cancel')}
+            {flow.phase === 'importing' ? t('Common.action.close') : t('Common.action.cancel')}
           </button>
           {flow.phase === 'input' && (
             <button

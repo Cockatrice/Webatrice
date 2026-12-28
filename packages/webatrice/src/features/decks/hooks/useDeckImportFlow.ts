@@ -18,7 +18,7 @@ import { parseDecklist } from '../decklistParser';
 
 export type ImportPhase = 'input' | 'resolving' | 'review' | 'importing';
 
-export type DeckImportHandler = (xml: string, colorIdentity: string) => boolean | 'blocked' | void;
+export type DeckImportHandler = (xml: string, colorIdentity: string, onFailure: (message: string) => void) => boolean | 'blocked' | void;
 
 export interface DeckImportFlow {
   phase: ImportPhase;
@@ -57,6 +57,8 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
   const [fileName, setFileName] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const generation = useRef(0);
+  const sending = useRef(false);
+  const reviewedXml = useRef<string | null>(null);
   useUnloadRisk(open && (text.trim() !== '' || phase !== 'input'));
 
   const resetFileInput = () => {
@@ -70,6 +72,7 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
       return;
     }
     generation.current += 1;
+    sending.current = false;
     setName('');
     setFormatState('');
     setFormatTouched(false);
@@ -90,6 +93,7 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
 
   const review = async (next: ParsedDeck, skipped: string[]) => {
     const run = ++generation.current;
+    reviewedXml.current = null;
     setPhase('resolving');
     setDeck(next);
     setIgnored(skipped);
@@ -160,24 +164,33 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
 
   const backToInput = () => {
     generation.current += 1;
+    setError(null);
     setPhase('input');
     setFileName(null);
     setDeck(null);
   };
 
   const confirm = () => {
-    if (!deck) {
+    if (!deck || phase !== 'review' || sending.current) {
       return;
     }
-    const xml = buildImportedDeckCod(deck, resolved, { name, format, t });
+    // Serialization updates the timestamp. Retry the same bytes until the user reviews new input.
+    const xml = reviewedXml.current ?? buildImportedDeckCod(deck, resolved, { name, format, t });
     if (exceedsDeckStorageLimit(xml)) {
       setError(t('DeckStorageSize.import'));
       return;
     }
+    reviewedXml.current = xml;
     setError(null);
     setPhase('importing');
-    const sent = onImport(xml, resolvedImportColorIdentity(resolved));
+    sending.current = true;
+    const sent = onImport(xml, resolvedImportColorIdentity(resolved), (message) => {
+      sending.current = false;
+      setError(message);
+      setPhase('review');
+    });
     if (sent === false || sent === 'blocked') {
+      sending.current = false;
       setPhase('review');
       if (sent === false) {
         setError(t('DeckImport.error.notConnected'));

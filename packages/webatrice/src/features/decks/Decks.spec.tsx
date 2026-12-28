@@ -161,7 +161,11 @@ describe('Decks (MyDecks page)', () => {
 describe('single deck uploads into a folder', () => {
   const path = 'Collection/Testing';
   function setup() {
-    const view = renderWithProviders(<Decks />, { route: '/decks?folder=Collection%2FTesting', preloadedState: connected31State });
+    function Screen() {
+      const navigate = useNavigate();
+      return <><button onClick={() => navigate('/decks')}>Go to root</button><Decks /></>;
+    }
+    const view = renderWithProviders(<Screen />, { route: '/decks?folder=Collection%2FTesting', preloadedState: connected31State });
     const listed = (isPublic: boolean) => {
       act(() => view.store.dispatch(server.Actions.backendDecks({ deckList: create(Response_DeckListSchema, {
         root: { items: [{ name: 'Collection', folder: { isPublic, items: [{ name: 'Testing', folder: {} }] } }] },
@@ -213,6 +217,14 @@ describe('single deck uploads into a folder', () => {
     );
     const requestId = vi.mocked(webClient.request.session.deckUpload).mock.calls[0][5];
     act(() => store.dispatch(server.Actions.deckUploadFailed({ path, requestId, responseCode: 3 })));
+    expect(dialog.getByRole('alert')).toHaveTextContent('Decks.uploadFailed');
+    expect(hasUnloadRisk()).toBe(true);
+    expect(dialog.getByRole('button', { name: 'ImportDeckDialog.importCards' })).toBeDisabled();
+    listed(true);
+    expect(confirm()).not.toBeChecked();
+    fireEvent.click(dialog.getByRole('button', { name: 'Common.action.back' }));
+    expect(dialog.getByLabelText('ImportDeckDialog.decklist')).toHaveValue('2 Forest');
+    expect(dialog.queryByText('Decks.uploadFailed')).toBeNull();
   });
 
   it('keeps a file under review when the destination turns public, and allows a private destination without consent', async () => {
@@ -235,7 +247,61 @@ describe('single deck uploads into a folder', () => {
     fireEvent.click(submit);
     const [target, , , , , requestId] = vi.mocked(webClient.request.session.deckUpload).mock.calls[0];
     expect(target).toBe(path);
+    act(() => store.dispatch(server.Actions.deckUploadFailed({ path, requestId: 'other', responseCode: 3 })));
+    expect(screen.getByText('ImportDeckDialog.importing')).toBeInTheDocument();
+    expect(screen.queryByText('ImportDeckDialog.importCards')).toBeNull();
     act(() => store.dispatch(server.Actions.deckUploadFailed({ path, requestId, responseCode: 3 })));
+    expect(screen.getByText('trees.txt')).toBeInTheDocument();
+    expect(screen.getByText('Decks.checkingFolder')).toBeInTheDocument();
+    const retry = screen.getByRole('button', { name: 'ImportDeckDialog.importCards' });
+    expect(retry).toBeDisabled();
+    listed(true);
+    expect(retry).toBeDisabled();
+    expect(confirm()).not.toBeChecked();
+    fireEvent.click(confirm());
+    fireEvent.click(retry);
+    const uploads = vi.mocked(webClient.request.session.deckUpload).mock.calls;
+    expect(uploads).toHaveLength(2);
+    expect(uploads[1].slice(0, 5)).toEqual(uploads[0].slice(0, 5));
+    expect(uploads[1][5]).not.toEqual(requestId);
+    act(() => store.dispatch(server.Actions.deckUploadFailed({ path, requestId, responseCode: 3 })));
+    expect(screen.getByText('ImportDeckDialog.importing')).toBeInTheDocument();
+    act(() => store.dispatch(server.Actions.deckUploadFailed({ path, requestId: uploads[1][5], responseCode: 3 })));
+    expect(screen.getByText('trees.txt')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Go to root'));
+    expect(screen.getByText('Decks.folderUnavailable')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ImportDeckDialog.importCards' })).toBeDisabled();
+    expect(uploads).toHaveLength(2);
+  });
+
+  it('forgets a closed review and ignores its late success while a new review is open', async () => {
+    const { webClient, store, listed } = setup();
+    const open = () => {
+      openImportMenu();
+      fireEvent.click(screen.getByRole('menuitem', { name: 'ImportMenu.pasteOrOpen' }));
+      listed(false);
+    };
+    open();
+    fireEvent.change(screen.getByLabelText('ImportDeckDialog.decklist'), { target: { value: '2 Forest' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ImportDeckDialog.next' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'ImportDeckDialog.importCards' }));
+    const requestId = vi.mocked(webClient.request.session.deckUpload).mock.calls[0][5];
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(hasUnloadRisk()).toBe(true);
+    open();
+    expect(screen.getByLabelText('ImportDeckDialog.decklist')).toHaveValue('');
+    act(() => store.dispatch(server.Actions.deckUpload({
+      path, requestId, treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, { id: 99, name: 'DeckImport.defaultName' }),
+    })));
+    expect(hasUnloadRisk()).toBe(false);
+    expect(screen.getByLabelText('ImportDeckDialog.decklist')).toHaveValue('');
+    expect(screen.queryByText('Decks.folderUnavailable')).toBeNull();
+    fireEvent.change(screen.getByLabelText('ImportDeckDialog.decklist'), { target: { value: '1 Island' } });
+    act(() => store.dispatch(server.Actions.clearStore()));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(hasUnloadRisk()).toBe(false);
+    expect(webClient.request.session.deckUpload).toHaveBeenCalledOnce();
   });
 
   it('blocks Enter on a new deck until the inherited visibility has been acknowledged for this name', () => {

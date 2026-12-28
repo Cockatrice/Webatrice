@@ -63,7 +63,11 @@ function Decks() {
   const [viewMode, setViewMode] = useDeckListViewMode();
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
+  const session = useAppSelector(server.Selectors.selectSessionEpoch);
+  const [importTarget, setImportTarget] = useState<{ session: number; path: string } | null>(null);
+  const importOpen = importTarget?.session === session;
+  const openImport = () => setImportTarget((current) => current?.session === session ? current : { session, path: requestedPath });
+  const [importFailures, setImportFailures] = useState(0);
   const [migrateOpen, setMigrateOpen] = useState(false);
   const [droppedFiles, setDroppedFiles] = useState<SourceFile[] | undefined>(undefined);
   const [dragging, setDragging] = useState(false);
@@ -81,7 +85,7 @@ function Decks() {
     if (requestedPath && (createOpen || importOpen)) {
       checkDestination();
     }
-  }, [checkDestination, requestedPath, createOpen, importOpen]);
+  }, [checkDestination, requestedPath, createOpen, importOpen, importFailures]);
 
   // A preloaded tree may predate the first subscriber in this session.
   useEffect(() => {
@@ -103,14 +107,14 @@ function Decks() {
     if (open === 'create') {
       setCreateOpen(true);
     } else if (open === 'import') {
-      setImportOpen(true);
+      openImport();
     } else if (open === 'migrate') {
       setMigrateOpen(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per navigation, not on every state read
   }, [location.key]);
   useShortcut('deck.new', () => setCreateOpen(true), { scope: ShortcutScope.DECK_EDITOR, enabled: list.isConnected });
-  useShortcut('deck.load', () => setImportOpen(true), { scope: ShortcutScope.DECK_EDITOR, enabled: list.isConnected });
+  useShortcut('deck.load', openImport, { scope: ShortcutScope.DECK_EDITOR, enabled: list.isConnected });
   const shareLinks = useDeckShareLinks(shareLinksOpen);
 
   const startShare = (target: ShareTarget) => {
@@ -160,12 +164,15 @@ function Decks() {
     setMigrateOpen(true);
   };
 
-  const handleImport = (xml: string, colorIdentity: string): true | 'blocked' => {
-    const sent = list.importDeck(xml, colorIdentity);
-    if (sent) {
-      setImportOpen(false);
+  const handleImport = (xml: string, colorIdentity: string, onFailure: (message: string) => void): true | 'blocked' => {
+    if (!importOpen || importTarget.path !== requestedPath) {
+      return 'blocked';
     }
-    return sent || 'blocked';
+    return list.importDeck(xml, colorIdentity, (message) => {
+      // A retry needs fresh folder visibility and, for a public folder, fresh consent.
+      setImportFailures((count) => count + 1);
+      onFailure(message);
+    }) || 'blocked';
   };
 
   const listRef = useRef<HTMLDivElement>(null);
@@ -232,7 +239,7 @@ function Decks() {
           isConnected={list.isConnected}
           onSelect={openFolder}
           onCreate={() => setCreateOpen(true)}
-          onImport={() => setImportOpen(true)}
+          onImport={openImport}
           onMigrate={() => openMigration()}
           onNewFolder={() => setNewFolderOpen(true)}
           publicDeckCount={list.publicDeckTotal}
@@ -304,7 +311,7 @@ function Decks() {
                 <DeckListEmpty
                   onCreate={() => setCreateOpen(true)}
                   onMigrate={() => openMigration()}
-                  onImport={() => setImportOpen(true)}
+                  onImport={openImport}
                   disabled={!list.isConnected}
                 />
               )}
@@ -389,12 +396,18 @@ function Decks() {
         }}
       />
 
-      <ImportDeckDialog
-        open={importOpen}
-        destination={list.uploadDestination}
-        onClose={() => setImportOpen(false)}
-        onImport={handleImport}
-      />
+      {importOpen && (
+        <ImportDeckDialog
+          open
+          blockedReason={importTarget.path !== requestedPath ? t('Decks.folderUnavailable') : null}
+          destination={importTarget.path === requestedPath ? list.uploadDestination : undefined}
+          onClose={() => {
+            list.dismissImport();
+            setImportTarget(null);
+          }}
+          onImport={handleImport}
+        />
+      )}
 
       <MigrationDialog
         open={migrateOpen}
@@ -402,7 +415,7 @@ function Decks() {
         onClose={() => setMigrateOpen(false)}
         onPasteInstead={() => {
           setMigrateOpen(false);
-          setImportOpen(true);
+          openImport();
         }}
       />
 
