@@ -53,6 +53,21 @@ describe('ImportDeckDialog', () => {
     expect(deck.cards.map((c) => [c.name, c.quantity])).toEqual([['Sol Ring', 1], ['Nope', 2]]);
   });
 
+  it('blocks submission during review and keeps the pasted list available to copy', async () => {
+    vi.mocked(lookupCards).mockResolvedValue(new Map());
+    const props = { open: true, onClose: vi.fn(), onImport: vi.fn() };
+    const view = render(<ImportDeckDialog {...props} />);
+    fireEvent.change(screen.getByLabelText('ImportDeckDialog.decklist'), { target: { value: '1 Sol Ring' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ImportDeckDialog.next' }));
+    const submit = await screen.findByRole('button', { name: 'ImportDeckDialog.importCards' });
+    view.rerender(<ImportDeckDialog {...props} blockedReason="Decks.folderPathAmbiguous" />);
+    expect(submit).toBeDisabled();
+    fireEvent.click(submit);
+    expect(props.onImport).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Common.action.back' }));
+    expect(screen.getByLabelText('ImportDeckDialog.decklist')).toHaveValue('1 Sol Ring');
+  });
+
   it('opens a .cod file into the review and imports it with its own name, format and metadata', async () => {
     vi.mocked(lookupCards).mockResolvedValue(new Map());
     const onImport = vi.fn((_xml: string, _colors: string) => true);

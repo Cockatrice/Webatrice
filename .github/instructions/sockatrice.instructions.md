@@ -58,7 +58,7 @@ Sockatrice exposes its test scaffolding as two distinct subpaths. `@cockatrice/s
 | `npm run lint` | ESLint with module boundaries. |
 | `npm test` | Vitest unit tests (jsdom). |
 | `npm run test:integration` | Integration suites against mocked WebSocket. |
-| `npm run test:e2e` | Spins up Servatrice via `e2e/docker/docker-compose.e2e.yml`, runs e2e, tears down. |
+| `npm run test:e2e` | Spins up Servatrice via `docker/servatrice/docker-compose.e2e.yml` using the root `.env.e2e` then `packages/sockatrice/.env.e2e`, runs e2e, tears down. |
 | `npm run golden` | `lint` + `test` + `test:integration` — pre-commit/PR gate. |
 | `npm run build` | `tsup` ESM bundle + `tsc --emitDeclarationOnly` for `.d.ts`. |
 | `npm run proto:generate` | Re-run `buf generate` after a vendor bump. |

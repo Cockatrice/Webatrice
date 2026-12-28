@@ -21,6 +21,7 @@ import {
   listDeckFolder,
   parentDeckPath,
 } from './deckFolders';
+import { deckPathSiblings, parentPath, privateName, privatePath, publicName, publicPath } from './fixtures/deckPathSiblings';
 
 function file(id: number, name: string, creationTime: number): ServerInfo_DeckStorage_TreeItem {
   return create(ServerInfo_DeckStorage_TreeItemSchema, {
@@ -84,15 +85,30 @@ describe('deckMoveTarget', () => {
     expect(deckMoveTarget(tree, 'Outer/Work/Inner')).toBe('ambiguous');
   });
 
+  it('blocks supplementary-character collisions at each path level and during folder creation', () => {
+    const tree = create(ServerInfo_DeckStorage_FolderSchema, { items: [
+      { name: 'Deck😀', folder: { isPublic: true } }, folder('Deck😃', [folder('Inner', [])]),
+    ] });
+    expect(deckMoveTarget(tree, 'Deck😀')).toBe('ambiguous');
+    expect(deckMoveTarget(tree, 'Deck😃/Inner')).toBe('ambiguous');
+    expect(checkNewFolderName('Deck😃', '', ['Deck😀'])).toEqual({ problem: 'exists' });
+    expect(checkNewFolderName('déck😃', '', ['Deck😀 '])).toEqual({ problem: 'exists' });
+  });
+
+  it('keeps distinct names and exact single supplementary-character folders usable', () => {
+    const names = ['Deck', 'Deck😀', 'Deck\uFFFD', 'Other😃', 'Deck😃😃', '😃Deck'];
+    const tree = create(ServerInfo_DeckStorage_FolderSchema, { items: names.map((name) => folder(name, [])) });
+    for (const name of names) {
+      expect(deckMoveTarget(tree, name)).toBe('private');
+      expect(checkNewFolderName(name, '', names.filter((other) => other !== name))).toEqual({ name });
+    }
+    expect(deckMoveTarget(tree, 'Deck😃')).toBe('missing');
+  });
+
   it('blocks a private path that would be truncated to a public path at 255 UTF-8 bytes', () => {
-    const name = '界'.repeat(28);
-    const prefix = `${name}/${name}/${name}x`;
-    const last = create(ServerInfo_DeckStorage_TreeItemSchema, { name: `${name}x`, folder: { isPublic: true } });
-    const tree = create(ServerInfo_DeckStorage_FolderSchema, {
-      items: [folder(name, [folder(name, [last, folder(`${name}xx`, [])])])],
-    });
-    expect(deckMoveTarget(tree, prefix)).toBe('public');
-    expect(deckMoveTarget(tree, `${prefix}x`)).toBe('ambiguous');
+    const { root } = deckPathSiblings();
+    expect(deckMoveTarget(root, publicPath)).toBe('public');
+    expect(deckMoveTarget(root, privatePath)).toBe('ambiguous');
   });
 });
 
@@ -190,11 +206,18 @@ describe('checkNewFolderName', () => {
     expect(checkNewFolderName('  a/b ', '', [])).toEqual({ name: 'a-b' });
   });
 
+  it('counts Unicode characters in each cleaned folder name', () => {
+    const name = '🌱'.repeat(30);
+    expect(checkNewFolderName(` ${name} `, '', [])).toEqual({ name });
+    expect(checkNewFolderName(`${name}x`, '', [])).toEqual({ problem: 'nameTooLong' });
+  });
+
   it('refuses empty, too long and sibling-duplicate names', () => {
     expect(checkNewFolderName('   ', '', [])).toEqual({ problem: 'empty' });
-    expect(checkNewFolderName('x'.repeat(250), 'abcde', [])).toEqual({ problem: 'tooLong' });
-    expect(checkNewFolderName('x'.repeat(249), 'abcde', [])).toEqual({ name: 'x'.repeat(249) });
+    expect(checkNewFolderName(privateName, parentPath, [])).toEqual({ problem: 'tooLong' });
+    expect(checkNewFolderName(publicName, parentPath, [])).toEqual({ name: publicName });
     expect(checkNewFolderName('Cube', '', ['Cube', 'Modern'])).toEqual({ problem: 'exists' });
+    expect(checkNewFolderName('wórk', '', ['Work '])).toEqual({ problem: 'exists' });
   });
 });
 

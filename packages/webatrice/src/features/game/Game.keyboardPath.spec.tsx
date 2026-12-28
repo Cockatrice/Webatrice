@@ -3,11 +3,12 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 import { games } from '@cockatrice/datatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
-import { Event_MoveCardSchema } from '@cockatrice/sockatrice/generated';
+import { CardAttribute, Event_MoveCardSchema } from '@cockatrice/sockatrice/generated';
 import { ZoneName } from '@cockatrice/sockatrice';
 
 import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
 import {
+  battlefieldEl,
   buildSeatGameState,
   cardEl,
   chooseMenuPath,
@@ -91,10 +92,16 @@ describe('the board from the keyboard', () => {
     key(ogre, { key: 'ArrowRight', shiftKey: true });
     expect(cardEl(WALL.id, 'battlefield')).toHaveFocus();
     key(cardEl(WALL.id, 'battlefield'), { key: 'Enter' });
-    const tapped = Object.entries(game)
-      .flatMap(([method, fn]) => (vi.isMockFunction(fn) ? fn.mock.calls.map((call) => [method, call[1]]) : []));
-    expect(JSON.stringify(tapped)).toContain(String(OGRE.id));
-    expect(JSON.stringify(tapped)).toContain(String(WALL.id));
+    const taps = vi.mocked(game.setCardAttr).mock.calls.map(([gameId, params, judgeTargetId]) =>
+      ({ gameId, params, judgeTargetId }));
+    expect(taps).toHaveLength(2);
+    for (const { id } of [OGRE, WALL]) {
+      expect(taps).toContainEqual({
+        gameId: 1,
+        params: { zone: ZoneName.TABLE, cardId: id, attribute: CardAttribute.AttrTapped, attrValue: '1' },
+        judgeTargetId: undefined,
+      });
+    }
   });
 
   it('moves a card to the graveyard through the menu Shift+F10 opens on it', () => {
@@ -372,23 +379,33 @@ describe('moving cards from the keyboard (M, aud.md G3)', () => {
     expect(screen.queryByRole('dialog', { name: /^Move / })).not.toBeInTheDocument();
   });
 
-  it.each([1, 2])('offers the shared board width on an empty row of seat %s', (playerId) => {
+  it.each([1, 2])('offers the shared board width on an empty row of seat %s', async (playerId) => {
     const { game } = renderGameWithStore({
       ...SPEC,
       seats: SPEC.seats.map((seat) => seat.playerId === playerId
         ? { ...seat, table: [makeCard({ id: 90, name: 'Wide row', x: 18, y: 0 })] }
         : seat),
     });
+    const battlefield = battlefieldEl(playerId);
+    Object.defineProperty(battlefield, 'scrollWidth', { value: 1200 });
+    battlefield.scrollTo = vi.fn();
     const forest = cardEl(FOREST.id, 'hand');
     focus(forest);
     key(forest, { key: 'm' });
     choose('To', `battlefield:${playerId}`);
     choose('Row', '2');
     choose('Column (1 to 8)', '8');
-    submit();
+    await act(async () => submit());
     expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
       targetPlayerId: playerId, targetZone: ZoneName.TABLE, x: 21, y: 2,
     });
+    expect(battlefield).toBeInTheDocument();
+    // Only a move to our own board opens the new column before the server responds.
+    if (playerId === SPEC.localPlayerId) {
+      expect(battlefield.scrollTo).toHaveBeenCalledExactlyOnceWith({ left: 1200, behavior: 'smooth' });
+    } else {
+      expect(battlefield.scrollTo).not.toHaveBeenCalled();
+    }
   });
 
   it('inserts a battlefield card into the hand at the position chosen, and keeps focus on the board', () => {

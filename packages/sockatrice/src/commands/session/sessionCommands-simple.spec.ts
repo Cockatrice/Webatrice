@@ -295,6 +295,29 @@ describe('deckList', () => {
     expect(WebClient.instance.response.session.updateServerDecks).toHaveBeenCalledWith({ root });
   });
 
+  it('reports an absent root as a list failure without replacing the tree', () => {
+    deckList();
+    invokeOnSuccess({});
+    expect(WebClient.instance.response.session.updateServerDecks).not.toHaveBeenCalled();
+    expect(WebClient.instance.response.session.deckListFailed).toHaveBeenCalledExactlyOnceWith(
+      Response_ResponseCode.RespInternalError, undefined,
+    );
+  });
+
+  it('tolerates missing list failure callbacks for malformed replies and transport errors', () => {
+    const session = WebClient.instance.response.session;
+    const { deckListFailed } = session;
+    delete session.deckListFailed;
+    try {
+      deckList();
+      expect(() => invokeOnSuccess({})).not.toThrow();
+      deckList();
+      expect(() => invokeOnError(Response_ResponseCode.RespNotConnected)).not.toThrow();
+    } finally {
+      session.deckListFailed = deckListFailed;
+    }
+  });
+
   it('reports a failure to deckListFailed', () => {
     deckList();
     invokeOnError(Response_ResponseCode.RespNotConnected, {}, CommandFailure.Disconnected);

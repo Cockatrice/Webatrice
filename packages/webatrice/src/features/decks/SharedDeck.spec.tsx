@@ -5,6 +5,7 @@ import { server } from '@cockatrice/datatrice';
 import { Response_DeckShareListSchema, ServerInfo_DeckShareItemSchema } from '@cockatrice/sockatrice/generated';
 
 import { connected31State, connectedState, createMockWebClient, renderWithProviders } from '../../__test-utils__';
+import { sizedDeckXml } from './fixtures/deckStorageSize';
 import SharedDeck from './SharedDeck';
 
 const knownHosts = vi.hoisted(() => {
@@ -82,6 +83,19 @@ describe('SharedDeck', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /ReadOnlyDeck.import/ }));
     expect(webClient.request.session.deckUpload).toHaveBeenCalledWith('', 0, COD, undefined, 'R', expect.any(String));
+  });
+
+  it('keeps a large shared deck readable and explains why it cannot be copied', () => {
+    const { store, webClient } = renderPage();
+    act(() => store.dispatch(server.Actions.deckShareListed({
+      token: 'tok', share: create(Response_DeckShareListSchema, { items: [{ id: 2, name: 'Burn' }] }),
+    })));
+    fireEvent.click(screen.getByRole('button', { name: 'SharedDeck.openDeckNamed' }));
+    act(() => store.dispatch(server.Actions.deckShareDownloaded({ token: 'tok', itemId: 2, deck: sizedDeckXml(65_536) })));
+    fireEvent.click(screen.getByRole('button', { name: /ReadOnlyDeck.import/ }));
+    expect(screen.getByRole('alert')).toHaveTextContent('DeckStorageSize.copy');
+    expect(screen.getByText('Lightning Bolt')).toBeInTheDocument();
+    expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
   });
 
   it('disables every Open button while a download is pending', () => {

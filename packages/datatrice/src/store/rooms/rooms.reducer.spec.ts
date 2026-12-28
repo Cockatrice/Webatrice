@@ -6,6 +6,7 @@ import { ServerInfo_Game, ServerInfo_GameSchema, ServerInfo_GameTypeSchema, Serv
 import { roomsReducer } from './rooms.reducer';
 import { Actions } from './rooms.actions';
 import { Actions as GameActions } from '../games/game.actions';
+import { isSerializable } from '../isSerializable';
 import { listenerMiddleware } from '../listenerMiddleware';
 import { MAX_ROOM_MESSAGES } from './rooms.types';
 import { RoomsState } from './rooms.interfaces';
@@ -711,7 +712,8 @@ it.each([false, true])('filters a named room sender when ignored: %s', (ignored)
       rooms: roomsReducer,
       server: () => ({ ignoreList: ignored ? { Alice: makeUser({ name: 'Alice' }) } : {} }),
     },
-    middleware: (getDefault) => getDefault().prepend(listenerMiddleware.middleware),
+    middleware: (getDefault) => getDefault({ serializableCheck: { isSerializable } })
+      .prepend(listenerMiddleware.middleware),
   });
   store.dispatch(Actions.roomSayReceived({ roomId: 7, message }));
   expect(store.getState().rooms.messages[7]).toEqual(ignored ? undefined : [

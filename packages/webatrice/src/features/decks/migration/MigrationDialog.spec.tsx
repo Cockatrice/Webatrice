@@ -1,6 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 
-import { ServerInfo_User_UserLevelFlag } from '@cockatrice/sockatrice/generated';
+import { server } from '@cockatrice/datatrice';
+import { create } from '@bufbuild/protobuf';
+import { Response_DeckListSchema, ServerInfo_User_UserLevelFlag } from '@cockatrice/sockatrice/generated';
 import { lookupCards } from '@app/services';
 
 import { connectedState, createMockWebClient, makeUser, renderWithProviders } from '../../../__test-utils__';
@@ -13,16 +15,23 @@ vi.mock('@app/services', async (importOriginal) => ({
 
 const registered = {
   ...connectedState,
-  server: { ...(connectedState.server as object), user: makeUser({ userLevel: ServerInfo_User_UserLevelFlag.IsRegistered }) },
+  server: {
+    ...(connectedState.server as object),
+    user: makeUser({ userLevel: ServerInfo_User_UserLevelFlag.IsRegistered }),
+    backendDecks: create(Response_DeckListSchema, { root: {} }),
+  },
 } as typeof connectedState;
 
 function setup(state = registered) {
   const onPasteInstead = vi.fn();
-  renderWithProviders(
+  const view = renderWithProviders(
     <MigrationDialog open onClose={() => {}} onPasteInstead={onPasteInstead} />,
     { preloadedState: state, webClient: createMockWebClient() },
   );
-  return { onPasteInstead };
+  const listed = (deckList = create(Response_DeckListSchema, { root: {} })) => {
+    act(() => view.store.dispatch(server.Actions.backendDecks({ deckList })));
+  };
+  return { ...view, onPasteInstead, listed };
 }
 
 beforeEach(() => {
@@ -41,16 +50,74 @@ it('shows where desktop keeps its files for each system and lets the user paste 
 });
 
 it('picks a folder and previews the decks it found', async () => {
-  setup();
+  const { listed } = setup();
   const folderInput = screen.getByLabelText('DeckMigration.source.pickFolder') as HTMLInputElement;
   expect(folderInput).toHaveAttribute('webkitdirectory');
   const burn = new File(['4 Lightning Bolt'], 'burn.txt');
   Object.defineProperty(burn, 'webkitRelativePath', { value: 'Cockatrice/decks/Modern/burn.txt' });
   fireEvent.change(folderInput, { target: { files: [burn] } });
+  listed();
 
   expect(await screen.findByText('burn')).toBeInTheDocument();
   expect(screen.getByText('Modern')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'DeckMigration.preview.import' })).toBeEnabled();
+});
+
+it('requires fresh consent for a public subfolder after a preview refresh or a selection change', async () => {
+  const { listed, store, webClient } = setup();
+  const burn = new File(['4 Lightning Bolt'], 'burn.txt');
+  Object.defineProperty(burn, 'webkitRelativePath', { value: 'Cockatrice/decks/Modern/burn.txt' });
+  fireEvent.change(screen.getByLabelText('DeckMigration.source.pickFolder'), { target: { files: [burn] } });
+  const submit = await screen.findByRole('button', { name: 'DeckMigration.preview.import' });
+  expect(submit).toBeDisabled();
+  expect(webClient.request.session.deckList).toHaveBeenCalledOnce();
+  const folders = (isPublic: boolean) => create(Response_DeckListSchema, {
+    root: { items: [{ name: 'Imported from desktop', folder: { items: [{ name: 'Modern', folder: { isPublic } }] } }] },
+  });
+  listed(folders(false));
+  expect(submit).toBeEnabled();
+  listed(folders(true));
+  const confirm = () => screen.getByRole('checkbox', { name: 'DeckMigration.preview.confirmPublic' });
+  expect(screen.getByRole('alert')).toHaveTextContent('DeckMigration.preview.publicWarning');
+  expect(screen.getByText('Imported from desktop/Modern')).toBeInTheDocument();
+  expect(submit).toBeDisabled();
+  fireEvent.click(confirm());
+  expect(submit).toBeEnabled();
+  listed(folders(true));
+  expect(confirm()).not.toBeChecked();
+  expect(submit).toBeDisabled();
+  fireEvent.click(confirm());
+  fireEvent.click(screen.getByRole('button', { name: 'DeckMigration.preview.none' }));
+  expect(screen.queryByText('DeckMigration.preview.publicWarning')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'DeckMigration.preview.all' }));
+  expect(confirm()).not.toBeChecked();
+  fireEvent.click(confirm());
+  fireEvent.change(screen.getByLabelText('DeckMigration.preview.destination'), { target: { value: 'Private' } });
+  expect(screen.queryByText('DeckMigration.preview.publicWarning')).toBeNull();
+  expect(submit).toBeEnabled();
+  fireEvent.change(screen.getByLabelText('DeckMigration.preview.destination'), { target: { value: 'Imported from desktop' } });
+  expect(submit).toBeDisabled();
+  act(() => store.dispatch(server.Actions.deckVisibilityChanged({ folderPath: 'Imported from desktop/Modern', isPublic: false })));
+  expect(submit).toBeEnabled();
+  act(() => store.dispatch(server.Actions.deckVisibilityChanged({ folderPath: 'Imported from desktop', isPublic: true })));
+  expect(submit).toBeDisabled();
+  expect(confirm()).not.toBeChecked();
+  expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+});
+
+it('explains when all chosen paths are too long and recovers after shortening the destination', async () => {
+  const { listed } = setup();
+  const burn = new File(['4 Lightning Bolt'], 'burn.txt');
+  const part = '界'.repeat(26);
+  Object.defineProperty(burn, 'webkitRelativePath', { value: `Cockatrice/decks/${part}/${part}/${part}/burn.txt` });
+  fireEvent.change(screen.getByLabelText('DeckMigration.source.pickFolder'), { target: { files: [burn] } });
+  listed();
+  expect(await screen.findByText('Decks.folderPathTooLong')).toBeInTheDocument();
+  const submit = screen.getByRole('button', { name: 'DeckMigration.preview.import' });
+  expect(submit).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('DeckMigration.preview.destination'), { target: { value: 'New' } });
+  expect(screen.queryByText('Decks.folderPathTooLong')).toBeNull();
+  expect(submit).toBeEnabled();
 });
 
 it('explains that decks need a registered account', () => {

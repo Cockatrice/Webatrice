@@ -11,15 +11,17 @@ import {
   setCachedDeck,
 } from './deckEditorCache';
 import { deckColorIdentity, deckSaveSignature, serializeDeckForSave } from './deckPersistence';
+import { exceedsDeckStorageLimit } from './deckStorageSize';
 import type { HydratedDeck } from './types';
 
-export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'failed';
+export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'failed' | 'tooLarge';
 export type SaveOwner = 'editor' | 'storage';
 
 export interface DeckSaveSnapshot {
   savedSignature: string | null;
   lastFailure: CommandFailedPayload | null;
   failedBy: SaveOwner | null;
+  sizeBlockedBy: SaveOwner | null;
   pending: ReadonlyMap<number, string>;
   saveState: SaveState;
   isModified: boolean;
@@ -35,8 +37,21 @@ interface Entry {
 
 type SessionStore = { getState: () => RootState; subscribe: (listener: () => void) => () => void };
 const EMPTY: DeckSaveSnapshot = {
-  savedSignature: null, lastFailure: null, failedBy: null, pending: new Map(), saveState: 'idle', isModified: false,
+  savedSignature: null, lastFailure: null, failedBy: null, sizeBlockedBy: null,
+  pending: new Map(), saveState: 'idle', isModified: false,
 };
+
+// A local refusal settles immediately. Older writes can still update the
+// server baseline, but cannot clear the refusal or report this edit saved.
+function saveResult({ snapshot, dirty }: Entry): boolean | null {
+  if (snapshot.saveState === 'tooLarge') {
+    return false;
+  }
+  if (snapshot.pending.size > 0 || (dirty && !snapshot.lastFailure)) {
+    return null;
+  }
+  return !dirty && !snapshot.lastFailure;
+}
 
 export function createDeckSaveRegistry(store: SessionStore, client: WebClient) {
   const identity = () => {
@@ -86,14 +101,16 @@ export function createDeckSaveRegistry(store: SessionStore, client: WebClient) {
   const publish = (entry: Entry, patch: Partial<DeckSaveSnapshot> = {}) => {
     const snapshot = { ...entry.snapshot, ...patch };
     snapshot.saveState = entry.dirty ? 'dirty'
-      : snapshot.pending.size ? 'saving'
-        : snapshot.lastFailure ? 'failed'
-          : entry.lastSavedRequest ? 'saved' : 'idle';
-    snapshot.isModified = snapshot.saveState === 'dirty' || snapshot.saveState === 'failed';
+      : snapshot.sizeBlockedBy ? 'tooLarge'
+        : snapshot.pending.size ? 'saving'
+          : snapshot.lastFailure ? 'failed'
+            : entry.lastSavedRequest ? 'saved' : 'idle';
+    snapshot.isModified = snapshot.saveState === 'dirty' || snapshot.saveState === 'failed' || snapshot.saveState === 'tooLarge';
     entry.snapshot = snapshot;
     syncUnloadRisk();
-    if (snapshot.pending.size === 0 && (!entry.dirty || snapshot.lastFailure)) {
-      answerWaiters(entry, !entry.dirty && !snapshot.lastFailure);
+    const result = saveResult(entry);
+    if (result !== null) {
+      answerWaiters(entry, result);
     }
     emit();
   };
@@ -130,7 +147,7 @@ export function createDeckSaveRegistry(store: SessionStore, client: WebClient) {
       entry.dirty = false;
       entry.lastSavedRequest = 0;
       entry.lastSettledRequest = nextRequest;
-      publish(entry, { savedSignature, lastFailure: null, failedBy: null, pending: new Map() });
+      publish(entry, { savedSignature, lastFailure: null, failedBy: null, sizeBlockedBy: null, pending: new Map() });
     },
     rebase(deckId: number, savedSignature: string) {
       initialize(deckId, savedSignature);
@@ -154,7 +171,7 @@ export function createDeckSaveRegistry(store: SessionStore, client: WebClient) {
       if (entry) {
         answerWaiters(entry, false);
         entry.dirty = false;
-        publish(entry, { lastFailure: null, failedBy: null });
+        publish(entry, { lastFailure: null, failedBy: null, sizeBlockedBy: null });
       }
     },
     saveNow(deckId: number, deck: HydratedDeck, document?: { xml: string; colorIdentity?: string }, owner: SaveOwner = 'editor'):
@@ -167,8 +184,9 @@ export function createDeckSaveRegistry(store: SessionStore, client: WebClient) {
       if (!entry) {
         return Promise.resolve(false);
       }
-      if (entry.snapshot.pending.size === 0 && (!entry.dirty || entry.snapshot.lastFailure)) {
-        return Promise.resolve(!entry.dirty && !entry.snapshot.lastFailure);
+      const result = saveResult(entry);
+      if (result !== null) {
+        return Promise.resolve(result);
       }
       return new Promise((resolve) => entry.waiters.add(resolve));
     },
@@ -184,13 +202,19 @@ export function createDeckSaveRegistry(store: SessionStore, client: WebClient) {
       const latestKnown = latestPending && latestPending[0] > entry.lastSavedRequest ? latestPending[1] : savedSignature;
       entry.dirty = false;
       if (signature === latestKnown && (pending.size > 0 || !lastFailure)) {
-        publish(entry);
+        // A storage patch can change XML escaping without changing the editor signature.
+        publish(entry, { sizeBlockedBy: document && exceedsDeckStorageLimit(document.xml) ? owner : null });
+        return;
+      }
+      const xml = document?.xml ?? serializeDeckForSave(deck);
+      if (exceedsDeckStorageLimit(xml)) {
+        publish(entry, { sizeBlockedBy: owner });
         return;
       }
       const requestId = ++nextRequest;
-      publish(entry, { pending: new Map(pending).set(requestId, signature) });
+      publish(entry, { sizeBlockedBy: null, pending: new Map(pending).set(requestId, signature) });
       client.request.session.deckUpdate(
-        deckId, document?.xml ?? serializeDeckForSave(deck), undefined, document?.colorIdentity ?? deckColorIdentity(deck.cards),
+        deckId, xml, undefined, document?.colorIdentity ?? deckColorIdentity(deck.cards),
         (error) => {
           if (entries.get(deckId) !== entry || !entry.snapshot.pending.has(requestId)) {
             return;

@@ -26,6 +26,8 @@ describe('service worker build', () => {
       await writeFile(path.join(root, 'index.html'), '<script type="module" src="/main.js"></script>');
       await writeFile(path.join(root, 'main.js'), 'document.body.textContent = "app";');
       await writeFile(path.join(root, 'public/locales/en.json'), '{"hello":"Hello"}');
+      const config = await readFile(new URL('../public/env.json', import.meta.url));
+      await writeFile(path.join(root, 'public/env.json'), config);
       const options = {
         root, configFile: false, base: '/Webatrice/', logLevel: 'silent',
         build: { outDir: 'build' },
@@ -38,6 +40,9 @@ describe('service worker build', () => {
       await buildFixture();
       const first = await checkServiceWorkerBuild(path.join(root, 'build'), '/Webatrice/');
       expect(first.precache).toContain('/Webatrice/locales/en.json');
+      expect(JSON.parse(await readFile(path.join(root, 'build/env.json'), 'utf8'))).toEqual({ RR_GA_KEY: '' });
+      expect(first.precache).not.toContain('/Webatrice/env.json');
+      expect(first.publicFiles).not.toContain('/Webatrice/env.json');
       expect(first.precache.some((file) => /^\/Webatrice\/assets\/index-.+\.js$/.test(file))).toBe(true);
       await writeFile(path.join(root, 'public/locales/en.json'), '{"hello":"Changed"}');
       await buildFixture();

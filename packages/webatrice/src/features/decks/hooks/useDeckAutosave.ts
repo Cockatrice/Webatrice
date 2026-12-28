@@ -3,12 +3,13 @@ import { useStore } from 'react-redux';
 
 import { server } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
-import { useReduxEffect } from '@app/hooks';
+import { newRequestId, useReduxEffect } from '@app/hooks';
 import type { RootState } from '@app/store';
 
-import { deleteCachedDraft } from '../deckEditorCache';
+import { cachedDraftSaveState, deleteCachedDraft, setCachedDraftFailure } from '../deckEditorCache';
 import { deckColorIdentity, deckSaveSignature, serializeDeckForSave } from '../deckPersistence';
 import { getDeckSaveRegistry, type SaveState } from '../deckSaveRegistry';
+import { exceedsDeckStorageLimit } from '../deckStorageSize';
 import type { HydratedDeck } from '../types';
 
 export const AUTOSAVE_DEBOUNCE_MS = 500;
@@ -48,12 +49,12 @@ export function useDeckAutosave(
   const saveTimerRef = useRef<number | null>(null);
   const savePendingRef = useRef(false);
   const autosavePausedRef = useRef(false);
-  const [draftSaveState, setDraftSaveState] = useState<SaveState>('idle');
+  const draftKey = draft?.key ?? null;
+  const [draftSaveState, setDraftSaveState] = useState<SaveState>(() => cachedDraftSaveState(draftKey));
   const draftSavedSignatureRef = useRef<string | null>(deckId == null ? initialSavedSignature : null);
-  const draftUploadRef = useRef<{ signature: string; requestId: string } | null>(null);
+  const draftUploadRef = useRef<{ key: string; signature: string; requestId: string } | null>(null);
   const draftRef = useRef(draft);
   draftRef.current = draft;
-  const draftKey = draft?.key ?? null;
   const previousDraftKeyRef = useRef(draftKey);
   const previousIdentityRef = useRef({ deckId, draftKey });
   const matchesTarget = useCallback((targetId: number | null, targetDraftKey: string | null) => {
@@ -97,7 +98,7 @@ export function useDeckAutosave(
     draftUploadRef.current = null;
     draftSavedSignatureRef.current = null;
     answerDraftWaiters(false);
-    setDraftSaveState('idle');
+    setDraftSaveState(cachedDraftSaveState(draftKey));
   }, [draftKey, answerDraftWaiters]);
 
   useEffect(() => {
@@ -125,22 +126,29 @@ export function useDeckAutosave(
       registry.save(targetId, current);
       return;
     }
-    if (!draftRef.current) {
+    if (draftKey == null || !draftRef.current) {
       return;
     }
     const signature = deckSaveSignature(current);
     if (draftUploadRef.current == null && signature !== draftSavedSignatureRef.current) {
-      const requestId = crypto.randomUUID();
-      draftUploadRef.current = { signature, requestId };
+      const xml = serializeDeckForSave(current);
+      if (exceedsDeckStorageLimit(xml)) {
+        setCachedDraftFailure(draftKey, 'tooLarge');
+        setDraftSaveState('tooLarge');
+        return;
+      }
+      const requestId = newRequestId();
+      setCachedDraftFailure(draftKey, null);
+      draftUploadRef.current = { key: draftKey, signature, requestId };
       setDraftSaveState('saving');
-      webClient.request.session.deckUpload('', 0, serializeDeckForSave(current), undefined, deckColorIdentity(current.cards), requestId);
+      webClient.request.session.deckUpload('', 0, xml, undefined, deckColorIdentity(current.cards), requestId);
     }
   }, [registry, deckId, draftKey, webClient, readDeck, matchesTarget]);
 
   useReduxEffect<{ path: string; treeItem: { id: number }; requestId?: string }>(
     ({ payload }) => {
       const upload = draftUploadRef.current;
-      if (upload == null || deckId != null || payload.requestId !== upload.requestId) {
+      if (upload == null || deckId != null || upload.key !== draftKey || payload.requestId !== upload.requestId) {
         return;
       }
       const { signature } = upload;
@@ -178,8 +186,9 @@ export function useDeckAutosave(
   useReduxEffect<{ requestId?: string }>(
     ({ payload }) => {
       const upload = draftUploadRef.current;
-      if (deckId == null && upload != null && payload.requestId === upload.requestId) {
+      if (deckId == null && upload != null && upload.key === draftKey && payload.requestId === upload.requestId) {
         draftUploadRef.current = null;
+        setCachedDraftFailure(upload.key, 'failed');
         setDraftSaveState('failed');
         answerDraftWaiters(false);
       }
@@ -301,7 +310,7 @@ export function useDeckAutosave(
   const saveState = deckId == null && (storedIdRef.current == null || storedSaveState === 'idle')
     ? draftSaveState : storedSaveState;
   const isModified = (deckId ?? storedIdRef.current) != null
-    ? storedIsModified : draftSaveState === 'dirty' || draftSaveState === 'failed';
+    ? storedIsModified : draftSaveState === 'dirty' || draftSaveState === 'failed' || draftSaveState === 'tooLarge';
 
   return {
     saveState, isModified, saveNow, discardChanges, pauseAutosave, resumeAutosave,

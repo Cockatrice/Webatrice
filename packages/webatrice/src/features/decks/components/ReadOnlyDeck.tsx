@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Lock, X } from 'lucide-react';
 
@@ -7,7 +8,7 @@ import { formatDisplayLabel } from '../deckSummary';
 
 export interface ReadOnlyDeckProps {
   deck: ParsedDeck;
-  onImport?: () => void;
+  onImport?: () => 'tooLarge' | void;
   onClose: () => void;
 }
 
@@ -15,6 +16,7 @@ const SECTIONS: DeckCategory[] = ['main', 'sideboard'];
 
 export function ReadOnlyDeck({ deck, onImport, onClose }: ReadOnlyDeckProps) {
   const { t } = useTranslation();
+  const [blocked, setBlocked] = useState(false);
   return (
     <section
       aria-label={deck.name}
@@ -31,7 +33,7 @@ export function ReadOnlyDeck({ deck, onImport, onClose }: ReadOnlyDeckProps) {
         {onImport && (
           <button
             type="button"
-            onClick={onImport}
+            onClick={() => setBlocked(onImport() === 'tooLarge')}
             className={[
               'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-semibold',
               'bg-accent text-on-accent hover:bg-accent-hover',
@@ -50,6 +52,7 @@ export function ReadOnlyDeck({ deck, onImport, onClose }: ReadOnlyDeckProps) {
           <X size={14} />
         </button>
       </header>
+      {blocked && <p role="alert" className="px-4 pt-3 text-danger">{t('DeckStorageSize.copy')}</p>}
       <div className="px-4 py-3 grid gap-4 sm:grid-cols-2">
         {SECTIONS.map((category) => {
           const cards = deck.cards.filter((card) => card.category === category);

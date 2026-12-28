@@ -3,15 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { Plus, X } from 'lucide-react';
 
 import { FormatPicker } from '../components/FormatPicker';
+import type { DeckUploadDestination } from '../hooks/useDeckList';
+import { DeckUploadNotice, uploadBlocked } from './DeckUploadNotice';
 import { DeckDialogFrame } from './DeckDialogFrame';
 
 export interface CreateDeckDialogProps {
   open: boolean;
   onClose: () => void;
   onCreate: (name: string, format: string) => void;
+  destination?: DeckUploadDestination;
 }
 
-export function CreateDeckDialog({ open, onClose, onCreate }: CreateDeckDialogProps) {
+export function CreateDeckDialog({ open, onClose, onCreate, destination }: CreateDeckDialogProps) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
   const [format, setFormat] = useState('commander');
@@ -31,7 +34,7 @@ export function CreateDeckDialog({ open, onClose, onCreate }: CreateDeckDialogPr
   }
 
   const trimmedFormat = format.trim();
-  const submitDisabled = !trimmedFormat;
+  const submitDisabled = !trimmedFormat || uploadBlocked(destination);
 
   const handleSubmit = () => {
     if (submitDisabled) {
@@ -44,7 +47,7 @@ export function CreateDeckDialog({ open, onClose, onCreate }: CreateDeckDialogPr
     <DeckDialogFrame onClose={onClose} titleId={titleId}>
       <div
         className={[
-          'relative w-full max-w-md rounded-xl bg-bg-surface border',
+          'relative max-h-[calc(100vh-2rem)] w-full max-w-md rounded-xl bg-bg-surface border',
           'border-border-subtle shadow-glow overflow-hidden flex flex-col',
         ].join(' ')}
       >
@@ -59,7 +62,7 @@ export function CreateDeckDialog({ open, onClose, onCreate }: CreateDeckDialogPr
             <X size={16} />
           </button>
         </div>
-        <div className="px-5 py-4 space-y-4">
+        <div className="min-h-0 space-y-4 overflow-y-auto px-5 py-4">
           <label className="block">
             <span className="text-xs font-medium text-text-secondary uppercase tracking-wider">
               {t('CreateDeckDialog.deckName')}
@@ -67,7 +70,10 @@ export function CreateDeckDialog({ open, onClose, onCreate }: CreateDeckDialogPr
             <input
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                destination?.confirm(false);
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   handleSubmit();
@@ -87,8 +93,16 @@ export function CreateDeckDialog({ open, onClose, onCreate }: CreateDeckDialogPr
             <span className="text-xs font-medium text-text-secondary uppercase tracking-wider block mb-1">
               {t('CreateDeckDialog.format')}
             </span>
-            <FormatPicker value={format} onChange={setFormat} variant="dialog" />
+            <FormatPicker
+              value={format}
+              onChange={(next) => {
+                setFormat(next);
+                destination?.confirm(false);
+              }}
+              variant="dialog"
+            />
           </div>
+          <DeckUploadNotice destination={destination} />
         </div>
         <div className="px-5 py-3 border-t border-border-subtle flex items-center justify-end gap-2">
           <button

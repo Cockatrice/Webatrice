@@ -81,6 +81,7 @@ A **major** bump is required when any of these change:
 Opt-in React glue via `@cockatrice/datatrice/react`:
 
 - `<DatatriceProvider store={...}>` — `react-redux` wrapper.
+- `useWebClient()` returns the client supplied by `<WebClientProvider>` and throws outside the provider. Use `useContext(WebClientContext)` if the provider is optional and handle `null` when it is absent.
 - `useAppSelector`, `useAppDispatch` — typed hooks.
 
 Import `App`, `Enriched` and game types from `@cockatrice/datatrice/types`.

@@ -2,9 +2,11 @@ import { createSelector } from '@reduxjs/toolkit';
 import {
   Response_DeckList,
   Response_WarnList,
+  ServerInfo_Ban,
   ServerInfo_ReplayMatch,
   ServerInfo_User,
   ServerInfo_User_UserLevelFlag,
+  ServerInfo_Warning,
 } from '@cockatrice/sockatrice/generated';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 import { SortUtil } from '../../common';
@@ -34,11 +36,11 @@ export const selectSessionEpoch = ({ server }: State): number => server.sessionE
 export const Selectors = {
   selectSessionEpoch,
   getInitialized: ({ server }: State) => server.initialized,
-  getMessage: ({ server }: State) => server.info.message,
-  getName: ({ server }: State) => server.info.name,
-  getVersion: ({ server }: State) => server.info.version,
-  getSupportsPasswordHash: ({ server }: State) => server.info.supportsPasswordHash,
-  getDescription: ({ server }: State) => server.status.description,
+  getMessage: ({ server }: State): string | null => server.info.message,
+  getName: ({ server }: State): string | null => server.info.name,
+  getVersion: ({ server }: State): string | null => server.info.version,
+  getSupportsPasswordHash: ({ server }: State): boolean | undefined => server.info.supportsPasswordHash,
+  getDescription: ({ server }: State): string | null => server.status.description,
   getState: ({ server }: State) => server.status.state,
   getConnectionAttemptMade: ({ server }: State) => server.status.connectionAttemptMade,
   getTestConnectionStatus: ({ server }: State) => server.testConnectionStatus,
@@ -46,14 +48,14 @@ export const Selectors = {
   getIsServerUnresponsive: ({ server }: State) => (server.connectionHealth?.missedPongs ?? 0) > 0,
   getLatency: ({ server }: State) => server.latency ?? EMPTY_LATENCY,
   getConnectUnreachable: ({ server }: State) => server.connectUnreachable ?? false,
-  getLoginFailureCode: ({ server }: State) => server.loginFailureCode ?? null,
-  getLoginDeniedEndTime: ({ server }: State) => server.loginDeniedEndTime ?? null,
-  getLoginDeniedReason: ({ server }: State) => server.loginDeniedReason ?? null,
+  getLoginFailureCode: ({ server }: State): number | null => server.loginFailureCode ?? null,
+  getLoginDeniedEndTime: ({ server }: State): number | null => server.loginDeniedEndTime ?? null,
+  getLoginDeniedReason: ({ server }: State): string | null => server.loginDeniedReason ?? null,
   getLoginMissingFeatures: ({ server }: State) => server.loginMissingFeatures ?? EMPTY_FEATURES,
-  getLoginLocalFailure: ({ server }: State) => server.loginLocalFailure ?? null,
+  getLoginLocalFailure: ({ server }: State): WebsocketTypes.LocalLoginFailure | null => server.loginLocalFailure ?? null,
   supports: ({ server }: State, capability: ServerCapability): boolean =>
     serverSupports(server.info.version, capability),
-  getUser: ({ server }: State) => server.user,
+  getUser: ({ server }: State): ServerInfo_User | null => server.user,
 
   getIsConnected: createSelector(
     [({ server }: State) => server.status.state],
@@ -127,11 +129,11 @@ export const Selectors = {
   // Callers dispatch the corresponding sockatrice command
   // (getBanHistory / getWarnHistory / getAdminNotes) and read here
   // once the response lands.
-  getBanHistoryByUser: ({ server }: State, userName: string) =>
+  getBanHistoryByUser: ({ server }: State, userName: string): ServerInfo_Ban[] | undefined =>
     server.banHistory[userName],
-  getWarnHistoryByUser: ({ server }: State, userName: string) =>
+  getWarnHistoryByUser: ({ server }: State, userName: string): ServerInfo_Warning[] | undefined =>
     server.warnHistory[userName],
-  getAdminNotesByUser: ({ server }: State, userName: string) =>
+  getAdminNotesByUser: ({ server }: State, userName: string): string | undefined =>
     server.adminNotes[userName],
   getWarnListForUser: ({ server }: State, userName: string): Response_WarnList | undefined =>
     server.warnListOptions.find((list) => list.userName === userName),
@@ -140,18 +142,19 @@ export const Selectors = {
     const active = server.staff.investigation;
     return active?.userName === userName ? active.results : undefined;
   },
-  getModeratorLastLogins: ({ server }: State) => server.staff.moderatorLastLogins,
-  getCardArtRules: ({ server }: State) => server.staff.cardArtRules,
-  getServerStats: ({ server }: State) => server.staff.serverStats,
-  getBackendDecks: ({ server }: State) => server.backendDecks,
-  getDownloadedDeck: ({ server }: State) => server.downloadedDeck,
-  getDeckSharesMine: ({ server }: State) => server.deckSharesMine,
+  getModeratorLastLogins: ({ server }: State): ServerState['staff']['moderatorLastLogins'] =>
+    server.staff.moderatorLastLogins,
+  getCardArtRules: ({ server }: State): ServerState['staff']['cardArtRules'] => server.staff.cardArtRules,
+  getServerStats: ({ server }: State): ServerState['staff']['serverStats'] => server.staff.serverStats,
+  getBackendDecks: ({ server }: State): ServerState['backendDecks'] => server.backendDecks,
+  getDownloadedDeck: ({ server }: State): ServerState['downloadedDeck'] => server.downloadedDeck,
+  getDeckSharesMine: ({ server }: State): ServerState['deckSharesMine'] => server.deckSharesMine,
   getPublicDecks: ({ server }: State, userName: string): Response_DeckList | undefined => server.publicDecks[userName],
-  getDownloadedReplay: ({ server }: State) => server.downloadedReplay,
-  getRegistrationError: ({ server }: State) => server.registrationError,
-  getRegistrationDeniedEndTime: ({ server }: State) => server.registrationDeniedEndTime ?? null,
+  getDownloadedReplay: ({ server }: State): ServerState['downloadedReplay'] => server.downloadedReplay,
+  getRegistrationError: ({ server }: State): string | null => server.registrationError,
+  getRegistrationDeniedEndTime: ({ server }: State): number | null => server.registrationDeniedEndTime ?? null,
   getNotifications: ({ server }: State) => server.notifications,
-  getServerShutdown: ({ server }: State) => server.serverShutdown,
+  getServerShutdown: ({ server }: State): ServerState['serverShutdown'] => server.serverShutdown,
   getSortUsersBy: ({ server }: State) => server.sortUsersBy,
 
   // Private-message history with a specific user. Both directions

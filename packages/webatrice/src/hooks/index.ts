@@ -1,5 +1,6 @@
 export * from './useAdminLock';
 export * from './useBackendDeckList';
+export * from './useDeckListRequest';
 export * from './useBackendDeckDownload';
 export * from './useGameDeckCommands';
 export * from './useChatPreferences';

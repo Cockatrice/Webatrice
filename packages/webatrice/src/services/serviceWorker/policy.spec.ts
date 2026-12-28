@@ -13,7 +13,8 @@ describe('service worker routing', () => {
     ['/Webatrice/assets/gu-AbCd_123.svg', 'asset'],
     ['/Webatrice/assets/boot.js', 'network'],
     ['/Webatrice/locales/en.json', 'public'],
-    ['/Webatrice/env.js', 'public'],
+    ['/Webatrice/env.js', 'public'], // Older manifests include this file.
+    ['/Webatrice/env.json?sw-disable', 'network'],
     ['/Webatrice/api/account', 'network'],
     ['/Webatrice/sw.js', 'network'],
     ['/Webatrice/sw-manifest.json', 'network'],

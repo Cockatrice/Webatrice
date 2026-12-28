@@ -6,7 +6,7 @@ import { server } from '@cockatrice/datatrice';
 import type { CommandFailedPayload } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import type { ServerInfo_DeckStorage_TreeItem } from '@cockatrice/sockatrice/generated';
-import { useBackendDeckList, useCommandFailureMessage, useReduxEffect } from '@app/hooks';
+import { newRequestId, useBackendDeckList, useCommandFailureMessage, useReduxEffect } from '@app/hooks';
 import { emptyCod, parseCod } from '@app/services';
 import { onSessionEnd, sessionGeneration } from '@app/services/session';
 import type { RootState } from '@app/store';
@@ -16,9 +16,12 @@ import { trackDeckImport } from '../deckImportUnload';
 import { dropCleanCachedDecks, getDeckSaveRegistry } from '../deckSaveRegistry';
 import {
   allDeckFolderPaths,
+  checkNewFolderName,
   deckFolderEntry,
   deckFolderTree,
   deckMoveTarget,
+  deckPathError,
+  DECK_PATH_ERROR_KEYS,
   decksUnderFolder,
   listDeckFolder,
   type DeckFolderEntry,
@@ -26,6 +29,7 @@ import {
   type DeckFolderView,
   type DeckMoveTarget,
 } from '../deckFolders';
+import { exceedsDeckStorageLimit } from '../deckStorageSize';
 import { summariesEqual, summarizeDeck, type DeckSummary } from '../deckSummary';
 import type { FlatDeck } from '../deckTree';
 import {
@@ -33,6 +37,13 @@ import {
   readDeckSummaries, writeDeckSummary, type CachedDeckSummary,
 } from '../deckSummaryCache';
 import { useDeckMove } from './useDeckMove';
+
+const FOLDER_NAME_ERROR_KEYS = {
+  empty: 'CreateFolder.problem.empty',
+  tooLong: 'CreateFolder.problem.tooLong',
+  nameTooLong: 'CreateFolder.problem.nameTooLong',
+  exists: 'CreateFolder.problem.exists',
+} as const;
 
 const summaryCache: Map<number, DeckSummary> = new Map();
 const documentCache: Map<number, string> = new Map();
@@ -74,16 +85,35 @@ function storedName(xml: string): string {
 interface PendingUpload {
   path: string;
   name: string;
-  requestId?: string;
+  requestId: string;
+  importSession?: number;
+  onFailure?: (message: string) => void;
+}
+
+export interface FolderCheck {
+  pending: boolean;
+  error: string | null;
+  retry: (() => void) | null;
+}
+
+export interface DeckUploadDestination extends FolderCheck {
+  publicPath: string | null;
+  confirmed: boolean;
+  confirm: (checked: boolean) => void;
 }
 
 export interface UseDeckList {
+  listing: ReturnType<typeof useBackendDeckList>['listing'];
+  folderCheck: FolderCheck;
+  uploadDestination: DeckUploadDestination;
+  checkDestination: () => void;
   isConnected: boolean;
   loading: boolean;
   listError: string | null;
   storageError: string | null;
   dismissStorageError: () => void;
   folder: DeckFolderView;
+  folderError: string | null;
   decks: FlatDeck[];
   folderTree: DeckFolderNode[];
   currentFolder: DeckFolderEntry | null;
@@ -97,16 +127,18 @@ export interface UseDeckList {
   publicDeckTotal: number;
   refresh: () => void;
   createDeck: (name: string, format: string) => boolean;
-  importDeck: (xml: string, colorIdentity?: string) => boolean;
+  importDeck: (xml: string, colorIdentity?: string, onFailure?: (message: string) => void) => boolean;
+  dismissImport: () => void;
   deleteDeck: (deck: FlatDeck) => void;
-  createFolder: (name: string) => void;
-  deleteFolder: (path: string) => void;
+  createFolder: (name: string) => boolean;
+  deleteFolder: (path: string) => boolean;
   moveDeck: (deck: FlatDeck, targetPath: string, onDone?: () => void) => void;
 }
 
-export function useDeckList({ onDeckCreated, folderPath = '' }: {
+export function useDeckList({ onDeckCreated, folderPath = '', openAfterCreate = true }: {
   onDeckCreated: (deckId: number) => void;
   folderPath?: string;
+  openAfterCreate?: boolean;
 }): UseDeckList {
   const webClient = useWebClient();
   const store = useStore<RootState>();
@@ -117,7 +149,6 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     clearDecksListCache();
     memoryScope = scope;
   }
-  const [listError, setListError] = useState<string | null>(null);
   const [storageError, setStorageError] = useState<string | null>(null);
 
   const [summaries, setSummaries] = useState<Map<number, DeckSummary>>(() => new Map(summaryCache));
@@ -137,7 +168,6 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
   }, [scope, webClient]);
 
   const clearSummaries = useCallback(() => {
-    setListError(null);
     if (scope) {
       const listed = server.Selectors.getBackendDecks(store.getState());
       for (const deck of decksUnderFolder(listed?.root, '')) {
@@ -152,11 +182,8 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     dropCleanCachedDecks(getDeckSaveRegistry(store, webClient));
     setSummaries(new Map());
   }, [scope, store, webClient]);
-  const { backendDecks, isConnected, refresh } = useBackendDeckList({ beforeRequest: clearSummaries });
-
-  useReduxEffect<CommandFailedPayload>(({ payload: { failure } }) => {
-    setListError(describeFailure(failure, t('Decks.listError')));
-  }, server.Types.DECK_LIST_FAILED, [describeFailure, t]);
+  const { backendDecks, isConnected, listing, refresh, request, isCurrentFolder } = useBackendDeckList({ beforeRequest: clearSummaries });
+  const listError = listing.status === 'failed' ? describeFailure(listing.failure, t('Decks.listError')) : null;
 
   const root = backendDecks?.root;
   const folder = useMemo(() => listDeckFolder(root, folderPath), [root, folderPath]);
@@ -172,54 +199,113 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
   const publicDeckTotal = useMemo(() => allDecks.filter((deck) => deck.visibility !== 'private').length, [allDecks]);
 
   const pendingUploadsRef = useRef<PendingUpload[]>([]);
+  const session = server.Selectors.selectSessionEpoch(store.getState());
+  const takeUpload = (path: string, requestId?: string, treeItem?: ServerInfo_DeckStorage_TreeItem) => {
+    const pending = pendingUploadsRef.current;
+    // The server can shorten or replace a deck name. The import belongs to the request and path.
+    const index = pending.findIndex((p) => p.requestId === requestId && p.path === path
+      && (p.importSession !== undefined || !treeItem || p.name === treeItem.name));
+    if (index < 0) {
+      return;
+    }
+    const [upload] = pending.splice(index, 1);
+    if (upload.importSession === undefined || upload.importSession === server.Selectors.selectSessionEpoch(store.getState())) {
+      return upload;
+    }
+  };
 
   useReduxEffect<{ path: string; treeItem: ServerInfo_DeckStorage_TreeItem; requestId?: string }>(
     ({ payload: { path, treeItem, requestId } }) => {
-      const pending = pendingUploadsRef.current;
-      const index = pending.findIndex((p) => p.requestId === requestId && p.path === path && p.name === treeItem.name);
-      if (index < 0) {
-        return;
-      }
-      pending.splice(index, 1);
-      if (treeItem.id) {
+      // Settle even a late New Deck reply, but leave an active import in control of navigation.
+      const upload = takeUpload(path, requestId, treeItem);
+      if (upload && treeItem.id && (upload.importSession !== undefined || openAfterCreate)) {
         onDeckCreated(treeItem.id);
       }
     },
     server.Types.DECK_UPLOAD,
-    [onDeckCreated],
+    [onDeckCreated, openAfterCreate],
   );
 
   useReduxEffect<CommandFailedPayload & { path: string; requestId?: string }>(
     ({ payload: { path, failure, requestId } }) => {
-      const pending = pendingUploadsRef.current;
-      const index = pending.findIndex((p) => p.requestId === requestId && p.path === path);
-      if (index < 0) {
+      const failed = takeUpload(path, requestId);
+      if (!failed) {
         return;
       }
-      const [failed] = pending.splice(index, 1);
-      setStorageError(describeFailure(failure, t('Decks.uploadFailed', { name: failed.name })));
+      const report = failed.onFailure ?? setStorageError;
+      report(describeFailure(failure, t('Decks.uploadFailed', { name: failed.name })));
     },
     server.Types.DECK_UPLOAD_FAILED,
     [describeFailure, t],
   );
 
-  const createDeck = (name: string, format: string): boolean => {
-    if (!isConnected) {
+  const folderError = useMemo(
+    () => deckPathError(root, folderPath) ?? (folder.path !== folderPath ? 'unavailable' : null),
+    [root, folderPath, folder.path],
+  );
+  const canWritePath = (error = folderError) => {
+    if (error) {
+      setStorageError(t(DECK_PATH_ERROR_KEYS[error]));
       return false;
     }
+    return isCurrentFolder(root);
+  };
+
+  // A new top-level deck has no ancestor to inherit visibility from. Never substitute
+  // that path for a missing folder. Only a current, unambiguous folder can accept a write.
+  const publicDestination = useMemo(() => (
+    folderPath && listing.status === 'ready' && deckMoveTarget(root, folderPath) === 'public'
+      ? { path: folderPath, listing } : null
+  ), [folderPath, listing, root]);
+  const [consent, setConsent] = useState<typeof publicDestination>(null);
+  const confirmed = publicDestination !== null && consent === publicDestination;
+  const offline = isConnected ? null : t('ImportMenu.disconnected');
+  const folderCheck: FolderCheck = {
+    pending: listing.status === 'pending' || listing.status === 'idle',
+    error: offline ?? listError ?? (folderError ? t(DECK_PATH_ERROR_KEYS[folderError]) : null),
+    retry: isConnected && (listError || folderError) && listing.status !== 'pending' ? request : null,
+  };
+  const uploadDestination: DeckUploadDestination = {
+    ...(folderPath ? folderCheck : { pending: false, error: offline, retry: null }),
+    publicPath: publicDestination?.path ?? null,
+    confirmed,
+    confirm: (checked) => setConsent(checked ? publicDestination : null),
+  };
+
+  const canUpload = (xml: string) => {
+    if (exceedsDeckStorageLimit(xml)) {
+      setStorageError(t('DeckStorageSize.import'));
+      return false;
+    }
+    if (!folderPath) {
+      return server.Selectors.getIsConnected(store.getState());
+    }
+    if (!canWritePath()) {
+      return false;
+    }
+    const target = deckMoveTarget(root, folderPath);
+    return target === 'private' || (target === 'public' && confirmed);
+  };
+
+  const createDeck = (name: string, format: string): boolean => {
     const deckName = name || t('Decks.list.defaultDeckName');
-    pendingUploadsRef.current.push({ path: folder.path, name: deckName });
-    webClient.request.session.deckUpload(folder.path, 0, emptyCod(deckName, format), undefined, undefined);
+    const xml = emptyCod(deckName, format);
+    if (!canUpload(xml)) {
+      return false;
+    }
+    const requestId = newRequestId();
+    pendingUploadsRef.current.push({ path: folder.path, name: deckName, requestId });
+    webClient.request.session.deckUpload(folder.path, 0, xml, undefined, undefined, requestId);
     return true;
   };
 
-  const importDeck = (xml: string, colorIdentity = ''): boolean => {
-    if (!isConnected) {
+  const importDeck: UseDeckList['importDeck'] = (xml, colorIdentity = '', onFailure) => {
+    if (session !== server.Selectors.selectSessionEpoch(store.getState()) || !canUpload(xml)) {
       return false;
     }
-    const requestId = crypto.randomUUID();
+    const requestId = newRequestId();
     trackDeckImport(store, requestId);
-    pendingUploadsRef.current.push({ path: folder.path, name: storedName(xml), requestId });
+    pendingUploadsRef.current.push({ path: folder.path, name: storedName(xml), requestId, importSession: session, onFailure });
     webClient.request.session.deckUpload(folder.path, 0, xml, undefined, colorIdentity, requestId);
     return true;
   };
@@ -230,20 +316,27 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
   };
 
   const createFolder = (name: string) => {
-    if (!isConnected) {
-      return;
+    if (!canWritePath()) {
+      return false;
     }
-    webClient.request.session.deckNewDir(folder.path, name);
+    const checked = checkNewFolderName(name, folderPath, folder.folders.map((entry) => entry.name));
+    if ('problem' in checked) {
+      setStorageError(t(FOLDER_NAME_ERROR_KEYS[checked.problem]));
+      return false;
+    }
+    webClient.request.session.deckNewDir(folder.path, checked.name);
+    return true;
   };
 
   const deleteFolder = (path: string) => {
-    if (!isConnected || !path) {
-      return;
+    if (!path || !canWritePath(deckPathError(root, path))) {
+      return false;
     }
     for (const deck of decksUnderFolder(root, path)) {
       forgetDeck(deck.id);
     }
     webClient.request.session.deckDelDir(path);
+    return true;
   };
 
   const moveDeck = useDeckMove((deck, copyId) => {
@@ -361,6 +454,7 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     storageError,
     dismissStorageError: () => setStorageError(null),
     folder,
+    folderError: folderError ? t(DECK_PATH_ERROR_KEYS[folderError]) : null,
     decks,
     folderTree,
     currentFolder,
@@ -390,8 +484,17 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     deckTotal,
     publicDeckTotal,
     refresh,
+    listing,
+    folderCheck,
+    checkDestination: request,
+    uploadDestination,
     createDeck,
     importDeck,
+    dismissImport: () => {
+      // An already sent command still owns its unload guard until it settles.
+      pendingUploadsRef.current = pendingUploadsRef.current.filter((upload) => upload.importSession === undefined);
+      setConsent(null);
+    },
     deleteDeck,
     createFolder,
     deleteFolder,

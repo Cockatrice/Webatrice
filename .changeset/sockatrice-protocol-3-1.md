@@ -2,10 +2,16 @@
 '@cockatrice/sockatrice': minor
 ---
 
-Move to the Cockatrice master (3.1) protocol and cover every command it adds.
+Use the Cockatrice 3.1.2 protocol bindings. `PROTOCOL_VERSION` stays at 14.
 
-The vendored protocol is bumped from 3.0.0 to Cockatrice master `add65ca`; `PROTOCOL_VERSION` stays 14 (unchanged on desktop and Servatrice). New command builders: moderator card-art rules, `getUserSessions`, `getUserAlts`, `getModeratorLastLogins`, `removeUserAvatar` and the moderation queue (`reportList`, `reportAssign`, `reportResolve`, `reportUserInfo`, `reportStats`, `replayDownloadByGameId`); admin `resetUserPassword` and a `shouldBeDeveloper` flag on `adjustMod`; a new `request.developer` scope (`DeveloperCommands.getServerStats`, developer-family `viewLogHistory`) backed by `ProtobufService.sendDeveloperCommand`; session `report`, `reportMyList`, `reportDetails`, `reportAddComment`, `setCardArtParams`, deck share links and public decks, plus `isPublic` / `colorIdentity` on `deckUpload`; game `setPlaymat`. `Event_GameLogNotice` is registered.
+- Moderator commands now cover card-art rules, `getUserSessions`, `getUserAlts`, `getModeratorLastLogins`, `removeUserAvatar` and the moderation queue (`reportList`, `reportAssign`, `reportResolve`, `reportUserInfo`, `reportStats`, `replayDownloadByGameId`).
+- Admin commands add `resetUserPassword` and a `shouldBeDeveloper` flag on `adjustMod`.
+- The new `request.developer` scope exposes `getServerStats` and `viewLogHistory` through `ProtobufService.sendDeveloperCommand`.
+- Session commands add `report`, `reportMyList`, `reportDetails`, `reportAddComment`, `setCardArtParams`, deck share links and public decks. `deckUpload` accepts `isPublic` and `colorIdentity`.
+- Game commands add `setPlaymat`. Sockatrice also registers `Event_GameLogNotice`.
 
-Results route through new `IWebClientResponse` methods (and an optional `developer` scope). They are all optional, so existing implementations keep compiling. One-shot dialog submissions (`report`, `reportAddComment`, `setCardArtParams`, `resetUserPassword`) take `onSuccess` / `onFailure(responseCode)` callbacks instead; a password reset's temporary password goes only to the caller. A refused 3.1 query reaches the scope's new optional `commandFailed(command, responseCode, target)` on `ISessionResponse`, `IModeratorResponse` and `IDeveloperResponse`, with the command named by the exported `SessionCommandName`, `ModeratorCommandName` and `DeveloperCommandName` unions.
+The new `IWebClientResponse.developer` scope and `commandFailed` callbacks are optional. Session, admin and moderator handlers accept `commandFailed(command, responseCode, target, failure?, requestId?)`. The developer handler omits `requestId`. Developer `viewLogHistory` failures go to `moderator.commandFailed`. The command names are typed by `SessionCommandName`, `AdminCommandName`, `ModeratorCommandName` and `DeveloperCommandName`.
 
-Login maps `RespPasswordChangeRequired` and `RespServerFull`, and `ISessionResponse.loginFailed` now receives the rejecting response code (optional parameter).
+`report`, `reportAddComment` and `setCardArtParams` accept optional success callbacks (`onSubmitted`, `onAdded` and `onSuccess` respectively) and `onFailure(responseCode)`. `resetUserPassword` accepts `onReset(userName, temporaryPassword)` and `onFailure(responseCode, failure?)`. Only the caller receives the temporary password.
+
+Update `ISessionResponse.loginFailed` to accept an optional `WebsocketTypes.LoginFailure` object. Read `failure?.responseCode` for a server rejection, including `RespPasswordChangeRequired` and `RespServerFull`. A local failure may have no response code.

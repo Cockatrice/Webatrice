@@ -2,4 +2,10 @@
 '@cockatrice/sockatrice': minor
 ---
 
-Add `deckUpdate(deckId, deckList, isPublic?, colorIdentity?)`, which replaces an existing deck in server storage (desktop's remote "Save deck"). It sends `Command_DeckUpload` without `path`: Servatrice creates a new deck whenever `path` is present, even empty, which `deckUpload` always sets. 3.1 servers overwrite the stored color identity on every update, so pass `colorIdentity` each time as desktop does; `isPublic` changes visibility only when given. The answer arrives through two new session response callbacks, `updateServerDeck(deckId, treeItem)` and `updateServerDeckFailed(deckId, responseCode, failure?)` (the same shape as the other deck command failures), which are optional members of `ISessionResponse`, so existing implementations still compile.
+Use `deckUpdate(deckId, deckList, isPublic?, colorIdentity?, onSettled?)` to replace a deck on the server, like “Save deck” in the desktop client.
+
+`deckUpdate` sends `Command_DeckUpload` without `path`. To create a new deck, use `deckUpload`. It always sends `path`. Servatrice creates a new deck whenever that field is present, even if it is empty.
+
+Pass `colorIdentity` on every update. Servatrice 3.1 overwrites the stored color identity each time. Omit `isPublic` to keep the current visibility.
+
+`ISessionResponse` has two optional callbacks. On success, `updateServerDeck(deckId, treeItem)` receives the updated item. If the server omits it, `treeItem` is `undefined`. On failure, `updateServerDeckFailed(deckId, responseCode, failure?)` reports the error.

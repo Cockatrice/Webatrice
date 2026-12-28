@@ -1,0 +1,10 @@
+{
+  "DeckStorageSize": {
+    "save": "Too large to save. Export as Cockatrice (.cod) to keep your edits, or shorten the deck.",
+    "details": "This change makes the deck too large to save. Shorten the name or remove some tags.",
+    "import": "The deck exceeds the 65,535-byte storage limit. Shorten it or split it into smaller decks and try again.",
+    "copy": "This deck is too large to copy. Ask the owner for a smaller version.",
+    "move": "This deck is too large to move. The original is still in place. Export a copy or shorten the deck.",
+    "share": "This deck is too large to share by link. Export a copy or shorten the deck."
+  }
+}

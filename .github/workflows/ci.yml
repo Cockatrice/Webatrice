@@ -36,7 +36,13 @@ jobs:
           package-manager-cache: false
 
       - name: Test CI routing and release checks
-        run: node --test scripts/ci-changes.test.mjs scripts/release-checks.test.mjs
+        run: node --test scripts/ci-changes.test.mjs scripts/release-checks.test.mjs scripts/workspace-lock.test.mjs
+
+      - name: Test deployment offline
+        run: python3 -B scripts/test-deploy.py
+
+      - name: Check workspace versions and ranges in package-lock.json
+        run: node scripts/workspace-lock.mjs --check
 
       - name: Filter changed paths
         id: filter

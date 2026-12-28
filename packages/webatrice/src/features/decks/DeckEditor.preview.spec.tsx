@@ -16,6 +16,16 @@ vi.mock('./components/editor/DeckCardRow', async (importOriginal) => {
   return { ...actual, DeckCardRow: vi.fn(actual.DeckCardRow) };
 });
 
+vi.mock('./pricing', async (original) => {
+  const pricing = await original<typeof import('./pricing')>();
+  return { ...pricing, fetchPricesForCards: async () => pricing.emptyPriceLookup() };
+});
+vi.mock('@app/services', async (original) => ({
+  ...await original<typeof import('@app/services')>(),
+  lookupCardsCached: async () => new Map(),
+  fetchScryfallDetail: async () => null,
+}));
+
 const card = (name: string, category: DeckCard['category'] = 'main', typeLine = 'Instant'): DeckCard =>
   ({ name, quantity: 1, category, typeLine, lookupSource: 'scryfall' });
 
@@ -74,7 +84,7 @@ describe('DeckEditor inspector preview', () => {
     expect(inspector.getByText('Opt')).toBeInTheDocument();
     expect(DeckCardRow).not.toHaveBeenCalled();
     fireEvent.pointerLeave(rowOf('Opt'));
-    act(() => vi.advanceTimersByTime(PREVIEW_LEAVE_DELAY_MS));
+    await act(async () => vi.advanceTimersByTimeAsync(PREVIEW_LEAVE_DELAY_MS));
     expect(inspector.getByText('Ponder')).toBeInTheDocument();
     expect(DeckCardRow).not.toHaveBeenCalled();
   });
@@ -116,7 +126,7 @@ describe('DeckEditor inspector preview', () => {
     expect(inspector.getByText('Sorcery')).toBeInTheDocument();
 
     fireEvent.pointerLeave(rowOf('Duress'));
-    act(() => vi.advanceTimersByTime(PREVIEW_LEAVE_DELAY_MS));
+    await act(async () => vi.advanceTimersByTimeAsync(PREVIEW_LEAVE_DELAY_MS));
     expect(inspector.getByText('Ponder')).toBeInTheDocument();
     expect(inspector.queryByText('Duress')).not.toBeInTheDocument();
   });
@@ -127,13 +137,15 @@ describe('DeckEditor inspector preview', () => {
     fireEvent.pointerEnter(rowOf('Opt'));
     expect(inspector.getByText('Opt')).toBeInTheDocument();
 
-    fireEvent.pointerEnter(screen.getByRole('complementary', { name: 'DeckEditor.inspector.label' }));
+    await act(async () => {
+      fireEvent.pointerEnter(screen.getByRole('complementary', { name: 'DeckEditor.inspector.label' }));
+    });
     expect(inspector.getByText('Ponder')).toBeInTheDocument();
   });
 
   it('previews a row reached with the keyboard', async () => {
     const inspector = await renderEditor();
-    fireEvent.focus(rowOf('Opt'));
+    await act(async () => fireEvent.focus(rowOf('Opt')));
     expect(inspector.getByText('Opt')).toBeInTheDocument();
   });
 });

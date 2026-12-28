@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { generatePath, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -36,12 +36,14 @@ import { useDeckFileDownloads } from './hooks/useDeckFileDownloads';
 import { useDeckGrid } from './hooks/useDeckGrid';
 import { useDeckList } from './hooks/useDeckList';
 import { useDeckListViewMode } from './hooks/useDeckListViewMode';
-import { useDeckShareCreate, useDeckSharingSupported, useDeckVisibility } from './hooks/useDeckSharing';
+import { type FolderShare, useDeckShareCreate, useDeckSharingSupported, useDeckVisibility } from './hooks/useDeckSharing';
 import { useDeckShareLinks } from './hooks/useDeckShareLinks';
 import { dragHasFiles, fromDataTransfer, type SourceFile } from './migration/fileSources';
 import { MigrationDialog } from './migration/MigrationDialog';
 
 const FOLDER_PARAM = 'folder';
+
+type ShareTarget = { deckId: number } | { folder: FolderShare };
 
 function Decks() {
   const navigate = useNavigate();
@@ -55,26 +57,47 @@ function Decks() {
     (deckId: number) => navigate(generatePath(RouteEnum.DECK, { deckId: String(deckId) })),
     [navigate],
   );
-  const list = useDeckList({ onDeckCreated: openDeckById, folderPath: requestedPath });
+  const session = useAppSelector(server.Selectors.selectSessionEpoch);
+  const [importTarget, setImportTarget] = useState<{ session: number; path: string } | null>(null);
+  const importOpen = importTarget?.session === session;
+  const list = useDeckList({ onDeckCreated: openDeckById, folderPath: requestedPath, openAfterCreate: !importOpen });
   const grid = useDeckGrid(list.decks, list.summaries);
   const files = useDeckFileDownloads();
   const [viewMode, setViewMode] = useDeckListViewMode();
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
+  const openImport = () => setImportTarget((current) => current?.session === session ? current : { session, path: requestedPath });
+  const [importFailures, setImportFailures] = useState(0);
   const [migrateOpen, setMigrateOpen] = useState(false);
   const [droppedFiles, setDroppedFiles] = useState<SourceFile[] | undefined>(undefined);
   const [dragging, setDragging] = useState(false);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<FlatDeck | null>(null);
-  const [pendingFolderDelete, setPendingFolderDelete] = useState<DeckFolderEntry | null>(null);
+  const [pendingFolderDelete, setPendingFolderDelete] = useState<{
+    folder: DeckFolderEntry;
+    listing: typeof list.listing;
+  } | null>(null);
   const [pendingMove, setPendingMove] = useState<{ deck: FlatDeck; busy: boolean } | null>(null);
   const [pendingEdit, setPendingEdit] = useState<{ kind: DeckStorageEditKind; deck: FlatDeck } | null>(null);
+
+  const { checkDestination } = list;
+  useLayoutEffect(() => {
+    if (requestedPath && (createOpen || importOpen)) {
+      checkDestination();
+    }
+  }, [checkDestination, requestedPath, createOpen, importOpen, importFailures]);
+
+  // A preloaded tree may predate the first subscriber in this session.
+  useEffect(() => {
+    if ((requestedPath || newFolderOpen) && list.isConnected && list.listing.status === 'idle') {
+      checkDestination();
+    }
+  }, [checkDestination, list.isConnected, list.listing.status, requestedPath, newFolderOpen]);
 
   const sharingSupported = useDeckSharingSupported();
   const share = useDeckShareCreate();
   const visibility = useDeckVisibility();
-  const [shareTarget, setShareTarget] = useState<{ deckId: number } | { folderPath: string } | null>(null);
+  const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
   const [shareLinksOpen, setShareLinksOpen] = useState(false);
   const [openLinkOpen, setOpenLinkOpen] = useState(false);
 
@@ -84,27 +107,40 @@ function Decks() {
     if (open === 'create') {
       setCreateOpen(true);
     } else if (open === 'import') {
-      setImportOpen(true);
+      openImport();
     } else if (open === 'migrate') {
       setMigrateOpen(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per navigation, not on every state read
   }, [location.key]);
   useShortcut('deck.new', () => setCreateOpen(true), { scope: ShortcutScope.DECK_EDITOR, enabled: list.isConnected });
-  useShortcut('deck.load', () => setImportOpen(true), { scope: ShortcutScope.DECK_EDITOR, enabled: list.isConnected });
+  useShortcut('deck.load', openImport, { scope: ShortcutScope.DECK_EDITOR, enabled: list.isConnected });
   const shareLinks = useDeckShareLinks(shareLinksOpen);
 
-  const startShare = (target: { deckId: number } | { folderPath: string }) => {
+  const startShare = (target: ShareTarget) => {
     share.reset();
     setShareTarget(target);
   };
 
+  const checkShareFolder = () => {
+    if (!shareTarget || !('folder' in shareTarget) || share.state.status === 'pending' || share.state.status === 'created') {
+      return undefined;
+    }
+    if (list.folderCheck.pending || list.folderCheck.error) {
+      return list.folderCheck;
+    }
+    const error = requestedPath === shareTarget.folder.path
+      ? share.folderItems(shareTarget.folder).error : t('Decks.shareFolderChanged');
+    return { ...list.folderCheck, error };
+  };
+  const shareCheck = checkShareFolder();
+
   const createShare = (name: string) => {
-    if (!shareTarget || !list.isConnected) {
+    if (!shareTarget || !list.isConnected || shareCheck?.pending || shareCheck?.error) {
       return;
     }
-    share.create('folderPath' in shareTarget
-      ? { name, folderPath: shareTarget.folderPath }
+    share.create('folder' in shareTarget
+      ? { name, folder: shareTarget.folder }
       : { name, items: [{ deckId: shareTarget.deckId }] });
   };
 
@@ -128,12 +164,15 @@ function Decks() {
     setMigrateOpen(true);
   };
 
-  const handleImport = (xml: string, colorIdentity: string): boolean => {
-    const sent = list.importDeck(xml, colorIdentity);
-    if (sent) {
-      setImportOpen(false);
+  const handleImport = (xml: string, colorIdentity: string, onFailure: (message: string) => void): true | 'blocked' => {
+    if (!importOpen || importTarget.path !== requestedPath) {
+      return 'blocked';
     }
-    return sent;
+    return list.importDeck(xml, colorIdentity, (message) => {
+      // A retry needs fresh folder visibility and, for a public folder, fresh consent.
+      setImportFailures((count) => count + 1);
+      onFailure(message);
+    }) || 'blocked';
   };
 
   const listRef = useRef<HTMLDivElement>(null);
@@ -149,19 +188,26 @@ function Decks() {
     setPendingDelete(null);
   };
 
+  // Equal counts can hide a replaced subtree. Bind approval to the reviewed
+  // folder and list response, and require a new review after either changes.
+  const { folder, currentFolder } = list;
+  const reviewedFolder = pendingFolderDelete && pendingFolderDelete.folder === currentFolder
+    && pendingFolderDelete.listing === list.listing && list.listing.status === 'ready' ? currentFolder : null;
   const confirmFolderDelete = () => {
-    if (!pendingFolderDelete) {
+    if (!reviewedFolder) {
       return;
     }
-    const parent = parentDeckPath(pendingFolderDelete.path);
-    list.deleteFolder(pendingFolderDelete.path);
+    const parent = parentDeckPath(reviewedFolder.path);
+    const sent = list.deleteFolder(reviewedFolder.path);
     setPendingFolderDelete(null);
-    if (list.folder.path === pendingFolderDelete.path || list.folder.path.startsWith(`${pendingFolderDelete.path}/`)) {
+    if (!sent) {
+      return;
+    }
+    if (folder.path === reviewedFolder.path || folder.path.startsWith(`${reviewedFolder.path}/`)) {
       openFolder(parent);
     }
   };
 
-  const { folder, currentFolder } = list;
   const canMove = list.folderPaths.length > 1;
   const folderCount = currentFolder ? currentFolder.folderCount : list.folderPaths.length - 1;
 
@@ -193,7 +239,7 @@ function Decks() {
           isConnected={list.isConnected}
           onSelect={openFolder}
           onCreate={() => setCreateOpen(true)}
-          onImport={() => setImportOpen(true)}
+          onImport={openImport}
           onMigrate={() => openMigration()}
           onNewFolder={() => setNewFolderOpen(true)}
           publicDeckCount={list.publicDeckTotal}
@@ -244,8 +290,8 @@ function Decks() {
             folderActions={currentFolder ? {
               onNewFolder: () => setNewFolderOpen(true),
               onDownload: () => files.download(list.decksUnder(currentFolder.path), currentFolder.path),
-              onDelete: () => setPendingFolderDelete(currentFolder),
-              onShare: sharingSupported ? () => startShare({ folderPath: currentFolder.path }) : undefined,
+              onDelete: () => setPendingFolderDelete({ folder: currentFolder, listing: list.listing }),
+              onShare: sharingSupported ? () => startShare({ folder: share.reviewFolder(currentFolder.path) }) : undefined,
               onTogglePublic: sharingSupported
                 ? () => visibility.toggle({ folderPath: currentFolder.path }, currentFolder.visibility)
                 : undefined,
@@ -259,13 +305,13 @@ function Decks() {
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-12 pt-4">
             <div ref={listRef} className="focus:outline-none">
               {list.loading && !list.listError && <DeckListLoading />}
-              {list.loading && list.listError && <DeckListError message={list.listError} onRetry={list.refresh} />}
+              {list.listError && <DeckListError message={list.listError} onRetry={list.refresh} />}
               {list.storageError && <DeckStorageError message={list.storageError} onDismiss={list.dismissStorageError} />}
               {!list.loading && noDecks && folder.path === '' && (
                 <DeckListEmpty
                   onCreate={() => setCreateOpen(true)}
                   onMigrate={() => openMigration()}
-                  onImport={() => setImportOpen(true)}
+                  onImport={openImport}
                   disabled={!list.isConnected}
                 />
               )}
@@ -304,9 +350,9 @@ function Decks() {
         />
       )}
 
-      {pendingFolderDelete && (
+      {reviewedFolder && (
         <DeleteFolderDialog
-          folder={pendingFolderDelete}
+          folder={reviewedFolder}
           onCancel={() => setPendingFolderDelete(null)}
           onConfirm={confirmFolderDelete}
         />
@@ -339,20 +385,29 @@ function Decks() {
 
       <CreateFolderDialog
         open={newFolderOpen}
-        parentPath={folder.path}
+        check={list.folderCheck}
+        parentPath={requestedPath}
         siblings={folder.folders.map((f) => f.name)}
         onClose={() => setNewFolderOpen(false)}
         onCreate={(name) => {
-          list.createFolder(name);
-          setNewFolderOpen(false);
+          if (list.createFolder(name)) {
+            setNewFolderOpen(false);
+          }
         }}
       />
 
-      <ImportDeckDialog
-        open={importOpen}
-        onClose={() => setImportOpen(false)}
-        onImport={handleImport}
-      />
+      {importOpen && (
+        <ImportDeckDialog
+          open
+          blockedReason={importTarget.path !== requestedPath ? t('Decks.folderUnavailable') : null}
+          destination={importTarget.path === requestedPath ? list.uploadDestination : undefined}
+          onClose={() => {
+            list.dismissImport();
+            setImportTarget(null);
+          }}
+          onImport={handleImport}
+        />
+      )}
 
       <MigrationDialog
         open={migrateOpen}
@@ -360,18 +415,28 @@ function Decks() {
         onClose={() => setMigrateOpen(false)}
         onPasteInstead={() => {
           setMigrateOpen(false);
-          setImportOpen(true);
+          openImport();
         }}
       />
 
       <CreateDeckDialog
         open={createOpen}
+        destination={list.uploadDestination}
         onClose={() => setCreateOpen(false)}
         onCreate={handleCreate}
       />
 
+      <AlertDialog
+        isOpen={pendingFolderDelete !== null && !reviewedFolder}
+        title={t('DeleteFolder.title')}
+        message={t('Decks.folderChanged')}
+        onDismiss={() => setPendingFolderDelete(null)}
+      />
+
       <ShareDeckDialog
         open={shareTarget != null}
+        check={shareCheck}
+        folder={shareTarget && 'folder' in shareTarget ? shareTarget.folder : undefined}
         defaultName={t('DeckSharing.defaultDecksName')}
         state={share.state}
         onClose={() => {

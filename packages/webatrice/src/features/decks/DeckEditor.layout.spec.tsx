@@ -8,11 +8,20 @@ import { DECK_LAYOUT_STORAGE_KEY } from './deckEditorLayout';
 import { deckSaveSignature } from './deckPersistence';
 import type { DeckCard, HydratedDeck } from './types';
 
+vi.mock('./pricing', async (original) => {
+  const pricing = await original<typeof import('./pricing')>();
+  return { ...pricing, fetchPricesForCards: async () => pricing.emptyPriceLookup() };
+});
+vi.mock('@app/services', async (original) => ({
+  ...await original<typeof import('@app/services')>(),
+  lookupCardsCached: async () => new Map(),
+}));
+
 const card = (name: string, typeLine: string, category: DeckCard['category'] = 'main'): DeckCard =>
   ({ name, quantity: 1, category, typeLine, lookupSource: 'scryfall' });
 
 function mockWidth(width: number) {
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width } as DOMRect);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, width));
 }
 
 const DEFAULT_CARDS = [card('Ponder', 'Sorcery'), card('Opt', 'Instant'), card('Forest', 'Basic Land — Forest')];

@@ -49,6 +49,53 @@ describe('deckSaveRegistry', () => {
     registry.dispose();
   });
 
+  it('keeps an oversized edit unsaved when a previous update succeeds, then saves a shorter edit', async () => {
+    const { registry, client, response } = setup();
+    const previous = registry.saveNow(7, first);
+    // Short as text, over the limit after XML escaping.
+    const oversized = { ...first, meta: { ...first.meta, description: '&'.repeat(13_200) } };
+    setCachedDeck(7, { deck: oversized, savedSignature: deckSaveSignature(original) });
+    await expect(registry.saveNow(7, oversized)).resolves.toBe(false);
+    await expect(previous).resolves.toBe(false);
+    expect(client.request.session.deckUpdate).toHaveBeenCalledOnce();
+    expect(registry.getSnapshot(7)).toMatchObject({ saveState: 'tooLarge', isModified: true, savedSignature: deckSaveSignature(original) });
+    response(0)(null);
+    dropCleanCachedDecks(registry);
+    expect(getCachedDeck(7)).toEqual({ deck: oversized, savedSignature: deckSaveSignature(first) });
+    expect(registry.getSnapshot(7)).toMatchObject({ saveState: 'tooLarge', isModified: true });
+    expect(hasUnloadRisk()).toBe(true);
+
+    const retry = registry.saveNow(7, second);
+    response(1)(null);
+    await expect(retry).resolves.toBe(true);
+    expect(registry.getSnapshot(7)).toMatchObject({ saveState: 'saved', isModified: false, savedSignature: deckSaveSignature(second) });
+    expect(hasUnloadRisk()).toBe(false);
+    registry.dispose();
+  });
+
+  it.each([true, false])('uses the pending result after undoing an oversized edit (success: %s)', async (success) => {
+    const { registry, client, response } = setup();
+    registry.save(7, first);
+    registry.save(7, { ...second, meta: { ...second.meta, description: '界'.repeat(22_000) } });
+    const reverted = registry.saveNow(7, first);
+    expect(client.request.session.deckUpdate).toHaveBeenCalledOnce();
+    expect(registry.getSnapshot(7).saveState).toBe('saving');
+    response(0)(success ? null : { responseCode: 1 });
+    await expect(reverted).resolves.toBe(success);
+    expect(registry.getSnapshot(7).saveState).toBe(success ? 'saved' : 'failed');
+    registry.dispose();
+  });
+
+  it('never reports an oversized storage patch saved even when the editor signature is unchanged', async () => {
+    const { registry, client } = setup();
+    const xml = '<cockatrice_deck><deckname>Original</deckname><comments>' + 'x'.repeat(65_535) + '</comments></cockatrice_deck>';
+    await expect(registry.saveNow(7, original, { xml }, 'storage')).resolves.toBe(false);
+    expect(client.request.session.deckUpdate).not.toHaveBeenCalled();
+    registry.discardChanges(7);
+    expect(registry.getSnapshot(7)).toMatchObject({ isModified: false, sizeBlockedBy: null });
+    registry.dispose();
+  });
+
   it('keeps saveNow waiters with each deck and waits for all of its requests', async () => {
     const { registry, response } = setup();
     const settledA = vi.fn();

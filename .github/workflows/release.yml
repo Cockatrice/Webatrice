@@ -18,6 +18,9 @@ on:
 permissions:
   contents: read
 
+env:
+  TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+
 concurrency:
   group: release
   cancel-in-progress: false
@@ -58,6 +61,8 @@ jobs:
     needs: [detect]
     if: ${{ needs.detect.outputs.sockatriceReleased == 'true' || needs.detect.outputs.datatriceReleased == 'true' }}
     runs-on: ubuntu-latest
+    env:
+      RELEASES: ${{ toJSON(needs.detect.outputs) }}
     permissions:
       contents: write
       packages: write
@@ -85,57 +90,46 @@ jobs:
         with:
           prebuild-webatrice: 'false'
 
-      # datatrice's prepack dts build resolves @cockatrice/sockatrice/types
-      # through the workspace symlink, so sockatrice's dist/ must exist first.
-      # Build fresh (no cache): a publish must never consume a stale or partial
-      # cached dist — a declaration-less dist fails datatrice's prepack dts build.
+      # Build in dependency order. Never release a cached or partial dist.
       - name: Build libraries
         uses: ./.github/actions/build-libraries
         with:
           cache: 'false'
 
-      - name: Publish to GitHub Packages
-        id: changesets
-        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d  # v1.9.0
-        with:
-          publish: npx changeset publish
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Test packed library consumers offline
+        run: node --test scripts/packed-libraries.test.mjs
 
-      - name: Pack published libraries for attestation
+      - name: Pack unpublished libraries
         id: pack
-        if: steps.changesets.outputs.published == 'true'
         env:
-          PUBLISHED: ${{ steps.changesets.outputs.publishedPackages }}
-        run: |
-          mkdir -p attest
-          echo "$PUBLISHED" | jq -r '.[].name' | while read -r name; do
-            npm pack -w "$name" --pack-destination attest
-          done
+          GH_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs pack >> "$GITHUB_OUTPUT"
 
       - name: Attest build provenance
-        if: steps.changesets.outputs.published == 'true'
+        if: steps.pack.outputs.attest == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
           subject-path: 'attest/*.tgz'
 
-      - name: Summarize published libraries
-        if: steps.changesets.outputs.published == 'true'
+      - name: Publish and verify libraries on GitHub Packages
         env:
-          PUBLISHED: ${{ steps.changesets.outputs.publishedPackages }}
-        run: |
-          {
-            echo "### Published libraries"
-            echo ""
-            echo "$PUBLISHED" | jq -r '.[] | "- \(.name)@\(.version)"'
-          } >> "$GITHUB_STEP_SUMMARY"
+          GH_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs publish
 
   app:
     name: Release app
-    needs: [detect]
-    if: ${{ needs.detect.outputs.webatriceReleased == 'true' }}
+    needs: [detect, libraries]
+    if: >-
+      !cancelled() && needs.detect.result == 'success' &&
+      needs.detect.outputs.webatriceReleased == 'true' &&
+      (needs.libraries.result == 'success' ||
+       (needs.libraries.result == 'skipped' &&
+        needs.detect.outputs.sockatriceReleased != 'true' && needs.detect.outputs.datatriceReleased != 'true'))
     runs-on: ubuntu-latest
+    env:
+      RELEASES: ${{ toJSON(needs.detect.outputs) }}
     permissions:
       contents: write
       attestations: write
@@ -170,41 +164,19 @@ jobs:
       - name: Build app
         run: npm run -w @cockatrice/webatrice build
 
-      - name: Build release artifact
+      - name: Prepare missing release archive
         id: meta
-        run: |
-          VERSION=$(node -p "require('./packages/webatrice/package.json').version")
-          ARCHIVE="webatrice-${VERSION}.tar.gz"
-          tar -czf "$ARCHIVE" -C packages/webatrice build
-          {
-            echo "tag=@cockatrice/webatrice@${VERSION}"
-            echo "archive=${ARCHIVE}"
-          } >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs archive >> "$GITHUB_OUTPUT"
 
       - name: Attest build provenance
+        if: steps.meta.outputs.archive != ''
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
           subject-path: ${{ steps.meta.outputs.archive }}
 
-      - name: Verify existing release tag
+      - name: Create or verify app release
         env:
-          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
-        run: node scripts/release-checks.mjs verify-tag "$RELEASE_TAG"
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5  # v3.1.1
-        with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          target_commitish: ${{ github.event.workflow_run.head_sha }}
-          name: ${{ steps.meta.outputs.tag }}
-          generate_release_notes: true
-          files: ${{ steps.meta.outputs.archive }}
-
-      - name: Summarize app release
-        run: |
-          {
-            echo "### Released app"
-            echo ""
-            echo "- ${{ steps.meta.outputs.tag }} ([release](${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ steps.meta.outputs.tag }}))"
-            echo "- Commit: \`$(git rev-parse HEAD)\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs app

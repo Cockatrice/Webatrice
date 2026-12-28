@@ -1983,6 +1983,16 @@
     "retry": "Retry",
     "moveFailed": "Couldn’t move {name}. The original deck is unchanged.",
     "uploadFailed": "Couldn’t save {name} to the server.",
+    "folderPathTooLong": "This folder path is too long for the server to identify safely. Choose a shorter path.",
+    "folderPathAmbiguous": "The server may confuse these folder names. Choose a different folder.",
+    "checkingFolder": "Checking the folder…",
+    "folderChanged": "Your deck list changed. Review the folder again before deleting it.",
+    "shareFolderReview": "Only the decks listed here will be shared. Subfolders aren’t included.",
+    "shareFolderChanged": "This folder changed. Close this dialog and review the decks before sharing again.",
+    "shareFolderEmpty": "There are no decks directly in this folder. Decks in subfolders aren’t included.",
+    "publicFolder": "Other players can see and download this deck and any changes you save in this public folder.",
+    "confirmPublic": "Make this deck public",
+    "folderUnavailable": "This folder is unavailable. Refresh your deck list and select a folder.",
     "dismiss": "Dismiss",
     "list": {
       "title": "My Decks",
@@ -2468,6 +2478,14 @@
       "notConnected": "Not connected to the server. Reconnect, then import again."
     }
   },
+  "DeckStorageSize": {
+    "save": "Too large to save. Export as Cockatrice (.cod) to keep your edits, or shorten the deck.",
+    "details": "This change makes the deck too large to save. Shorten the name or remove some tags.",
+    "import": "The deck exceeds the 65,535-byte storage limit. Shorten it or split it into smaller decks and try again.",
+    "copy": "This deck is too large to copy. Ask the owner for a smaller version.",
+    "move": "This deck is too large to move. The original is still in place. Export a copy or shorten the deck.",
+    "share": "This deck is too large to share by link. Export a copy or shorten the deck."
+  },
   "DeckSummary": {
     "section": {
       "other": "Other",
@@ -2500,6 +2518,7 @@
     "cancel": "Cancel",
     "problem": {
       "empty": "Enter a folder name.",
+      "nameTooLong": "Shorten each folder name to 30 characters or fewer.",
       "tooLong": "This name makes the folder path too long for the server.",
       "exists": "A folder with this name already exists here."
     }
@@ -2607,6 +2626,8 @@
     "ambiguous": "Some folder paths are too long or too similar for the server to tell apart safely.",
     "moving": "Moving deck…",
     "becomesPrivate": "This deck is public through its current folder. Moving it here will make it private.",
+    "staysPublic": "This deck will stay public through the destination folder. Other players will see future changes you save.",
+    "visibilityChanged": "The destination folder’s visibility changed. Review the folder before moving this deck.",
     "unsaved": "Save your changes to {name} before moving it.",
     "keptOriginal": "The copy was saved, but the move couldn’t finish. The original deck is still in its folder."
   },
@@ -2625,6 +2646,8 @@
   },
   "DeckMigration": {
     "title": "Import from Cockatrice",
+    "waitForDecks": "Checking your deck list. You can still import replays and custom sets.",
+    "listFailed": "Couldn’t refresh your deck list. Retry to import decks. You can still import replays and custom sets.",
     "guest": "Decks are saved to your account on this server. Sign in with a registered account to import decks; replays and custom sets can still be imported into this browser.",
     "offline": "You're not connected to a server, so decks can't be imported right now. Replays and custom sets can still be imported into this browser.",
     "os": {
@@ -2664,6 +2687,8 @@
       "unknown": "{count, plural, one {# unknown card} other {# unknown cards}}",
       "onServer": "Already on server",
       "destination": "Put them in this folder (subfolders are kept)",
+      "publicWarning": "Other players can see and download decks you import into these public folders. Choose another destination to keep them private.",
+      "confirmPublic": "Make the imported decks in these folders public",
       "destinationTop": "Top level of your decks",
       "sameName": "If a deck with the same name is already there",
       "skip": "Skip it",
@@ -2718,6 +2743,7 @@
       }
     },
     "error": {
+      "destinationChanged": "Your deck library changed. Check the destination and try again.",
       "nothingFound": "No decks, replays or custom sets were found there. Choose your Cockatrice folder or its decks folder."
     },
     "leg": {

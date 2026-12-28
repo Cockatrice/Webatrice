@@ -82,6 +82,27 @@ it('also expires the in-memory entries and coalesces concurrent refreshes', asyn
   expect(results.map((result) => result.byName.get('lightning bolt')?.usd)).toEqual([4, 4]);
 });
 
+it('rejects both callers of a shared price request and allows a retry', async () => {
+  const fetchPrices = await reload();
+  const scheduler = await import('../../services/scryfall/scheduler');
+  const nameOnly = { name: card.name };
+  const limit = new scheduler.ScryfallRateLimitError();
+  storage.post.mockRejectedValueOnce(limit);
+
+  await Promise.all([
+    expect(fetchPrices([card])).rejects.toBe(limit),
+    expect(fetchPrices([nameOnly])).rejects.toBe(limit),
+  ]);
+  expect(storage.post).toHaveBeenCalledOnce();
+
+  const retry = await fetchPrices([card]);
+  expect(retry.byId.get(card.scryfallId)?.usd).toBe(2);
+  const cached = await fetchPrices([nameOnly]);
+  expect(cached.byName.get(card.name.toLowerCase())?.usd).toBe(2);
+  expect(cached.byId.size).toBe(0);
+  expect(storage.post).toHaveBeenCalledTimes(2);
+});
+
 it('uses the network when IndexedDB reads fail', async () => {
   await (await reload())([card]);
   storage.bulkGet.mockRejectedValue(new Error('unavailable'));

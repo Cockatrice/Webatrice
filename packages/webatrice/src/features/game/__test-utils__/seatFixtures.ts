@@ -33,7 +33,9 @@ import GameBoardCell from '../components/ui/GameBoardCell/GameBoardCell';
 import type { BoardCell } from '../hooks/useGameBoardLayout';
 import { ReplayRewindProvider } from '../components/ui/ReplayRewindContext';
 
-afterEach(endSession);
+afterEach(() => {
+  act(() => endSession());
+});
 afterEach(() => games.clearOptimistic());
 
 export const LIFE_COUNTER_ID = 1;

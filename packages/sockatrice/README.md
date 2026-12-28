@@ -5,7 +5,7 @@ Developed inside the [Webatrice monorepo](https://github.com/Cockatrice/Webatric
 
 ## Installation
 
-Sockatrice ships ES modules. Node.js consumers require Node 20.19.0 or later.
+Sockatrice ships ES modules. The core library requires Node 20.19.0 or later when running on Node.js.
 
 Sockatrice is published to **GitHub Packages** under the `@cockatrice` scope.
 Add this to your project's `.npmrc`:
@@ -21,7 +21,7 @@ Add this to your project's `.npmrc`:
 npm install @cockatrice/sockatrice
 ```
 
-The `/testing` and `/testing/setup-hooks` entry points require Vitest `^5.1.2`. Vitest is optional for application code.
+The `/testing` and `/testing/setup-hooks` entry points require Vitest `^5.1.2`. Vitest 5.1.2 supports Node `^22.12.0 || ^24.0.0 || >=26.0.0`. Application code can use the core library without Vitest.
 
 ### Upgrading to 5.x
 
@@ -91,12 +91,12 @@ import { Command_Login_ext, Command_LoginSchema } from '@cockatrice/sockatrice/g
 
 ## Releasing
 
-Sockatrice and Datatrice both publish via [Changesets](https://github.com/changesets/changesets) from the monorepo's [release.yml](../../.github/workflows/release.yml). The mechanics are documented at [`.changeset/README.md`](../../.changeset/README.md); the short version:
+Sockatrice and Datatrice use [Changesets](https://github.com/changesets/changesets) for versioning. See the [release and recovery guide](../../.changeset/README.md) for details.
 
 1. After a change, run `npx changeset` at the monorepo root and pick a bump (`patch` / `minor` / `major`) plus a summary.
 2. Commit the resulting `.changeset/*.md` file alongside your code change and merge.
-3. The release workflow opens a **"Version Packages"** PR that consumes pending changesets, bumps versions, and updates each library's `CHANGELOG.md`.
-4. Merging that PR triggers a publish to GitHub Packages.
+3. [Changesets Version PR](../../.github/workflows/changesets.yml) opens a **"Version Packages"** PR that consumes pending changesets, bumps versions, and updates each library's `CHANGELOG.md`.
+4. Once that PR merges and CI passes, [Release](../../.github/workflows/release.yml) attests and publishes each changed library to GitHub Packages.
 
 ## Semver policy
 

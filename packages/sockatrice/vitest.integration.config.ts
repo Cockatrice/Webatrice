@@ -6,7 +6,7 @@
 // unit tests never do.
 
 import { defineConfig } from 'vitest/config';
-import viteConfig from './vitest.config';
+import viteConfig from './vitest.config.ts';
 
 export default defineConfig({
   ...viteConfig,

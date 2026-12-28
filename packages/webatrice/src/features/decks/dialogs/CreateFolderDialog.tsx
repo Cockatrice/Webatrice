@@ -7,10 +7,13 @@ import { z } from 'zod';
 import { FolderPlus } from 'lucide-react';
 
 import { checkNewFolderName } from '../deckFolders';
+import type { FolderCheck } from '../hooks/useDeckList';
+import { folderBlocked, FolderCheckNotice } from './DeckUploadNotice';
 import { DeckDialogFrame } from './DeckDialogFrame';
 
 export interface CreateFolderDialogProps {
   open: boolean;
+  check?: FolderCheck;
   parentPath: string;
   siblings: readonly string[];
   onClose: () => void;
@@ -30,7 +33,7 @@ export function buildCreateFolderSchema(t: TFunction, parentPath: string, siblin
 
 type CreateFolderValues = z.infer<ReturnType<typeof buildCreateFolderSchema>>;
 
-export function CreateFolderDialog({ open, parentPath, siblings, onClose, onCreate }: CreateFolderDialogProps) {
+export function CreateFolderDialog({ open, check, parentPath, siblings, onClose, onCreate }: CreateFolderDialogProps) {
   const { t } = useTranslation();
   const schema = useMemo(() => buildCreateFolderSchema(t, parentPath, siblings), [t, parentPath, siblings]);
   const { control, handleSubmit, reset } = useForm<CreateFolderValues>({
@@ -51,7 +54,7 @@ export function CreateFolderDialog({ open, parentPath, siblings, onClose, onCrea
 
   const submit = handleSubmit(({ name }) => {
     const checked = checkNewFolderName(name, parentPath, siblings);
-    if ('name' in checked) {
+    if ('name' in checked && !folderBlocked(check)) {
       onCreate(checked.name);
     }
   });
@@ -90,6 +93,7 @@ export function CreateFolderDialog({ open, parentPath, siblings, onClose, onCrea
               </label>
             )}
           />
+          <FolderCheckNotice check={check} />
         </div>
         <div className="px-5 py-3 border-t border-border-subtle flex items-center justify-end gap-2">
           <button
@@ -101,9 +105,10 @@ export function CreateFolderDialog({ open, parentPath, siblings, onClose, onCrea
           </button>
           <button
             type="submit"
+            disabled={folderBlocked(check)}
             className={[
               'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md text-sm font-semibold',
-              'bg-accent text-on-accent hover:bg-accent-hover',
+              'bg-accent text-on-accent hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed',
             ].join(' ')}
           >
             <FolderPlus size={13} /> {t('CreateFolder.create')}

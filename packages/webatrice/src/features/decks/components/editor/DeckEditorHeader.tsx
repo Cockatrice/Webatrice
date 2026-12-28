@@ -282,6 +282,8 @@ function SaveIndicator({ state, onRetry }: { state: SaveState; onRetry: () => vo
           <Check size={13} aria-hidden /> {t('DeckHeader.saved')}
         </span>
       );
+    case 'tooLarge':
+      return <span role="alert" className="whitespace-normal text-danger">{t('DeckStorageSize.save')}</span>;
     case 'failed':
       return (
         <span className="inline-flex items-center gap-1.5 text-danger" role="alert" title={t('DeckHeader.saveFailedHint')}>

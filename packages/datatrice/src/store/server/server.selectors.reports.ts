@@ -46,7 +46,7 @@ export const reportSelectors = {
   getReport: (state: State, reportId: number): ServerInfo_Report | undefined => selectById(state)[reportId],
   getReportDetails: (state: State, reportId: number): ServerInfo_Report | undefined =>
     selectReports(state).details[reportId],
-  getReportStats: (state: State) => selectReports(state).stats,
-  getReportReplay: (state: State) => selectReports(state).replay,
-  getLastReportNotice: (state: State) => selectReports(state).lastNotice,
+  getReportStats: (state: State): ServerStateReports['stats'] => selectReports(state).stats,
+  getReportReplay: (state: State): ServerStateReports['replay'] => selectReports(state).replay,
+  getLastReportNotice: (state: State): ServerStateReports['lastNotice'] => selectReports(state).lastNotice,
 };

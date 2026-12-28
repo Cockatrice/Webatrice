@@ -93,6 +93,27 @@ it('renames by patching only the stored deck name and uploading over the same de
   expect(ctx.result.current.deck?.name).toBe('Fire & Ice');
 });
 
+it('checks the freshly patched bytes, keeps the failed edit and retries without dropping unknown XML', async () => {
+  const ctx = setup();
+  await ctx.ready();
+  const full = xml.replace('<comments>', '<comments>' + 'x'.repeat(65_535 - xml.length));
+  const saved = start(ctx, { name: 'Fire & Ice' });
+  await ctx.serve(full);
+  await expect(saved()).resolves.toBe(false);
+  expect(ctx.client.request.session.deckUpdate).not.toHaveBeenCalled();
+  expect(ctx.onSaved).not.toHaveBeenCalled();
+  expect(ctx.result.current).toMatchObject({
+    error: 'DeckStorageSize.details', disabled: false, failedEdit: { name: 'Fire & Ice' },
+  });
+
+  const retry = start(ctx, { name: 'Ice' });
+  await ctx.serve(full);
+  expect(vi.mocked(ctx.client.request.session.deckUpdate).mock.calls[0][1]).toBe(full.replace('>Deck<', '>Ice<'));
+  ctx.respond();
+  await act(async () => expect(await retry()).toBe(true));
+  expect(ctx.result.current.error).toBeNull();
+});
+
 it('writes an empty tag list when the last tag is removed', async () => {
   const ctx = setup();
   await ctx.ready();

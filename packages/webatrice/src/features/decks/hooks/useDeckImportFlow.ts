@@ -13,11 +13,12 @@ import {
   type ResolvedImportRow,
 } from '../deckImport';
 import { extraZoneSummary, isDeckFileName, listToParsedDeck, readDeckFile } from '../deckFiles';
+import { exceedsDeckStorageLimit } from '../deckStorageSize';
 import { parseDecklist } from '../decklistParser';
 
 export type ImportPhase = 'input' | 'resolving' | 'review' | 'importing';
 
-export type DeckImportHandler = (xml: string, colorIdentity: string) => boolean | void;
+export type DeckImportHandler = (xml: string, colorIdentity: string, onFailure: (message: string) => void) => boolean | 'blocked' | void;
 
 export interface DeckImportFlow {
   phase: ImportPhase;
@@ -56,6 +57,8 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
   const [fileName, setFileName] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const generation = useRef(0);
+  const sending = useRef(false);
+  const reviewedXml = useRef<string | null>(null);
   useUnloadRisk(open && (text.trim() !== '' || phase !== 'input'));
 
   const resetFileInput = () => {
@@ -69,6 +72,7 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
       return;
     }
     generation.current += 1;
+    sending.current = false;
     setName('');
     setFormatState('');
     setFormatTouched(false);
@@ -89,6 +93,7 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
 
   const review = async (next: ParsedDeck, skipped: string[]) => {
     const run = ++generation.current;
+    reviewedXml.current = null;
     setPhase('resolving');
     setDeck(next);
     setIgnored(skipped);
@@ -122,8 +127,13 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
       setError(t('DeckImport.error.notDeckFile', { name: picked.name }));
       return;
     }
+    // An earlier file read must not replace a newer import after the user reviews it.
+    const run = ++generation.current;
     const reader = new FileReader();
     reader.onload = () => {
+      if (run !== generation.current) {
+        return;
+      }
       const content = typeof reader.result === 'string' ? reader.result : '';
       const { deck: parsed, ignored: skipped } = readDeckFile(picked.name, content);
       if (parsed.cards.length === 0) {
@@ -134,7 +144,9 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
       void review(parsed, skipped);
     };
     reader.onerror = () => {
-      setError(t('DeckImport.error.readFailed'));
+      if (run === generation.current) {
+        setError(t('DeckImport.error.readFailed'));
+      }
     };
     reader.readAsText(picked);
   };
@@ -152,21 +164,37 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
 
   const backToInput = () => {
     generation.current += 1;
+    setError(null);
     setPhase('input');
     setFileName(null);
     setDeck(null);
   };
 
   const confirm = () => {
-    if (!deck) {
+    if (!deck || phase !== 'review' || sending.current) {
       return;
     }
+    // Serialization updates the timestamp. Retry the same bytes until the user reviews new input.
+    const xml = reviewedXml.current ?? buildImportedDeckCod(deck, resolved, { name, format, t });
+    if (exceedsDeckStorageLimit(xml)) {
+      setError(t('DeckStorageSize.import'));
+      return;
+    }
+    reviewedXml.current = xml;
     setError(null);
     setPhase('importing');
-    const sent = onImport(buildImportedDeckCod(deck, resolved, { name, format, t }), resolvedImportColorIdentity(resolved));
-    if (sent === false) {
+    sending.current = true;
+    const sent = onImport(xml, resolvedImportColorIdentity(resolved), (message) => {
+      sending.current = false;
+      setError(message);
       setPhase('review');
-      setError(t('DeckImport.error.notConnected'));
+    });
+    if (sent === false || sent === 'blocked') {
+      sending.current = false;
+      setPhase('review');
+      if (sent === false) {
+        setError(t('DeckImport.error.notConnected'));
+      }
     }
   };
 

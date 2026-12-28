@@ -66,6 +66,25 @@ describe('useCardDetail', () => {
     expect(result.current.browsed?.name).toBe('Bruna');
   });
 
+  it('keeps the new row loading when the previous request is aborted', async () => {
+    const previous = Promise.withResolvers<ScryfallDetail>();
+    const current = Promise.withResolvers<ScryfallDetail>();
+    const fetchDetail = vi.mocked(fetchScryfallDetail);
+    fetchDetail.mockReturnValueOnce(previous.promise).mockReturnValueOnce(current.promise);
+    const { result, rerender } = renderHook(useCardDetail, { initialProps: row });
+    const signal = fetchDetail.mock.calls[0][2]!;
+
+    rerender({ ...row, name: 'Bruna', scryfallId: 'id-bruna' });
+    expect(signal.aborted).toBe(true);
+    await act(async () => previous.reject(signal.reason));
+    expect(result.current.detailLoading).toBe(true);
+    expect(result.current.detail).toBeNull();
+
+    await act(async () => current.resolve(detail('Bruna')));
+    expect(result.current.detail?.name).toBe('Bruna');
+    expect(result.current.detailLoading).toBe(false);
+  });
+
   it('starts fresh when another row is opened', async () => {
     vi.mocked(fetchScryfallDetail).mockResolvedValue(detail('X'));
     const { result, rerender } = renderHook(({ snapshot }) => useCardDetail(snapshot), {

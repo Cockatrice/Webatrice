@@ -2,6 +2,7 @@ import { act, waitFor } from '@testing-library/react';
 
 import { lookupCards, parseCod } from '@app/services';
 import { connectedState, createMockWebClient, renderWithProviders } from '../../../__test-utils__';
+import { sizedDeckXml } from '../fixtures/deckStorageSize';
 import { useDeckImportFlow, type DeckImportFlow } from './useDeckImportFlow';
 import { useDeckList } from './useDeckList';
 import { hasUnloadRisk } from '../../../services/unloadGuard';
@@ -83,11 +84,45 @@ it('names an unnamed desktop deck after its file and infers the format', async (
   expect(flow.format).toBe('');
 });
 
+it('ignores a late file read after a different deck has reached review', async () => {
+  renderWithProviders(<Probe />, { preloadedState: connectedState, webClient: createMockWebClient() });
+  let complete!: () => void;
+  const read = vi.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function delayRead(this: FileReader) {
+    complete = () => {
+      Object.defineProperty(this, 'result', { value: DESKTOP_COD });
+      this.dispatchEvent(new ProgressEvent('load'));
+    };
+  });
+  try {
+    act(() => flow.pickFile(new File([DESKTOP_COD], 'desktop.cod')));
+    act(() => flow.setText('2 Negate'));
+    await act(() => flow.resolve());
+    expect(flow.phase).toBe('review');
+    act(() => complete());
+    expect(flow.fileName).toBeNull();
+    expect(flow.totalCount).toBe(2);
+    expect(lookupCards).toHaveBeenCalledOnce();
+  } finally {
+    read.mockRestore();
+  }
+});
+
 it('refuses files that are not decks', async () => {
   renderWithProviders(<Probe />, { preloadedState: connectedState, webClient: createMockWebClient() });
   act(() => flow.pickFile(new File(['x'], 'cards.xml')));
   expect(flow.error).toBe('DeckImport.error.notDeckFile');
   expect(flow.phase).toBe('input');
+});
+
+it('keeps the review when the deck fits on disk but the outgoing XML is larger', async () => {
+  const webClient = createMockWebClient();
+  renderWithProviders(<Probe />, { preloadedState: connectedState, webClient });
+  act(() => flow.pickFile(new File([sizedDeckXml(65_535)], 'burn.cod')));
+  await waitFor(() => expect(flow.phase).toBe('review'));
+  act(() => flow.confirm());
+  expect(flow).toMatchObject({ phase: 'review', error: 'DeckStorageSize.import', totalCount: 4, fileName: 'burn.cod' });
+  expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+  expect(hasUnloadRisk()).toBe(true);
 });
 
 it('goes back to the review with an error when the upload cannot be sent', async () => {

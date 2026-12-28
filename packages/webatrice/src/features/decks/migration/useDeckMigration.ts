@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useStore } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import { server } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import type { ServerInfo_DeckStorage_TreeItem } from '@cockatrice/sockatrice/generated';
 import { ServerInfo_User_UserLevelFlag } from '@cockatrice/sockatrice/generated';
-import { useReduxEffect, useUnloadRisk } from '@app/hooks';
+import { newRequestId, useDeckListRequest, useReduxEffect, useUnloadRisk } from '@app/hooks';
 import { importCustomSetFiles, importReplayFiles, type CardSourceImportSummary, type ImportSummary } from '@app/services';
-import { useAppSelector } from '@app/store';
+import { useAppSelector, type RootState } from '@app/store';
 
 import {
   buildImportedDeckCod,
@@ -17,8 +18,10 @@ import {
   type ImportLookups,
 } from '../deckImport';
 import { extraZoneSummary } from '../deckFiles';
+import { exceedsDeckStorageLimit } from '../deckStorageSize';
 import type { SourceFile } from './fileSources';
 import {
+  canApplyDeckImportStep,
   classifySources,
   conflictsWithServer,
   DEFAULT_DESTINATION,
@@ -27,6 +30,7 @@ import {
   scanDeckSource,
   type ClassifiedSources,
   type ConflictChoice,
+  type DeckImportSkipReason,
   type DeckScanProblem,
   type PlannedFolder,
   type PlannedUpload,
@@ -56,11 +60,11 @@ export interface DeckPreview {
   problem?: DeckScanProblem;
 }
 
-export type DeckFailure = 'flood' | 'server' | 'timeout' | 'folder';
+export type DeckFailure = 'flood' | 'server' | 'timeout' | 'folder' | 'storageLimit';
 
 export interface DeckMigrationResult {
   imported: Array<{ id: string; deckId?: number; name: string; path: string; renamedFrom?: string; unknownCount: number }>;
-  skipped: Array<{ name: string; reason: 'exists' | 'pathTooLong' | DeckScanProblem }>;
+  skipped: Array<{ name: string; reason: DeckImportSkipReason | DeckScanProblem }>;
   failed: Array<{ name: string; reason: DeckFailure; code?: number; folder?: string }>;
   notStarted: number;
   stopped?: 'disconnected' | 'cancelled';
@@ -120,10 +124,19 @@ function yieldToBrowser(): Promise<void> {
 export function useDeckMigration() {
   const { t } = useTranslation();
   const webClient = useWebClient();
-  const root = useAppSelector(server.Selectors.getBackendDecks)?.root;
+  const store = useStore<RootState>();
+  const session = useAppSelector(server.Selectors.selectSessionEpoch);
+  const { listing, request, isCurrent } = useDeckListRequest();
+  const cachedRoot = useAppSelector(server.Selectors.getBackendDecks)?.root;
   const isConnected = useAppSelector(server.Selectors.getIsConnected);
   const userLevel = useAppSelector(server.Selectors.getUser)?.userLevel ?? 0;
-  const canStoreDecks = isConnected && (userLevel & ServerInfo_User_UserLevelFlag.IsRegistered) !== 0;
+  const registered = (userLevel & ServerInfo_User_UserLevelFlag.IsRegistered) !== 0;
+  const root = isConnected && registered && listing.status === 'ready' ? cachedRoot : undefined;
+  const storageNotice = !isConnected ? t('DeckMigration.offline')
+    : !registered ? t('DeckMigration.guest')
+      : listing.status === 'failed' ? t('DeckMigration.listFailed')
+        : listing.status === 'pending' ? t('DeckMigration.waitForDecks') : null;
+  const canStoreDecks = !!root;
 
   const [stage, setStage] = useState<MigrationStage>('source');
   const [sources, setSources] = useState<ClassifiedSources | null>(null);
@@ -144,13 +157,8 @@ export function useDeckMigration() {
 
   const run = useRef(0);
   const cancelled = useRef(false);
-  const connectedRef = useRef(isConnected);
-  useEffect(() => {
-    connectedRef.current = isConnected;
-  }, [isConnected]);
   const uploads = useRef(new Map<string, PendingResponse>());
   const folders = useRef(new Map<string, PendingResponse>());
-  const requestSeq = useRef(0);
 
   useEffect(() => () => {
     run.current += 1;
@@ -213,6 +221,11 @@ export function useDeckMigration() {
       setError(t('DeckMigration.error.nothingFound'));
       return;
     }
+    // A cached tree may predate a failed refresh or a visibility change on another device.
+    const level = server.Selectors.getUser(store.getState())?.userLevel ?? 0;
+    if (classified.decks.length && (level & ServerInfo_User_UserLevelFlag.IsRegistered)) {
+      request();
+    }
     setSources(classified);
     setStage('scanning');
     setScanProgress({ done: 0, total: classified.decks.length, checkingCards: false });
@@ -247,7 +260,7 @@ export function useDeckMigration() {
     setLookups(found);
     setSelected(new Set(out.filter((s) => s.deck).map((s) => s.id)));
     setStage('preview');
-  }, [t]);
+  }, [t, request, store]);
 
   const previews = useMemo(() => {
     const index = existingNameIndex(root);
@@ -258,6 +271,15 @@ export function useDeckMigration() {
     () => planDeckImport(scanned, root, { destination: destination.trim(), choice, selected }),
     [scanned, root, destination, choice, selected],
   );
+
+  const publicPaths = useMemo(
+    () => [...new Set(plan.uploads.filter((upload) => upload.public).map((upload) => upload.path))],
+    [plan],
+  );
+  // Consent belongs to this exact preview, including the listing, files, selection and conflict policy.
+  const [consent, setConsent] = useState<{ plan: typeof plan; listing: typeof listing } | null>(null);
+  const publicConfirmed = consent?.plan === plan && consent.listing === listing;
+  const needsPublicConfirmation = publicPaths.length > 0 && !publicConfirmed;
 
   const toggle = useCallback((ids: readonly string[], on: boolean) => {
     setSelected((prev) => {
@@ -297,12 +319,20 @@ export function useDeckMigration() {
     let uploaded = 0;
 
     const task = async (step: Step, index: number): Promise<TaskOutcome> => {
-      if (current !== run.current || !connectedRef.current) {
+      const state = store.getState();
+      if (current !== run.current || !server.Selectors.getIsConnected(state)) {
         return 'stop';
+      }
+      const latest = server.Selectors.getBackendDecks(state)?.root;
+      const level = server.Selectors.getUser(state)?.userLevel ?? 0;
+      if (!isCurrent() || !root || !latest || server.Selectors.selectSessionEpoch(state) !== session
+        || !(level & ServerInfo_User_UserLevelFlag.IsRegistered)
+        || !canApplyDeckImportStep(root, latest, step.kind === 'folder' ? step.folder : step.upload)) {
+        throw new Error(t('DeckMigration.error.destinationChanged'));
       }
       if (step.kind === 'folder') {
         setProgress((p) => ({ ...p, current: folderPath(step.folder), creatingFolder: true }));
-        const requestId = `deck-migration-dir-${++requestSeq.current}`;
+        const requestId = newRequestId();
         const response = awaitResponse(folders.current, requestId, FOLDER_TIMEOUT_MS);
         webClient.request.session.deckNewDir(step.folder.parent, step.folder.name, requestId);
         const answer = await response;
@@ -322,7 +352,11 @@ export function useDeckMigration() {
       setProgress({ done: uploaded, total: plan.uploads.length, current: step.upload.name, creatingFolder: false });
       const rows = resolveWithLookups(deck.cards, lookups ?? { hinted: new Map(), byName: new Map() });
       const xml = buildImportedDeckCod(deck, rows, { name: step.upload.name, format: deck.format, t });
-      const requestId = `deck-migration-${++requestSeq.current}`;
+      if (exceedsDeckStorageLimit(xml)) {
+        failures.set(index, { reason: 'storageLimit' });
+        return 'failed';
+      }
+      const requestId = newRequestId();
       const response = awaitResponse(uploads.current, requestId, UPLOAD_TIMEOUT_MS);
       webClient.request.session.deckUpload(step.upload.path, 0, xml, undefined, resolvedImportColorIdentity(rows) || undefined, requestId);
       const answer = await response;
@@ -372,12 +406,12 @@ export function useDeckMigration() {
     });
     if (ran.stopped) {
       outcome.notStarted = steps.slice(ran.completed).filter((s) => s.kind === 'upload').length;
-      outcome.stopped = connectedRef.current ? 'cancelled' : 'disconnected';
+      outcome.stopped = server.Selectors.getIsConnected(store.getState()) ? 'cancelled' : 'disconnected';
     }
   };
 
   const start = async () => {
-    if (!sources) {
+    if (!sources || stage !== 'preview' || needsPublicConfirmation) {
       return;
     }
     const current = ++run.current;
@@ -451,7 +485,12 @@ export function useDeckMigration() {
     stage,
     error,
     canStoreDecks,
-    isConnected,
+    storageNotice,
+    retryList: !root && listing.status !== 'pending' && registered && isConnected ? request : null,
+    publicPaths,
+    publicConfirmed,
+    confirmPublic: (checked: boolean) => setConsent(checked ? { plan, listing } : null),
+    needsPublicConfirmation,
     sources,
     previews,
     scanProgress,

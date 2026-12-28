@@ -23,7 +23,9 @@ const failedEdits: Map<number, DeckStorageEdit> = new Map();
 onSessionEnd(() => failedEdits.clear());
 
 function storageFailed(snapshot: DeckSaveSnapshot): boolean {
-  return snapshot.saveState === 'failed' && snapshot.failedBy === 'storage';
+  return snapshot.saveState === 'tooLarge'
+    ? snapshot.sizeBlockedBy === 'storage'
+    : snapshot.saveState === 'failed' && snapshot.failedBy === 'storage';
 }
 
 function blockedByEditor(snapshot: DeckSaveSnapshot): boolean {
@@ -179,8 +181,10 @@ export function useDeckStorageDetails(
         return false;
       }
       if (!saved) {
-        const failure = registry.getSnapshot(deckId).lastFailure;
-        setError(describeFailure(failure?.failure, t('DeckStorageEditDialog.saveFailed')));
+        const { lastFailure, sizeBlockedBy } = registry.getSnapshot(deckId);
+        if (!sizeBlockedBy) {
+          setError(describeFailure(lastFailure?.failure, t('DeckStorageEditDialog.saveFailed')));
+        }
         return false;
       }
       source.current = { deck: next, xml: document };
@@ -208,7 +212,8 @@ export function useDeckStorageDetails(
   const failed = storageFailed(snapshot);
   const editorHasChanges = blockedByEditor(snapshot) && snapshot.pending.size === 0;
   return {
-    deck, error, saving, activate, editorHasChanges, save,
+    deck, saving, activate, editorHasChanges, save,
+    error: error ?? (snapshot.sizeBlockedBy === 'storage' ? t('DeckStorageSize.details') : null),
     failedEdit: failed ? failedEdits.get(deckId) ?? null : null,
     discardFailed: failed ? discardFailed : undefined,
     disabled: !connected || !deck || saving || blockedByEditor(snapshot),

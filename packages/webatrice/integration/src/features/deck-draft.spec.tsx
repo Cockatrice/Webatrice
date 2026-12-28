@@ -1,14 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { generatePath, Route, Routes } from 'react-router-dom';
 
-import { Command_DeckDownload_ext, Command_DeckUpload_ext } from '@cockatrice/sockatrice/generated';
+import {
+  Command_DeckDownload_ext,
+  Command_DeckUpload_ext,
+  Response_DeckUpload_ext,
+  Response_DeckUploadSchema,
+} from '@cockatrice/sockatrice/generated';
 import { DeckEditor } from '@app/features/decks';
 import { stageDeckDocument } from '@app/services';
 import { RouteEnum } from '@app/types';
 
 import { findLastSessionCommand } from '../helpers/command-capture';
+import { buildResponse, buildResponseMessage, deliverMessage, make } from '../helpers/protobuf-builders';
 import { connectAndLogin } from '../helpers/setup';
+import { LocationProbe } from './deckHelpers';
 import { renderFeatureScreen } from './helpers';
 
 const GAME_DECK = [
@@ -30,12 +37,16 @@ beforeEach(() => {
 function renderDraft() {
   const route = generatePath(RouteEnum.DECK_DRAFT, { token: stageDeckDocument(GAME_DECK) });
   renderFeatureScreen(
-    <Routes>
-      <Route path={RouteEnum.DECK} element={<DeckEditor />} />
-      <Route path={RouteEnum.DECK_DRAFT} element={<DeckEditor />} />
-    </Routes>,
+    <>
+      <LocationProbe />
+      <Routes>
+        <Route path={RouteEnum.DECK} element={<DeckEditor />} />
+        <Route path={RouteEnum.DECK_DRAFT} element={<DeckEditor />} />
+      </Routes>
+    </>,
     route,
   );
+  return route;
 }
 
 describe('deck draft route (integration)', () => {
@@ -61,5 +72,33 @@ describe('deck draft route (integration)', () => {
     expect(upload.value.deckList).toMatch(
       /name="Lightning Bolt"[^>]*setShortName="M11"[^>]*collectorNumber="149"[^>]*uuid="bolt-uuid"/,
     );
+  });
+
+  it('keeps the edited draft after an upload returns ID zero and lets the user retry', async () => {
+    const route = renderDraft();
+    const name = await screen.findByDisplayValue('Burn', {}, { timeout: 5000 });
+    await waitFor(() => expect(name).toBeEnabled());
+    fireEvent.change(name, { target: { value: 'Burn v2' } });
+
+    function acknowledge(cmdId: number, id: number) {
+      act(() => deliverMessage(buildResponseMessage(buildResponse({
+        cmdId,
+        ext: Response_DeckUpload_ext,
+        value: make(Response_DeckUploadSchema, { newFile: { id, name: 'Burn v2', file: { creationTime: 1000 } } }),
+      }))));
+    }
+
+    const first = await waitFor(() => findLastSessionCommand(Command_DeckUpload_ext), { timeout: 5000 });
+    acknowledge(first.cmdId, 0);
+    const retry = await screen.findByRole('button', { name: 'DeckHeader.retrySave' });
+    expect(screen.getByTestId('location')).toHaveTextContent(route);
+    expect(screen.getByDisplayValue('Burn v2')).toBeEnabled();
+
+    fireEvent.click(retry);
+    await waitFor(() => expect(findLastSessionCommand(Command_DeckUpload_ext).cmdId).not.toBe(first.cmdId), { timeout: 5000 });
+    const second = findLastSessionCommand(Command_DeckUpload_ext);
+    expect(second.value).toEqual(first.value);
+    acknowledge(second.cmdId, 42);
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/deck/42'));
   });
 });
