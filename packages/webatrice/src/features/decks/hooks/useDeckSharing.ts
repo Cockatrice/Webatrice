@@ -5,7 +5,7 @@ import { server, ServerCapability } from '@cockatrice/datatrice';
 import type { SessionCommandFailedPayload } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import type { DeckSetVisibilityParams, DeckShareCreateParams, Response_DeckShareCreate } from '@cockatrice/sockatrice/generated';
-import { useCommandFailureMessage, useReduxEffect, useRequestTracker } from '@app/hooks';
+import { useCommandFailureMessage, useDeckListRequest, useReduxEffect, useRequestTracker } from '@app/hooks';
 import { useAppSelector } from '@app/store';
 import { useKnownHosts } from '@app/feature-widgets/known-hosts';
 
@@ -48,12 +48,18 @@ export async function copyShareLink(link: string): Promise<boolean> {
   }
 }
 
+function useFolderProblem() {
+  const root = useAppSelector(server.Selectors.getBackendDecks)?.root;
+  const { isCurrentFolder } = useDeckListRequest();
+  return (path: string) => deckPathError(root, path) ?? (isCurrentFolder(root) ? null : 'unavailable');
+}
+
 export function useDeckShareCreate() {
   const webClient = useWebClient();
   const { t } = useTranslation();
   const describeFailure = useCommandFailureMessage();
   const shareServer = useShareServer();
-  const root = useAppSelector(server.Selectors.getBackendDecks)?.root;
+  const folderProblem = useFolderProblem();
   const [state, setState] = useState<DeckShareCreateState>({ status: 'idle' });
   const requests = useRequestTracker();
   const requestServer = useRef<NonNullable<typeof shareServer> | null>(null);
@@ -93,7 +99,7 @@ export function useDeckShareCreate() {
       setState({ status: 'failed', message: t('DeckSharing.noServer') });
       return;
     }
-    const problem = params.folderPath && deckPathError(root, params.folderPath);
+    const problem = params.folderPath && folderProblem(params.folderPath);
     if (problem) {
       setState({ status: 'failed', message: t(DECK_PATH_ERROR_KEYS[problem]) });
       return;
@@ -117,7 +123,7 @@ export function useDeckVisibility() {
   const webClient = useWebClient();
   const { t } = useTranslation();
   const describeFailure = useCommandFailureMessage();
-  const root = useAppSelector(server.Selectors.getBackendDecks)?.root;
+  const folderProblem = useFolderProblem();
   const [error, setError] = useState<string | null>(null);
 
   useReduxEffect<SessionCommandFailedPayload>(({ payload: { command, responseCode, failure } }) => {
@@ -127,7 +133,7 @@ export function useDeckVisibility() {
   }, server.Types.SESSION_COMMAND_FAILED, [describeFailure, t]);
 
   const toggle = (target: VisibilityTarget, visibility: DeckVisibility) => {
-    const problem = 'folderPath' in target && deckPathError(root, target.folderPath);
+    const problem = 'folderPath' in target && folderProblem(target.folderPath);
     if (problem) {
       setError(t(DECK_PATH_ERROR_KEYS[problem]));
       return;

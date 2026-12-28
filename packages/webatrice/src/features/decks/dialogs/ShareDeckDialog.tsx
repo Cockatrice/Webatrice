@@ -7,6 +7,8 @@ import { Check, Copy, Link2 } from 'lucide-react';
 
 import { formatShareExpiry } from '../deckSharing';
 import { copyShareLink, type DeckShareCreateState } from '../hooks/useDeckSharing';
+import type { FolderCheck } from '../hooks/useDeckList';
+import { folderBlocked, FolderCheckNotice } from './DeckUploadNotice';
 import { DeckDialogFrame } from './DeckDialogFrame';
 
 const MAX_SHARE_NAME_LENGTH = 64;
@@ -17,13 +19,14 @@ type ShareDeckValues = z.infer<typeof shareDeckSchema>;
 
 export interface ShareDeckDialogProps {
   open: boolean;
+  check?: FolderCheck;
   defaultName: string;
   state: DeckShareCreateState;
   onClose: () => void;
   onCreate: (name: string) => void;
 }
 
-export function ShareDeckDialog({ open, defaultName, state, onClose, onCreate }: ShareDeckDialogProps) {
+export function ShareDeckDialog({ open, check, defaultName, state, onClose, onCreate }: ShareDeckDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const { control, handleSubmit, reset } = useForm<ShareDeckValues>({
@@ -44,7 +47,11 @@ export function ShareDeckDialog({ open, defaultName, state, onClose, onCreate }:
     return null;
   }
 
-  const submit = handleSubmit(({ name }) => onCreate(name.trim() || defaultName));
+  const submit = handleSubmit(({ name }) => {
+    if (!folderBlocked(check)) {
+      onCreate(name.trim() || defaultName);
+    }
+  });
   const created = state.status === 'created' ? state : null;
   const createdText = created ? t(created.copied ? 'DeckSharing.createdCopied' : 'DeckSharing.created') : '';
   const copyText = { idle: createdText, copying: '', copied: t('DeckSharing.copied'), failed: t('DeckSharing.copyFailed') }[copy];
@@ -126,6 +133,7 @@ export function ShareDeckDialog({ open, defaultName, state, onClose, onCreate }:
               )}
             />
           )}
+          {!created && <FolderCheckNotice check={check} />}
           {state.status === 'pending' && <p>{t('DeckSharing.creating')}</p>}
           <p role="status" className="sr-only">{announcement}</p>
           {state.status === 'failed' && <p role="alert" className="text-danger">{state.message}</p>}
@@ -141,7 +149,7 @@ export function ShareDeckDialog({ open, defaultName, state, onClose, onCreate }:
           {!created && (
             <button
               type="submit"
-              disabled={state.status === 'pending'}
+              disabled={state.status === 'pending' || folderBlocked(check)}
               className={[
                 'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md text-sm font-semibold',
                 'bg-accent text-on-accent hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed',

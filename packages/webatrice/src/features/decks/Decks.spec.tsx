@@ -301,6 +301,67 @@ describe('Decks sharing (Servatrice 3.1)', () => {
     return rendered;
   }
 
+  it.each(['pending', 'replaced', 'expanded'])('requires a fresh delete review if the tree is %s', async (change) => {
+    const { webClient, store } = renderLoaded();
+    folderAction('Cube', 'DeckFolders.deleteFolder');
+    expect(screen.getByRole('button', { name: 'DeleteFolder.delete' })).toBeEnabled();
+    if (change === 'pending') {
+      fireEvent.click(screen.getByRole('button', { name: 'Decks.list.refreshLabel' }));
+    } else {
+      const items = [{ id: 5, name: 'New deck', file: {} }];
+      if (change === 'expanded') {
+        items.push({ id: 4, name: 'Elves', file: {} });
+      }
+      const deckList = create(Response_DeckListSchema, { root: { items: [{ name: 'Cube', folder: { items } }] } });
+      act(() => store.dispatch(server.Actions.backendDecks({ deckList })));
+    }
+    expect(screen.queryByRole('button', { name: 'DeleteFolder.delete' })).toBeNull();
+    expect(screen.getByText('Decks.folderChanged')).toBeInTheDocument();
+    expect(webClient.request.session.deckDelDir).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /^ok$/i }));
+    if (change === 'pending') {
+      act(() => store.dispatch(server.Actions.backendDecks({ deckList: storage })));
+    }
+    fireEvent.click(await screen.findByRole('button', { name: 'DeckGridToolbar.folderActions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'DeckFolders.deleteFolder' }));
+    fireEvent.click(screen.getByRole('button', { name: 'DeleteFolder.delete' }));
+    expect(webClient.request.session.deckDelDir).toHaveBeenCalledExactlyOnceWith('Cube');
+  });
+
+  it.each(['create', 'share'])('keeps a folder %s form through failed refresh and retry', async (operation) => {
+    const { webClient, store } = renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Decks.list.refreshLabel' }));
+    const creating = operation === 'create';
+    if (creating) {
+      fireEvent.click(screen.getByRole('button', { name: /^Cube/ }));
+      fireEvent.click(screen.getByRole('button', { name: /DeckFolders.newFolder/ }));
+    } else {
+      folderAction('Cube', 'DeckGridToolbar.shareFolder');
+    }
+    const dialog = within(screen.getByRole('dialog'));
+    const input = dialog.getByRole('textbox');
+    const submit = dialog.getByRole('button', { name: creating ? 'CreateFolder.create' : 'DeckSharing.create' });
+    fireEvent.change(input, { target: { value: 'My cube' } });
+    expect(submit).toBeDisabled();
+    act(() => store.dispatch(server.Actions.deckListFailed({ responseCode: 3 })));
+    expect(input).toHaveValue('My cube');
+    expect(submit).toBeDisabled();
+    fireEvent.click(dialog.getByRole('button', { name: 'Decks.retry' }));
+    expect(submit).toBeDisabled();
+    expect(webClient.request.session.deckShareCreate).not.toHaveBeenCalled();
+    expect(webClient.request.session.deckNewDir).not.toHaveBeenCalled();
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: storage })));
+    expect(input).toHaveValue('My cube');
+    fireEvent.click(submit);
+    if (creating) {
+      await waitFor(() => expect(webClient.request.session.deckNewDir).toHaveBeenCalledExactlyOnceWith('Cube', 'My cube'));
+    } else {
+      await waitFor(() => expect(webClient.request.session.deckShareCreate).toHaveBeenCalledExactlyOnceWith(
+        { name: 'My cube', folderPath: 'Cube' }, expect.any(String),
+      ));
+    }
+  });
+
   it('shares a stored deck by id under desktop\'s default name', async () => {
     const { webClient } = renderLoaded();
     deckAction('DeckActionsMenu.share');

@@ -1,18 +1,22 @@
 import { useTranslation } from 'react-i18next';
 
 import { Button, Checkbox } from '@app/components';
-import type { DeckUploadDestination } from '../hooks/useDeckList';
+import type { DeckUploadDestination, FolderCheck } from '../hooks/useDeckList';
 
-export function uploadBlocked(destination?: DeckUploadDestination): boolean {
-  return !!destination && (destination.pending || !!destination.error || (!!destination.publicPath && !destination.confirmed));
+export function folderBlocked(check?: FolderCheck): boolean {
+  return !!(check?.pending || check?.error);
 }
 
-export function DeckUploadNotice({ destination, review = true }: { destination?: DeckUploadDestination; review?: boolean }) {
+export function uploadBlocked(destination?: DeckUploadDestination): boolean {
+  return folderBlocked(destination) || (!!destination?.publicPath && !destination.confirmed);
+}
+
+export function FolderCheckNotice({ check }: { check?: FolderCheck }) {
   const { t } = useTranslation();
-  if (!destination) {
+  if (!check) {
     return null;
   }
-  const { error, pending, retry, publicPath, confirmed, confirm } = destination;
+  const { error, pending, retry } = check;
   if (error) {
     return (
       <div role="alert" className="mt-3 flex items-center gap-2 text-sm text-danger">
@@ -24,6 +28,15 @@ export function DeckUploadNotice({ destination, review = true }: { destination?:
   if (pending) {
     return <p role="status" className="mt-3 text-sm text-text-secondary">{t('Decks.checkingFolder')}</p>;
   }
+  return null;
+}
+
+export function DeckUploadNotice({ destination, review = true }: { destination?: DeckUploadDestination; review?: boolean }) {
+  const { t } = useTranslation();
+  if (!destination || folderBlocked(destination)) {
+    return <FolderCheckNotice check={destination} />;
+  }
+  const { publicPath, confirmed, confirm } = destination;
   if (!publicPath || !review) {
     return null;
   }

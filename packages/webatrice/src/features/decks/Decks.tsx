@@ -67,7 +67,10 @@ function Decks() {
   const [dragging, setDragging] = useState(false);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<FlatDeck | null>(null);
-  const [pendingFolderDelete, setPendingFolderDelete] = useState<DeckFolderEntry | null>(null);
+  const [pendingFolderDelete, setPendingFolderDelete] = useState<{
+    folder: DeckFolderEntry;
+    listing: typeof list.listing;
+  } | null>(null);
   const [pendingMove, setPendingMove] = useState<{ deck: FlatDeck; busy: boolean } | null>(null);
   const [pendingEdit, setPendingEdit] = useState<{ kind: DeckStorageEditKind; deck: FlatDeck } | null>(null);
 
@@ -77,6 +80,13 @@ function Decks() {
       checkDestination();
     }
   }, [checkDestination, requestedPath, createOpen, importOpen]);
+
+  // A preloaded tree may predate the first subscriber in this session.
+  useEffect(() => {
+    if ((requestedPath || newFolderOpen) && list.isConnected && list.listing.status === 'idle') {
+      checkDestination();
+    }
+  }, [checkDestination, list.isConnected, list.listing.status, requestedPath, newFolderOpen]);
 
   const sharingSupported = useDeckSharingSupported();
   const share = useDeckShareCreate();
@@ -156,23 +166,26 @@ function Decks() {
     setPendingDelete(null);
   };
 
+  // Equal counts can hide a replaced subtree. Bind approval to the reviewed
+  // folder and list response, and require a new review after either changes.
+  const { folder, currentFolder } = list;
+  const reviewedFolder = pendingFolderDelete && pendingFolderDelete.folder === currentFolder
+    && pendingFolderDelete.listing === list.listing && list.listing.status === 'ready' ? currentFolder : null;
   const confirmFolderDelete = () => {
-    if (!pendingFolderDelete) {
+    if (!reviewedFolder) {
       return;
     }
-    const parent = parentDeckPath(pendingFolderDelete.path);
-    const sent = list.deleteFolder(pendingFolderDelete.path);
+    const parent = parentDeckPath(reviewedFolder.path);
+    const sent = list.deleteFolder(reviewedFolder.path);
     setPendingFolderDelete(null);
     if (!sent) {
       return;
     }
-    if (list.folder.path === pendingFolderDelete.path || list.folder.path.startsWith(`${pendingFolderDelete.path}/`)) {
+    if (folder.path === reviewedFolder.path || folder.path.startsWith(`${reviewedFolder.path}/`)) {
       openFolder(parent);
     }
   };
 
-  const { folder, currentFolder } = list;
-  const creationBlocked = newFolderOpen && list.folderError != null;
   const canMove = list.folderPaths.length > 1;
   const folderCount = currentFolder ? currentFolder.folderCount : list.folderPaths.length - 1;
 
@@ -255,7 +268,7 @@ function Decks() {
             folderActions={currentFolder ? {
               onNewFolder: () => setNewFolderOpen(true),
               onDownload: () => files.download(list.decksUnder(currentFolder.path), currentFolder.path),
-              onDelete: () => setPendingFolderDelete(currentFolder),
+              onDelete: () => setPendingFolderDelete({ folder: currentFolder, listing: list.listing }),
               onShare: sharingSupported ? () => startShare({ folderPath: currentFolder.path }) : undefined,
               onTogglePublic: sharingSupported
                 ? () => visibility.toggle({ folderPath: currentFolder.path }, currentFolder.visibility)
@@ -315,9 +328,9 @@ function Decks() {
         />
       )}
 
-      {pendingFolderDelete && (
+      {reviewedFolder && (
         <DeleteFolderDialog
-          folder={pendingFolderDelete}
+          folder={reviewedFolder}
           onCancel={() => setPendingFolderDelete(null)}
           onConfirm={confirmFolderDelete}
         />
@@ -349,13 +362,15 @@ function Decks() {
       )}
 
       <CreateFolderDialog
-        open={newFolderOpen && !creationBlocked}
-        parentPath={folder.path}
+        open={newFolderOpen}
+        check={list.folderCheck}
+        parentPath={requestedPath}
         siblings={folder.folders.map((f) => f.name)}
         onClose={() => setNewFolderOpen(false)}
         onCreate={(name) => {
-          list.createFolder(name);
-          setNewFolderOpen(false);
+          if (list.createFolder(name)) {
+            setNewFolderOpen(false);
+          }
         }}
       />
 
@@ -384,14 +399,15 @@ function Decks() {
       />
 
       <AlertDialog
-        isOpen={creationBlocked}
-        title={t('Decks.list.title')}
-        message={list.folderError ?? ''}
-        onDismiss={() => setNewFolderOpen(false)}
+        isOpen={pendingFolderDelete !== null && !reviewedFolder}
+        title={t('DeleteFolder.title')}
+        message={t('Decks.folderChanged')}
+        onDismiss={() => setPendingFolderDelete(null)}
       />
 
       <ShareDeckDialog
         open={shareTarget != null}
+        check={shareTarget && 'folderPath' in shareTarget ? list.folderCheck : undefined}
         defaultName={t('DeckSharing.defaultDecksName')}
         state={share.state}
         onClose={() => {

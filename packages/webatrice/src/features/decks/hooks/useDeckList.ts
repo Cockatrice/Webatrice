@@ -87,16 +87,21 @@ interface PendingUpload {
   requestId: string;
 }
 
-export interface DeckUploadDestination {
+export interface FolderCheck {
   pending: boolean;
   error: string | null;
   retry: (() => void) | null;
+}
+
+export interface DeckUploadDestination extends FolderCheck {
   publicPath: string | null;
   confirmed: boolean;
   confirm: (checked: boolean) => void;
 }
 
 export interface UseDeckList {
+  listing: ReturnType<typeof useBackendDeckList>['listing'];
+  folderCheck: FolderCheck;
   uploadDestination: DeckUploadDestination;
   checkDestination: () => void;
   isConnected: boolean;
@@ -121,7 +126,7 @@ export interface UseDeckList {
   createDeck: (name: string, format: string) => boolean;
   importDeck: (xml: string, colorIdentity?: string) => boolean;
   deleteDeck: (deck: FlatDeck) => void;
-  createFolder: (name: string) => void;
+  createFolder: (name: string) => boolean;
   deleteFolder: (path: string) => boolean;
   moveDeck: (deck: FlatDeck, targetPath: string, onDone?: () => void) => void;
 }
@@ -172,7 +177,7 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     dropCleanCachedDecks(getDeckSaveRegistry(store, webClient));
     setSummaries(new Map());
   }, [scope, store, webClient]);
-  const { backendDecks, isConnected, listing, refresh, request, isCurrent } = useBackendDeckList({ beforeRequest: clearSummaries });
+  const { backendDecks, isConnected, listing, refresh, request, isCurrentFolder } = useBackendDeckList({ beforeRequest: clearSummaries });
   const listError = listing.status === 'failed' ? describeFailure(listing.failure, t('Decks.listError')) : null;
 
   const root = backendDecks?.root;
@@ -229,7 +234,7 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
       setStorageError(t(DECK_PATH_ERROR_KEYS[error]));
       return false;
     }
-    return isConnected;
+    return isCurrentFolder(root);
   };
 
   // A new top-level deck has no ancestor to inherit visibility from. Never substitute
@@ -240,29 +245,27 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
   ), [folderPath, listing, root]);
   const [consent, setConsent] = useState<typeof publicDestination>(null);
   const confirmed = publicDestination !== null && consent === publicDestination;
+  const offline = isConnected ? null : t('ImportMenu.disconnected');
+  const folderCheck: FolderCheck = {
+    pending: listing.status === 'pending' || listing.status === 'idle',
+    error: offline ?? listError ?? (folderError ? t(DECK_PATH_ERROR_KEYS[folderError]) : null),
+    retry: isConnected && (listError || folderError) && listing.status !== 'pending' ? request : null,
+  };
   const uploadDestination: DeckUploadDestination = {
-    pending: !!folderPath && listing.status === 'pending',
-    error: !isConnected ? t('DeckImport.error.notConnected')
-      : !folderPath ? null : listError ?? (folderError ? t(DECK_PATH_ERROR_KEYS[folderError]) : null),
-    retry: folderPath && isConnected && (listError || folderError) && listing.status !== 'pending' ? request : null,
+    ...(folderPath ? folderCheck : { pending: false, error: offline, retry: null }),
     publicPath: publicDestination?.path ?? null,
     confirmed,
     confirm: (checked) => setConsent(checked ? publicDestination : null),
   };
 
   const canUpload = () => {
-    const state = store.getState();
-    if (!canWritePath() || !server.Selectors.getIsConnected(state)) {
-      return false;
-    }
     if (!folderPath) {
-      return true;
+      return server.Selectors.getIsConnected(store.getState());
     }
-    const latest = server.Selectors.getBackendDecks(state)?.root;
-    if (!isCurrent() || latest !== root || folder.path !== folderPath) {
+    if (!canWritePath()) {
       return false;
     }
-    const target = deckMoveTarget(latest, folderPath);
+    const target = deckMoveTarget(root, folderPath);
     return target === 'private' || (target === 'public' && confirmed);
   };
 
@@ -295,14 +298,15 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
 
   const createFolder = (name: string) => {
     if (!canWritePath()) {
-      return;
+      return false;
     }
     const checked = checkNewFolderName(name, folderPath, folder.folders.map((entry) => entry.name));
     if ('problem' in checked) {
       setStorageError(t(FOLDER_NAME_ERROR_KEYS[checked.problem]));
-      return;
+      return false;
     }
     webClient.request.session.deckNewDir(folder.path, checked.name);
+    return true;
   };
 
   const deleteFolder = (path: string) => {
@@ -461,6 +465,8 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     deckTotal,
     publicDeckTotal,
     refresh,
+    listing,
+    folderCheck,
     checkDestination: request,
     uploadDestination,
     createDeck,

@@ -4,6 +4,7 @@ import type { Store } from '@reduxjs/toolkit';
 
 import { server, type CommandFailedPayload } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
+import type { ServerInfo_DeckStorage_Folder } from '@cockatrice/sockatrice/generated';
 import type { RootState } from '@app/store';
 
 type Listing = { status: 'idle' | 'pending' | 'ready' } | { status: 'failed'; failure?: CommandFailedPayload['failure'] };
@@ -78,5 +79,10 @@ export function useDeckListRequest() {
       client.request.session.deckList();
     }
   }, [client, requests]);
-  return { listing, request, isCurrent: () => listing.status === 'ready' && requests.getSnapshot() === listing };
+  const isCurrent = () => listing.status === 'ready' && requests.getSnapshot() === listing;
+  // Folder commands also depend on the exact tree the user saw, including local
+  // updates made between list responses. Recheck it synchronously before sending.
+  const isCurrentFolder = (root: ServerInfo_DeckStorage_Folder | undefined) =>
+    !!root && isCurrent() && server.Selectors.getBackendDecks(store.getState())?.root === root;
+  return { listing, request, isCurrent, isCurrentFolder };
 }

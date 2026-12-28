@@ -405,7 +405,11 @@ describe('useDeckList', () => {
         }
         expect(reviewed.importDeck(COD('modern'))).toBe(false);
         expect(reviewed.createDeck('New', 'modern')).toBe(false);
+        expect(reviewed.createFolder('Child')).toBe(false);
+        expect(reviewed.deleteFolder('Modern/Old')).toBe(false);
       });
+      expect(webClient.request.session.deckNewDir).not.toHaveBeenCalled();
+      expect(webClient.request.session.deckDelDir).not.toHaveBeenCalled();
       expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
       expect(hasUnloadRisk()).toBe(false);
     });

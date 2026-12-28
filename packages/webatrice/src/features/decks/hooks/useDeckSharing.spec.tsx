@@ -2,11 +2,11 @@ import { act } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 
 import { server } from '@cockatrice/datatrice';
-import { Response_DeckShareCreateSchema } from '@cockatrice/sockatrice/generated';
+import { Response_DeckListSchema, Response_DeckShareCreateSchema } from '@cockatrice/sockatrice/generated';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
 import { connected31State, connectedState, createMockWebClient, renderWithProviders } from '../../../__test-utils__';
-import { privatePath, publicPath, similarDeckFolders } from '../fixtures/deckPathSiblings';
+import { deckPathSiblings, privatePath, publicPath, similarDeckFolders } from '../fixtures/deckPathSiblings';
 import { useDeckShareCreate, useDeckSharingSupported, useDeckVisibility } from './useDeckSharing';
 
 let create$: ReturnType<typeof useDeckShareCreate>;
@@ -30,6 +30,7 @@ function setup(preloadedState = connected31State, endpoint: string | null = 'wss
   return { webClient, store, unmount };
 }
 
+const cube = create(Response_DeckListSchema, { root: { items: [{ name: 'Cube', folder: {} }] } });
 const writeText = vi.fn();
 beforeEach(() => {
   writeText.mockResolvedValue(undefined);
@@ -46,6 +47,26 @@ describe('useDeckSharingSupported', () => {
 });
 
 describe('useDeckShareCreate', () => {
+  it('refuses stale folder actions even before rerender, while keeping ID operations available', () => {
+    const { webClient, store } = setup();
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: cube })));
+    act(() => {
+      store.dispatch(server.Actions.deckListFailed({ responseCode: 3 }));
+      create$.create({ name: 'My folder', folderPath: 'Cube' });
+      visibility.toggle({ folderPath: 'Cube' }, 'private');
+    });
+    expect(create$.state).toEqual({ status: 'failed', message: 'Decks.folderUnavailable' });
+    expect(visibility.error).toBe('Decks.folderUnavailable');
+    act(() => {
+      create$.create({ name: 'One deck', items: [{ deckId: 4 }] });
+      visibility.toggle({ deckId: 4 }, 'private');
+    });
+    expect(webClient.request.session.deckShareCreate).toHaveBeenCalledExactlyOnceWith(
+      { name: 'One deck', items: [{ deckId: 4 }] }, expect.any(String),
+    );
+    expect(webClient.request.session.deckSetVisibility).toHaveBeenCalledExactlyOnceWith({ deckId: 4, isPublic: true });
+  });
+
   it('blocks lookalike folder operations and still accepts deck IDs in those folders', () => {
     const { webClient, store } = setup();
     act(() => store.dispatch(server.Actions.backendDecks({ deckList: similarDeckFolders() })));
@@ -66,7 +87,8 @@ describe('useDeckShareCreate', () => {
   });
 
   it('refuses a 256-byte folder path before sharing or publishing and accepts its 255-byte sibling', () => {
-    const { webClient } = setup();
+    const { webClient, store } = setup();
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: deckPathSiblings() })));
     act(() => {
       create$.create({ name: 'Private', folderPath: privatePath });
       visibility.toggle({ folderPath: privatePath }, 'private');
@@ -87,6 +109,7 @@ describe('useDeckShareCreate', () => {
 
   it('sends the share, then builds the link to this page and copies it', async () => {
     const { webClient, store } = setup();
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: cube })));
     act(() => create$.create({ name: 'Shared decks', folderPath: 'Cube' }));
     expect(webClient.request.session.deckShareCreate).toHaveBeenCalledWith(
       { name: 'Shared decks', folderPath: 'Cube' }, expect.any(String),
@@ -217,7 +240,8 @@ describe('useDeckShareCreate', () => {
 
 describe('useDeckVisibility', () => {
   it('flips the node\'s own bit: public → private, private or inherited → public', () => {
-    const { webClient } = setup();
+    const { webClient, store } = setup();
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: cube })));
     act(() => visibility.toggle({ deckId: 4 }, 'public'));
     act(() => visibility.toggle({ folderPath: 'Cube' }, 'inherited'));
     act(() => visibility.toggle({ deckId: 5 }, 'private'));
