@@ -16,6 +16,24 @@ import { makeUser } from '@cockatrice/datatrice/testing';
 const store = createStore();
 const state: games.GamesState = store.getState().games;
 assert.ok(state);
+
+const initial = store.getState();
+function checkInitial<T>(selector: (state: typeof initial) => T, expected: NoInfer<T>) {
+  assert.strictEqual(selector(initial), expected);
+}
+checkInitial(server.Selectors.getMessage, null);
+checkInitial(server.Selectors.getName, null);
+checkInitial(server.Selectors.getVersion, null);
+checkInitial(server.Selectors.getSupportsPasswordHash, undefined);
+checkInitial(server.Selectors.getDescription, null);
+checkInitial(server.Selectors.getLoginFailureCode, null);
+checkInitial(server.Selectors.getLoginDeniedEndTime, null);
+checkInitial(server.Selectors.getLoginDeniedReason, null);
+checkInitial(server.Selectors.getLoginLocalFailure, null);
+checkInitial(server.Selectors.getUser, null);
+checkInitial(server.Selectors.getRegistrationError, null);
+checkInitial(server.Selectors.getRegistrationDeniedEndTime, null);
+
 const params: App.CreateGameParams = {};
 assert.equal(create(Command_CreateGameSchema, params).$typeName, 'Command_CreateGame');
 const response: WebsocketTypes.IWebClientResponse = attachResponseHandlers(store);
