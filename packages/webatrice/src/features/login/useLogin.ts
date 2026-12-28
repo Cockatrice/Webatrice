@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from 'react-redux';
 import type { Store } from '@reduxjs/toolkit';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +18,7 @@ import type { LoginFormValues } from './forms/LoginForm/LoginForm';
 import type { RegisterFormValues } from './forms/RegisterForm/RegisterForm';
 import type { RequestPasswordResetFormValues } from './forms/RequestPasswordResetForm/RequestPasswordResetForm';
 import type { ResetPasswordFormValues } from './forms/ResetPasswordForm/ResetPasswordForm';
-import { sameAccount } from './forms/credentialTarget';
+import { sameAccount, sameLoginHost } from './forms/credentialTarget';
 import { loginAttempt, useLoginAttemptFailed } from './loginAttempt';
 import { loginFailureMessage } from './loginFailureMessage';
 import { useAutoLogin } from './useAutoLogin';
@@ -65,13 +65,13 @@ function forgetOnResetSuccess(
   store: Store<RootState>, target: Pick<Host, 'host' | 'port'>, userName: string, onFailure: () => void,
 ) {
   const unsubscribe = store.subscribe(() => {
+    // Sockatrice reports DISCONNECTED immediately before the reset outcome.
     const { type } = store.getState().action;
     if (type === server.Types.RESET_PASSWORD_SUCCESS) {
       unsubscribe();
       void forgetPassword(target, userName).catch(onFailure);
     } else if (type === server.Types.RESET_PASSWORD_FAILED || type === server.Types.CONNECTION_ATTEMPTED
-      || type === server.Types.CONNECTION_FAILED || type === server.Actions.connectUnreachable.type
-      || type === server.Types.DISCONNECTED) {
+      || type === server.Types.CONNECTION_FAILED || type === server.Actions.connectUnreachable.type) {
       unsubscribe();
     }
   });
@@ -93,13 +93,16 @@ export function useLogin(): Login {
   const pushToast = usePushToast();
   const onForgetFailed = () => pushToast(t('KnownHosts.forgetFailed'), { severity: 'warning' });
 
+  const knownHosts = useKnownHosts();
+  const selectedHost = knownHosts.value?.selectedHost;
   const passwordChangeRequired =
     !isConnected && loginFailureCode === Response_ResponseCode.RespPasswordChangeRequired;
   let description = rawDescription;
   if (!isConnected && connectUnreachable) {
     description = t('Login.status.serverUnreachable');
   } else if (!isConnected && loginLocalFailure) {
-    description = t(LOCAL_LOGIN_FAILURE_KEYS[loginLocalFailure]);
+    description = t(loginLocalFailure === 'authenticationDowngrade' && selectedHost?.supportsHashedPassword === false
+      ? 'Login.status.directPassword' : LOCAL_LOGIN_FAILURE_KEYS[loginLocalFailure]);
   } else if (!isConnected && loginFailureCode !== null) {
     description = loginFailureMessage(t, {
       code: loginFailureCode,
@@ -116,8 +119,6 @@ export function useLogin(): Login {
     selectedHost: Host; userName: string; password: string; remember?: boolean;
   } | null>(null);
   const pendingActivationPasswordRef = useRef<string | undefined>(undefined);
-  const knownHosts = useKnownHosts();
-  const selectedHost = knownHosts.value?.selectedHost;
   const attemptFailed = useLoginAttemptFailed(selectedHost ? getHostKey(selectedHost) : null);
   const loginFailed = !isConnected && attemptFailed;
   const [dialogState, setDialogState] = useState<LoginDialogState>({
@@ -127,6 +128,12 @@ export function useLogin(): Login {
     activationDialog: false,
   });
   const [userToResetPassword, setUserToResetPassword] = useState<string | null>(null);
+  const resetTarget = useRef<{ host: Pick<Host, 'id' | 'host' | 'port'>; userName: string } | null>(null);
+  useEffect(() => {
+    if (resetTarget.current && !sameLoginHost(resetTarget.current.host, selectedHost)) {
+      resetTarget.current = null;
+    }
+  }, [selectedHost]);
 
   const passwordResetToast = useToast({
     key: 'password-reset-success',
@@ -142,22 +149,24 @@ export function useLogin(): Login {
   });
 
   const closeRequestPasswordResetDialog = () => {
+    resetTarget.current = null;
     setDialogState((s) => ({ ...s, passwordResetRequestDialog: false }));
   };
 
   const openRequestPasswordResetDialog = () => {
+    resetTarget.current = null;
     setDialogState((s) => ({ ...s, passwordResetRequestDialog: true }));
   };
 
   const closeResetPasswordDialog = () => {
+    resetTarget.current = null;
     setDialogState((s) => ({ ...s, resetPasswordDialog: false }));
   };
 
-  const openResetPasswordDialog = () => {
-    setDialogState((s) => ({ ...s, resetPasswordDialog: true }));
-  };
-
   const closeRegistrationDialog = () => {
+    if (rememberLoginRef.current?.remember === undefined) {
+      rememberLoginRef.current = null;
+    }
     setDialogState((s) => ({ ...s, registrationDialog: false }));
   };
 
@@ -175,8 +184,12 @@ export function useLogin(): Login {
   };
 
   useReduxEffect(() => {
-    closeRequestPasswordResetDialog();
-    openResetPasswordDialog();
+    const requested = resetTarget.current;
+    if (!requested || !sameLoginHost(requested.host, selectedHost)) {
+      return;
+    }
+    setUserToResetPassword(requested.userName);
+    setDialogState(s => ({ ...s, passwordResetRequestDialog: false, resetPasswordDialog: true }));
   }, server.Types.RESET_PASSWORD_REQUESTED, []);
 
   useReduxEffect(() => {
@@ -225,8 +238,13 @@ export function useLogin(): Login {
 
     const storedCredential = selectedHost.hashedPassword;
     const savedVerifier = storedCredential?.startsWith('$scrypt$');
-    if (remember && sameAccount(selectedHost.userName, userName) && (savedVerifier || !password)) {
-      options.hashedPassword = storedCredential;
+    // A probe can turn off saving. Only the user can allow a weaker sign-in.
+    if (sameAccount(selectedHost.userName, userName)) {
+      if (savedVerifier && !remember && password && loginForm.allowWeakerSignIn) {
+        options.requirePasswordHash = loginForm.allowWeakerSignIn === 'legacyHash';
+      } else if (savedVerifier || (remember && !password)) {
+        options.hashedPassword = storedCredential;
+      }
     }
 
     loginAttempt.started(getHostKey(selectedHost));
@@ -238,6 +256,16 @@ export function useLogin(): Login {
   useReduxEffect(() => {
     resetSubmitButton();
     loginAttempt.failed();
+    // DISCONNECTED can be followed synchronously by ACCOUNT_AWAITING_ACTIVATION.
+    // Keep the typed password just long enough for that handoff.
+    const attempt = rememberLoginRef.current;
+    if (attempt) {
+      queueMicrotask(() => {
+        if (rememberLoginRef.current === attempt) {
+          rememberLoginRef.current = null;
+        }
+      });
+    }
   }, [server.Types.CONNECTION_FAILED, server.Types.LOGIN_FAILED, server.Types.DISCONNECTED, server.Actions.connectUnreachable.type], []);
 
   useReduxEffect<{ loginId: number }>(({ payload: { loginId } }) => {
@@ -247,7 +275,11 @@ export function useLogin(): Login {
       withLoginCredential(store, loginId, credential => {
         void persistLoginCredentials(credential, {
           selectedHost: loginForm.selectedHost, userName: loginForm.userName, remember: loginForm.remember,
-        }, knownHosts.update)?.catch(() => undefined);
+        }, knownHosts.update)?.catch(() => {
+          if (!loginForm.remember && loginForm.selectedHost.hashedPassword) {
+            onForgetFailed();
+          }
+        });
       });
     }
     rememberLoginRef.current = null;
@@ -292,9 +324,14 @@ export function useLogin(): Login {
     const { host, port } = getHostPort(selectedHost);
 
     if (email) {
+      const requested = resetTarget.current;
+      if (!requested || !sameLoginHost(requested.host, selectedHost) || !sameAccount(requested.userName, userName)) {
+        closeRequestPasswordResetDialog();
+        return;
+      }
       webClient.request.authentication.resetPasswordChallenge({ userName, email, host, port });
     } else {
-      setUserToResetPassword(userName);
+      resetTarget.current = { host: { id: selectedHost.id, host, port }, userName };
       webClient.request.authentication.resetPasswordRequest({ userName, host, port });
     }
   };
@@ -305,7 +342,13 @@ export function useLogin(): Login {
     newPassword,
     selectedHost,
   }: ResetPasswordFormValues) => {
-    const { host, port } = getHostPort(selectedHost);
+    const requested = resetTarget.current;
+    if (!requested || !sameLoginHost(requested.host, selectedHost)
+      || (requested.userName && !sameAccount(requested.userName, userName))) {
+      closeResetPasswordDialog();
+      return;
+    }
+    const { host, port } = requested.host;
     webClient.request.authentication.resetPassword({ userName, token, newPassword, host, port });
     // The reset may complete after the dialog or even this route has closed.
     // A new connect supersedes it. Do not retain the token or password here.
@@ -313,6 +356,10 @@ export function useLogin(): Login {
   };
 
   const skipTokenRequest = (userName: string) => {
+    if (!selectedHost) {
+      return;
+    }
+    resetTarget.current = { host: { id: selectedHost.id, ...getHostPort(selectedHost) }, userName };
     setUserToResetPassword(userName);
 
     setDialogState((s) => ({

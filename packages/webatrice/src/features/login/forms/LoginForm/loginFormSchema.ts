@@ -13,4 +13,7 @@ export const buildLoginFormSchema = (t: TFunction) =>
     }),
   });
 
-export type LoginFormValues = z.infer<ReturnType<typeof buildLoginFormSchema>>;
+export type LoginFormValues = z.infer<ReturnType<typeof buildLoginFormSchema>> & {
+  // Set by an explicit user action only, never by a server capability probe.
+  allowWeakerSignIn?: 'legacyHash' | 'direct';
+};

@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { server, withLoginCredential } from '@cockatrice/datatrice';
 import { Login } from '@app/features/login';
+import { useLogin } from '../../../src/features/login/useLogin';
 import { HostDTO, SettingDTO } from '@app/services';
 import { APP_USER } from '@app/types';
 import { settingsStore } from '../../../src/hooks/useSettings';
@@ -15,6 +16,7 @@ import { testI18n } from '../../../src/__test-utils__/renderWithProviders';
 import loginMessages from '../../../src/features/login/Login.i18n.json';
 import formMessages from '../../../src/features/login/forms/LoginForm/LoginForm.i18n.json';
 import {
+  Command_ForgotPasswordReset_ext,
   Command_Login_ext,
   Command_RequestPasswordSalt_ext,
   Event_ServerIdentificationSchema,
@@ -39,17 +41,20 @@ const verifierKey = scryptSync('secret', saltBytes, 64, { N: 1024, r: 8, p: 1 })
 const verifier = `$scrypt$1024$8$1$${saltBytes.toString('base64')}$${verifierKey.toString('base64')}`;
 const nonce = Uint8Array.from({ length: 32 }, (_, i) => i);
 
-function identifyServer() {
+function identifyServer(secure = true) {
   openMockWebSocket();
   deliverMessage(buildSessionEventMessage(Event_ServerIdentification_ext, create(Event_ServerIdentificationSchema, {
     protocolVersion: PROTOCOL_VERSION,
     serverVersion: '3.1.2',
-    serverOptions: Event_ServerIdentification_ServerOptions.SupportsPasswordHash,
-    supportsChallengeResponse: true,
+    serverOptions: secure ? Event_ServerIdentification_ServerOptions.SupportsPasswordHash : 0,
+    supportsChallengeResponse: secure,
   })));
 }
 
-async function mountLogin(hashedPassword?: string) {
+const directPasswordChoice = () =>
+  screen.getByRole('checkbox', { name: formMessages.LoginForm.label.allowDirectPassword });
+
+async function mountLogin(hashedPassword?: string, secure = true) {
   const setting = new SettingDTO(APP_USER);
   setting.autoConnect = false;
   setting.signInCardArt = false;
@@ -62,8 +67,12 @@ async function mountLogin(hashedPassword?: string) {
   await knownHostsStore.whenReady();
   const rendered = renderAppScreen(<Login />);
   await waitFor(() => expect(store.getState().server.testConnectionStatus).toBe('testing'));
-  await act(async () => identifyServer());
-  await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Save password' })).toBeChecked());
+  await act(async () => identifyServer(secure));
+  if (secure) {
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Save password' })).toBeChecked());
+  } else {
+    await waitFor(() => expect(directPasswordChoice()).not.toBeChecked());
+  }
   const password = rendered.container.querySelector<HTMLInputElement>('input[type="password"]')!;
   fireEvent.focus(password);
   fireEvent.change(password, { target: { value: 'secret' } });
@@ -127,6 +136,71 @@ describe('challenge-response login from the sign-in screen', () => {
     expect(password).toHaveValue('');
     expect(username).toHaveValue('');
     expect(screen.queryByLabelText(/saved password/i)).toBeNull();
+  });
+
+  it('retains downgrade protection after a probe with no capabilities until explicitly allowed', async () => {
+    await mountLogin(verifier, false);
+    const submit = async () => {
+      const previous = getMockWebSocket();
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in and play' }));
+      await waitFor(() => expect(getMockWebSocket()).not.toBe(previous));
+      await act(async () => identifyServer(false));
+    };
+
+    await submit();
+    await waitFor(() => expect(store.getState().server.loginLocalFailure).toBe('authenticationDowngrade'));
+    expect(findAllSessionCommands(Command_Login_ext)).toHaveLength(0);
+    expect(findAllSessionCommands(Command_RequestPasswordSalt_ext)).toHaveLength(0);
+    expect(screen.getByText(loginMessages.Login.status.directPassword)).toBeInTheDocument();
+    expect(directPasswordChoice()).not.toBeChecked();
+
+    fireEvent.click(directPasswordChoice());
+    await submit();
+    expect(findAllSessionCommands(Command_Login_ext)).toHaveLength(1);
+    expect(Boolean(findLastSessionCommand(Command_Login_ext).value.password)).toBe(true);
+    expect(directPasswordChoice()).not.toBeChecked();
+  });
+
+  it('does not transfer an opt-out to a weaker probe or a different account', async () => {
+    const { hostId } = await mountLogin(verifier);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Save password' }));
+    await act(async () => {
+      await updateKnownHost(hostId, { supportsHashedPassword: false });
+    });
+    expect(directPasswordChoice()).not.toBeChecked();
+    fireEvent.click(directPasswordChoice());
+    const username = screen.getByLabelText('Username');
+    fireEvent.change(username, { target: { value: 'bob' } });
+    fireEvent.change(username, { target: { value: 'alice' } });
+    expect(directPasswordChoice()).not.toBeChecked();
+  });
+
+  it('forgets the saved credential after a real reset response even when the dialog and route have closed', async () => {
+    const id = Number(await HostDTO.add({
+      name: 'Test Server', host: 'server.example', port: '4748', editable: false,
+      lastSelected: true, userName: 'alice', remember: true, hashedPassword: verifier,
+    }));
+    const { selectedHost } = await knownHostsStore.whenReady();
+    function Reset() {
+      const login = useLogin();
+      return (
+        <button onClick={() => {
+          login.skipTokenRequest('alice');
+          login.handleResetPasswordDialogSubmit({
+            userName: 'alice', selectedHost, token: 'token', newPassword: 'new', passwordAgain: 'new',
+          });
+          login.closeResetPasswordDialog();
+        }}>Reset</button>
+      );
+    }
+    const view = renderAppScreen(<Reset />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    view.unmount();
+    identifyServer(false);
+    const { cmdId } = findLastSessionCommand(Command_ForgotPasswordReset_ext);
+    deliverMessage(buildResponseMessage(buildResponse({ cmdId })));
+    await waitFor(async () => expect(Boolean((await HostDTO.get(id)).hashedPassword)).toBe(false));
+    expect(knownHostsStore.peek()?.selectedHost.remember).toBe(false);
   });
 
   it('refuses a typed password with a saved verifier until Save password is unticked', async () => {

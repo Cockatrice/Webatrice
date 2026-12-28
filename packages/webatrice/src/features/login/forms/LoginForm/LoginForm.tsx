@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, Controller, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,7 @@ import { LoadingState, useSettings } from '@app/hooks';
 import { HostDTO } from '@app/services';
 import { server, type TestConnectionStatus } from '@cockatrice/datatrice';
 import { useAppSelector } from '@app/store';
-import { sameLoginHost } from '../credentialTarget';
+import { sameAccount, sameLoginHost } from '../credentialTarget';
 import { useLoginFormBody } from './useLoginForm';
 import LoginField from './LoginField';
 import LoginCheckbox from './LoginCheckbox';
@@ -107,7 +107,9 @@ const LoginFormBody = ({
     passwordFieldBlur,
   } = useLoginFormBody({ setValue, getValues });
 
+  const [allowWeakerSignIn, setAllowWeakerSignIn] = useState<LoginFormValues['allowWeakerSignIn']>();
   const formHost = watch('selectedHost');
+  const formUserName = watch('userName');
   const formRemember = watch('remember');
 
   const lastHostRef = useRef<HostDTO | undefined>(undefined);
@@ -118,6 +120,7 @@ const LoginFormBody = ({
       && !(formHost?.supportsHashedPassword === false && last?.supportsHashedPassword !== false)) {
       return;
     }
+    setAllowWeakerSignIn(undefined);
     lastHostRef.current = formHost;
     onSelectedHostChange(formHost);
     // Fire on a host change only: lastHostRef dedupes, and the handler reads settings at call time.
@@ -133,11 +136,19 @@ const LoginFormBody = ({
 
   const testConnectionStatus = useAppSelector(server.Selectors.getTestConnectionStatus);
   const showHashingGatedOptions = hostSupportsHashedPassword(selectedHost, testConnectionStatus);
+  const showDirectPasswordOption = testConnectionStatus === 'success' && selectedHost?.supportsHashedPassword === false
+    && selectedHost.hashedPassword?.startsWith('$scrypt$') && sameAccount(selectedHost.userName, formUserName);
+  useEffect(() => {
+    setAllowWeakerSignIn(undefined);
+  }, [testConnectionStatus, selectedHost?.supportsHashedPassword]);
+
   // @critical login requires a successful test-connection — re-disables on every re-test
   const loginDisabled = disableSubmitButton || testConnectionStatus !== 'success';
 
   const submit = handleSubmit((values) => {
-    onSubmit({ ...values, userName: values.userName?.trim() });
+    const permitted = allowWeakerSignIn === 'direct' ? showDirectPasswordOption : showHashingGatedOptions;
+    onSubmit({ ...values, userName: values.userName.trim(), allowWeakerSignIn: permitted ? allowWeakerSignIn : undefined });
+    setAllowWeakerSignIn(undefined);
   });
 
   const progress = useLoginProgress({
@@ -175,6 +186,9 @@ const LoginFormBody = ({
             <LoginField
               {...field}
               onChange={event => {
+                if (!sameAccount(field.value, event.target.value)) {
+                  setAllowWeakerSignIn(undefined);
+                }
                 onUserNameChange(event.target.value);
                 field.onChange(event);
               }}
@@ -216,7 +230,14 @@ const LoginFormBody = ({
               name="remember"
               control={control}
               render={({ field }) => (
-                <LoginCheckbox {...field} label={t('LoginForm.label.savePassword')} />
+                <LoginCheckbox
+                  {...field}
+                  label={t('LoginForm.label.savePassword')}
+                  onChange={event => {
+                    setAllowWeakerSignIn(event.target.checked ? undefined : 'legacyHash');
+                    field.onChange(event);
+                  }}
+                />
               )}
             />
             <Controller
@@ -233,6 +254,13 @@ const LoginFormBody = ({
           </>
         )}
 
+        {showDirectPasswordOption && (
+          <LoginCheckbox
+            label={t('LoginForm.label.allowDirectPassword')}
+            value={allowWeakerSignIn === 'direct'}
+            onChange={event => setAllowWeakerSignIn(event.target.checked ? 'direct' : undefined)}
+          />
+        )}
         <button
           type="button"
           onClick={onResetPassword}

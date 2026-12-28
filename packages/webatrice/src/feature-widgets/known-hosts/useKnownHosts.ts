@@ -1,3 +1,4 @@
+import { buildWebSocketUrl } from '@cockatrice/sockatrice';
 import { HostDTO } from '@app/services';
 import { Host } from '@app/types';
 import { DefaultHosts } from '@app/utils';
@@ -25,7 +26,7 @@ export const knownHostsStore = createSharedStore<KnownHostsValue>(async () => {
     await HostDTO.bulkAdd(DefaultHosts);
     hosts = await HostDTO.getAll();
   }
-  return normalize(hosts);
+  return applyRemovals(hosts, pendingRemovals);
 });
 
 export type KnownHostsHook = Loadable<KnownHostsValue> & {
@@ -35,15 +36,73 @@ export type KnownHostsHook = Loadable<KnownHostsValue> & {
   remove: (id: number) => Promise<void>;
 };
 
-// Always patch fresh rows in one transaction. A selection or probe finishing late
-// must never put an old copy of a password back, including from another tab.
+type Endpoint = Pick<Host, 'host' | 'port'>;
+type Removal = {
+  endpoint: string;
+  userName?: string;
+  row?: { id: number; revision?: number };
+};
+
+const forgotten = { remember: false, userName: null, hashedPassword: null };
+const pendingRemovals = new Set<Removal>();
+
+function endpointKey({ host, port }: Endpoint): string {
+  try {
+    return new URL(buildWebSocketUrl(host, port)).href;
+  } catch {
+    // Malformed legacy rows have no canonical endpoint. Match only their exact fields.
+    return JSON.stringify([host, port]);
+  }
+}
+
+function applyRemovals(hosts: HostDTO[], removals: Set<Removal>) {
+  if (!removals.size) {
+    return normalize(hosts);
+  }
+  return normalize(hosts.map(host => {
+    const endpoint = endpointKey(host);
+    const matches = [...removals].filter(r => r.endpoint === endpoint
+      && (!r.row || (r.row.id === host.id && r.row.revision === host.credentialRevision)));
+    if (!matches.length) {
+      return host;
+    }
+    // A late save for Bob could be replacing Alice on this row. Invalidate
+    // all earlier saves to the endpoint, but keep Alice's existing password.
+    const clear = matches.some(r => !r.userName || !host.userName || r.userName.toLowerCase() === host.userName.toLowerCase());
+    return Object.assign(new HostDTO(), host, clear ? forgotten : {}, { credentialRevision: (host.credentialRevision ?? 0) + 1 });
+  }));
+}
+
+// Use fresh rows in one transaction. Keep a failed removal masked in this tab
+// and retry with the next write, before a selection or probe can restore it.
 async function changeHosts<T>(change: (hosts: HostDTO[]) => Promise<T>): Promise<T> {
-  const { hosts, result } = await HostDTO.readWrite(async () => {
-    const hosts = await HostDTO.getAll();
-    return { hosts, result: await change(hosts) };
+  const { hosts, result, removals } = await HostDTO.readWrite(async () => {
+    const stored = await HostDTO.getAll();
+    const removals = new Set(pendingRemovals);
+    const { hosts } = applyRemovals(stored, removals);
+    for (const [index, host] of hosts.entries()) {
+      if (host !== stored[index]) {
+        await host.save();
+      }
+    }
+    return { hosts, result: await change(hosts), removals };
   });
-  knownHostsStore.setValue(normalize(hosts));
+  removals.forEach(r => pendingRemovals.delete(r));
+  knownHostsStore.setValue(applyRemovals(hosts, pendingRemovals));
   return result;
+}
+
+function requestRemoval(removal: Removal) {
+  pendingRemovals.add(removal);
+  const current = knownHostsStore.peek();
+  if (current) {
+    knownHostsStore.setValue(applyRemovals(current.hosts, new Set([removal])));
+  }
+  return changeHosts(async () => undefined);
+}
+
+export function forgetPassword(target: Endpoint, userName: string) {
+  return requestRemoval({ endpoint: endpointKey(target), userName });
 }
 
 const select = (id: number) => changeHosts(async hosts => {
@@ -65,10 +124,11 @@ const add = (host: Host) => changeHosts(async hosts => {
   return created;
 });
 
-const forgotten = { remember: false, userName: null, hashedPassword: null };
-
-export const updateKnownHost = (id: number, patch: Partial<Host>, expected?: Host) =>
-  changeHosts(async hosts => {
+export const updateKnownHost = (id: number, patch: Partial<Host>, expected?: Host) => {
+  if (expected && patch.remember === false && expected.hashedPassword) {
+    return requestRemoval({ endpoint: endpointKey(expected), row: { id, revision: expected.credentialRevision } });
+  }
+  return changeHosts(async hosts => {
     const row = hosts.find(h => h.id === id);
     if (!row || (expected && (row.host !== expected.host || row.port !== expected.port
       || row.credentialRevision !== expected.credentialRevision
@@ -91,29 +151,7 @@ export const updateKnownHost = (id: number, patch: Partial<Host>, expected?: Hos
     await row.save();
     return row;
   });
-
-export function forgetPassword(target: Pick<Host, 'host' | 'port'>, userName: string) {
-  // A pending first save can still be carrying a row without a userName.
-  const matches = (row: Host) => row.host === target.host && row.port === target.port
-    && (!row.userName || row.userName.toLowerCase() === userName.toLowerCase());
-  const clear = (row: HostDTO) => Object.assign(row, forgotten, {
-    credentialRevision: (row.credentialRevision ?? 0) + 1,
-  });
-
-  // Stop offering the stale password immediately, even if the transaction aborts.
-  const current = knownHostsStore.peek();
-  if (current) {
-    knownHostsStore.setValue(normalize(current.hosts.map(row =>
-      matches(row) ? clear(Object.assign(new HostDTO(), row)) : row)));
-  }
-  return changeHosts(async hosts => {
-    for (const row of hosts) {
-      if (matches(row)) {
-        await clear(row).save();
-      }
-    }
-  });
-}
+};
 
 const remove = (id: number) => changeHosts(async hosts => {
   const index = hosts.findIndex(h => h.id === id);

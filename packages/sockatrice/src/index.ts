@@ -13,5 +13,6 @@ export { SessionEvents } from './events/session';
 export { RoomEvents } from './events/room';
 export { GameEvents } from './events/game';
 
+export { buildWebSocketUrl } from './utils/buildWebSocketUrl';
 export { generateSalt, passwordSaltSupported, hashPassword } from './utils';
 export { setPendingOptions, consumePendingOptions } from './utils/connectionState';

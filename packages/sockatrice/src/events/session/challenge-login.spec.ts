@@ -241,9 +241,18 @@ it.each([
       await last()[2].onSuccess(response);
     }
     await settled(() => expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledTimes(1));
+    if (!options) {
+      expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith({ localFailure: 'authenticationDowngrade' });
+    }
     expect(send.mock.calls.some(([extension]) => extension === Data.Command_Login_ext)).toBe(false);
     expect(WebClient.instance.response.session.loginSuccessful).not.toHaveBeenCalled();
   }
+});
+
+it('does not send the password directly on a hash-only retry when server capabilities change', async () => {
+  await begin({ password, requirePasswordHash: true }, false, 0);
+  expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith({ localFailure: 'authenticationDowngrade' });
+  expect(send.mock.calls.some(([extension]) => extension === Data.Command_Login_ext)).toBe(false);
 });
 
 const autoLoginFallbacks = [

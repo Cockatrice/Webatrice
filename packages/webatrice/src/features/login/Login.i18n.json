@@ -27,6 +27,7 @@
       "serverFull": "The server has reached its maximum number of users. Please check back later.",
       "wrongCredentials": "Incorrect username or password. Please check your authentication information and try again.",
       "passwordRequired": "Please enter your password to sign in again. Your saved credentials cannot be used for this account.",
+      "directPassword": "This server now asks for your password directly. Check the server address before allowing this.",
       "authenticationDowngrade": "The server uses an older password format for this account. Untick “Save password” and try again with your password.",
       "authenticationUnsupported": "The server requested authentication settings this client cannot safely use. Login was stopped.",
       "tooManyRequests": "Too many login attempts. Please try again later.",

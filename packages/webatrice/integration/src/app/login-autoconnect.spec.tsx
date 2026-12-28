@@ -218,17 +218,49 @@ describe('saved credentials on an edited host (real Dexie)', () => {
     expect((await getKnownHosts()).selectedHost.remember).toBe(false);
   });
 
-  it('stops offering a stale saved password in this session when IndexedDB aborts', async () => {
+  it('rejects a pending first save for Bob over Alice after Bob resets his password', async () => {
+    await seedAutoConnect();
+    const { selectedHost } = await getKnownHosts();
+    await forgetPassword(selectedHost, 'Bob');
+    await persistLoginCredentials('pending', { selectedHost, remember: true, userName: 'bob' }, updateKnownHost);
+    const row = await HostDTO.get(selectedHost.id!);
+    expect(row.userName).toBe('alice');
+    expect(row.hashedPassword === selectedHost.hashedPassword).toBe(true);
+  });
+
+  it('matches the effective socket address, preserving other paths, accounts and malformed rows', async () => {
+    const common = { name: 'Local', host: 'test.example/play', port: '4748', editable: true,
+      userName: 'alice', remember: true, hashedPassword: 'saved' };
+    await HostDTO.bulkAdd([
+      common, { ...common, host: 'TEST.EXAMPLE/play', port: '443' }, { ...common, host: 'test.example:443/play' },
+      { ...common, host: 'test.example/Play' }, { ...common, userName: 'bob' },
+      { ...common, host: 'invalid host' }, { ...common, host: 'invalid host', port: '443' },
+    ]);
+    await forgetPassword(common, 'ALICE');
+    await forgetPassword({ host: 'invalid host', port: '443' }, 'alice');
+    expect((await HostDTO.getAll()).map(h => Boolean(h.hashedPassword))).toEqual([false, false, false, true, true, true, false]);
+  });
+
+  it.each(['reset', 'opt-out'])('keeps the password masked and retries a failed %s when IndexedDB recovers', async mode => {
     await seedAutoConnect();
     const { selectedHost } = await getKnownHosts();
     const fail = vi.spyOn(HostDTO.prototype, 'save').mockRejectedValueOnce(new Error('aborted'));
     try {
-      await expect(forgetPassword(selectedHost, 'alice')).rejects.toThrow('aborted');
+      const remove = mode === 'reset' ? forgetPassword(selectedHost, 'alice')
+        : persistLoginCredentials(undefined, { selectedHost, remember: false, userName: 'alice' }, updateKnownHost);
+      await expect(remove).rejects.toThrow('aborted');
       expect((await getKnownHosts()).selectedHost.hashedPassword).toBeFalsy();
       expect((await HostDTO.get(selectedHost.id!)).hashedPassword).toBeTruthy();
     } finally {
       fail.mockRestore();
     }
+    await updateKnownHost(selectedHost.id!, { name: 'Renamed' });
+    expect((await getKnownHosts()).selectedHost.hashedPassword).toBeFalsy();
+    expect((await HostDTO.get(selectedHost.id!)).hashedPassword).toBeFalsy();
+    knownHostsStore.reset();
+    renderAppScreen(<Login />);
+    await flushStoresAndEffects();
+    expect(attempted()).toBe(false);
   });
 
   it('clears duplicates for the affected server and account without racing selection or another account', async () => {

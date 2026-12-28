@@ -3,7 +3,7 @@ import { act, renderHook, screen } from '@testing-library/react';
 import { combineReducers } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 
-import { createStore, server } from '@cockatrice/datatrice';
+import { attachResponseHandlers, createStore, server } from '@cockatrice/datatrice';
 import { WebClientContext } from '@cockatrice/datatrice/react';
 import { Response_ResponseCode } from '@cockatrice/sockatrice/generated';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
@@ -13,6 +13,7 @@ import {
   connectedState,
   createMockWebClient,
   disconnectedState,
+  makeUser,
 } from '../../__test-utils__';
 import { ToastProvider } from '../../components/Toast/ToastContext';
 import { makeKnownHostsHook, makeHost } from '../../feature-widgets/known-hosts/__mocks__/useKnownHosts';
@@ -216,6 +217,18 @@ describe('useLogin', () => {
     expect(vi.mocked(webClient.request.authentication.login).mock.calls[0][0].hashedPassword).toBeUndefined();
   });
 
+  it('warns if turning off Save password succeeds at login but fails to remove the local credential', async () => {
+    const { result, store, hostsUpdate } = setup(disconnectedState);
+    hostsUpdate.mockRejectedValueOnce(new Error('aborted'));
+    const selectedHost = makeHost({ userName: 'alice', hashedPassword: 'saved' });
+    act(() => result.current.handleLogin(makeLoginValues({ userName: 'alice', selectedHost })));
+    await act(async () => {
+      store.dispatch(server.Actions.updateUser({ user: makeUser({ name: 'alice' }) }));
+      attachResponseHandlers(store).session.loginSuccessful({});
+    });
+    expect(screen.getByText('KnownHosts.forgetFailed')).toBeInTheDocument();
+  });
+
   it('RESET_PASSWORD_REQUESTED closes the request dialog and opens the reset dialog', () => {
     const { result, store } = setup(disconnectedState);
 
@@ -223,6 +236,7 @@ describe('useLogin', () => {
       result.current.openRequestPasswordResetDialog();
     });
     expect(result.current.dialogState.passwordResetRequestDialog).toBe(true);
+    act(() => result.current.handleRequestPasswordResetDialogSubmit({ userName: 'alice', email: '', selectedHost: makeHost() }));
 
     act(() => {
       store.dispatch({ type: server.Types.RESET_PASSWORD_REQUESTED, payload: {} });
@@ -231,6 +245,37 @@ describe('useLogin', () => {
     expect(result.current.dialogState.passwordResetRequestDialog).toBe(false);
     expect(result.current.dialogState.resetPasswordDialog).toBe(true);
   });
+
+  it.each(['switch', 'close'])('ignores a late token request after a dialog %s', change => {
+    const { result, rerender, store } = setup(disconnectedState);
+    act(() => {
+      result.current.openRequestPasswordResetDialog();
+      result.current.handleRequestPasswordResetDialogSubmit({ userName: 'alice', email: '', selectedHost: makeHost() });
+    });
+    if (change === 'close') {
+      act(() => result.current.closeRequestPasswordResetDialog());
+    } else {
+      const other = makeHost({ port: '4748' });
+      vi.mocked(useKnownHosts).mockReturnValue(makeKnownHostsHook({ value: { hosts: [other], selectedHost: other } }));
+      rerender();
+    }
+    act(() => {
+      store.dispatch({ type: server.Types.RESET_PASSWORD_REQUESTED });
+    });
+    expect(result.current.dialogState.resetPasswordDialog).toBe(false);
+  });
+
+  it.each([{ host: 'other.example' }, { port: '4748' }, { userName: 'bob' }])(
+    'does not submit a token or new password after a change to %j', change => {
+      const { result, webClient } = setup(disconnectedState);
+      act(() => result.current.skipTokenRequest('alice'));
+      act(() => result.current.handleResetPasswordDialogSubmit({
+        userName: change.userName ?? 'alice', token: 'token', newPassword: 'new', passwordAgain: 'new',
+        selectedHost: makeHost(change),
+      }));
+      expect(webClient.request.authentication.resetPassword).not.toHaveBeenCalled();
+    },
+  );
 
   it('RESET_PASSWORD_SUCCESS toasts under the key the shipped locales translate', () => {
     const { store } = setup(disconnectedState);
@@ -245,6 +290,7 @@ describe('useLogin', () => {
   it('clears only the submitted reset account on success, including after the dialog closes', () => {
     const { result, store } = setup(disconnectedState);
     const host = makeHost();
+    act(() => result.current.skipTokenRequest('alice'));
     const reset = () => result.current.handleResetPasswordDialogSubmit({
       userName: 'alice', token: 'token', newPassword: 'new-password', passwordAgain: 'new-password', selectedHost: host,
     });
@@ -257,6 +303,7 @@ describe('useLogin', () => {
     act(() => result.current.closeResetPasswordDialog());
     host.host = 'changed.example';
     act(() => {
+      store.dispatch(server.Actions.updateStatus({ status: { state: WebsocketTypes.StatusEnum.DISCONNECTED, description: null } }));
       store.dispatch(server.Actions.resetPasswordSuccess());
     });
     expect(forgetPassword).toHaveBeenCalledExactlyOnceWith({ host: 'test.example', port: '4747' }, 'alice');
@@ -339,6 +386,19 @@ describe('useLogin', () => {
         token: 'tok',
         password: 'secret',
       });
+    });
+
+    it('discards a failed login password before a later activation of the same account', async () => {
+      const { result, webClient, store } = setup(disconnectedState);
+      await act(async () => {
+        result.current.handleLogin(makeLoginValues({ userName: pending.userName }));
+        store.dispatch(server.Actions.loginFailed(undefined));
+      });
+      act(() => {
+        store.dispatch(server.Actions.accountAwaitingActivation({ options: pending }));
+      });
+      act(() => result.current.handleAccountActivationDialogSubmit({ token: 'tok' }));
+      expect(Boolean(vi.mocked(webClient.request.authentication.activateAccount).mock.calls[0][0].password)).toBe(false);
     });
 
     it('carries the login password when the server reports the account is not activated yet', () => {

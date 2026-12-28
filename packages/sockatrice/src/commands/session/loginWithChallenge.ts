@@ -4,14 +4,17 @@ import { WebClient } from '../../WebClient';
 import type { ConnectTarget } from '../../types/WebClientConfig';
 import { CommandFailure } from '../../types/CommandFailure';
 import { hashPassword, prepareChallengeLogin } from '../../utils';
-import { checkLegacyCredential, PasswordRequiredError } from '../../utils/passwordChallenge';
+import { AuthenticationDowngradeError, checkLegacyCredential, PasswordRequiredError } from '../../utils/passwordChallenge';
 import { disconnect, login, requestPasswordSalt } from './';
 import { rejectLocalLogin } from './loginFailure';
 import { prepareAuthentication } from './prepareAuthentication';
 
-export function loginWithoutChallenge(options: ConnectTarget & LoginParams, password?: string): void {
-  if (options.hashedPassword) {
-    rejectLocalLogin(new PasswordRequiredError());
+export function loginWithoutChallenge(
+  options: ConnectTarget & LoginParams & { requirePasswordHash?: boolean }, password?: string,
+): void {
+  if (options.requirePasswordHash || options.hashedPassword) {
+    rejectLocalLogin(options.requirePasswordHash || options.hashedPassword?.startsWith('$scrypt$')
+      ? new AuthenticationDowngradeError() : new PasswordRequiredError());
     return;
   }
   login(options, password);

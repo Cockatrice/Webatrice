@@ -1,6 +1,7 @@
 {
   "LoginForm": {
     "label": {
+      "allowDirectPassword": "Allow this server to receive my password directly",
       "autoConnect": "Sign in automatically",
       "forgot": "Forgot password?",
       "login": "Sign in and play",

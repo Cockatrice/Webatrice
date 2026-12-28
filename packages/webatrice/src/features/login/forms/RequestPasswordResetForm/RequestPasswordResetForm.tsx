@@ -41,13 +41,15 @@ const RequestPasswordResetForm = ({ onSubmit, skipTokenRequest }: RequestPasswor
 
   const selectedHost = watch('selectedHost');
 
+  // Probe metadata and renames must not reset an in-progress token request.
   useEffect(() => {
-    if (!selectedHost) {
+    if (selectedHost?.id == null) {
       return;
     }
     setValue('userName', selectedHost.userName ?? '');
+    setValue('email', '');
     setIsMFA(false);
-  }, [selectedHost, setValue, setIsMFA]);
+  }, [selectedHost?.id, selectedHost?.host, selectedHost?.port, selectedHost?.userName, setValue, setIsMFA]);
 
   const submit = handleSubmit((values) => {
     setErrorMessage(false);

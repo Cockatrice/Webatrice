@@ -1,6 +1,8 @@
 import type { Host } from '@app/types';
 
-export function sameLoginHost(a: Host | undefined, b: Host | undefined): boolean {
+type LoginHost = Pick<Host, 'id' | 'host' | 'port'>;
+
+export function sameLoginHost(a: LoginHost | undefined, b: LoginHost | undefined): boolean {
   return a?.id === b?.id && a?.host === b?.host && a?.port === b?.port;
 }
 
