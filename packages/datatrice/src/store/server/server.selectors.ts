@@ -2,9 +2,11 @@ import { createSelector } from '@reduxjs/toolkit';
 import {
   Response_DeckList,
   Response_WarnList,
+  ServerInfo_Ban,
   ServerInfo_ReplayMatch,
   ServerInfo_User,
   ServerInfo_User_UserLevelFlag,
+  ServerInfo_Warning,
 } from '@cockatrice/sockatrice/generated';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 import { SortUtil } from '../../common';
@@ -127,11 +129,11 @@ export const Selectors = {
   // Callers dispatch the corresponding sockatrice command
   // (getBanHistory / getWarnHistory / getAdminNotes) and read here
   // once the response lands.
-  getBanHistoryByUser: ({ server }: State, userName: string) =>
+  getBanHistoryByUser: ({ server }: State, userName: string): ServerInfo_Ban[] | undefined =>
     server.banHistory[userName],
-  getWarnHistoryByUser: ({ server }: State, userName: string) =>
+  getWarnHistoryByUser: ({ server }: State, userName: string): ServerInfo_Warning[] | undefined =>
     server.warnHistory[userName],
-  getAdminNotesByUser: ({ server }: State, userName: string) =>
+  getAdminNotesByUser: ({ server }: State, userName: string): string | undefined =>
     server.adminNotes[userName],
   getWarnListForUser: ({ server }: State, userName: string): Response_WarnList | undefined =>
     server.warnListOptions.find((list) => list.userName === userName),

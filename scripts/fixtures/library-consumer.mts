@@ -11,7 +11,7 @@ import {
 import { attachResponseHandlers, createStore, mergeSetFields, server, type games } from '@cockatrice/datatrice';
 import { DatatriceProvider, WebClientContext, WebClientProvider, useAppSelector, useWebClient } from '@cockatrice/datatrice/react';
 import { Phase, type App } from '@cockatrice/datatrice/types';
-import { makeUser } from '@cockatrice/datatrice/testing';
+import { makeBanHistoryItem, makeUser, makeWarnHistoryItem } from '@cockatrice/datatrice/testing';
 
 const store = createStore();
 const state: games.GamesState = store.getState().games;
@@ -45,6 +45,18 @@ checkInitial(server.Selectors.getServerShutdown, null);
 checkInitial(server.Selectors.getReportStats, null);
 checkInitial(server.Selectors.getReportReplay, null);
 checkInitial(server.Selectors.getLastReportNotice, null);
+
+checkInitial(state => server.Selectors.getBanHistoryByUser(state, 'test'), undefined);
+checkInitial(state => server.Selectors.getWarnHistoryByUser(state, 'test'), undefined);
+checkInitial(state => server.Selectors.getAdminNotesByUser(state, 'test'), undefined);
+
+store.dispatch(server.Actions.banHistory({ userName: 'test', banHistory: [makeBanHistoryItem({ banReason: 'abuse' })] }));
+store.dispatch(server.Actions.warnHistory({ userName: 'test', warnHistory: [makeWarnHistoryItem({ reason: 'spam' })] }));
+store.dispatch(server.Actions.getAdminNotes({ userName: 'test', notes: '' }));
+const loaded = store.getState();
+assert.equal(server.Selectors.getBanHistoryByUser(loaded, 'test')?.[0].banReason, 'abuse');
+assert.equal(server.Selectors.getWarnHistoryByUser(loaded, 'test')?.[0].reason, 'spam');
+assert.equal(server.Selectors.getAdminNotesByUser(loaded, 'test'), '');
 
 const params: App.CreateGameParams = {};
 assert.equal(create(Command_CreateGameSchema, params).$typeName, 'Command_CreateGame');
