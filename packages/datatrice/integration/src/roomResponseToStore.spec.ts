@@ -13,7 +13,7 @@ import {
   ServerInfo_UserSchema,
 } from '@cockatrice/sockatrice/generated';
 
-// Integration: drives every RoomResponseImpl handler method through the real
+// Integration: drives RoomResponseImpl handlers through the real
 // store — room join/leave/update lifecycle, the updateGames listener path,
 // chat (add / remove messages), user join/leave, and the create/join-game
 // flow. Assertions go through rooms.selectors so the SortUtil + gameFilters
@@ -40,6 +40,8 @@ function makeGame(gameId: number, overrides: MessageInitShape<typeof ServerInfo_
 function makeRoomUser(name: string): ServerInfo_User {
   return create(ServerInfo_UserSchema, { name, accountageSecs: 0n });
 }
+
+// The cross-slice clearStore check lives in responseToStore.spec.ts.
 
 // --- room lifecycle ------------------------------------------------------
 
@@ -95,14 +97,6 @@ describe('integration: room lifecycle', () => {
     const state = store.getState();
     expect(rooms.Selectors.getJoinedRoomIds(state)[1]).toBeUndefined();
     expect(Object.keys(rooms.Selectors.getRoomUsers(state, 1))).toHaveLength(0);
-  });
-
-  it('clearStore resets the rooms slice', () => {
-    const store = createStore();
-    const response = attachResponseHandlers(store);
-    response.room.joinRoom(makeRoom(1, 'Main'));
-    response.room.clearStore();
-    expect(Object.keys(rooms.Selectors.getRooms(store.getState()))).toHaveLength(0);
   });
 });
 

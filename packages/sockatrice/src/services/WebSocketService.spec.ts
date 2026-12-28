@@ -58,12 +58,7 @@ describe('WebSocketService', () => {
     return service;
   }
 
-  describe('constructor', () => {
-    it('constructs without throwing', () => {
-      const service = new WebSocketService(mockConfig);
-      expect(service).toBeDefined();
-    });
-
+  describe('keepalive', () => {
     it('never closes the socket on missed pongs; reports degraded health instead', () => {
       const onConnectionHealth = vi.fn();
       const service = new WebSocketService({ ...mockConfig, onConnectionHealth });
