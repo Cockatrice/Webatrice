@@ -23,7 +23,8 @@ for (const { route, as } of SCENES) {
     for (const { open, minimised } of CASES) {
       const where = route === 'home' ? 'home' : `game as ${as}`;
       const title = `${where} ${viewport.width}x${viewport.height}: ${open} open + ${minimised} minimised chats tile in one bottom row`;
-      test(title, async ({ page }) => {
+      const tag = route === 'home' && viewport.width === 1280 && open === 3 && minimised === 1 ? '@smoke' : [];
+      test(title, { tag }, async ({ page }) => {
         await page.setViewportSize(viewport);
         await openHarness(page, { route, as, players: 4 });
         await openChats(page, open, minimised);

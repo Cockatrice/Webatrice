@@ -61,7 +61,7 @@ test('copies text across wrapped rows in the viewport and a screen either side',
   expect((await copied).replace(/\r\n/g, '\n')).toBe(selected.text.replace(/\r\n/g, '\n'));
 });
 
-test('room users stay a named, bounded list with working section controls', async ({ page }) => {
+test('room users stay a named, bounded list with working section controls', { tag: '@smoke' }, async ({ page }) => {
   const list = page.getByRole('list', { name: /People in/ });
   await expect(list).toBeVisible();
   const preview = list.getByRole('button').filter({ hasText: /more/i });

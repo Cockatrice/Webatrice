@@ -16,7 +16,8 @@ const PREVIEW = ['empty', 'showing a card'] as const;
 for (const players of PLAYER_COUNTS) {
   for (const as of SEATS) {
     for (const preview of PREVIEW) {
-      test(`${players} players, as ${as}, preview ${preview}: every seat fits its pane`, async ({ page }) => {
+      const tag = players === 4 && as === 'player' && preview === 'showing a card' ? '@smoke' : [];
+      test(`${players} players, as ${as}, preview ${preview}: every seat fits its pane`, { tag }, async ({ page }) => {
         await page.setViewportSize(VIEWPORTS[0]);
         await openHarness(page, { players, as, previewMode: preview === 'empty' ? 'image' : 'both' });
         if (preview !== 'empty') {

@@ -20,14 +20,18 @@ This is interactive: pick which package(s) changed, pick the bump level (patch /
 
 ## How releases happen
 
-On every push to `master`, the `release.yml` workflow runs `changesets/action`. If there are pending changesets, it opens (or updates) a **"Version Packages"** PR that:
+After CI passes on a push to `master` in `Cockatrice/Webatrice`, `changesets.yml` checks the tested commit against its first parent. Adding or editing a changeset triggers the versioning action. Editing this README or deleting a changeset alone skips it. Maintainers can also run **Changesets Version PR** manually on upstream `master`.
+
+With pending changesets, the action opens or updates a **Version Packages** PR that
 
 - bumps the relevant package versions
 - updates internal dep ranges (datatrice's peerDep on Sockatrice, webatrice's deps on both) when their targets bump
 - writes/updates `CHANGELOG.md` for each package
 - consumes (deletes) the changeset files
 
-Merging that PR triggers `changesets/action` again, which publishes the bumped packages to **GitHub Packages** (`https://npm.pkg.github.com`) under the `@cockatrice` scope.
+Once that PR merges and CI passes on `master`, `release.yml` looks for a version change and an added or modified `CHANGELOG.md` in the same package. A changelog correction alone skips publication.
+
+The library job publishes to **GitHub Packages** under the `@cockatrice` scope. The app job creates a **GitHub Release** tagged at the tested commit. A retry can reuse that tag only if it points to the same commit. Deployment is a separate manual step in `deploy.yml`.
 
 ## Cross-package coordination
 

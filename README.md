@@ -49,17 +49,26 @@ npm start
 
 ### Tests
 
-- `npm test` — one-shot Vitest run (unit specs)
-- `npm run test:watch` — Vitest in watch mode
-- `npm run test:integration` — integration specs via `vitest.integration.config.ts`
-- `npm run test:coverage` / `npm run test:integration:coverage` — the above with v8 coverage
+From the repository root, `npm test` runs unit tests across all workspaces and `npm run test:integration` runs integration tests. After a fresh install or a library change, run `npm run build` before using the focused app commands below.
 
-End-to-end tests live in the [Sockatrice](https://github.com/seavor/Sockatrice) repo, which vendors servatrice and runs the Playwright suite against a Webatrice dev server on `:5173`.
+- `npm run -w @cockatrice/webatrice test -- MoveDeckDialog` — run matching unit specs
+- `npm run -w @cockatrice/webatrice test:watch` — watch for changes
+- `npm run -w @cockatrice/webatrice test:coverage` or `npm run -w @cockatrice/webatrice test:integration:coverage` — collect coverage
+- `npm run -w @cockatrice/webatrice test:layout -- --project=chromium` — check the layout in a local Playwright harness without Servatrice. Install Chromium once with `npm run -w @cockatrice/webatrice test:e2e:install-browsers -- chromium`.
+- `npm run -w @cockatrice/webatrice test:layout -- --project=chromium --grep @smoke` — run the four layout checks CI uses when testing the app. They cover a crowded chat dock, a four-player board, the room user list and reloading a route.
+
+`npm run test:e2e` runs the [Sockatrice protocol tests](packages/sockatrice/e2e/) and [Webatrice browser tests](packages/webatrice/e2e/) against Servatrice using Docker Compose. The app suite builds Webatrice and runs Playwright on Chromium, Firefox and WebKit.
 
 ### Quality
 
-- `npm run lint` / `npm run lint:fix` — ESLint over `src/`
-- `npm run golden` — `lint` + `test` + `test:integration`; the fast CI-equivalent gate to run before declaring work done
+- `npm run lint` checks all workspaces. Use `npm run -w @cockatrice/webatrice lint:fix` for automatic fixes in the app.
+- `npm run golden` runs lint, unit tests and integration tests across the workspaces, plus the app’s translation checks. Run `npm run typecheck` separately.
+
+The required **CI Success** check summarizes the [workflow](.github/workflows/ci.yml). CI always checks path casing and tests the [routing rules](scripts/ci-changes.mjs).
+
+- Recognized documentation changes alone, including package READMEs, skip the app and library suites. PRs that add or edit a changeset still validate it, even when nothing else changes.
+- App-only changes run the app suite on all three browsers. Datatrice changes also run the Datatrice suite.
+- Changes to Sockatrice, shared files, server inputs or unrecognized paths trigger the full suite. Version PRs run it too because they update package changelogs.
 
 ### i18n
 
