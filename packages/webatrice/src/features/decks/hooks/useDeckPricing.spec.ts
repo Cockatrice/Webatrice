@@ -146,6 +146,30 @@ describe('useDeckPricing', () => {
     expect(fetchPricesForCards).toHaveBeenCalledTimes(initiallyEmpty ? 0 : 1);
   });
 
+  it('ignores late progress and failure while pricing a different deck', async () => {
+    const old = Promise.withResolvers<PriceLookup>();
+    const current = Promise.withResolvers<PriceLookup>();
+    const fetchPrices = vi.mocked(fetchPricesForCards);
+    fetchPrices.mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise);
+    const persist = vi.fn();
+    const { result, rerender } = renderHook((d) => useDeckPricing(d, persist), { initialProps: deck([sol]) });
+    const oldProgress = fetchPrices.mock.calls[0][1]!;
+
+    rerender(deck([bolt]));
+    const currentProgress = fetchPrices.mock.calls[1][1]!;
+    act(() => currentProgress(priced()));
+    act(() => oldProgress(emptyPriceLookup()));
+    expect(result.current.prices.byName.get('lightning bolt')?.usd).toBe(2);
+
+    await act(async () => old.reject(new Error('offline')));
+    expect(result.current.loading).toBe(true);
+    expect(persist).not.toHaveBeenCalled();
+
+    await act(async () => current.resolve(priced()));
+    expect(result.current.loading).toBe(false);
+    expect(persist).toHaveBeenCalledExactlyOnceWith(8, undefined);
+  });
+
   it('does not persist previous prices for a new key or accept late results for an old key', async () => {
     const pending: Array<(prices: PriceLookup) => void> = [];
     vi.mocked(fetchPricesForCards).mockImplementation(() => new Promise((resolve) => pending.push(resolve)));
