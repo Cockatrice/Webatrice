@@ -1,6 +1,8 @@
 import { copyFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
+import { fromBinary, getExtension, hasExtension } from '@bufbuild/protobuf';
+
 import { GamePage, topBarTab } from '../pages';
 import { ReplaysPage } from '../pages/ReplaysPage';
 import { registerAndJoinFirstRoom } from '../fixtures/flows';
@@ -24,6 +26,26 @@ test('a finished game can be found, managed and watched from the replays tab', a
 
   const hostPage = await hostCtx.newPage();
   const joinerPage = await joinerCtx.newPage();
+  // Servatrice dates replay events in whole seconds. Observe the joiner's only game
+  // until a state update reports elapsed time or the server clock sends a ping change.
+  const { Context_PingChanged_ext, Event_GameStateChanged_ext, ServerMessageSchema } =
+    await import('@cockatrice/sockatrice/generated');
+  let serverClockTicked = false;
+  joinerPage.on('websocket', (socket) => {
+    socket.on('framereceived', ({ payload }) => {
+      if (serverClockTicked || typeof payload === 'string') {
+        return;
+      }
+      const game = fromBinary(ServerMessageSchema, payload).gameEventContainer;
+      if (!game) {
+        return;
+      }
+      serverClockTicked = Boolean(game.context && hasExtension(game.context, Context_PingChanged_ext)) ||
+        game.eventList.some((event) => hasExtension(event, Event_GameStateChanged_ext) &&
+          getExtension(event, Event_GameStateChanged_ext).secondsElapsed > 0);
+    });
+  });
+
   const [host, joiner] = await Promise.all([
     registerAndJoinFirstRoom(hostPage),
     registerAndJoinFirstRoom(joinerPage),
@@ -41,6 +63,8 @@ test('a finished game can be found, managed and watched from the replays tab', a
   await hostGame.endTurn();
   await hostGame.leaveGame();
   await joinerGame.deckSelect.waitForOpen();
+  // Closing before the first tick leaves no whole second to seek to in the preview.
+  await expect.poll(() => serverClockTicked, { message: 'Servatrice game clock has advanced' }).toBe(true);
   await joinerGame.deckSelect.leaveGame();
   await expect(joinerGame.container).toBeHidden({ timeout: 30_000 });
 
