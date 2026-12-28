@@ -1,34 +1,47 @@
 import { create } from '@bufbuild/protobuf';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
-import { attachResponseHandlers, createStore } from '../../src';
-import { makeMessage } from '../../src/testing/fixtures/rooms';
-import { ServerInfo_GameSchema, ServerInfo_RoomSchema, ServerInfo_UserSchema } from '@cockatrice/sockatrice/generated';
+import { attachResponseHandlers, createStore, rooms, server } from '../../src';
+import { makeMessage, makeUser } from '../../src/testing/fixtures/rooms';
+import { ServerInfo_GameSchema, ServerInfo_RoomSchema, ServerInfo_User_UserLevelFlag } from '@cockatrice/sockatrice/generated';
 
 // Integration: realistic protocol sequences spanning ≥2 slices. Each `it`
 // walks the bridge through a multi-step user journey and asserts the
 // resulting cross-slice store state.
 
 describe('integration: end-to-end protocol sequences', () => {
-  it('login → user list → join room places the user and the room in correct slices', () => {
+  it('clearing rooms after joining leaves the user logged in and the server user list intact', () => {
     const store = createStore();
     const response = attachResponseHandlers(store);
+    const alice = makeUser({ name: 'alice', userLevel: ServerInfo_User_UserLevelFlag.IsRegistered });
 
     response.session.connectionAttempted();
     response.session.testConnectionSuccessful(true);
-    response.session.loginSuccessful({ userName: 'alice' } as WebsocketTypes.LoginSuccessContext);
-    response.session.updateStatus(WebsocketTypes.StatusEnum.LOGGED_IN, 'in');
-
-    const alice = create(ServerInfo_UserSchema, { name: 'alice' });
+    response.session.updateUser(alice);
+    response.session.loginSuccessful({ missingFeatures: [] });
+    response.session.updateStatus(WebsocketTypes.StatusEnum.LOGGED_IN, 'Logged in.');
     response.session.updateUsers([alice]);
+    response.room.joinRoom(create(ServerInfo_RoomSchema, { roomId: 1, name: 'Main' }));
 
-    const roomInfo = create(ServerInfo_RoomSchema, { roomId: 1, name: 'Main' });
-    response.room.joinRoom(roomInfo);
+    const expectSession = () => {
+      const state = store.getState();
+      expect(server.Selectors.getState(state)).toBe(WebsocketTypes.StatusEnum.LOGGED_IN);
+      expect(server.Selectors.getUser(state)?.name).toBe('alice');
+      expect(server.Selectors.getIsUserRegistered(state)).toBe(true);
+      expect(state.server.users.alice?.name).toBe('alice');
+    };
 
-    const state = store.getState();
-    expect(state.server.status.state).toBe(WebsocketTypes.StatusEnum.LOGGED_IN);
-    expect(state.server.users).toBeDefined();
-    expect(state.rooms.joinedRoomIds[1]).toBe(true);
+    const joined = store.getState();
+    expect(rooms.Selectors.getJoinedRoomIds(joined)[1]).toBe(true);
+    expect(rooms.Selectors.getRooms(joined)[1]?.info.name).toBe('Main');
+    expectSession();
+
+    response.room.clearStore();
+
+    const cleared = store.getState();
+    expect(rooms.Selectors.getJoinedRoomIds(cleared)).toEqual({});
+    expect(rooms.Selectors.getRooms(cleared)).toEqual({});
+    expectSession();
   });
 
   it('disconnect transition triggers the server.disconnected listener and resets connection state', () => {
@@ -75,22 +88,5 @@ describe('integration: end-to-end protocol sequences', () => {
     const messages = store.getState().rooms.messages[1] ?? [];
     expect(messages).toHaveLength(1);
     expect(messages[0]).toMatchObject({ name: 'alice', message: 'alice: hi', timeReceived: 123 });
-  });
-
-  it('clearStore on rooms resets rooms slice while leaving the server slice intact', () => {
-    const store = createStore();
-    const response = attachResponseHandlers(store);
-
-    response.session.loginSuccessful({ userName: 'alice' } as WebsocketTypes.LoginSuccessContext);
-    const roomInfo = create(ServerInfo_RoomSchema, { roomId: 1, name: 'Main' });
-    response.room.joinRoom(roomInfo);
-
-    response.room.clearStore();
-
-    const state = store.getState();
-    expect(Object.keys(state.rooms.joinedRoomIds)).toHaveLength(0);
-    expect(Object.keys(state.rooms.rooms)).toHaveLength(0);
-    // Server slice still has the logged-in user since clearStore is room-scoped.
-    expect(state.server).toBeDefined();
   });
 });

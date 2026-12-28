@@ -15,10 +15,6 @@ describe('KeepAliveService', () => {
     service = new KeepAliveService(mockIsOpen, mockOnHealthChange);
   });
 
-  it('should create', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('fallback path (no Worker available)', () => {
     let resolvePing;
     let interval;

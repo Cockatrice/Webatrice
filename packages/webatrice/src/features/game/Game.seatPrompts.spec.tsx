@@ -1,3 +1,4 @@
+import './__test-utils__/mockGameNavigationAndDock';
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { makeCard } from '@cockatrice/datatrice/testing';
@@ -198,38 +199,43 @@ function answer(dialog: HTMLElement, value: string) {
   });
 }
 
+async function expectNoCommands(game: GameCalls) {
+  expect(wire(game)).toEqual([]);
+  // Let the mock card lookups resolve. Their React updates must also send nothing.
+  await act(async () => {});
+  expect(wire(game)).toEqual([]);
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 describe('seat prompts', () => {
   describe.each(Object.entries(CASES))('%s', (_name, c) => {
-    it('opens with its default', () => {
-      renderSeats();
-      c.open();
-      expect(promptInput(promptDialog(c.dialog)).value).toBe(c.initial);
-    });
-
-    it('sends nothing when cancelled, by button or Escape', () => {
+    it('opens with its default and sends nothing when cancelled by button or Escape', async () => {
       const game = renderSeats();
       c.open();
-      fireEvent.click(within(promptDialog(c.dialog)).getByRole('button', { name: 'Common.action.cancel' }));
+      const dialog = promptDialog(c.dialog);
+      expect(promptInput(dialog).value).toBe(c.initial);
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Common.action.cancel' }));
       expect(screen.queryByRole('dialog', { name: c.dialog })).not.toBeInTheDocument();
+      expect(wire(game)).toEqual([]);
 
       c.open();
       act(() => {
         fireEvent.keyDown(promptInput(promptDialog(c.dialog)), { key: 'Escape', code: 'Escape' });
       });
       expect(screen.queryByRole('dialog', { name: c.dialog })).not.toBeInTheDocument();
-      expect(wire(game)).toEqual([]);
+      await expectNoCommands(game);
+      expect(screen.queryByRole('dialog', { name: c.dialog })).not.toBeInTheDocument();
     });
 
     if (c.invalid != null) {
-      it('sends nothing for an invalid answer', () => {
+      it('sends nothing for an invalid answer', async () => {
         const game = renderSeats();
         c.open();
         answer(promptDialog(c.dialog), c.invalid!);
-        expect(wire(game)).toEqual([]);
+        await expectNoCommands(game);
       });
     }
   });

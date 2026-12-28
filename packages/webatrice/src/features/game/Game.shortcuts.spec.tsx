@@ -1,5 +1,6 @@
 
 import { act, fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { makeArrow, makeCard } from '@cockatrice/datatrice/testing';
 import { CardAttribute } from '@cockatrice/sockatrice/generated';
 
@@ -103,6 +104,31 @@ describe('Game seat shortcuts', () => {
 
     press('KeyM', { ctrlKey: true });
     expect(screen.getByRole('dialog', { name: 'Draw hand' })).toBeInTheDocument();
+  });
+
+  it('blocks the chat shortcut in the life prompt and restores it after Escape', async () => {
+    const user = userEvent.setup();
+    const { game, store } = renderGame();
+    expect(screen.getByRole('button', { name: 'NavRail.toggle.hide' })).toBeInTheDocument();
+    const dock = screen.getByRole('complementary', { name: 'Game dock' });
+    const chat = within(dock).getByLabelText('ChatLog.inputLabel');
+
+    // The default Shift+Enter can submit the form. Use a key with no form action.
+    bindKey(store, 'chat.focus', 'F8');
+    await user.keyboard('{Control>}l{/Control}');
+    const dialog = screen.getByRole('dialog', { name: 'Set life total' });
+    const life = within(dialog).getByRole('textbox');
+    expect(life).toHaveFocus();
+    await user.keyboard('[F8]');
+    expect(life).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(dialog).not.toBeInTheDocument();
+    await user.keyboard('[F8]');
+    expect(chat).toHaveFocus();
+    for (const [name, command] of Object.entries(game)) {
+      expect(command, name).not.toHaveBeenCalled();
+    }
   });
 
   it('on macOS Cmd answers the Ctrl bindings, as Qt maps Ctrl to Cmd', () => {
