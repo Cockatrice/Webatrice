@@ -102,7 +102,7 @@ const DeckEditor = () => {
   useShortcut('deck.redo', () => editor.redo(), { scope: ShortcutScope.DECK_EDITOR, enabled: editing });
   useShortcut(
     'deck.save',
-    () => (editor.saveState === 'failed' ? editor.retrySave() : editor.flushSave()),
+    () => (editor.saveState === 'failed' || editor.saveState === 'tooLarge' ? editor.retrySave() : editor.flushSave()),
     { scope: ShortcutScope.DECK_EDITOR, enabled: editing },
   );
   const openDecksDialog = (open: DecksLocationState['open']) =>

@@ -36,7 +36,8 @@ export function deleteCachedDeck(deckId: number): void {
 }
 
 const draftDocuments: Map<string, string> = new Map();
-const draftCache: Map<string, HydratedDeck> = new Map();
+type DraftFailure = 'failed' | 'tooLarge';
+const draftCache = new Map<string, { deck: HydratedDeck; failure: DraftFailure | null }>();
 const draftUnloadRisk = {};
 const draftHasWork = (deck: HydratedDeck) => Boolean(
   deck.name.trim()
@@ -52,7 +53,9 @@ const draftHasWork = (deck: HydratedDeck) => Boolean(
   || deck.tagsXml
   || deck.bracketAssessment,
 );
-const syncDraftUnloadRisk = () => setUnloadRisk(draftUnloadRisk, [...draftCache.values()].some(draftHasWork));
+const syncDraftUnloadRisk = () => setUnloadRisk(draftUnloadRisk, [...draftCache.values()].some(
+  ({ deck, failure }) => failure != null || draftHasWork(deck),
+));
 onSessionEnd(() => {
   draftDocuments.clear();
   draftCache.clear();
@@ -78,11 +81,24 @@ export function setDraftDocument(token: string, cod: string): void {
 }
 
 export function getCachedDraft(token: string): HydratedDeck | undefined {
-  return draftCache.get(token);
+  return draftCache.get(token)?.deck;
+}
+
+// Only a settled failure survives navigation. Reopening a draft must never start an upload.
+export function cachedDraftSaveState(token: string | null): DraftFailure | 'idle' {
+  return token == null ? 'idle' : draftCache.get(token)?.failure ?? 'idle';
+}
+
+export function setCachedDraftFailure(token: string, failure: DraftFailure | null): void {
+  const cached = draftCache.get(token);
+  if (cached) {
+    cached.failure = failure;
+    syncDraftUnloadRisk();
+  }
 }
 
 export function setCachedDraft(token: string, deck: HydratedDeck): void {
-  draftCache.set(token, deck);
+  draftCache.set(token, { deck, failure: draftCache.get(token)?.failure ?? null });
   syncDraftUnloadRisk();
 }
 

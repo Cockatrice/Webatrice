@@ -1,8 +1,8 @@
 import { endSession } from '@app/services/session';
 
 import {
-  clearDeckEditorCache, deleteDraft, getCachedDeck, getCachedDraft, getDraftDocument,
-  setCachedDeck, setCachedDraft, setDraftDocument,
+  cachedDraftSaveState, clearDeckEditorCache, deleteDraft, getCachedDeck, getCachedDraft, getDraftDocument,
+  setCachedDeck, setCachedDraft, setCachedDraftFailure, setDraftDocument,
 } from './deckEditorCache';
 import type { HydratedDeck } from './types';
 
@@ -22,10 +22,13 @@ describe('deck editor session cache', () => {
   it('clears both the draft document and hydrated draft at session end', () => {
     setDraftDocument(token, '<cockatrice_deck/>');
     setCachedDraft(token, draft);
+    setCachedDraftFailure(token, 'tooLarge');
     expect(getDraftDocument(token)).toBe('<cockatrice_deck/>');
     expect(getCachedDraft(token)).toBe(draft);
+    expect(cachedDraftSaveState(token)).toBe('tooLarge');
 
     endSession();
+    expect(cachedDraftSaveState(token)).toBe('idle');
 
     expect.soft(getDraftDocument(token)).toBeUndefined();
     expect.soft(getCachedDraft(token)).toBeUndefined();

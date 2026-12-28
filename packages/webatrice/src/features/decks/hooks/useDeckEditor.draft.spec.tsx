@@ -3,9 +3,12 @@ import { useRef } from 'react';
 import { Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { server } from '@cockatrice/datatrice';
-import { stageDeckDocument } from '@app/services';
+import { parseCod, stageDeckDocument } from '@app/services';
+import { endSession } from '@app/services/session';
 
 import { connectedState, createMockWebClient, renderWithProviders } from '../../../__test-utils__';
+import { hasUnloadRisk } from '../../../services/unloadGuard';
+import { exportDeck } from '../deckExport';
 import { clearDeckEditorCache, getCachedDeck, getCachedDraft, setCachedDraft } from '../deckEditorCache';
 import { useDeckEditor, type UseDeckEditor } from './useDeckEditor';
 
@@ -41,8 +44,9 @@ const GAME_DECK = [
 const editor: { current: UseDeckEditor | null } = { current: null };
 const location: { pathname: string } = { pathname: '' };
 
-function DraftProbe({ token }: { token: string }) {
-  editor.current = useDeckEditor(null, token);
+function DraftProbe({ token }: { token?: string }) {
+  const { token: routeToken } = useParams();
+  editor.current = useDeckEditor(null, token ?? routeToken);
   location.pathname = useLocation().pathname;
   return null;
 }
@@ -100,6 +104,71 @@ describe('useDeckEditor draft', () => {
     expect(uploads[0][2]).toContain('<deckname>Draft A edited</deckname>');
     expect(uploads[1][2]).toContain('<deckname>Draft B edited</deckname>');
     expect(webClient.request.session.deckUpdate).not.toHaveBeenCalled();
+  });
+
+  it.each(['tooLarge', 'failed'] as const)('restores the %s warning and unsaved work after leaving an edited draft', async (failure) => {
+    act(() => endSession());
+    const token = stageDeckDocument(GAME_DECK);
+    const other = stageDeckDocument(GAME_DECK.replace('Burn', 'Other'));
+    const route = '/deck/draft/' + token;
+    let navigate!: ReturnType<typeof useNavigate>;
+    function Host() {
+      navigate = useNavigate();
+      return (
+        <Routes>
+          <Route path="/deck/draft/:token" element={<DraftProbe />} />
+          <Route path="/" element={null} />
+        </Routes>
+      );
+    }
+    const webClient = createMockWebClient();
+    const { store } = renderWithProviders(<Host />, { preloadedState: connectedState, webClient, route });
+    const uploads = vi.mocked(webClient.request.session.deckUpload).mock.calls;
+    await waitFor(() => expect(editor.current!.loading).toBe(false));
+    const description = failure === 'tooLarge' ? '界'.repeat(22_000) : 'My notes';
+    act(() => {
+      editor.current!.setName('Edited');
+      editor.current!.setDescription(description);
+      editor.current!.flushSave();
+    });
+    if (failure === 'failed') {
+      act(() => store.dispatch(server.Actions.deckUploadFailed({ path: '', requestId: uploads[0][5], responseCode: 1 })));
+    }
+    expect(editor.current!.saveState).toBe(failure);
+    act(() => navigate('/'));
+    expect(hasUnloadRisk()).toBe(true);
+    act(() => navigate(route));
+    expect(editor.current!.deck?.name).toBe('Edited');
+    expect(editor.current).toMatchObject({ saveState: failure, isModified: true });
+    expect(hasUnloadRisk()).toBe(true);
+    const backup = parseCod(exportDeck(editor.current!.deck!, 'cockatrice'));
+    expect(backup.meta.description).toBe(description);
+    expect(backup.cards[0]).toMatchObject({ set: 'M11', collectorNumber: '149', scryfallId: 'bolt-uuid' });
+
+    act(() => navigate('/deck/draft/' + other));
+    await waitFor(() => expect(editor.current!.loading).toBe(false));
+    if (failure === 'failed') {
+      act(() => store.dispatch(uploaded(42, 'Edited', uploads[0][5])));
+    }
+    expect(editor.current).toMatchObject({ saveState: 'idle', isModified: false, deck: { name: 'Other' } });
+    act(() => navigate(route));
+    expect(editor.current).toMatchObject({ saveState: failure, isModified: true });
+    expect(uploads).toHaveLength(failure === 'failed' ? 1 : 0);
+    act(() => {
+      if (failure === 'tooLarge') {
+        editor.current!.setDescription('Shorter');
+      } else {
+        editor.current!.retrySave();
+      }
+      editor.current!.flushSave();
+    });
+    expect(uploads).toHaveLength(failure === 'failed' ? 2 : 1);
+    expect(parseCod(uploads.at(-1)![2]).name).toBe('Edited');
+    expect(editor.current!.saveState).toBe('saving');
+    act(() => navigate('/'));
+    act(() => endSession());
+    expect(getCachedDraft(token)).toBeUndefined();
+    expect(hasUnloadRisk()).toBe(false);
   });
 
   it('hydrates the staged deck with every printing field, downloading nothing', async () => {
