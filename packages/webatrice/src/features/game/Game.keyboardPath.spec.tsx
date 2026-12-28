@@ -68,16 +68,20 @@ describe('the board from the keyboard', () => {
     const forest = cardEl(FOREST.id, 'hand');
     focus(forest);
     key(forest, { key: 'ArrowRight' });
-    expect(cardEl(ISLAND.id, 'hand')).toHaveFocus();
-    expect(cardEl(ISLAND.id, 'hand')).toHaveAttribute('aria-selected', 'true');
+    const island = cardEl(ISLAND.id, 'hand');
+    expect(island).toHaveFocus();
+    expect(island).toHaveAttribute('aria-selected', 'true');
 
-    key(cardEl(ISLAND.id, 'hand'), { key: 'Enter' });
-    await vi.waitFor(() => expect(game.moveCard).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      fireEvent.keyDown(island, { key: 'Enter', code: 'Enter' });
+    });
+    expect(game.moveCard).toHaveBeenCalledTimes(1);
     expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
       startZone: ZoneName.HAND,
       targetZone: ZoneName.STACK,
       cardsToMove: { card: [expect.objectContaining({ cardId: ISLAND.id })] },
     });
+    expect(cardEl(ISLAND.id, 'stack')).toBeInTheDocument();
   });
 
   it('taps a battlefield card on Enter, the selection when the card is in it', () => {
