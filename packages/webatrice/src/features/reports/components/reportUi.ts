@@ -1,8 +1,8 @@
+import type { TFunction } from 'i18next';
+
 import type { ReportListLoadState } from '../hooks/useReportListLoad';
 
-type Translate = (key: string, params?: Record<string, unknown>) => string;
-
-export function listStatusText(t: Translate, loadState: ReportListLoadState, count: number): string {
+export function listStatusText(t: TFunction, loadState: ReportListLoadState, count: number): string {
   if (loadState === 'loading') {
     return t('Reports.loading');
   }

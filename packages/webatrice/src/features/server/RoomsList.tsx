@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
@@ -15,7 +16,7 @@ const JOIN_ERROR_KEYS: Partial<Record<Response_ResponseCode, string>> = {
   [Response_ResponseCode.RespUserLevelTooLow]: 'RoomsList.joinError.userLevelTooLow',
 };
 
-function joinErrorMessage(error: JoinRoomError, t: (key: string, params?: Record<string, unknown>) => string): string {
+function joinErrorMessage(error: JoinRoomError, t: TFunction): string {
   const key = JOIN_ERROR_KEYS[error.responseCode as Response_ResponseCode];
   return key ? t(key) : t('RoomsList.joinError.unknown', { code: error.responseCode });
 }

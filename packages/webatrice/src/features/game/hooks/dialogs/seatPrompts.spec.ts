@@ -140,8 +140,9 @@ describe('tokenCountPrompt', () => {
   });
 
   it('uses the current translator for all token prompt text', () => {
-    const translate = vi.fn(t);
-    const prompt = tokenCountPrompt(translate, { tokenName: 'Treasure', initial: 1, onSubmit: vi.fn() });
+    const translator = { t };
+    const translate = vi.spyOn(translator, 't');
+    const prompt = tokenCountPrompt(translator.t, { tokenName: 'Treasure', initial: 1, onSubmit: vi.fn() });
     prompt.validate?.('100');
     expect(translate).toHaveBeenCalledWith('GamePrompt.token.title');
     expect(translate).toHaveBeenCalledWith('GamePrompt.token.label');
