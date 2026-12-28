@@ -8,6 +8,7 @@ import { ZoneName } from '@cockatrice/sockatrice';
 
 import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
 import {
+  battlefieldEl,
   buildSeatGameState,
   cardEl,
   chooseMenuPath,
@@ -372,23 +373,33 @@ describe('moving cards from the keyboard (M, aud.md G3)', () => {
     expect(screen.queryByRole('dialog', { name: /^Move / })).not.toBeInTheDocument();
   });
 
-  it.each([1, 2])('offers the shared board width on an empty row of seat %s', (playerId) => {
+  it.each([1, 2])('offers the shared board width on an empty row of seat %s', async (playerId) => {
     const { game } = renderGameWithStore({
       ...SPEC,
       seats: SPEC.seats.map((seat) => seat.playerId === playerId
         ? { ...seat, table: [makeCard({ id: 90, name: 'Wide row', x: 18, y: 0 })] }
         : seat),
     });
+    const battlefield = battlefieldEl(playerId);
+    Object.defineProperty(battlefield, 'scrollWidth', { value: 1200 });
+    battlefield.scrollTo = vi.fn();
     const forest = cardEl(FOREST.id, 'hand');
     focus(forest);
     key(forest, { key: 'm' });
     choose('To', `battlefield:${playerId}`);
     choose('Row', '2');
     choose('Column (1 to 8)', '8');
-    submit();
+    await act(async () => submit());
     expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
       targetPlayerId: playerId, targetZone: ZoneName.TABLE, x: 21, y: 2,
     });
+    expect(battlefield).toBeInTheDocument();
+    // Only a move to our own board opens the new column before the server responds.
+    if (playerId === SPEC.localPlayerId) {
+      expect(battlefield.scrollTo).toHaveBeenCalledExactlyOnceWith({ left: 1200, behavior: 'smooth' });
+    } else {
+      expect(battlefield.scrollTo).not.toHaveBeenCalled();
+    }
   });
 
   it('inserts a battlefield card into the hand at the position chosen, and keeps focus on the board', () => {
