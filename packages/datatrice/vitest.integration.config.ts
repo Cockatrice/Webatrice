@@ -6,7 +6,7 @@
 // listeners + React providers together; unit tests exercise a single module
 // in isolation. Specs live in the top-level `integration/` directory.
 import { defineConfig } from 'vitest/config';
-import viteConfig from './vitest.config';
+import viteConfig from './vitest.config.ts';
 
 export default defineConfig({
   ...viteConfig,
