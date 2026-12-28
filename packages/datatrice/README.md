@@ -16,6 +16,8 @@ const buddies = server.selectors.selectBuddyList(store.getState());
 
 ## Install
 
+Node.js consumers require Node 20.19.0 or later.
+
 Datatrice is published to **GitHub Packages** under the `@cockatrice` scope. Add this to your project's `.npmrc`:
 
 ```

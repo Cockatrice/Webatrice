@@ -43,7 +43,7 @@ Store slices have co-located `__mocks__/fixtures.ts` files exposing `make*` fact
 SERVATRICE_IMAGE=ghcr.io/cockatrice/servatrice:2026-05-08-Release-3.0.0 npm run test:e2e
 ```
 
-Global setup prints the version the server advertises. Specs decide what to skip with `serverHas()` from `e2e/fixtures/serverVersion.ts`, which reads that version, never the image name. Older servers aren't part of regular runs.
+Global setup prints the version the server advertises. Specs decide what to skip with `serverHas()` from `e2e/fixtures/serverVersion.ts`, which reads that version, never the image name. Older servers aren't part of regular runs. Use fresh Compose volumes when switching server versions because the database schema can change.
 
 If the host lacks WebKit libraries, run the browser in a matching Playwright container. With the app built and the test server running, use these commands from `packages/webatrice` on a Linux host with Docker. Wait for the browser server to start before running the tests.
 

@@ -61,7 +61,7 @@ import type {
 import type { StatusEnum } from './StatusEnum';
 import type { CommandFailure } from './CommandFailure';
 import type { LatencyStats } from './LatencyStats';
-import type { LoginSuccessContext, PendingActivationContext } from './SignalContexts';
+import type { LoginFailure, LoginSuccessContext, PendingActivationContext } from './SignalContexts';
 import type {
   KeyOf,
   ReplayEventOptions,
@@ -73,7 +73,7 @@ export interface ISessionResponse {
   connectionAttempted(): void;
   clearStore(): void;
   loginSuccessful(options: LoginSuccessContext): void;
-  loginFailed(responseCode?: number): void;
+  loginFailed(failure?: LoginFailure): void;
   connectionFailed(): void;
   connectionUnreachable(): void;
   testConnectionSuccessful(supportsHashedPassword: boolean): void;
@@ -98,7 +98,7 @@ export interface ISessionResponse {
   accountActivationFailed(failure?: CommandFailure): void;
   registrationRequiresEmail(): void;
   registrationSuccess(): void;
-  registrationFailed(reason: string, endTime?: number): void;
+  registrationFailed(reason: string, endTime?: number, responseCode?: number): void;
   registrationEmailError(error: string): void;
   registrationPasswordError(error: string): void;
   registrationUserNameError(error: string): void;

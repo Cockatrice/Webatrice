@@ -12,3 +12,13 @@ export interface LoginSuccessContext {
   hashedPassword?: string;
   missingFeatures?: string[];
 }
+
+export interface LoginFailure {
+  responseCode?: number;
+  deniedEndTime?: number;
+  deniedReason?: string;
+  missingFeatures?: string[];
+  localFailure?: LocalLoginFailure;
+}
+
+export type LocalLoginFailure = 'passwordRequired' | 'authenticationUnsupported' | 'authenticationDowngrade';

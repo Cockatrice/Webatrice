@@ -5,7 +5,7 @@ import { useToast } from '@app/components';
 import { useFireOnce, useReduxEffect } from '@app/hooks';
 import { useKnownHosts } from '@app/feature-widgets/known-hosts';
 import { useWebClient } from '@cockatrice/datatrice/react';
-import { server } from '@cockatrice/datatrice';
+import { getLoginCredential, server } from '@cockatrice/datatrice';
 import { useAppSelector } from '@app/store';
 import { getHostKey, getHostPort } from '@app/utils';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
@@ -16,6 +16,7 @@ import type { RegisterFormValues } from './forms/RegisterForm/RegisterForm';
 import type { RequestPasswordResetFormValues } from './forms/RequestPasswordResetForm/RequestPasswordResetForm';
 import type { ResetPasswordFormValues } from './forms/ResetPasswordForm/ResetPasswordForm';
 import { loginAttempt, useLoginAttemptFailed } from './loginAttempt';
+import { loginFailureMessage } from './loginFailureMessage';
 import { useAutoLogin } from './useAutoLogin';
 import { persistLoginCredentials } from './persistLoginCredentials';
 import { autoLoginGate } from '../../services/session/autoLoginGate';
@@ -50,9 +51,10 @@ export interface Login {
   closeActivateAccountDialog: () => void;
 }
 
-const LOGIN_FAILURE_MESSAGE_KEYS: Partial<Record<number, string>> = {
-  [Response_ResponseCode.RespPasswordChangeRequired]: 'Login.status.passwordChangeRequired',
-  [Response_ResponseCode.RespServerFull]: 'Login.status.serverFull',
+const LOCAL_LOGIN_FAILURE_KEYS: Record<WebsocketTypes.LocalLoginFailure, string> = {
+  passwordRequired: 'Login.status.passwordRequired',
+  authenticationUnsupported: 'Login.status.authenticationUnsupported',
+  authenticationDowngrade: 'Login.status.authenticationDowngrade',
 };
 
 export function useLogin(): Login {
@@ -61,17 +63,27 @@ export function useLogin(): Login {
   const connectionAttemptMade = useAppSelector(server.Selectors.getConnectionAttemptMade);
   const connectUnreachable = useAppSelector(server.Selectors.getConnectUnreachable);
   const loginFailureCode = useAppSelector(server.Selectors.getLoginFailureCode);
+  const loginDeniedEndTime = useAppSelector(server.Selectors.getLoginDeniedEndTime);
+  const loginDeniedReason = useAppSelector(server.Selectors.getLoginDeniedReason);
+  const loginMissingFeatures = useAppSelector(server.Selectors.getLoginMissingFeatures);
+  const loginLocalFailure = useAppSelector(server.Selectors.getLoginLocalFailure);
   const webClient = useWebClient();
   const { t } = useTranslation();
 
-  const loginFailureKey = loginFailureCode === null ? undefined : LOGIN_FAILURE_MESSAGE_KEYS[loginFailureCode];
   const passwordChangeRequired =
     !isConnected && loginFailureCode === Response_ResponseCode.RespPasswordChangeRequired;
   let description = rawDescription;
   if (!isConnected && connectUnreachable) {
     description = t('Login.status.serverUnreachable');
-  } else if (!isConnected && loginFailureKey) {
-    description = t(loginFailureKey);
+  } else if (!isConnected && loginLocalFailure) {
+    description = t(LOCAL_LOGIN_FAILURE_KEYS[loginLocalFailure]);
+  } else if (!isConnected && loginFailureCode !== null) {
+    description = loginFailureMessage(t, {
+      code: loginFailureCode,
+      deniedEndTime: loginDeniedEndTime,
+      deniedReason: loginDeniedReason,
+      missingFeatures: loginMissingFeatures,
+    });
   }
 
   const [pendingActivationOptions, setPendingActivationOptions] =
@@ -94,6 +106,10 @@ export function useLogin(): Login {
   const passwordResetToast = useToast({
     key: 'password-reset-success',
     children: t('Login.toasts.passwordResetSuccessToast'),
+  });
+  const registrationToast = useToast({
+    key: 'registration-success',
+    children: t('RegisterForm.toast.registerSuccess'),
   });
   const accountActivatedToast = useToast({
     key: 'account-activation-success',
@@ -139,6 +155,18 @@ export function useLogin(): Login {
   }, server.Types.RESET_PASSWORD_REQUESTED, []);
 
   useReduxEffect(() => {
+    registrationToast.openToast();
+    closeRegistrationDialog();
+  }, server.Types.REGISTRATION_SUCCESS, []);
+
+  useReduxEffect(() => {
+    closeRequestPasswordResetDialog();
+    closeResetPasswordDialog();
+    closeRegistrationDialog();
+    closeActivateAccountDialog();
+  }, server.Types.CONNECTION_FAILED, []);
+
+  useReduxEffect(() => {
     passwordResetToast.openToast();
     closeResetPasswordDialog();
   }, server.Types.RESET_PASSWORD_SUCCESS, []);
@@ -167,8 +195,11 @@ export function useLogin(): Login {
       password,
     };
 
-    if (remember && !password) {
-      options.hashedPassword = selectedHost.hashedPassword;
+    const storedCredential = selectedHost.hashedPassword;
+    const savedVerifier = storedCredential?.startsWith('$scrypt$');
+    const sameAccount = selectedHost.userName?.toLowerCase() === userName.toLowerCase();
+    if (remember && sameAccount && (savedVerifier || !password)) {
+      options.hashedPassword = storedCredential;
     }
 
     loginAttempt.started(getHostKey(selectedHost));
@@ -180,12 +211,12 @@ export function useLogin(): Login {
   useReduxEffect(() => {
     resetSubmitButton();
     loginAttempt.failed();
-  }, [server.Types.CONNECTION_FAILED, server.Types.LOGIN_FAILED, server.Actions.connectUnreachable.type], []);
+  }, [server.Types.CONNECTION_FAILED, server.Types.LOGIN_FAILED, server.Types.DISCONNECTED, server.Actions.connectUnreachable.type], []);
 
   useReduxEffect<{ options: WebsocketTypes.LoginSuccessContext }>(({ payload: { options } }) => {
     const loginForm = rememberLoginRef.current;
     if (loginForm && 'remember' in loginForm) {
-      persistLoginCredentials(options.hashedPassword, loginForm, knownHosts.update);
+      persistLoginCredentials(getLoginCredential(options), loginForm, knownHosts.update);
     }
     rememberLoginRef.current = null;
     loginAttempt.succeeded();

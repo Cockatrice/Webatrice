@@ -9,7 +9,7 @@ const SignalActions = {
   accountAwaitingActivation: createAction<{ options: WebsocketTypes.PendingActivationContext }>('server/accountAwaitingActivation'),
   accountActivationFailed: createAction<{ failure: WebsocketTypes.CommandFailure } | undefined>('server/accountActivationFailed'),
   accountActivationSuccess: createAction('server/accountActivationSuccess'),
-  loginSuccessful: createAction<{ options: WebsocketTypes.LoginSuccessContext }>('server/loginSuccessful'),
+  loginSuccessful: createAction<{ options: Omit<WebsocketTypes.LoginSuccessContext, 'hashedPassword'> }>('server/loginSuccessful'),
   connectionFailed: createAction('server/connectionFailed'),
   registrationRequiresEmail: createAction('server/registrationRequiresEmail'),
   registrationSuccess: createAction('server/registrationSuccess'),

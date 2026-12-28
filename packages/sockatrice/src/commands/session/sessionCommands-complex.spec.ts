@@ -43,11 +43,12 @@ import {
   Response_Register_ext,
   Response_RegisterSchema,
   Response_ResponseCode,
+  Response_LoginSchema,
   ResponseSchema,
 } from '../../generated';
 import { hashPassword, generateSalt, passwordSaltSupported } from '../../utils';
 
-import { create, setExtension } from '@bufbuild/protobuf';
+import { create, setExtension, type MessageInitShape } from '@bufbuild/protobuf';
 
 import { connect, testConnect } from './connect';
 import { updateStatus } from './updateStatus';
@@ -200,10 +201,19 @@ describe('login', () => {
     expect(calledWith).toHaveProperty('missingFeatures', ['new_feature']);
   });
 
-  it('onResponseCode RespClientUpdateRequired calls onLoginError', () => {
+  const deniedLogin = (responseCode: number, details: MessageInitShape<typeof Response_LoginSchema>) => {
+    const raw = create(ResponseSchema, { responseCode });
+    setExtension(raw, Response_Login_ext, create(Response_LoginSchema, details));
+    invokeResponseCode(responseCode, raw);
+  };
+
+  it('onResponseCode RespClientUpdateRequired reports the missing features', () => {
     login(makeLoginOpts(), 'pw');
-    invokeResponseCode(Response_ResponseCode.RespClientUpdateRequired);
-    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalled();
+    deniedLogin(Response_ResponseCode.RespClientUpdateRequired, { missingFeatures: ['new_feature'] });
+    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith(expect.objectContaining({
+      responseCode: Response_ResponseCode.RespClientUpdateRequired,
+      missingFeatures: ['new_feature'],
+    }));
     expect(SessionIndexMocks.disconnect).toHaveBeenCalled();
   });
 
@@ -215,8 +225,11 @@ describe('login', () => {
 
   it('onResponseCode RespUsernameInvalid', () => {
     login(makeLoginOpts(), 'pw');
-    invokeResponseCode(Response_ResponseCode.RespUsernameInvalid);
-    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalled();
+    deniedLogin(Response_ResponseCode.RespUsernameInvalid, { deniedReasonStr: '3|12|1|1|1|0|_' });
+    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith(expect.objectContaining({
+      responseCode: Response_ResponseCode.RespUsernameInvalid,
+      deniedReason: '3|12|1|1|1|0|_',
+    }));
   });
 
   it('onResponseCode RespWouldOverwriteOldSession', () => {
@@ -225,10 +238,14 @@ describe('login', () => {
     expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalled();
   });
 
-  it('onResponseCode RespUserIsBanned', () => {
+  it('onResponseCode RespUserIsBanned reports the end time and reason', () => {
     login(makeLoginOpts(), 'pw');
-    invokeResponseCode(Response_ResponseCode.RespUserIsBanned);
-    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalled();
+    deniedLogin(Response_ResponseCode.RespUserIsBanned, { deniedEndTime: 2000000000n, deniedReasonStr: 'Spamming' });
+    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith(expect.objectContaining({
+      responseCode: Response_ResponseCode.RespUserIsBanned,
+      deniedEndTime: 2000000000,
+      deniedReason: 'Spamming',
+    }));
   });
 
   it('onResponseCode RespRegistrationRequired', () => {
@@ -261,20 +278,22 @@ describe('login', () => {
   it('onError calls onLoginError with unknown error message', () => {
     login(makeLoginOpts(), 'pw');
     invokeOnError(999);
-    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith(999);
+    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith({ responseCode: 999 });
   });
 
   it('reports the rejecting response code to loginFailed', () => {
     login(makeLoginOpts(), 'pw');
     invokeResponseCode(Response_ResponseCode.RespWrongPassword);
-    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith(Response_ResponseCode.RespWrongPassword);
+    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith({ responseCode: Response_ResponseCode.RespWrongPassword });
   });
 
   it('onResponseCode RespPasswordChangeRequired fails the login with its code and disconnects', () => {
     login(makeLoginOpts(), 'pw');
     invokeResponseCode(Response_ResponseCode.RespPasswordChangeRequired);
     expect(SessionIndexMocks.updateStatus).toHaveBeenCalledWith(StatusEnum.DISCONNECTED, 'Login failed: password change required');
-    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith(Response_ResponseCode.RespPasswordChangeRequired);
+    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith({
+      responseCode: Response_ResponseCode.RespPasswordChangeRequired,
+    });
     expect(SessionIndexMocks.disconnect).toHaveBeenCalled();
   });
 
@@ -282,7 +301,7 @@ describe('login', () => {
     login(makeLoginOpts(), 'pw');
     invokeResponseCode(Response_ResponseCode.RespServerFull);
     expect(SessionIndexMocks.updateStatus).toHaveBeenCalledWith(StatusEnum.DISCONNECTED, 'Login failed: server is full');
-    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith(Response_ResponseCode.RespServerFull);
+    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith({ responseCode: Response_ResponseCode.RespServerFull });
     expect(SessionIndexMocks.disconnect).toHaveBeenCalled();
   });
 
@@ -290,7 +309,7 @@ describe('login', () => {
     login(makeLoginOpts(), 'pw');
     invokeOnError(Response_ResponseCode.RespNotConnected, {}, CommandFailure.Timeout);
     expect(SessionIndexMocks.updateStatus).toHaveBeenCalledWith(StatusEnum.DISCONNECTED, 'Login failed: the server did not respond');
-    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalled();
+    expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledWith({});
     expect(SessionIndexMocks.disconnect).toHaveBeenCalled();
   });
 
@@ -382,10 +401,25 @@ describe('register', () => {
     expect(WebClient.instance.response.session.registrationEmailError).toHaveBeenCalled();
   });
 
-  it('RespTooManyRequests calls registrationEmailError', () => {
+  it('RespTooManyRequests reports the registration limit reason and expiry', () => {
     register(makeRegisterOpts(), 'pw');
-    invokeResponseCode(Response_ResponseCode.RespTooManyRequests);
-    expect(WebClient.instance.response.session.registrationEmailError).toHaveBeenCalled();
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespTooManyRequests });
+    setExtension(raw, Response_Register_ext, create(Response_RegisterSchema, {
+      deniedReasonStr: 'Registration rate limit exceeded', deniedEndTime: 9999n,
+    }));
+    invokeResponseCode(Response_ResponseCode.RespTooManyRequests, raw);
+    expect(WebClient.instance.response.session.registrationFailed).toHaveBeenCalledWith(
+      'Registration rate limit exceeded', 9999, Response_ResponseCode.RespTooManyRequests
+    );
+    expect(WebClient.instance.response.session.registrationEmailError).not.toHaveBeenCalled();
+  });
+
+  it('RespTooManyRequests without a reason reports the email account cap', () => {
+    register(makeRegisterOpts(), 'pw');
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespTooManyRequests });
+    invokeResponseCode(Response_ResponseCode.RespTooManyRequests, raw);
+    expect(WebClient.instance.response.session.registrationEmailError).toHaveBeenCalledWith('Max accounts reached for this email');
+    expect(WebClient.instance.response.session.registrationFailed).not.toHaveBeenCalled();
   });
 
   it('RespRegistrationDisabled calls registrationFailed', () => {
@@ -469,6 +503,14 @@ describe('activate', () => {
 });
 
 describe('forgotPasswordChallenge', () => {
+  it('a request cut off by a disconnect leaves the status and the reconnect alone', () => {
+    forgotPasswordChallenge(makeForgotChallengeOpts());
+    invokeOnError(Response_ResponseCode.RespNotConnected, {}, CommandFailure.Disconnected);
+    expect(WebClient.instance.response.session.resetPasswordFailed).toHaveBeenCalled();
+    expect(SessionIndexMocks.updateStatus).not.toHaveBeenCalled();
+    expect(SessionIndexMocks.disconnect).not.toHaveBeenCalled();
+  });
+
 
   it('sends Command_ForgotPasswordChallenge', () => {
     forgotPasswordChallenge(makeForgotChallengeOpts());
@@ -493,6 +535,14 @@ describe('forgotPasswordChallenge', () => {
 });
 
 describe('forgotPasswordRequest', () => {
+  it('a request cut off by a disconnect leaves the status and the reconnect alone', () => {
+    forgotPasswordRequest(makeForgotRequestOpts());
+    invokeOnError(Response_ResponseCode.RespNotConnected, {}, CommandFailure.Disconnected);
+    expect(WebClient.instance.response.session.resetPasswordFailed).toHaveBeenCalled();
+    expect(SessionIndexMocks.updateStatus).not.toHaveBeenCalled();
+    expect(SessionIndexMocks.disconnect).not.toHaveBeenCalled();
+  });
+
 
   it('sends Command_ForgotPasswordRequest', () => {
     forgotPasswordRequest(makeForgotRequestOpts());
@@ -528,6 +578,14 @@ describe('forgotPasswordRequest', () => {
 });
 
 describe('forgotPasswordReset', () => {
+
+  it('a reset cut off by a disconnect leaves the status and the reconnect alone', () => {
+    forgotPasswordReset(makeForgotResetOpts(), 'newpw');
+    invokeOnError(Response_ResponseCode.RespNotConnected, {}, CommandFailure.Disconnected);
+    expect(WebClient.instance.response.session.resetPasswordFailed).toHaveBeenCalled();
+    expect(SessionIndexMocks.updateStatus).not.toHaveBeenCalled();
+    expect(SessionIndexMocks.disconnect).not.toHaveBeenCalled();
+  });
 
   it('sends Command_ForgotPasswordReset with plain newPassword when no salt', () => {
     forgotPasswordReset(makeForgotResetOpts(), 'newpw');
@@ -575,13 +633,16 @@ describe('requestPasswordSalt', () => {
     );
   });
 
-  it('onSuccess calls onSaltReceived with the salt', () => {
+  it('onSuccess passes the salt and all challenge parameters to callers', () => {
     const onSaltReceived = vi.fn();
     const onFailure = vi.fn();
-    requestPasswordSalt({ host: 'h', port: '1', userName: 'alice' }, onSaltReceived, onFailure);
-    const resp = { passwordSalt: 'salt123' };
+    requestPasswordSalt({ host: 'h', port: '1', userName: 'alice' }, { onResponse: onSaltReceived }, onFailure);
+    const resp = {
+      passwordSalt: 'salt123', n: 1024, r: 8, p: 1,
+      nonce: new Uint8Array([0, 128, 255]), needsMigration: true, scryptSalt: 'c2FsdA==',
+    };
     invokeOnSuccess(resp, { responseCode: 0 });
-    expect(onSaltReceived).toHaveBeenCalledWith('salt123');
+    expect(onSaltReceived).toHaveBeenCalledWith(resp);
   });
 
   it('onResponseCode RespRegistrationRequired calls updateStatus and onFailure', () => {
@@ -590,7 +651,14 @@ describe('requestPasswordSalt', () => {
     requestPasswordSalt({ host: 'h', port: '1', userName: 'alice' }, onSaltReceived, onFailure);
     invokeResponseCode(Response_ResponseCode.RespRegistrationRequired);
     expect(SessionIndexMocks.updateStatus).toHaveBeenCalledWith(StatusEnum.DISCONNECTED, expect.any(String));
-    expect(onFailure).toHaveBeenCalled();
+    expect(onFailure).toHaveBeenCalledWith(undefined, Response_ResponseCode.RespRegistrationRequired);
+  });
+
+  it('passes a rejection code from the server to onFailure', () => {
+    const onFailure = vi.fn();
+    requestPasswordSalt({ host: 'h', port: '1', userName: 'alice' }, vi.fn(), onFailure);
+    invokeOnError(Response_ResponseCode.RespContextError);
+    expect(onFailure).toHaveBeenCalledWith(undefined, Response_ResponseCode.RespContextError);
   });
 
   it('onError calls updateStatus DISCONNECTED and onFailure', () => {

@@ -108,6 +108,11 @@ describe('public/preflight.js', () => {
     expect(runPreflight(supportedBrowser(overrides))).toEqual({ missingRequired: [feature], missingOptional: [] });
   });
 
+  it('uses the password hashing fallback when subtle is unavailable', () => {
+    const win = supportedBrowser({ crypto: { getRandomValues: stubFn } });
+    expect(runPreflight(win)).toEqual({ missingRequired: [], missingOptional: [] });
+  });
+
   it('requires ES module support (the `nomodule` property)', () => {
     const win = supportedBrowser();
     win.document = { ...documentWithModules(false), getElementById: (id: string) => document.getElementById(id) };
@@ -133,7 +138,6 @@ describe('public/preflight.js', () => {
   });
 
   it.each<[BrowserFeature, Record<string, unknown>]>([
-    ['webCrypto', { crypto: { getRandomValues: stubFn } }],
     ['worker', { Worker: undefined }],
     ['broadcastChannel', { BroadcastChannel: undefined }],
     ['clipboard', { navigator: { language: 'en-US' } }],

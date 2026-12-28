@@ -3,13 +3,15 @@ import { WebClient } from '../../WebClient';
 import { StatusEnum } from '../../types/StatusEnum';
 import { consumePendingOptions } from '../../utils/connectionState';
 import { WebSocketConnectReason } from '../../types/ConnectOptions';
-import { generateSalt, hashPassword, passwordHashAvailable, passwordSaltSupported } from '../../utils';
+import { generateSalt, generatePasswordVerifier, hashPassword, passwordSaltSupported } from '../../utils';
+import { loginWithoutChallenge, loginWithPasswordSalt } from '../../commands/session/loginWithChallenge';
+import { prepareAuthentication } from '../../commands/session/prepareAuthentication';
 import * as SessionCommands from '../../commands/session';
 import { CommandFailure } from '../../types/CommandFailure';
 
-function onSaltFailure(settle: (failure?: CommandFailure) => void) {
-  return (failure?: CommandFailure) => {
-    settle(failure);
+function onSaltFailure(settle: (failure?: CommandFailure, responseCode?: number) => void) {
+  return (failure?: CommandFailure, responseCode?: number) => {
+    settle(failure, responseCode);
     if (failure !== CommandFailure.Disconnected) {
       SessionCommands.disconnect();
     }
@@ -22,50 +24,59 @@ export async function serverIdentification(info: Event_ServerIdentification): Pr
 
   if (protocolVersion !== WebClient.instance.protocolVersion) {
     SessionCommands.updateStatus(StatusEnum.DISCONNECTED, `Protocol version mismatch: ${protocolVersion}`);
+    response.session.connectionFailed();
     SessionCommands.disconnect();
     return;
   }
 
   const serverSupportsPasswordHash = passwordSaltSupported(serverOptions);
   WebClient.instance.serverSupportsPasswordHash = serverSupportsPasswordHash;
-  const getPasswordSalt = serverSupportsPasswordHash && passwordHashAvailable();
+  WebClient.instance.serverSupportsChallengeResponse = info.supportsChallengeResponse;
   const options = consumePendingOptions();
 
-  if (!options) {
+  const target = WebClient.instance.socket?.target;
+  if (!options || (target && (options.host !== target.host || options.port !== target.port))) {
     SessionCommands.updateStatus(StatusEnum.DISCONNECTED, 'Connection lost — please log in again');
+    response.session.connectionFailed();
     SessionCommands.disconnect();
     return;
   }
+
+  response.session.updateInfo(serverName, serverVersion, serverSupportsPasswordHash);
 
   switch (options.reason) {
     case WebSocketConnectReason.LOGIN: {
       const { password, ...rest } = options;
       SessionCommands.updateStatus(StatusEnum.LOGGING_IN, 'Logging In...');
-      if (getPasswordSalt) {
+      if (serverSupportsPasswordHash || info.supportsChallengeResponse) {
         SessionCommands.requestPasswordSalt(rest,
-          // Empty salt → fall through to plain password.
-          // See .github/instructions/sockatrice.instructions.md#protocol-version-and-feature-flags.
-          async (salt) => {
-            if (salt) {
-              const hashedPassword = rest.hashedPassword || await hashPassword(salt, password);
-              SessionCommands.login({ ...rest, hashedPassword }, password);
-            } else {
-              SessionCommands.login(rest, password);
-            }
+          {
+            onResponse: (response) => {
+              void loginWithPasswordSalt(rest, password, response);
+            },
           },
-          onSaltFailure(() => response.session.loginFailed()),
+          onSaltFailure((_failure, responseCode) => {
+            response.session.loginFailed(responseCode === undefined ? undefined : { responseCode });
+          }),
         );
       } else {
-        SessionCommands.login(rest, password);
+        loginWithoutChallenge(rest, password);
       }
       break;
     }
     case WebSocketConnectReason.REGISTER: {
       const { password, ...rest } = options;
-      if (getPasswordSalt) {
-        const passwordSalt = generateSalt();
-        const hashedPassword = await hashPassword(passwordSalt, password);
-        SessionCommands.register({ ...rest, hashedPassword }, password);
+      if (info.supportsChallengeResponse || serverSupportsPasswordHash) {
+        await prepareAuthentication(
+          (signal) => info.supportsChallengeResponse ? generatePasswordVerifier(password, signal) : hashPassword(generateSalt(), password),
+          () => response.session.registrationFailed('The connection to the server has been lost.'),
+          () => {
+            response.session.registrationFailed('Unable to prepare the password verifier. Please try again.');
+            SessionCommands.updateStatus(StatusEnum.DISCONNECTED, 'Registration failed');
+            SessionCommands.disconnect();
+          },
+          (hashedPassword) => SessionCommands.register({ ...rest, hashedPassword }, password),
+        );
       } else {
         SessionCommands.register(rest, password);
       }
@@ -73,11 +84,24 @@ export async function serverIdentification(info: Event_ServerIdentification): Pr
     }
     case WebSocketConnectReason.ACTIVATE_ACCOUNT: {
       const { password, ...rest } = options;
-      if (getPasswordSalt) {
+      if (info.supportsChallengeResponse) {
+        SessionCommands.activate(rest, password);
+      } else if (serverSupportsPasswordHash) {
         SessionCommands.requestPasswordSalt(rest,
-          async (salt) => {
-            const hashedPassword = salt ? await hashPassword(salt, password) : undefined;
-            SessionCommands.activate(rest, password, hashedPassword);
+          (salt) => {
+            if (!salt || salt.length > 88 || !password) {
+              SessionCommands.activate(rest);
+              return;
+            }
+            return prepareAuthentication(
+              () => hashPassword(salt, password),
+              () => response.session.accountActivationFailed(CommandFailure.Disconnected),
+              () => {
+                response.session.accountActivationFailed(CommandFailure.NotSent);
+                SessionCommands.disconnect();
+              },
+              (hashedPassword) => SessionCommands.activate(rest, undefined, hashedPassword),
+            );
           },
           onSaltFailure((failure) => response.session.accountActivationFailed(failure)),
         );
@@ -94,17 +118,25 @@ export async function serverIdentification(info: Event_ServerIdentification): Pr
       break;
     case WebSocketConnectReason.PASSWORD_RESET: {
       const { newPassword, ...rest } = options;
-      if (getPasswordSalt) {
+      const resetFailed = () => response.session.resetPasswordFailed();
+      const resetError = () => {
+        resetFailed();
+        SessionCommands.updateStatus(StatusEnum.DISCONNECTED, 'Unable to prepare the password. Please try again.');
+        SessionCommands.disconnect();
+      };
+      const reset = (hashedNewPassword: string) => SessionCommands.forgotPasswordReset({ ...rest, hashedNewPassword });
+      if (info.supportsChallengeResponse) {
+        await prepareAuthentication((signal) => generatePasswordVerifier(newPassword, signal), resetFailed, resetError, reset);
+      } else if (serverSupportsPasswordHash) {
         SessionCommands.requestPasswordSalt(rest,
-          async (salt) => {
-            if (salt) {
-              const hashedNewPassword = await hashPassword(salt, newPassword);
-              SessionCommands.forgotPasswordReset({ ...rest, hashedNewPassword }, newPassword);
-            } else {
-              SessionCommands.forgotPasswordReset(rest, newPassword);
+          (salt) => {
+            if (!salt || salt.length > 88) {
+              resetError();
+              return;
             }
+            return prepareAuthentication(() => hashPassword(salt, newPassword), resetFailed, resetError, reset);
           },
-          onSaltFailure(() => response.session.resetPasswordFailed()),
+          onSaltFailure(resetFailed),
         );
       } else {
         SessionCommands.forgotPasswordReset(rest, newPassword);
@@ -117,6 +149,4 @@ export async function serverIdentification(info: Event_ServerIdentification): Pr
       break;
     }
   }
-
-  response.session.updateInfo(serverName, serverVersion, serverSupportsPasswordHash);
 }

@@ -2,7 +2,7 @@ import { CaseReducer, PayloadAction } from '@reduxjs/toolkit';
 import { App } from '../../types';
 import { Event_ServerShutdown } from '@cockatrice/sockatrice/generated';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
-import { ServerConnectionHealth, ServerLatency, ServerState, ServerStateStatus } from './server.interfaces';
+import { LoginFailurePayload, ServerConnectionHealth, ServerLatency, ServerState, ServerStateStatus } from './server.interfaces';
 import { initialStaffState } from './server.reducer.staff';
 import { initialReportsState } from './server.reducer.reports';
 
@@ -32,6 +32,10 @@ export const initialState: ServerState = {
   latency: EMPTY_LATENCY,
   connectUnreachable: false,
   loginFailureCode: null,
+  loginDeniedEndTime: null,
+  loginDeniedReason: null,
+  loginMissingFeatures: null,
+  loginLocalFailure: null,
   info: {
     message: null,
     name: null,
@@ -70,6 +74,7 @@ export const initialState: ServerState = {
   gamesOfUserRoomNames: {},
   gamesOfUserStatus: {},
   registrationError: null,
+  registrationDeniedEndTime: null,
   staff: initialStaffState,
   reports: initialReportsState,
 };
@@ -90,11 +95,21 @@ export const connectionReducers = {
     state.status.connectionAttemptMade = true;
     state.connectUnreachable = false;
     state.loginFailureCode = null;
+    state.loginDeniedEndTime = null;
+    state.loginDeniedReason = null;
+    state.loginMissingFeatures = null;
+    state.loginLocalFailure = null;
+    state.registrationError = null;
+    state.registrationDeniedEndTime = null;
   }) as CaseReducer<ServerState>,
 
   loginFailed: ((state, action) => {
     state.loginFailureCode = action.payload?.responseCode ?? null;
-  }) as CaseReducer<ServerState, PayloadAction<{ responseCode?: number } | undefined>>,
+    state.loginDeniedEndTime = action.payload?.deniedEndTime ?? null;
+    state.loginDeniedReason = action.payload?.deniedReason ?? null;
+    state.loginMissingFeatures = action.payload?.missingFeatures ?? null;
+    state.loginLocalFailure = action.payload?.localFailure ?? null;
+  }) as CaseReducer<ServerState, PayloadAction<LoginFailurePayload | undefined>>,
 
   connectUnreachable: ((state) => {
     state.connectUnreachable = true;
@@ -128,11 +143,17 @@ export const connectionReducers = {
   disconnected: ((state) => ({
     ...initialState,
     status: { ...state.status },
-    sessionEpoch: (state.sessionEpoch ?? 0) + 1,
+    sessionEpoch: (state.sessionEpoch ?? 0) + (state.user ? 1 : 0),
     locale: state.locale,
     testConnectionStatus: state.testConnectionStatus,
     connectUnreachable: state.connectUnreachable,
     loginFailureCode: state.loginFailureCode,
+    loginDeniedEndTime: state.loginDeniedEndTime,
+    loginDeniedReason: state.loginDeniedReason,
+    loginMissingFeatures: state.loginMissingFeatures,
+    loginLocalFailure: state.loginLocalFailure,
+    registrationError: state.registrationError,
+    registrationDeniedEndTime: state.registrationDeniedEndTime,
   })) as CaseReducer<ServerState>,
 
   serverMessage: ((state, action) => {

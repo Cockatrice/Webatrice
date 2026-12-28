@@ -201,14 +201,14 @@ describe('accountPassword', () => {
     expect(isFieldSet(cmd, Command_AccountPasswordSchema.field.newPassword)).toBe(false);
   });
 
-  it('sends the plaintext when the client cannot hash (no Web Crypto outside a secure context)', async () => {
+  it('hashes on a capable server even when Web Crypto is unavailable', async () => {
     WebClient.instance.serverSupportsPasswordHash = true;
     (passwordHashAvailable as Mock).mockReturnValueOnce(false);
     await accountPassword('old', 'newpassword');
-    expect(hashPassword).not.toHaveBeenCalled();
+    expect(hashPassword).toHaveBeenCalledWith('randSalt', 'newpassword');
     const cmd = (WebClient.instance.protobuf.sendSessionCommand as Mock).mock.calls[0][1];
-    expect(cmd).toMatchObject({ oldPassword: 'old', newPassword: 'newpassword' });
-    expect(isFieldSet(cmd, Command_AccountPasswordSchema.field.hashedNewPassword)).toBe(false);
+    expect(cmd).toMatchObject({ oldPassword: 'old', hashedNewPassword: 'hashed_pw' });
+    expect(isFieldSet(cmd, Command_AccountPasswordSchema.field.newPassword)).toBe(false);
   });
 
   it('reports the change to the response layer and the caller on success', async () => {

@@ -1,12 +1,14 @@
 import { Event_ServerIdentification_ServerOptions } from '../generated';
+import { sha512 } from '@noble/hashes/sha2.js';
 
 const HASH_ROUNDS = 1_000;
 const SALT_LENGTH = 16;
 
 export const hashPassword = async (salt: string, password: string): Promise<string> => {
   let bytes: Uint8Array<ArrayBuffer> = new TextEncoder().encode(salt + password);
+  const subtle = passwordHashAvailable() ? globalThis.crypto.subtle : undefined;
   for (let i = 0; i < HASH_ROUNDS; i++) {
-    bytes = new Uint8Array(await crypto.subtle.digest('SHA-512', bytes));
+    bytes = subtle ? new Uint8Array(await subtle.digest('SHA-512', bytes)) : new Uint8Array(sha512(bytes));
   }
 
   let binary = '';

@@ -25,6 +25,13 @@ import { Actions as ServerActions } from '../store/server/server.actions';
 import { Actions as GameActions } from '../store/games/game.actions';
 
 type LoginSuccess = WebsocketTypes.LoginSuccessContext;
+const credentials = new WeakMap<LoginSuccess, string>();
+
+/** Available only to synchronous subscribers during this login's dispatch, never in the action or state. */
+export function getLoginCredential(options: LoginSuccess): string | undefined {
+  return credentials.get(options);
+}
+
 type PendingActivation = WebsocketTypes.PendingActivationContext;
 
 export class SessionResponseImpl implements WebsocketTypes.ISessionResponse {
@@ -42,12 +49,19 @@ export class SessionResponseImpl implements WebsocketTypes.ISessionResponse {
     this.store.dispatch(ServerActions.clearStore());
   }
 
-  loginSuccessful(options: LoginSuccess): void {
-    this.store.dispatch(ServerActions.loginSuccessful({ options }));
+  loginSuccessful({ hashedPassword, ...options }: LoginSuccess): void {
+    if (hashedPassword) {
+      credentials.set(options, hashedPassword);
+    }
+    try {
+      this.store.dispatch(ServerActions.loginSuccessful({ options }));
+    } finally {
+      credentials.delete(options);
+    }
   }
 
-  loginFailed(responseCode?: number): void {
-    this.store.dispatch(ServerActions.loginFailed(responseCode === undefined ? undefined : { responseCode }));
+  loginFailed(failure?: WebsocketTypes.LoginFailure): void {
+    this.store.dispatch(ServerActions.loginFailed(failure));
   }
 
   connectionFailed(): void {
@@ -146,8 +160,12 @@ export class SessionResponseImpl implements WebsocketTypes.ISessionResponse {
     this.store.dispatch(ServerActions.registrationSuccess());
   }
 
-  registrationFailed(reason: string, endTime?: number): void {
-    this.store.dispatch(ServerActions.registrationFailed({ reason, endTime }));
+  registrationFailed(reason: string, endTime?: number, responseCode?: number): void {
+    this.store.dispatch(ServerActions.registrationFailed({
+      reason,
+      endTime,
+      ...(responseCode === undefined ? {} : { responseCode }),
+    }));
   }
 
   registrationEmailError(error: string): void {

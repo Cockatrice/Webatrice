@@ -6,6 +6,7 @@ import { Provider } from 'react-redux';
 import { createStore, server } from '@cockatrice/datatrice';
 import { WebClientContext } from '@cockatrice/datatrice/react';
 import { Response_ResponseCode } from '@cockatrice/sockatrice/generated';
+import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
 import { rootReducerMap, type RootState } from '../../store';
 import {
@@ -20,7 +21,12 @@ vi.mock('./useAutoLogin', () => ({ useAutoLogin: vi.fn() }));
 vi.mock('../../feature-widgets/known-hosts/useKnownHosts');
 vi.mock('react-i18next', async (orig) => {
   const actual = await orig<typeof import('react-i18next')>();
-  return { ...actual, useTranslation: () => ({ t: (k: string) => k }) };
+  return {
+    ...actual,
+    useTranslation: () => ({
+      t: (k: string, values?: { until?: string }) => values?.until ? `${k}: ${values.until}` : k,
+    }),
+  };
 });
 
 import { useKnownHosts } from '../../feature-widgets/known-hosts/useKnownHosts';
@@ -171,7 +177,7 @@ describe('useLogin', () => {
 
   it('handleLogin sends the stored hashedPassword when remember is set and password is empty', () => {
     const { result, webClient } = setup(disconnectedState);
-    const host = makeHost({ hashedPassword: 'hp' } as any);
+    const host = makeHost({ userName: 'joe', hashedPassword: 'hp' });
 
     act(() => {
       result.current.handleLogin({
@@ -184,6 +190,30 @@ describe('useLogin', () => {
 
     const call = vi.mocked(webClient.request.authentication.login).mock.calls[0][0];
     expect(call.hashedPassword).toBe('hp');
+  });
+
+  it.each([
+    ['alice', 'alice', true],
+    ['ALICE', 'alice', true],
+    ['bob', 'alice', false],
+    ['alice', undefined, false],
+  ])('uses the saved verifier with typed password only for its saved account (%s / %s)', (userName, savedUserName, expected) => {
+    const { result, webClient } = setup(disconnectedState);
+    const host = makeHost({ userName: savedUserName, hashedPassword: '$scrypt$saved-verifier' });
+    act(() => {
+      result.current.handleLogin(makeLoginValues({ userName, password: 'typed', remember: true, selectedHost: host }));
+    });
+    expect(vi.mocked(webClient.request.authentication.login).mock.calls[0][0].hashedPassword)
+      .toBe(expected ? host.hashedPassword : undefined);
+  });
+
+  it('does not use another account’s saved verifier with an empty password', () => {
+    const { result, webClient } = setup(disconnectedState);
+    const host = makeHost({ userName: 'alice', hashedPassword: '$scrypt$saved-verifier' });
+    act(() => {
+      result.current.handleLogin(makeLoginValues({ userName: 'bob', password: '', remember: true, selectedHost: host }));
+    });
+    expect(vi.mocked(webClient.request.authentication.login).mock.calls[0][0].hashedPassword).toBeUndefined();
   });
 
   it('RESET_PASSWORD_REQUESTED closes the request dialog and opens the reset dialog', () => {
@@ -377,6 +407,8 @@ describe('useLogin', () => {
   it.each([
     [Response_ResponseCode.RespPasswordChangeRequired, 'Login.status.passwordChangeRequired'],
     [Response_ResponseCode.RespServerFull, 'Login.status.serverFull'],
+    [Response_ResponseCode.RespWrongPassword, 'Login.status.wrongCredentials'],
+    [Response_ResponseCode.RespWouldOverwriteOldSession, 'Login.status.activeSession'],
   ])('explains login rejection %s with %s', (loginFailureCode, key) => {
     const { result } = setup({
       ...disconnectedState,
@@ -392,6 +424,64 @@ describe('useLogin', () => {
 
     expect(result.current.description).toBe(key);
     expect(result.current.showDescription()).toBe(true);
+  });
+
+  it.each([
+    ['passwordRequired', 'Login.status.passwordRequired'],
+    ['authenticationUnsupported', 'Login.status.authenticationUnsupported'],
+    ['authenticationDowngrade', 'Login.status.authenticationDowngrade'],
+  ] as const)('keeps the explanation for local authentication refusal %s after the socket closes', (localFailure, key) => {
+    const { result, store } = setup(disconnectedState);
+    act(() => {
+      store.dispatch(server.Actions.loginFailed({ localFailure }));
+      store.dispatch(server.Actions.updateStatus({
+        status: { state: WebsocketTypes.StatusEnum.DISCONNECTED, description: 'Connection Closed' },
+      }));
+    });
+    expect(result.current.description).toBe(key);
+    expect(result.current.showDescription()).toBe(true);
+  });
+
+  it('shows a login limit deadline supplied in epoch seconds', () => {
+    const deadline = 1800000000;
+    const { result } = setup({
+      ...disconnectedState,
+      server: {
+        ...disconnectedState.server!,
+        loginFailureCode: Response_ResponseCode.RespTooManyRequests,
+        loginDeniedEndTime: deadline,
+      },
+    });
+    expect(result.current.description).toBe(`Login.status.tooManyRequestsUntil: ${new Date(deadline * 1000).toLocaleString()}`);
+    expect(result.current.showDescription()).toBe(true);
+  });
+
+  it.each([undefined, null, 0, -1, Infinity, Number.NaN, Number.MAX_SAFE_INTEGER])(
+    'uses a generic login limit message without a usable deadline (%s)',
+    (loginDeniedEndTime) => {
+      const { result } = setup({
+        ...disconnectedState,
+        server: {
+          ...disconnectedState.server!,
+          loginFailureCode: Response_ResponseCode.RespTooManyRequests,
+          loginDeniedEndTime,
+        },
+      });
+      expect(result.current.description).toBe('Login.status.tooManyRequests');
+    },
+  );
+
+  it('does not show a lingering login limit after connecting', () => {
+    const { result } = setup({
+      ...connectedState,
+      server: {
+        ...connectedState.server!,
+        loginFailureCode: Response_ResponseCode.RespTooManyRequests,
+        loginDeniedEndTime: 1800000000,
+      },
+    });
+    expect(result.current.description).toBe(connectedState.server?.status.description);
+    expect(result.current.showDescription()).toBe(false);
   });
 
   it('offers the password reset only for a password-change-required rejection', () => {
@@ -416,20 +506,106 @@ describe('useLogin', () => {
     expect(result.current.passwordChangeRequired).toBe(false);
   });
 
-  it('keeps the status line for a login rejection without a localized message', () => {
+  it('passes the denial details to the rejection message', () => {
     const { result } = setup({
       ...disconnectedState,
       server: {
         ...(disconnectedState.server as any),
-        loginFailureCode: Response_ResponseCode.RespWrongPassword,
+        loginFailureCode: Response_ResponseCode.RespClientUpdateRequired,
+        loginDeniedReason: 'Upgrade your client',
         status: {
           ...(disconnectedState.server as any).status,
-          description: 'Login failed: incorrect username or password',
+          description: 'Login failed: missing features',
         },
       },
     });
 
-    expect(result.current.description).toBe('Login failed: incorrect username or password');
+    expect(result.current.description).toBe('Upgrade your client');
+  });
+
+  it('keeps the status line for a failure with no rejection code', () => {
+    const { result } = setup({
+      ...disconnectedState,
+      server: {
+        ...(disconnectedState.server as any),
+        status: {
+          ...(disconnectedState.server as any).status,
+          description: 'Protocol version mismatch: 15',
+        },
+      },
+    });
+
+    expect(result.current.description).toBe('Protocol version mismatch: 15');
+  });
+
+  it('closes the registration dialog once the server accepts, so a failed sign-in stays visible', () => {
+    const { result, store } = setup(disconnectedState);
+    act(() => result.current.openRegistrationDialog());
+    expect(result.current.dialogState.registrationDialog).toBe(true);
+    act(() => {
+      store.dispatch(server.Actions.registrationSuccess());
+    });
+    expect(result.current.dialogState.registrationDialog).toBe(false);
+    expect(screen.getByText('RegisterForm.toast.registerSuccess')).toBeInTheDocument();
+  });
+
+  it('leaves the registration dialog open for a rejection it shows itself', () => {
+    const { result, store } = setup(disconnectedState);
+    act(() => result.current.openRegistrationDialog());
+    act(() => {
+      store.dispatch(server.Actions.registrationUserNameError({ error: 'Username is taken' }));
+      store.dispatch(server.Actions.updateStatus({
+        status: { state: WebsocketTypes.StatusEnum.DISCONNECTED, description: 'Registration failed' },
+      }));
+      store.dispatch(server.Actions.disconnected());
+    });
+    expect(result.current.dialogState.registrationDialog).toBe(true);
+  });
+
+  const noDialogs = {
+    passwordResetRequestDialog: false,
+    resetPasswordDialog: false,
+    registrationDialog: false,
+    activationDialog: false,
+  };
+
+  it('closes every dialog when a submitted connection fails, so the reason is visible', () => {
+    const { result, store } = setup(disconnectedState);
+    act(() => {
+      result.current.openRegistrationDialog();
+      result.current.openRequestPasswordResetDialog();
+    });
+    act(() => {
+      store.dispatch(server.Actions.connectionFailed());
+    });
+    expect(result.current.dialogState).toEqual(noDialogs);
+  });
+
+  it('keeps an unsubmitted dialog open when a background server check fails', () => {
+    const { result, store } = setup(disconnectedState);
+    act(() => {
+      result.current.openRegistrationDialog();
+    });
+    act(() => {
+      store.dispatch(server.Actions.testConnectionFailed());
+      store.dispatch(server.Actions.connectUnreachable());
+    });
+    expect(result.current.dialogState.registrationDialog).toBe(true);
+  });
+
+  it('allows another attempt after a disconnect that carries no login failure', () => {
+    const { result, store } = setup(disconnectedState);
+    act(() => {
+      result.current.handleLogin(makeLoginValues());
+    });
+    expect(result.current.submitButtonDisabled).toBe(true);
+    act(() => {
+      store.dispatch(server.Actions.updateStatus({
+        status: { state: WebsocketTypes.StatusEnum.DISCONNECTED, description: 'Protocol version mismatch: 15' },
+      }));
+      store.dispatch(server.Actions.disconnected());
+    });
+    expect(result.current.submitButtonDisabled).toBe(false);
   });
 
   it('does not surface the reachability message once connected, even if the flag lingers', () => {

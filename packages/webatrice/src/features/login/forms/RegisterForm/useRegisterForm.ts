@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
-import { useToast } from '@app/components';
 import { useReduxEffect } from '@app/hooks';
 import { server } from '@cockatrice/datatrice';
 
@@ -24,11 +23,15 @@ export function useRegisterForm(): RegisterForm {
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [userNameError, setUserNameError] = useState<string | null>(null);
-  const error = useSelector(server.Selectors.getRegistrationError);
-  const { openToast } = useToast({
-    key: 'registration-success',
-    children: t('RegisterForm.toast.registerSuccess'),
-  });
+  const rawError = useSelector(server.Selectors.getRegistrationError);
+  const deniedEndTime = useSelector(server.Selectors.getRegistrationDeniedEndTime);
+  let error = rawError;
+  if (rawError) {
+    const until = new Date((deniedEndTime ?? 0) * 1000);
+    if ((deniedEndTime ?? 0) > 0 && Number.isFinite(until.getTime())) {
+      error = t('RegisterForm.error.retryAfter', { reason: rawError, until: until.toLocaleString() });
+    }
+  }
 
   const onHostChange = () => setEmailRequired(false);
   const onEmailChange = () => emailError && setEmailError(null);
@@ -38,10 +41,6 @@ export function useRegisterForm(): RegisterForm {
   useReduxEffect(() => {
     setEmailRequired(true);
   }, server.Types.REGISTRATION_REQUIRES_EMAIL);
-
-  useReduxEffect(() => {
-    openToast();
-  }, server.Types.REGISTRATION_SUCCESS);
 
   useReduxEffect<{ error: string }>(({ payload: { error } }) => {
     setEmailError(error);

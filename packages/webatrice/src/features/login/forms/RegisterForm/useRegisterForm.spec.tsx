@@ -1,15 +1,16 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 
 import { renderWithProviders, disconnectedState } from '../../../../__test-utils__';
-import { useRegisterForm, type RegisterForm } from './useRegisterForm';
+import { useRegisterForm } from './useRegisterForm';
 import { server } from '@cockatrice/datatrice';
+import { Response_ResponseCode } from '@cockatrice/sockatrice/generated';
+import { testI18n } from '../../../../__test-utils__/renderWithProviders';
+import messages from './RegisterForm.i18n.json';
 
 // Probe component: surfaces the hook's return value and exposes buttons that
 // invoke each imperative callback so we can assert state transitions.
-let latest: RegisterForm;
 const Probe = () => {
   const hook = useRegisterForm();
-  latest = hook;
   return (
     <div>
       <span data-testid="emailRequired">{String(hook.emailRequired)}</span>
@@ -26,6 +27,55 @@ const Probe = () => {
 };
 
 describe('useRegisterForm', () => {
+  beforeAll(() => {
+    testI18n.addResourceBundle('en-US', 'translation', messages, true, true);
+  });
+
+  test('shows a registration limit reason and retry deadline after disconnect without a ban label', () => {
+    const { store } = renderWithProviders(<Probe />, { preloadedState: disconnectedState });
+    act(() => {
+      store.dispatch(server.Actions.registrationFailed({
+        reason: 'Too many registration attempts',
+        endTime: 1800000000,
+        responseCode: Response_ResponseCode.RespTooManyRequests,
+      }));
+      store.dispatch(server.Actions.disconnected());
+    });
+    expect(screen.getByTestId('error')).toHaveTextContent(
+      `Too many registration attempts. Please try again after ${new Date(1800000000 * 1000).toLocaleString()}.`,
+    );
+    expect(screen.getByTestId('error')).not.toHaveTextContent(/banned/i);
+    act(() => {
+      store.dispatch(server.Actions.clearRegistrationErrors());
+    });
+    expect(screen.getByTestId('error')).toHaveTextContent('null');
+  });
+
+  test.each([undefined, 0, -1, Number.NaN, Infinity, Number.MAX_SAFE_INTEGER])(
+    'keeps the server reason when the deadline is unusable (%s)',
+    (endTime) => {
+      const { store } = renderWithProviders(<Probe />, { preloadedState: disconnectedState });
+      act(() => {
+        store.dispatch(server.Actions.registrationFailed({
+          reason: 'Too many registration attempts', endTime, responseCode: Response_ResponseCode.RespTooManyRequests,
+        }));
+      });
+      expect(screen.getByTestId('error')).toHaveTextContent('Too many registration attempts');
+      expect(screen.getByTestId('error')).not.toHaveTextContent(/after|Invalid Date/i);
+    },
+  );
+
+  test('preserves a server limit reason without inventing a deadline', () => {
+    const { store } = renderWithProviders(<Probe />, { preloadedState: disconnectedState });
+    act(() => {
+      store.dispatch(server.Actions.registrationFailed({
+        reason: 'Account limit reached for this email', responseCode: Response_ResponseCode.RespTooManyRequests,
+      }));
+    });
+    expect(screen.getByTestId('error')).toHaveTextContent('Account limit reached for this email');
+    expect(screen.getByTestId('error')).not.toHaveTextContent(/banned|after/i);
+  });
+
   test('starts with cleared state', () => {
     renderWithProviders(<Probe />, { preloadedState: disconnectedState });
     expect(screen.getByTestId('emailRequired').textContent).toBe('false');
@@ -106,15 +156,5 @@ describe('useRegisterForm', () => {
     expect(screen.getByTestId('emailError').textContent).toBe('null');
     expect(screen.getByTestId('passwordError').textContent).toBe('null');
     expect(screen.getByTestId('userNameError').textContent).toBe('null');
-  });
-
-  test('REGISTRATION_SUCCESS is handled without throwing', () => {
-    const { store } = renderWithProviders(<Probe />, { preloadedState: disconnectedState });
-    expect(() =>
-      act(() => {
-        store.dispatch({ type: server.Types.REGISTRATION_SUCCESS, payload: {} });
-      }),
-    ).not.toThrow();
-    expect(latest).toBeDefined();
   });
 });

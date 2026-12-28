@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { create } from '@bufbuild/protobuf';
-import { rooms, server } from '@cockatrice/datatrice';
+import { attachResponseHandlers, rooms, server } from '@cockatrice/datatrice';
 import { ServerInfo_RoomSchema } from '@cockatrice/sockatrice/generated';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 import { makeGame } from '@cockatrice/datatrice/testing';
@@ -92,7 +92,7 @@ it('selects the snapshot before login, paints while disconnected, and replaces i
   expect(client.request.authentication.testConnection).not.toHaveBeenCalled();
   act(() => {
     store.dispatch(server.Actions.updateUser({ user: makeUser({ name: 'joe' }) }));
-    store.dispatch(server.Actions.loginSuccessful({ options: { hashedPassword: 'hash' } }));
+    attachResponseHandlers(store).session.loginSuccessful({ hashedPassword: 'hash' });
   });
   expect(client.request.authentication.testConnection).not.toHaveBeenCalled();
   act(() => {
@@ -200,7 +200,7 @@ it.each(['boot', 'page'] as const)('allows only the %s winner to log in and pers
   expect(client.request.authentication.testConnection).not.toHaveBeenCalled();
   await act(async () => {
     store.dispatch(server.Actions.updateUser({ user: makeUser({ name: 'joe' }) }));
-    store.dispatch(server.Actions.loginSuccessful({ options: { hashedPassword: 'new hash' } }));
+    attachResponseHandlers(store).session.loginSuccessful({ hashedPassword: 'new hash' });
   });
   expect(hosts.selectedHost.save).toHaveBeenCalledTimes(1);
   expect(hosts.selectedHost).toMatchObject({ remember: true, userName: 'joe', hashedPassword: 'new hash' });

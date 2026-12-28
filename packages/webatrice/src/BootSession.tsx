@@ -1,7 +1,7 @@
 import { useLayoutEffect, type ReactNode } from 'react';
 import { useStore } from 'react-redux';
 import type { Store } from '@reduxjs/toolkit';
-import { rooms, server } from '@cockatrice/datatrice';
+import { rooms, getLoginCredential, server } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import type { WebClient } from '@cockatrice/sockatrice';
 import type { WebsocketTypes } from '@cockatrice/sockatrice/types';
@@ -78,7 +78,7 @@ export function observeHomeSession(store: Store<RootState>, client: WebClient): 
         const { options } = action.payload as { options: WebsocketTypes.LoginSuccessContext };
         if (host && autoLoginGate.target === getHostKey(host)
           && host.userName === server.Selectors.getUser(state)?.name) {
-          void persistLoginCredentials(options.hashedPassword, {
+          void persistLoginCredentials(getLoginCredential(options), {
             selectedHost: host, remember: true, userName: host.userName,
           }, updateKnownHost)?.catch(() => undefined);
         }

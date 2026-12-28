@@ -53,6 +53,10 @@ Servatrice protocol behaviors the data layer accommodates:
 
 - **System-injected user messages can omit the username** (ban notifications targeting the current user, server announcements). [src/common/normalizers.ts](../../packages/datatrice/src/common/normalizers.ts) `normalizeUserMessage` preserves the omission as a no-op so the store always holds a clean string regardless of whether the server attributes the message to a user.
 
+## Login credentials
+
+Only synchronous subscribers to `server.Types.LOGIN_SUCCESSFUL` can call `getLoginCredential(options)` with that signal's options. Datatrice clears the private handoff when dispatch returns, even on failure. Keep reusable credentials out of actions, state and logs.
+
 ## Server capabilities
 
 Sockatrice speaks the Cockatrice 3.1.2 protocol. Webatrice must keep working against older servers back to Servatrice 3.0.0, and against newer ones while the protocol version stays the same. Servatrice advertises no general feature list. `Event_ServerIdentification` carries `server_version` and `protocol_version` (14 on both releases). The `SupportsPasswordHash` option bit and the separate `supports_challenge_response` field describe authentication. `Command_Login` only negotiates server-required client features. Use the server's version string, stored as `server.info.version`, to gate UI features.
@@ -75,4 +79,4 @@ A newer server keeps every capability, because the gates compare versions. Event
 | `npm run test:integration` | Integration suites in `integration/`. |
 | `npm run build` | `tsup` ESM bundle + `tsc --emitDeclarationOnly` for `.d.ts`. |
 
-ESM-only (`"type": "module"`, `sideEffects: false`), Node ≥20, GPL-2.0-or-later.
+ESM-only (`"type": "module"`, `sideEffects: false`), Node ≥20.19.0, GPL-2.0-or-later.

@@ -3512,7 +3512,42 @@
       "serverUnreachable": "Trouble reaching the server. Wait a minute and try again.",
       "passwordChangeRequired": "An administrator has reset your password. The server will not sign you in until you choose a new one: use “Forgot password?” to set it, then sign in with the new password.",
       "passwordChangeRequiredAction": "Reset password",
-      "serverFull": "The server has reached its maximum number of users. Please check back later."
+      "serverFull": "The server has reached its maximum number of users. Please check back later.",
+      "wrongCredentials": "Incorrect username or password. Please check your authentication information and try again.",
+      "passwordRequired": "Please enter your password to sign in again. Your saved credentials cannot be used for this account.",
+      "authenticationDowngrade": "The server uses an older password format for this account. Untick “Save password” and try again with your password.",
+      "authenticationUnsupported": "The server requested authentication settings this client cannot safely use. Login was stopped.",
+      "tooManyRequests": "Too many login attempts. Please try again later.",
+      "tooManyRequestsUntil": "Too many login attempts. Please try again after {until}.",
+      "withReason": "{status} Reason: {reason}",
+      "bannedUntil": "You are banned until {until}.",
+      "bannedIndefinitely": "You are banned indefinitely.",
+      "activeSession": "There is already an active session using this user name. Please close that session first and sign in again.",
+      "registrationRequired": "This server requires user registration. Create an account to sign in.",
+      "clientIdRequired": "This server requires client IDs. Your client is either failing to generate an ID or you are running a modified client. Please reload this page and try again.",
+      "contextError": "An internal error has occurred. Please reload this page and try again. If the error persists, ensure you are running the latest version and if needed contact the developers.",
+      "accountNotActivated": "Your account has not been activated yet. You need to provide the activation token received in the activation email.",
+      "missingFeatures": "Your client seems to be missing features this server requires for connection. Reload this page to update it. Missing features: {features}.",
+      "loginIncomplete": "The login did not complete.",
+      "unknownError": "Unknown login error: {code}. This usually means that your client version is out of date, and the server sent a reply your client doesn't understand.",
+      "invalidUsername": {
+        "title": "Invalid username.",
+        "fallback": "You may only use A-Z, a-z, 0-9, _, ., and - in your username.",
+        "rules": "Your username must respect these rules: {rules}.",
+        "length": "is {min} - {max} characters long",
+        "lowercase": "can contain lowercase characters",
+        "noLowercase": "can NOT contain lowercase characters",
+        "uppercase": "can contain uppercase characters",
+        "noUppercase": "can NOT contain uppercase characters",
+        "numeric": "can contain numeric characters",
+        "noNumeric": "can NOT contain numeric characters",
+        "punctuation": "can contain the following punctuation: {characters}",
+        "firstPunctuation": "first character can be a punctuation mark",
+        "noFirstPunctuation": "first character can NOT be a punctuation mark",
+        "serverRules": "no unacceptable language as specified by these server rules: {rules}",
+        "words": "can not contain any of the following words: {words}",
+        "expressions": "can not match any of the following expressions: {expressions}"
+      }
     },
     "art": {
       "label": "Art:",
@@ -3576,6 +3611,9 @@
   "RegisterForm": {
     "label": {
       "register": "Register"
+    },
+    "error": {
+      "retryAfter": "{reason}. Please try again after {until}."
     },
     "toast": {
       "registerSuccess": "Registration Successful!"
@@ -4943,7 +4981,6 @@
     "fetch": "Fetch, used to load translations, servers and card data",
     "indexedDB": "IndexedDB storage, used for cards, decks and settings",
     "resizeObserver": "Resize observers, used to lay out the game board",
-    "webCrypto": "Password hashing, which needs a page served over https://; passwords are sent to the server unhashed instead",
     "worker": "Web Workers, used to keep the connection alive in a background tab",
     "broadcastChannel": "Broadcast channels, used by the pop-out card preview",
     "clipboard": "The clipboard, used by copy buttons (needs a page served over https://)"

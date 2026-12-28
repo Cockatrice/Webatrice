@@ -10,7 +10,6 @@ export type BrowserFeature =
   | 'fetch'
   | 'indexedDB'
   | 'resizeObserver'
-  | 'webCrypto'
   | 'worker'
   | 'broadcastChannel'
   | 'clipboard';
