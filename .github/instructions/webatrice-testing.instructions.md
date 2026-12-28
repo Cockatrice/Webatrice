@@ -26,6 +26,8 @@ Vitest + Testing Library + jsdom. [src/setupTests.ts](../../packages/webatrice/s
 
 Store slices have co-located `__mocks__/fixtures.ts` files exposing `make*` factories that build protobuf messages via `create(Schema, overrides)`. Reuse them instead of hand-rolling proto objects.
 
+Only the `Game.cardOps.characterization`, `Game.menuMoves`, and `Game.seatPrompts` specs import `./__test-utils__/mockGameNavigationAndDock` before `Game`. Keep navigation and chat mounted for keyboard and focus tests. Leave this mock out of global setup.
+
 ## Integration suite specifics
 
 [integration/src/helpers/protobuf-builders.ts](../../packages/webatrice/integration/src/helpers/protobuf-builders.ts) emits real protobuf bytes — no `@bufbuild/protobuf` mocking — so the wire is byte-for-byte identical to what Servatrice would send. The full ProtobufService → event-registry → reducer pipeline runs as shipped code.

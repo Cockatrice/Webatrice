@@ -1,3 +1,4 @@
+import './__test-utils__/mockGameNavigationAndDock';
 
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { makeCard } from '@cockatrice/datatrice/testing';
@@ -64,17 +65,8 @@ function answerPrompt(value: string) {
   });
 }
 
-function movesFor(target: Target, path: string[], promptValue?: string): string[] {
-  const webClient = createMockWebClient();
-  const { unmount } = renderWithProviders(<Game />, { preloadedState: buildSeatGameState(SPEC), webClient });
-  openContextMenu(target());
-  chooseMenuPath(...path);
-  if (promptValue != null) {
-    answerPrompt(promptValue);
-  }
-  const calls = vi.mocked(webClient.request.game.moveCard).mock.calls;
-  unmount();
-  return calls.map(([, params, ...extra]) => formatMove(params, extra));
+function renderGame() {
+  return renderWithProviders(<Game />, { preloadedState: buildSeatGameState(SPEC), webClient: createMockWebClient() });
 }
 
 function formatMove(params: MoveCardParams, extra: unknown[]): string {
@@ -85,10 +77,48 @@ function formatMove(params: MoveCardParams, extra: unknown[]): string {
   return `P${startPlayerId} ${startZone} [${cards.join(', ')}] → P${targetPlayerId} ${targetZone} ${JSON.stringify(position)}${tail}`;
 }
 
-function log(cases: Array<[Target, string[], string?]>): string {
-  return `\n${cases.map(([target, path, prompt]) =>
-    `${path.join(' > ')}${prompt ? ` [${prompt}]` : ''}\n${movesFor(target, path, prompt).map((m) => `  ${m}`).join('\n')}`,
-  ).join('\n')}\n`;
+async function log(cases: Array<[Target, string[], string?]>): Promise<string> {
+  // Hidden library moves wait for the server. Other moves can optimistically
+  // change the board, so they still need a fresh game for every path.
+  const library = cases.every(([target]) => target === LIBRARY) ? renderGame() : undefined;
+  const rows: string[] = [];
+  for (const [target, path, prompt] of cases) {
+    const { store, webClient, unmount } = library ?? renderGame();
+    const calls = vi.mocked(webClient.request.game.moveCard).mock.calls;
+    const start = calls.length;
+    if (!library || !rows.length) {
+      expect(start).toBe(0);
+    }
+    const before = store.getState().games;
+    const label = path.join(' > ');
+    openContextMenu(target());
+    chooseMenuPath(...path);
+    if (prompt != null) {
+      answerPrompt(prompt);
+    }
+    if (library) {
+      const expectReady = () => {
+        expect(store.getState().games, label).toBe(before);
+        expect(document.querySelector('[role="menu"], [role="dialog"], [data-card][data-selected]'), label).toBeNull();
+      };
+      const count = calls.length;
+      expectReady();
+      await act(async () => {});
+      expectReady();
+      expect(calls, label).toHaveLength(count);
+    } else {
+      unmount();
+    }
+    const moves = calls.slice(start).map(([, params, ...extra]) => `  ${formatMove(params, extra)}`);
+    rows.push(`${label}${prompt ? ` [${prompt}]` : ''}\n${moves.join('\n')}`);
+  }
+  if (library) {
+    const calls = vi.mocked(library.webClient.request.game.moveCard).mock.calls;
+    const count = calls.length;
+    library.unmount();
+    expect(calls).toHaveLength(count);
+  }
+  return `\n${rows.join('\n')}\n`;
 }
 
 afterEach(() => {
@@ -96,8 +126,8 @@ afterEach(() => {
 });
 
 describe('seat menu moves on the wire', () => {
-  it('battlefield card menu', () => {
-    expect(log([
+  it('battlefield card menu', async () => {
+    expect(await log([
       [BATTLEFIELD, ['Move to', 'Top of library in random order']],
       [BATTLEFIELD, ['Move to', 'Bottom of library in random order']],
       [BATTLEFIELD, ['Move to', 'X cards from the top of library...'], '3'],
@@ -125,8 +155,8 @@ describe('seat menu moves on the wire', () => {
     `);
   });
 
-  it('stack card menu', () => {
-    expect(log([
+  it('stack card menu', async () => {
+    expect(await log([
       [STACK, ['Play']],
       [STACK, ['Play Face Down']],
       [STACK, ['Move to', 'Hand']],
@@ -157,8 +187,8 @@ describe('seat menu moves on the wire', () => {
     `);
   });
 
-  it('library menu, top of library', () => {
-    expect(log([
+  it('library menu, top of library', async () => {
+    expect(await log([
       [LIBRARY, ['Top of library...', 'Play top card']],
       [LIBRARY, ['Top of library...', 'Play top card face down']],
       [LIBRARY, ['Top of library...', 'Put top card on bottom']],
@@ -192,8 +222,8 @@ describe('seat menu moves on the wire', () => {
     `);
   });
 
-  it('library menu, bottom of library', () => {
-    expect(log([
+  it('library menu, bottom of library', async () => {
+    expect(await log([
       [LIBRARY, ['Bottom of library...', 'Draw bottom card']],
       [LIBRARY, ['Bottom of library...', 'Draw bottom cards...'], '2'],
       [LIBRARY, ['Bottom of library...', 'Play bottom card']],
@@ -233,8 +263,8 @@ describe('seat menu moves on the wire', () => {
     `);
   });
 
-  it('graveyard, exile and hand menus', () => {
-    expect(log([
+  it('graveyard, exile and hand menus', async () => {
+    expect(await log([
       [GRAVEYARD, ['Move graveyard to...', 'Top of library']],
       [GRAVEYARD, ['Move graveyard to...', 'Bottom of library']],
       [GRAVEYARD, ['Move graveyard to...', 'Hand']],

@@ -8,6 +8,7 @@
 // pending-target owner; a failure here means it changed behaviour, not that the
 // spec needs updating. Assertions are on the wire (`webClient.request.game.*`).
 
+import './__test-utils__/mockGameNavigationAndDock';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { Phase } from '@cockatrice/datatrice';
 import { makeArrow, makeCard } from '@cockatrice/datatrice/testing';
@@ -62,9 +63,18 @@ vi.mock('../../services/cards/catalog/lookup', () => {
   };
 });
 
-vi.mock('../../services/dexie/DexieDTOs/CardDTO', () => ({
-  CardDTO: { get: vi.fn(async () => ({ tablerow: { value: '1' }, prop: { value: { pt: { value: '2/2' } } } })) },
-}));
+vi.mock('../../services/dexie/DexieDTOs/CardDTO', () => {
+  // The three hand-sort choices must each produce a different order.
+  const sortProps = new Map([
+    ['Alpha', { maintype: { value: 'Sorcery' }, cmc: { value: '2' } }],
+    ['Beta', { maintype: { value: 'Artifact' }, cmc: { value: '3' } }],
+  ]);
+  const get = vi.fn(async (name: string) => ({
+    tablerow: { value: '1' },
+    prop: { value: { pt: { value: '2/2' }, ...sortProps.get(name) } },
+  }));
+  return { CardDTO: { get } };
+});
 
 const OGRE = makeCard({ id: 10, name: 'Ogre', x: 0, y: 0, pt: '3/3', counterList: [{ id: 0, value: 2 }, { id: 1, value: 1 }] });
 const MORPH = makeCard({ id: 11, name: 'Morph', x: 3, y: 0, faceDown: true });
@@ -294,13 +304,13 @@ describe('seat shortcut actions, with Ogre and the face-down Morph selected', ()
     'game.shuffleTopCards': { dialogs: ['Shuffle top cards of library'] },
     'game.shuffleBottomCards': { dialogs: ['Shuffle bottom cards of library'] },
     'game.addCounterD': { wire: [['bulkSetCardCounterEntries', counters([10, 3, 1], [11, 3, 1])]] },
-    'game.removeCounterD': {},
+    'game.removeCounterD': { wire: [['bulkSetCardCounterEntries', counters([10, 3, 0])]] },
     'game.setCounterD': { dialogs: ['Set counter D'] },
     'game.addCounterE': { wire: [['bulkSetCardCounterEntries', counters([10, 4, 1], [11, 4, 1])]] },
-    'game.removeCounterE': {},
+    'game.removeCounterE': { wire: [['bulkSetCardCounterEntries', counters([10, 4, 1])]] },
     'game.setCounterE': { dialogs: ['Set counter E'] },
     'game.addCounterF': { wire: [['bulkSetCardCounterEntries', counters([10, 5, 1], [11, 5, 1])]] },
-    'game.removeCounterF': {},
+    'game.removeCounterF': { wire: [['bulkSetCardCounterEntries', counters([10, 5, 3])]] },
     'game.setCounterF': { dialogs: ['Set counter F'] },
     'game.incLife': { wire: [['incCounter', { counterId: LIFE_COUNTER_ID, delta: 1 }, 'options']] },
     'game.decLife': { wire: [['incCounter', { counterId: LIFE_COUNTER_ID, delta: -1 }, 'options']] },
@@ -326,10 +336,19 @@ describe('seat shortcut actions, with Ogre and the face-down Morph selected', ()
     'game.flowT': { wire: [setPT(10, '2/4'), setPT(11, '-1/1')] },
   };
 
+  // Only Ogre has the counter being removed. The selected Morph must be skipped.
+  const removalCounters: Partial<Record<SeatShortcutActionId, { id: number; value: number }>> = {
+    'game.removeCounterC': { id: 2, value: 3 },
+    'game.removeCounterD': { id: 3, value: 1 },
+    'game.removeCounterE': { id: 4, value: 2 },
+    'game.removeCounterF': { id: 5, value: 4 },
+  };
+
   it.each(SEAT_SHORTCUT_ACTIONS.map((id) => [id]))('%s', async (id) => {
-    const ogreWithC = makeCard({ ...OGRE, counterList: [{ ...OGRE.counterList[0], id: 2, value: 3 }] });
-    const spec = id === 'game.removeCounterC'
-      ? { ...SPEC, seats: [{ ...SPEC.seats[0], table: [ogreWithC, MORPH, WALL] }, SPEC.seats[1]] }
+    const counter = removalCounters[id];
+    const ogre = counter && makeCard({ ...OGRE, counterList: [{ ...OGRE.counterList[0], ...counter }] });
+    const spec = ogre
+      ? { ...SPEC, seats: [{ ...SPEC.seats[0], table: [ogre, MORPH, WALL] }, SPEC.seats[1]] }
       : SPEC;
     const { game } = renderGame(spec);
     selectOgreAndMorph();
@@ -369,6 +388,19 @@ describe('seat shortcut actions, with Ogre and the face-down Morph selected', ()
       fireEvent.click(within(dialog).getByRole('button', { name: 'Move' }));
       expect(wire(game)).toEqual(expected.afterMove);
       expect(dialogNames()).toEqual([]);
+    }
+  });
+
+  it('skips removal when neither selected card has the counter', async () => {
+    const { game } = renderGame();
+    selectOgreAndMorph();
+    for (const id of ['game.removeCounterD', 'game.removeCounterE', 'game.removeCounterF'] as const) {
+      await act(async () => {
+        expect(runShortcut(id)).toBe(true);
+      });
+      expect(wire(game)).toEqual([]);
+      expect(dialogNames()).toEqual([]);
+      expect(selectedCards()).toEqual(['battlefield:10', 'battlefield:11']);
     }
   });
 
@@ -915,24 +947,30 @@ describe('arrows and attachments', () => {
 });
 
 describe('local hand sorting', () => {
-  it.each(['Name', 'Type', 'Mana Value'])('renders the %s sort without sending a game command', async (label) => {
+  it.each([
+    ['Name', [31, 32, 33, 30]],
+    ['Type', [33, 30, 32, 31]],
+    ['Mana Value', [33, 30, 31, 32]],
+  ] as const)('renders the %s sort without sending a game command', async (label, expectedOrder) => {
     const alpha = makeCard({ id: 31, name: 'Alpha' });
     const beta = makeCard({ id: 32, name: 'Beta' });
+    // Shock and Gamma have no type or mana value. Both sorts break that tie by name.
+    const gamma = makeCard({ id: 33, name: 'Gamma' });
     const { game, store } = renderGame({
       ...SPEC,
-      seats: [{ ...SPEC.seats[0], hand: [SHOCK, beta, alpha] }, SPEC.seats[1]],
+      seats: [{ ...SPEC.seats[0], hand: [SHOCK, beta, gamma, alpha] }, SPEC.seats[1]],
     });
     const renderedOrder = () => Array.from(document.querySelectorAll('[data-card][data-zone="hand"]'))
       .map((el) => Number(el.getAttribute('data-card-id')));
-    expect(renderedOrder()).toEqual([30, 32, 31]);
+    expect(renderedOrder()).toEqual([30, 32, 33, 31]);
     await act(async () => {});
     act(() => {
-      fireEvent.click(screen.getByTitle(/^Hand .*3 cards$/));
+      fireEvent.click(screen.getByTitle(/^Hand .*4 cards$/));
     });
     chooseMenuPath('Sort hand by...', label);
     await act(async () => {});
-    await vi.waitFor(() => expect(renderedOrder()).toEqual([31, 32, 30]));
-    expect(store.getState().games.games[1].players[1].zones.hand.order).toEqual([31, 32, 30]);
+    await vi.waitFor(() => expect(renderedOrder()).toEqual(expectedOrder));
+    expect(store.getState().games.games[1].players[1].zones.hand.order).toEqual(expectedOrder);
     expect(wire(game)).toEqual([]);
   });
 });

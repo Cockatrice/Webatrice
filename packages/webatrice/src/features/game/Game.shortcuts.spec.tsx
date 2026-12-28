@@ -105,6 +105,30 @@ describe('Game seat shortcuts', () => {
     expect(screen.getByRole('dialog', { name: 'Draw hand' })).toBeInTheDocument();
   });
 
+  it('keeps Shift+Enter in the life prompt until Escape, then focuses the game chat', async () => {
+    const { game } = renderGame();
+    expect(screen.getByRole('button', { name: 'NavRail.toggle.hide' })).toBeInTheDocument();
+    const dock = screen.getByRole('complementary', { name: 'Game dock' });
+    const chat = within(dock).getByLabelText('ChatLog.inputLabel');
+
+    press('KeyL', { ctrlKey: true });
+    const dialog = screen.getByRole('dialog', { name: 'Set life total' });
+    const life = within(dialog).getByRole('textbox');
+    expect(life).toHaveFocus();
+    await act(async () => {
+      fireEvent.keyDown(life, { key: 'Enter', code: 'Enter', shiftKey: true });
+    });
+    expect(life).toHaveFocus();
+
+    fireEvent.keyDown(life, { key: 'Escape', code: 'Escape' });
+    expect(dialog).not.toBeInTheDocument();
+    press('Enter', { shiftKey: true });
+    expect(chat).toHaveFocus();
+    for (const [name, command] of Object.entries(game)) {
+      expect(command, name).not.toHaveBeenCalled();
+    }
+  });
+
   it('on macOS Cmd answers the Ctrl bindings, as Qt maps Ctrl to Cmd', () => {
     vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
     const { game } = renderGame();
