@@ -46,7 +46,7 @@ Login success actions now carry a `loginId`. If your client saves credentials, c
 
 ## Development (inside the Webatrice monorepo)
 
-Datatrice lives at `packages/datatrice/` in the [Webatrice monorepo](https://github.com/Cockatrice/Webatrice). Use Node 24.11+ in the 24.x line for development. After `npm install` at the root:
+Datatrice lives at `packages/datatrice/` in the [Webatrice monorepo](https://github.com/Cockatrice/Webatrice). For development, use Node.js 24.24.0 and npm 11.21.3. After `npm install` at the root:
 
 ```sh
 npm run -w @cockatrice/sockatrice build
@@ -55,7 +55,7 @@ npm run -w @cockatrice/datatrice test
 node --test scripts/packed-libraries.test.mjs
 ```
 
-The last command packs both libraries, links their declared dependencies from the workspace and checks the tarballs offline. It runs TypeScript in strict Bundler and NodeNext modes, renders a React component and exercises the Vitest setup hooks.
+The last command packs both libraries, links their declared dependencies from the workspace and checks the tarballs offline. It checks types in strict Bundler and NodeNext modes and exercises the Vitest setup hooks. It also renders both React providers and checks that `useWebClient()` returns the supplied client.
 
 Before releasing, also install the versioned tarballs together in a fresh project outside the workspace. Use `npm install --strict-peer-deps --install-strategy=nested` with both tarball paths, `@bufbuild/protobuf@2.17.0` and `@reduxjs/toolkit@2.11.2`. Verify the core example above without React or Vitest. Then add React and React DOM 18.2.0, React Redux 9.1.0, Vitest 5.1.2 and matching type packages. Run the [consumer fixtures](../../scripts/fixtures/) in both TypeScript modes with `skipLibCheck: false`. Repeat with the versions in the workspace lockfile.
 

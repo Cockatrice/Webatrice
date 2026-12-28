@@ -9,7 +9,7 @@ import {
   type Event_ServerIdentification, type ServerInfo_Room, type ServerInfo_User,
 } from '@cockatrice/sockatrice/generated';
 import { attachResponseHandlers, createStore, mergeSetFields, server, type games } from '@cockatrice/datatrice';
-import { DatatriceProvider, useAppSelector } from '@cockatrice/datatrice/react';
+import { DatatriceProvider, WebClientProvider, useAppSelector, useWebClient } from '@cockatrice/datatrice/react';
 import { Phase, type App } from '@cockatrice/datatrice/types';
 import { makeUser } from '@cockatrice/datatrice/testing';
 
@@ -39,8 +39,17 @@ const bytes = toBinary(ServerInfo_UserSchema, makeUser({ name: 'test' }));
 const user: ServerInfo_User = fromBinary(ServerInfo_UserSchema, bytes);
 store.dispatch(server.Actions.updateBuddyList({ buddyList: [user] }));
 function Buddy() {
+  assert.strictEqual(useWebClient(), client);
   return createElement('b', null, useAppSelector(server.Selectors.getBuddyList).test.name);
 }
-const provider = createElement(DatatriceProvider, { store, children: createElement(Buddy) });
+const provider = createElement(DatatriceProvider, {
+  store,
+  children: createElement(WebClientProvider, {
+    config: client.clientConfig,
+    options: client.clientOptions,
+    client,
+    children: createElement(Buddy),
+  }),
+});
 assert.equal(renderToStaticMarkup(provider), '<b>test</b>');
 WebClient.dispose();

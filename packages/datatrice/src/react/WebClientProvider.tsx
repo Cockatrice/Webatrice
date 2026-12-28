@@ -25,7 +25,7 @@ export function WebClientProvider({ config, options, client: clientOverride, chi
     options,
   ));
 
-  return <WebClientContext value={client}>{children}</WebClientContext>;
+  return <WebClientContext.Provider value={client}>{children}</WebClientContext.Provider>;
 }
 
 export function useWebClient(): WebClient {
