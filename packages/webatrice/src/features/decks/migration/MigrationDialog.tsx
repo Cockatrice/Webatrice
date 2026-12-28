@@ -47,6 +47,7 @@ const FAILURE_KEYS = {
   server: 'DeckMigration.failure.server',
   timeout: 'DeckMigration.failure.timeout',
   folder: 'DeckMigration.failure.folder',
+  storageLimit: 'DeckStorageSize.import',
 } as const;
 
 const LEG_KEYS = {

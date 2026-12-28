@@ -9,6 +9,7 @@ import type { RootState } from '@app/store';
 import { deleteCachedDraft } from '../deckEditorCache';
 import { deckColorIdentity, deckSaveSignature, serializeDeckForSave } from '../deckPersistence';
 import { getDeckSaveRegistry, type SaveState } from '../deckSaveRegistry';
+import { exceedsDeckStorageLimit } from '../deckStorageSize';
 import type { HydratedDeck } from '../types';
 
 export const AUTOSAVE_DEBOUNCE_MS = 500;
@@ -130,10 +131,15 @@ export function useDeckAutosave(
     }
     const signature = deckSaveSignature(current);
     if (draftUploadRef.current == null && signature !== draftSavedSignatureRef.current) {
+      const xml = serializeDeckForSave(current);
+      if (exceedsDeckStorageLimit(xml)) {
+        setDraftSaveState('tooLarge');
+        return;
+      }
       const requestId = newRequestId();
       draftUploadRef.current = { signature, requestId };
       setDraftSaveState('saving');
-      webClient.request.session.deckUpload('', 0, serializeDeckForSave(current), undefined, deckColorIdentity(current.cards), requestId);
+      webClient.request.session.deckUpload('', 0, xml, undefined, deckColorIdentity(current.cards), requestId);
     }
   }, [registry, deckId, draftKey, webClient, readDeck, matchesTarget]);
 
@@ -301,7 +307,7 @@ export function useDeckAutosave(
   const saveState = deckId == null && (storedIdRef.current == null || storedSaveState === 'idle')
     ? draftSaveState : storedSaveState;
   const isModified = (deckId ?? storedIdRef.current) != null
-    ? storedIsModified : draftSaveState === 'dirty' || draftSaveState === 'failed';
+    ? storedIsModified : draftSaveState === 'dirty' || draftSaveState === 'failed' || draftSaveState === 'tooLarge';
 
   return {
     saveState, isModified, saveNow, discardChanges, pauseAutosave, resumeAutosave,

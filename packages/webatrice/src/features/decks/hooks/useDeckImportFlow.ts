@@ -13,6 +13,7 @@ import {
   type ResolvedImportRow,
 } from '../deckImport';
 import { extraZoneSummary, isDeckFileName, listToParsedDeck, readDeckFile } from '../deckFiles';
+import { exceedsDeckStorageLimit } from '../deckStorageSize';
 import { parseDecklist } from '../decklistParser';
 
 export type ImportPhase = 'input' | 'resolving' | 'review' | 'importing';
@@ -168,9 +169,14 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
     if (!deck) {
       return;
     }
+    const xml = buildImportedDeckCod(deck, resolved, { name, format, t });
+    if (exceedsDeckStorageLimit(xml)) {
+      setError(t('DeckStorageSize.import'));
+      return;
+    }
     setError(null);
     setPhase('importing');
-    const sent = onImport(buildImportedDeckCod(deck, resolved, { name, format, t }), resolvedImportColorIdentity(resolved));
+    const sent = onImport(xml, resolvedImportColorIdentity(resolved));
     if (sent === false || sent === 'blocked') {
       setPhase('review');
       if (sent === false) {

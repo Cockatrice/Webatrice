@@ -2,6 +2,7 @@ import { act, waitFor } from '@testing-library/react';
 
 import { lookupCards, parseCod } from '@app/services';
 import { connectedState, createMockWebClient, renderWithProviders } from '../../../__test-utils__';
+import { sizedDeckXml } from '../fixtures/deckStorageSize';
 import { useDeckImportFlow, type DeckImportFlow } from './useDeckImportFlow';
 import { useDeckList } from './useDeckList';
 import { hasUnloadRisk } from '../../../services/unloadGuard';
@@ -111,6 +112,17 @@ it('refuses files that are not decks', async () => {
   act(() => flow.pickFile(new File(['x'], 'cards.xml')));
   expect(flow.error).toBe('DeckImport.error.notDeckFile');
   expect(flow.phase).toBe('input');
+});
+
+it('keeps the review when the deck fits on disk but the outgoing XML is larger', async () => {
+  const webClient = createMockWebClient();
+  renderWithProviders(<Probe />, { preloadedState: connectedState, webClient });
+  act(() => flow.pickFile(new File([sizedDeckXml(65_535)], 'burn.cod')));
+  await waitFor(() => expect(flow.phase).toBe('review'));
+  act(() => flow.confirm());
+  expect(flow).toMatchObject({ phase: 'review', error: 'DeckStorageSize.import', totalCount: 4, fileName: 'burn.cod' });
+  expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+  expect(hasUnloadRisk()).toBe(true);
 });
 
 it('goes back to the review with an error when the upload cannot be sent', async () => {

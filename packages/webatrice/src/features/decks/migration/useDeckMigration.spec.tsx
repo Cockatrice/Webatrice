@@ -10,6 +10,7 @@ import { useBackendDeckList } from '@app/hooks';
 import { hasUnloadRisk } from '../../../services/unloadGuard';
 
 import { connectedState, createMockWebClient, makeUser, renderWithProviders } from '../../../__test-utils__';
+import { sizedDeckXml } from '../fixtures/deckStorageSize';
 import type { SourceFile } from './fileSources';
 import { useDeckMigration, type DeckMigration } from './useDeckMigration';
 
@@ -84,6 +85,30 @@ it('scans dropped files into a preview with folders, unknown cards and replays',
     { parent: '', name: 'Imported from desktop' },
     { parent: 'Imported from desktop', name: 'Burn' },
   ]);
+});
+
+it('reports an oversized outgoing deck and continues with the next file in the same batch', async () => {
+  const { webClient, store } = await previewed(registered, [
+    source('large.cod', sizedDeckXml(65_535)), source('small.txt', '4 Lightning Bolt'),
+  ]);
+  act(() => migration.setDestination(''));
+  expect(migration.plan.uploads).toHaveLength(2);
+  let started!: Promise<void>;
+  act(() => {
+    started = migration.start();
+  });
+  await waitFor(() => expect(webClient.request.session.deckUpload).toHaveBeenCalledOnce());
+  const [path, , xml, , , requestId] = vi.mocked(webClient.request.session.deckUpload).mock.calls[0];
+  expect(parseCod(xml).name).toBe('small');
+  act(() => store.dispatch(server.Actions.deckUpload({
+    path, requestId, treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, { id: 42, name: 'small', file: {} }),
+  })));
+  await act(() => started);
+  expect(migration.result?.decks).toMatchObject({
+    imported: [{ deckId: 42, name: 'small' }],
+    failed: [{ name: 'Burn', reason: 'storageLimit' }],
+    notStarted: 0,
+  });
 });
 
 it('keeps local imports available but never sends deck writes without a loaded list', async () => {

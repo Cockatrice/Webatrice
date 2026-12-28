@@ -97,6 +97,13 @@ describe('DeckEditorHeader', () => {
     expect(screen.getByText(label)).toBeInTheDocument();
   });
 
+  it('explains a size refusal and keeps export available', () => {
+    const props = renderHeader({ saveState: 'tooLarge' });
+    expect(screen.getByRole('alert')).toHaveTextContent('DeckStorageSize.save');
+    fireEvent.click(screen.getByRole('button', { name: 'DeckHeader.export' }));
+    expect(props.onExport).toHaveBeenCalled();
+  });
+
   it('reports a failed save and retries it', () => {
     const props = renderHeader({ saveState: 'failed' });
     expect(screen.getByRole('alert')).toHaveTextContent('DeckHeader.saveFailed');

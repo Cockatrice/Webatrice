@@ -70,6 +70,31 @@ afterEach(() => {
 });
 
 describe('useDeckAutosave', () => {
+  it('keeps an oversized draft editable and uploads it only after it shrinks', async () => {
+    const webClient = createMockWebClient();
+    const onStored = vi.fn();
+    const { store } = renderWithProviders(<Probe initial={null} deckId={null} draft={{ key: 'A', onStored }} />, {
+      preloadedState: connectedState, webClient,
+    });
+    current = { ...deck, meta: { ...deck.meta, description: '界'.repeat(22_000) } };
+    save();
+    expect(latest).toMatchObject({ saveState: 'tooLarge', isModified: true });
+    await act(async () => expect(await latest.saveNow()).toBe(false));
+    expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+    expect(latest.savedSignature()).toBeNull();
+    expect(onStored).not.toHaveBeenCalled();
+
+    current = EDITED;
+    save();
+    expect(webClient.request.session.deckUpload).toHaveBeenCalledOnce();
+    act(() => store.dispatch(server.Actions.deckUpload({
+      path: '', requestId: vi.mocked(webClient.request.session.deckUpload).mock.calls[0][5],
+      treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, { id: 42 }),
+    })));
+    expect(onStored).toHaveBeenCalledExactlyOnceWith(42, deckSaveSignature(EDITED));
+    expect(latest.isModified).toBe(false);
+  });
+
   it('rejects a stale debounce target after the deck changes', () => {
     const view = setup();
     const staleSchedule = latest.scheduleSave;

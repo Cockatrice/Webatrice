@@ -10,6 +10,7 @@ import type { RootState } from '@app/store';
 
 import { deckMoveTarget, decksUnderFolder } from '../deckFolders';
 import { getDeckSaveRegistry, holdsUnsavedWork, type DeckSaveSnapshot } from '../deckSaveRegistry';
+import { exceedsDeckStorageLimit } from '../deckStorageSize';
 import type { FlatDeck } from '../deckTree';
 
 interface Move {
@@ -73,6 +74,11 @@ export function useDeckMove(onCopied: (deck: FlatDeck, copyId: number) => void, 
     }
     const source = check(move);
     if (source) {
+      if (exceedsDeckStorageLimit(deck)) {
+        onError(t('DeckStorageSize.move'));
+        finish();
+        return;
+      }
       move.stage = 'uploading';
       client.request.session.deckUpload(move.target, 0, deck, source.isPublic, source.colorIdentity, requestId);
     }

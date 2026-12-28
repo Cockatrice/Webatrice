@@ -18,6 +18,7 @@ import { clearDeckEditorCache, getCachedDeck, setCachedDeck } from '../deckEdito
 import { deckSaveSignature } from '../deckPersistence';
 import { getDeckSaveRegistry } from '../deckSaveRegistry';
 import { deckPathSiblings, parentPath, privatePath, publicPath, similarDeckFolders } from '../fixtures/deckPathSiblings';
+import { sizedDeckXml } from '../fixtures/deckStorageSize';
 import type { HydratedDeck } from '../types';
 import { useDeckAutosave, type DeckAutosave } from './useDeckAutosave';
 import { clearDecksListCache, useDeckList, type UseDeckList } from './useDeckList';
@@ -213,6 +214,25 @@ describe('useDeckList', () => {
     expect(hasUnloadRisk()).toBe(true);
     act(() => store.dispatch(uploaded(8, importId)));
     expect(onDeckCreated).toHaveBeenCalledExactlyOnceWith(8);
+    expect(hasUnloadRisk()).toBe(false);
+  });
+
+  it('allows exactly 65,535 UTF-8 bytes and starts no upload or unload guard one byte above', () => {
+    const { store, webClient } = setup();
+    const full = sizedDeckXml(65_535);
+    act(() => {
+      expect(latest.importDeck(sizedDeckXml(65_536))).toBe(false);
+    });
+    expect(latest.storageError).toBe('DeckStorageSize.import');
+    expect(hasUnloadRisk()).toBe(false);
+    act(() => {
+      expect(latest.importDeck(full)).toBe(true);
+    });
+    expect(webClient.request.session.deckUpload).toHaveBeenCalledExactlyOnceWith('', 0, full, undefined, '', expect.any(String));
+    const requestId = vi.mocked(webClient.request.session.deckUpload).mock.calls[0][5];
+    act(() => store.dispatch(server.Actions.deckUpload({
+      path: '', requestId, treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, { id: 42, name: 'Burn' }),
+    })));
     expect(hasUnloadRisk()).toBe(false);
   });
 
@@ -462,6 +482,23 @@ describe('useDeckList', () => {
 
       act(() => latest.deleteFolder(''));
       expect(webClient.request.session.deckDelDir).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the source in place when the downloaded deck cannot fit in a new copy', () => {
+      const { webClient, store, listForMove } = setup('Modern');
+      act(() => store.dispatch(server.Actions.backendDecks({ deckList: folderTree() })));
+      const done = vi.fn();
+      act(() => latest.moveDeck(latest.decks[0], 'Modern/Old', done));
+      const requestId = listForMove();
+      act(() => store.dispatch(server.Actions.deckDownloaded({ deckId: 3, deck: sizedDeckXml(65_536), requestId })));
+      expect(latest.storageError).toBe('DeckStorageSize.move');
+      expect(done).toHaveBeenCalledOnce();
+      expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+      act(() => store.dispatch(server.Actions.deckUpload({
+        path: 'Modern/Old', requestId, treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, { id: 12, name: 'Burn' }),
+      })));
+      expect(webClient.request.session.deckDel).not.toHaveBeenCalled();
+      expect(latest.decks.some((deck) => deck.id === 3)).toBe(true);
     });
 
     it('moves a deck by uploading a copy into the target, then deleting the original', () => {

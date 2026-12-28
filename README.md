@@ -31,6 +31,12 @@ doesn't expose Web Crypto's digest API, the client uses a local hashing library.
 advertised by Servatrice 3.1 or the older salted password protocol on 3.0. Servers without either capability
 can still receive a typed password directly.
 
+## Saving large decks
+
+Stock Servatrice 3.0 and 3.1.2 can report a successful save after cutting off a deck at 65,535 bytes. Webatrice checks the UTF-8 size of the final deck XML before uploading, updating, moving or sharing it from the editor. Printing details and XML escaping can make a small source file exceed the limit.
+
+If a deck is too large, export a local copy before leaving the editor. Shorten the deck or split it into smaller decks to save it on the server. Webatrice applies the same limit to custom servers because the protocol does not advertise their storage capacity. It cannot check XML that the server generates itself, including shares made from a stored deck or folder.
+
 ## Getting started
 
 ```bash

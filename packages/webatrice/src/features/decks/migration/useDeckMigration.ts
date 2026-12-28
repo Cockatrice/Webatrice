@@ -18,6 +18,7 @@ import {
   type ImportLookups,
 } from '../deckImport';
 import { extraZoneSummary } from '../deckFiles';
+import { exceedsDeckStorageLimit } from '../deckStorageSize';
 import type { SourceFile } from './fileSources';
 import {
   canApplyDeckImportStep,
@@ -59,7 +60,7 @@ export interface DeckPreview {
   problem?: DeckScanProblem;
 }
 
-export type DeckFailure = 'flood' | 'server' | 'timeout' | 'folder';
+export type DeckFailure = 'flood' | 'server' | 'timeout' | 'folder' | 'storageLimit';
 
 export interface DeckMigrationResult {
   imported: Array<{ id: string; deckId?: number; name: string; path: string; renamedFrom?: string; unknownCount: number }>;
@@ -351,6 +352,10 @@ export function useDeckMigration() {
       setProgress({ done: uploaded, total: plan.uploads.length, current: step.upload.name, creatingFolder: false });
       const rows = resolveWithLookups(deck.cards, lookups ?? { hinted: new Map(), byName: new Map() });
       const xml = buildImportedDeckCod(deck, rows, { name: step.upload.name, format: deck.format, t });
+      if (exceedsDeckStorageLimit(xml)) {
+        failures.set(index, { reason: 'storageLimit' });
+        return 'failed';
+      }
       const requestId = newRequestId();
       const response = awaitResponse(uploads.current, requestId, UPLOAD_TIMEOUT_MS);
       webClient.request.session.deckUpload(step.upload.path, 0, xml, undefined, resolvedImportColorIdentity(rows) || undefined, requestId);

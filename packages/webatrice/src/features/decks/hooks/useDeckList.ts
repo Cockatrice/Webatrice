@@ -29,6 +29,7 @@ import {
   type DeckFolderView,
   type DeckMoveTarget,
 } from '../deckFolders';
+import { exceedsDeckStorageLimit } from '../deckStorageSize';
 import { summariesEqual, summarizeDeck, type DeckSummary } from '../deckSummary';
 import type { FlatDeck } from '../deckTree';
 import {
@@ -258,7 +259,11 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     confirm: (checked) => setConsent(checked ? publicDestination : null),
   };
 
-  const canUpload = () => {
+  const canUpload = (xml: string) => {
+    if (exceedsDeckStorageLimit(xml)) {
+      setStorageError(t('DeckStorageSize.import'));
+      return false;
+    }
     if (!folderPath) {
       return server.Selectors.getIsConnected(store.getState());
     }
@@ -270,18 +275,19 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
   };
 
   const createDeck = (name: string, format: string): boolean => {
-    if (!canUpload()) {
+    const deckName = name || t('Decks.list.defaultDeckName');
+    const xml = emptyCod(deckName, format);
+    if (!canUpload(xml)) {
       return false;
     }
-    const deckName = name || t('Decks.list.defaultDeckName');
     const requestId = newRequestId();
     pendingUploadsRef.current.push({ path: folder.path, name: deckName, requestId });
-    webClient.request.session.deckUpload(folder.path, 0, emptyCod(deckName, format), undefined, undefined, requestId);
+    webClient.request.session.deckUpload(folder.path, 0, xml, undefined, undefined, requestId);
     return true;
   };
 
   const importDeck = (xml: string, colorIdentity = ''): boolean => {
-    if (!canUpload()) {
+    if (!canUpload(xml)) {
       return false;
     }
     const requestId = newRequestId();

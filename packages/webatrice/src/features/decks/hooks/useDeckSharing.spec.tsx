@@ -7,6 +7,7 @@ import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
 import { connected31State, connectedState, createMockWebClient, renderWithProviders } from '../../../__test-utils__';
 import { deckPathSiblings, privatePath, publicPath, similarDeckFolders } from '../fixtures/deckPathSiblings';
+import { sizedDeckXml } from '../fixtures/deckStorageSize';
 import { useDeckShareCreate, useDeckSharingSupported, useDeckVisibility } from './useDeckSharing';
 
 let create$: ReturnType<typeof useDeckShareCreate>;
@@ -105,6 +106,15 @@ describe('useDeckShareCreate', () => {
       { name: 'Public', folderPath: publicPath }, expect.any(String),
     );
     expect(webClient.request.session.deckSetVisibility).toHaveBeenCalledWith({ folderPath: publicPath, isPublic: false });
+  });
+
+  it('refuses oversized inline XML without blocking an ID-based share', () => {
+    const { webClient } = setup();
+    act(() => create$.create({ name: 'Share', items: [{ deckList: sizedDeckXml(65_536) }] }));
+    expect(create$.state).toEqual({ status: 'failed', message: 'DeckStorageSize.share' });
+    expect(webClient.request.session.deckShareCreate).not.toHaveBeenCalled();
+    act(() => create$.create({ name: 'Share', items: [{ deckId: 7 }] }));
+    expect(webClient.request.session.deckShareCreate).toHaveBeenCalledOnce();
   });
 
   it('sends the share, then builds the link to this page and copies it', async () => {

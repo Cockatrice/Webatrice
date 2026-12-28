@@ -11,6 +11,7 @@ import { useKnownHosts } from '@app/feature-widgets/known-hosts';
 
 import { DECK_PATH_ERROR_KEYS, deckPathError } from '../deckFolders';
 import { buildDeckShareLink, shareServerFromEndpoint } from '../deckSharing';
+import { exceedsDeckStorageLimit } from '../deckStorageSize';
 import type { DeckVisibility } from '../deckTree';
 
 export function useDeckSharingSupported(): boolean {
@@ -102,6 +103,10 @@ export function useDeckShareCreate() {
     const problem = params.folderPath && folderProblem(params.folderPath);
     if (problem) {
       setState({ status: 'failed', message: t(DECK_PATH_ERROR_KEYS[problem]) });
+      return;
+    }
+    if (params.items?.some(({ deckList }) => deckList && exceedsDeckStorageLimit(deckList))) {
+      setState({ status: 'failed', message: t('DeckStorageSize.share') });
       return;
     }
     requestServer.current = shareServer;

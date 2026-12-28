@@ -4,6 +4,8 @@ import type { ServerInfo_DeckStorage_TreeItem } from '@cockatrice/sockatrice/gen
 import { useReduxEffect, useRequestTracker } from '@app/hooks';
 import { parseCod } from '@app/services';
 
+import { exceedsDeckStorageLimit } from '../deckStorageSize';
+
 export function useImportDeckCopy(onImported: (deckId: number) => void) {
   const webClient = useWebClient();
   const requests = useRequestTracker();
@@ -22,7 +24,10 @@ export function useImportDeckCopy(onImported: (deckId: number) => void) {
     requests.settle(requestId);
   }, server.Types.DECK_UPLOAD_FAILED, [requests]);
 
-  return (xml: string, colorIdentity?: string) => {
+  return (xml: string, colorIdentity?: string): 'tooLarge' | void => {
+    if (exceedsDeckStorageLimit(xml)) {
+      return 'tooLarge';
+    }
     try {
       parseCod(xml);
     } catch {
