@@ -7,7 +7,7 @@ import { WebSocketConnectReason } from '../../src/types/ConnectOptions';
 import { accountPassword } from '../../src/commands/session/accountPassword';
 import { loginWithFreshSalt } from '../../src/commands/session/loginWithChallenge';
 import {
-  connectRaw, createWebClientForTest, getMockResponse, getMockWebSocket, getWebClient, openMockWebSocket,
+  connectAndHandshake, connectRaw, createWebClientForTest, getMockResponse, getMockWebSocket, getWebClient, openMockWebSocket,
 } from '../../src/testing/setup';
 import { findLastSessionCommand } from '../../src/testing/command-capture';
 import { buildResponse, buildResponseMessage, buildSessionEventMessage, deliverMessage } from '../../src/testing/protobuf-builders';
@@ -24,6 +24,22 @@ function identifyServer(supportsChallengeResponse = true) {
   deliverMessage(buildSessionEventMessage(Data.Event_ServerIdentification_ext, create(Data.Event_ServerIdentificationSchema, {
     protocolVersion: 14, serverOptions: 1, supportsChallengeResponse,
   })));
+}
+
+function rejectLoginWithDelayedClose() {
+  connectAndHandshake();
+  const socket = getMockWebSocket();
+  socket.close.mockImplementation(() => {
+    socket.readyState = WebSocket.CLOSING;
+  });
+  const { cmdId } = findLastSessionCommand(Data.Command_Login_ext);
+  deliverMessage(buildResponseMessage(buildResponse({ cmdId, responseCode: Data.Response_ResponseCode.RespWrongPassword })));
+  expect(socket.readyState).toBe(WebSocket.CLOSING);
+  expect(getMockResponse().session.loginFailed).toHaveBeenCalledTimes(1);
+  return () => {
+    socket.readyState = WebSocket.CLOSED;
+    socket.onclose?.();
+  };
 }
 
 function beginDerivation() {
@@ -47,6 +63,33 @@ function beginDerivation() {
   expect(prepare).toHaveBeenCalledTimes(1);
   return { pending, resolve, reject };
 }
+
+it('keeps the pending login when the rejected socket closes while a retry connects', () => {
+  const finishClose = rejectLoginWithDelayedClose();
+  getWebClient().request.authentication.login({ host: 'second', port: '4748', userName: 'bob', password: 'retry' });
+  const retry = getMockWebSocket();
+  expect(retry.readyState).toBe(WebSocket.CONNECTING);
+  finishClose();
+  expect(getWebClient().status).toBe(StatusEnum.CONNECTING);
+  openMockWebSocket();
+  identifyServer();
+  expect(findLastSessionCommand(Data.Command_RequestPasswordSalt_ext).value.userName).toBe('bob');
+  expect(retry.close).not.toHaveBeenCalled();
+});
+
+it('keeps the retry and its proof when the rejected socket closes during derivation', async () => {
+  const finishClose = rejectLoginWithDelayedClose();
+  const { pending, resolve } = beginDerivation();
+  const retry = getMockWebSocket();
+  finishClose();
+  vi.advanceTimersByTime(1_000);
+  resolve({ hashedPassword: '$challenge$new$reply', credential: '$scrypt$stored' });
+  await pending;
+  await Promise.resolve();
+  expect(getMockWebSocket()).toBe(retry);
+  expect(getMockResponse().session.loginFailed).toHaveBeenCalledTimes(1);
+  expect(findLastSessionCommand(Data.Command_Login_ext).value.hashedPassword).toBe('$challenge$new$reply');
+});
 
 it.each(['resolve', 'reject'] as const)('ignores a superseded key derivation that later %ss', async (outcome) => {
   const { pending, resolve, reject } = beginDerivation();
