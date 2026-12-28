@@ -3,7 +3,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 import { games } from '@cockatrice/datatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
-import { Event_MoveCardSchema } from '@cockatrice/sockatrice/generated';
+import { CardAttribute, Event_MoveCardSchema } from '@cockatrice/sockatrice/generated';
 import { ZoneName } from '@cockatrice/sockatrice';
 
 import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
@@ -92,10 +92,16 @@ describe('the board from the keyboard', () => {
     key(ogre, { key: 'ArrowRight', shiftKey: true });
     expect(cardEl(WALL.id, 'battlefield')).toHaveFocus();
     key(cardEl(WALL.id, 'battlefield'), { key: 'Enter' });
-    const tapped = Object.entries(game)
-      .flatMap(([method, fn]) => (vi.isMockFunction(fn) ? fn.mock.calls.map((call) => [method, call[1]]) : []));
-    expect(JSON.stringify(tapped)).toContain(String(OGRE.id));
-    expect(JSON.stringify(tapped)).toContain(String(WALL.id));
+    const taps = vi.mocked(game.setCardAttr).mock.calls.map(([gameId, params, judgeTargetId]) =>
+      ({ gameId, params, judgeTargetId }));
+    expect(taps).toHaveLength(2);
+    for (const { id } of [OGRE, WALL]) {
+      expect(taps).toContainEqual({
+        gameId: 1,
+        params: { zone: ZoneName.TABLE, cardId: id, attribute: CardAttribute.AttrTapped, attrValue: '1' },
+        judgeTargetId: undefined,
+      });
+    }
   });
 
   it('moves a card to the graveyard through the menu Shift+F10 opens on it', () => {
