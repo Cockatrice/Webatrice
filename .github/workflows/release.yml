@@ -4,9 +4,7 @@ name: Release
 # and of the @cockatrice/webatrice@<v> GitHub Release that deploy.yml consumes.
 # Version PR maintenance lives in changesets.yml.
 #
-# Detection signal is per-package CHANGELOG.md diff vs HEAD~1: only
-# `changeset version` writes those files, so a CHANGELOG change on master is
-# the precise signal that the package was in the Version PR just merged.
+# A release updates both the package version and its CHANGELOG.md.
 #
 # No workflow_dispatch — recovery from a failed publish is "Re-run all jobs"
 # in the Actions UI.
@@ -27,7 +25,11 @@ concurrency:
 jobs:
   detect:
     name: Detect released packages
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: >-
+      github.repository == 'Cockatrice/Webatrice' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     outputs:
       sockatriceReleased: ${{ steps.filter.outputs.sockatriceReleased }}
@@ -38,25 +40,18 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-          # depth 2 so HEAD~1 exists for the paths-filter diff base
           fetch-depth: 2
           persist-credentials: false
 
-      # paths-filter@v4 rejects rev expressions like HEAD~1 in `base:` —
-      # resolve to a concrete SHA first.
-      - name: Resolve previous commit SHA
-        id: prev
-        run: echo "sha=$(git rev-parse HEAD~1)" >> "$GITHUB_OUTPUT"
-
-      - name: Filter released CHANGELOGs
-        id: filter
-        uses: dorny/paths-filter@fbd0ab8f3e69293af611ebaee6363fc25e6d187d  # v4.0.1
+      - name: Setup Node
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e  # v6.4.0
         with:
-          base: ${{ steps.prev.outputs.sha }}
-          filters: |
-            sockatriceReleased: ['packages/sockatrice/CHANGELOG.md']
-            datatriceReleased: ['packages/datatrice/CHANGELOG.md']
-            webatriceReleased: ['packages/webatrice/CHANGELOG.md']
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Detect package version and changelog updates
+        id: filter
+        run: node scripts/release-checks.mjs detect >> "$GITHUB_OUTPUT"
 
   libraries:
     name: Publish libraries
@@ -191,10 +186,16 @@ jobs:
         with:
           subject-path: ${{ steps.meta.outputs.archive }}
 
+      - name: Verify existing release tag
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: node scripts/release-checks.mjs verify-tag "$RELEASE_TAG"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@b4309332981a82ec1c5618f44dd2e27cc8bfbfda  # v3.0.0
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.event.workflow_run.head_sha }}
           name: ${{ steps.meta.outputs.tag }}
           generate_release_notes: true
           files: ${{ steps.meta.outputs.archive }}

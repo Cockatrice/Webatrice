@@ -16,7 +16,12 @@ permissions:
 jobs:
   detect:
     name: Detect changeset additions
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: >-
+      github.repository == 'Cockatrice/Webatrice' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') ||
+       (github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     outputs:
       changesetsTouched: ${{ steps.filters.outputs.changesetsTouched }}
@@ -24,29 +29,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
-          # depth 2 so HEAD~1 exists for the paths-filter diff base
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 2
           persist-credentials: false
 
-      # paths-filter@v4 rejects rev expressions like HEAD~1 in `base:` —
-      # resolve to a concrete SHA first.
-      - name: Resolve previous commit SHA
-        id: prev
-        run: echo "sha=$(git rev-parse HEAD~1)" >> "$GITHUB_OUTPUT"
-
       - name: Filter changeset additions
         id: filters
-        uses: dorny/paths-filter@fbd0ab8f3e69293af611ebaee6363fc25e6d187d  # v4.0.1
-        with:
-          base: ${{ steps.prev.outputs.sha }}
-          filters: |
-            changesetsTouched: { added|modified: ['.changeset/*.md', '!.changeset/README.md'] }
+        run: |
+          files=$(git diff --name-only --no-renames --diff-filter=AM HEAD^1 HEAD -- \
+            ':(glob).changeset/*.md' ':(exclude).changeset/README.md')
+          if [[ -n "$files" ]]; then
+            echo "changesetsTouched=true" >> "$GITHUB_OUTPUT"
+          fi
 
   version-pr:
     name: Open or update Version Packages PR
     needs: [detect]
-    if: ${{ needs.detect.outputs.changesetsTouched == 'true' || github.event_name == 'workflow_dispatch' }}
+    if: >-
+      needs.detect.result == 'success' &&
+      (needs.detect.outputs.changesetsTouched == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -55,7 +56,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
           # CHANGESETS_TOKEN (PAT) lets the bot-authored Version Packages PR
           # trigger CI on itself; the default GITHUB_TOKEN cannot.

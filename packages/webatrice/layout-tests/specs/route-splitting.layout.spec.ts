@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 import { openHarness, settle } from '../fixtures/harness';
 
 for (const route of ['game', 'deck'] as const) {
-  test(`${route} keeps shell geometry while loading and restores on reload`, async ({ page }) => {
+  const tag = route === 'game' ? '@smoke' : [];
+  test(`${route} keeps shell geometry while loading and restores on reload`, { tag }, async ({ page }) => {
     const file = route === 'game' ? 'game/Game' : 'decks/DeckEditor';
     let release!: () => void;
     const gate = new Promise<void>(resolve => {
