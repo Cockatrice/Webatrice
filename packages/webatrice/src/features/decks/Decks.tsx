@@ -57,15 +57,15 @@ function Decks() {
     (deckId: number) => navigate(generatePath(RouteEnum.DECK, { deckId: String(deckId) })),
     [navigate],
   );
-  const list = useDeckList({ onDeckCreated: openDeckById, folderPath: requestedPath });
+  const session = useAppSelector(server.Selectors.selectSessionEpoch);
+  const [importTarget, setImportTarget] = useState<{ session: number; path: string } | null>(null);
+  const importOpen = importTarget?.session === session;
+  const list = useDeckList({ onDeckCreated: openDeckById, folderPath: requestedPath, openAfterCreate: !importOpen });
   const grid = useDeckGrid(list.decks, list.summaries);
   const files = useDeckFileDownloads();
   const [viewMode, setViewMode] = useDeckListViewMode();
 
   const [createOpen, setCreateOpen] = useState(false);
-  const session = useAppSelector(server.Selectors.selectSessionEpoch);
-  const [importTarget, setImportTarget] = useState<{ session: number; path: string } | null>(null);
-  const importOpen = importTarget?.session === session;
   const openImport = () => setImportTarget((current) => current?.session === session ? current : { session, path: requestedPath });
   const [importFailures, setImportFailures] = useState(0);
   const [migrateOpen, setMigrateOpen] = useState(false);

@@ -135,9 +135,10 @@ export interface UseDeckList {
   moveDeck: (deck: FlatDeck, targetPath: string, onDone?: () => void) => void;
 }
 
-export function useDeckList({ onDeckCreated, folderPath = '' }: {
+export function useDeckList({ onDeckCreated, folderPath = '', openAfterCreate = true }: {
   onDeckCreated: (deckId: number) => void;
   folderPath?: string;
+  openAfterCreate?: boolean;
 }): UseDeckList {
   const webClient = useWebClient();
   const store = useStore<RootState>();
@@ -215,12 +216,14 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
 
   useReduxEffect<{ path: string; treeItem: ServerInfo_DeckStorage_TreeItem; requestId?: string }>(
     ({ payload: { path, treeItem, requestId } }) => {
-      if (takeUpload(path, requestId, treeItem) && treeItem.id) {
+      // Settle even a late New Deck reply, but leave an active import in control of navigation.
+      const upload = takeUpload(path, requestId, treeItem);
+      if (upload && treeItem.id && (upload.importSession !== undefined || openAfterCreate)) {
         onDeckCreated(treeItem.id);
       }
     },
     server.Types.DECK_UPLOAD,
-    [onDeckCreated],
+    [onDeckCreated, openAfterCreate],
   );
 
   useReduxEffect<CommandFailedPayload & { path: string; requestId?: string }>(

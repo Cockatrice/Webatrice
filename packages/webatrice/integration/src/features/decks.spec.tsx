@@ -9,6 +9,7 @@ import { RouteEnum } from '@app/types';
 import sidebarCopy from '../../../src/features/decks/components/list/DeckStorageSidebar.i18n.json';
 import { deckPathSiblings, privateName, publicName } from '../../../src/features/decks/fixtures/deckPathSiblings';
 import defaultCopy from '../../../src/i18n-default.json';
+import { hasUnloadRisk } from '../../../src/services/unloadGuard';
 import {
   Command_DeckDel_ext,
   Command_DeckDelDir_ext,
@@ -456,6 +457,39 @@ describe('Decks (integration)', () => {
       })));
     });
     expect(await screen.findByTestId('location')).toHaveTextContent('/deck/9');
+  });
+
+  it('keeps a new paste open when an earlier New Deck succeeds and opens the imported deck', async () => {
+    await loadTree();
+    fireEvent.click(screen.getByRole('button', { name: 'Decks.list.newDeck' }));
+    fireEvent.change(screen.getByPlaceholderText('CreateDeckDialog.namePlaceholder'), { target: { value: 'Brew' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Common.action.create' }));
+    const first = findLastSessionCommand(Command_DeckUpload_ext);
+
+    fireEvent.click(screen.getByRole('button', { name: 'ImportMenu.import' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'ImportMenu.pasteOrOpen' }));
+    fireEvent.change(screen.getByLabelText('ImportDeckDialog.deckName'), { target: { value: 'Brew' } });
+    fireEvent.change(screen.getByLabelText('ImportDeckDialog.decklist'), { target: { value: '2 Forest' } });
+
+    function saved(cmdId: number, id: number) {
+      act(() => deliverMessage(buildResponseMessage(buildResponse({
+        cmdId, ext: Response_DeckUpload_ext,
+        value: create(Response_DeckUploadSchema, { newFile: deckFile(id, 'Brew') }),
+      }))));
+    }
+    saved(first.cmdId, 41);
+    expect(screen.queryByTestId('location')).toBeNull();
+    expect(screen.getByLabelText('ImportDeckDialog.decklist')).toHaveValue('2 Forest');
+    expect(hasUnloadRisk()).toBe(true);
+    expect(tile('Brew')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'ImportDeckDialog.next' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'ImportDeckDialog.importCards' }));
+    const uploads = findAllSessionCommands(Command_DeckUpload_ext);
+    expect(uploads).toHaveLength(2);
+    saved(uploads[1].cmdId, 42);
+    expect(await screen.findByTestId('location')).toHaveTextContent('/deck/42');
+    expect(hasUnloadRisk()).toBe(false);
   });
 
   it('imports a pasted decklist after resolving its cards, keeping unknown cards', async () => {
