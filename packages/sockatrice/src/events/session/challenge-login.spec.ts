@@ -7,6 +7,7 @@ import type { Mock } from 'vitest';
 import * as Data from '../../generated';
 import { WebClient } from '../../WebClient';
 import { consumePendingOptions } from '../../utils/connectionState';
+import { CommandFailure } from '../../types/CommandFailure';
 import { WebSocketConnectReason } from '../../types/ConnectOptions';
 import { StatusEnum } from '../../types/StatusEnum';
 import { accountPassword } from '../../commands/session/accountPassword';
@@ -91,6 +92,28 @@ it('logs in a legacy row with a remembered legacy hash', async () => {
   assertStored(legacy);
 });
 
+it('reuses a matching legacy hash when a 3.1 server omits the nonce for an unmigrated account', async () => {
+  await begin({ password: undefined, hashedPassword: legacy });
+  last()[2].onSuccess(create(Data.Response_PasswordSaltSchema, { passwordSalt: legacySalt, needsMigration: true }));
+  await waitForLogin();
+  expect(last()[1]).toMatchObject({ hashedPassword: legacy, password: '' });
+  assertStored(legacy);
+});
+
+it.each([
+  { name: 'no credentials', hashedPassword: undefined, nonce: undefined },
+  { name: 'a challenge but no credentials', hashedPassword: undefined, nonce },
+  { name: 'a hash from a previous salt', hashedPassword: legacy, nonce: undefined },
+])('asks for a password before logging in to a legacy account with $name', async ({ hashedPassword, nonce }) => {
+  await begin({ password: undefined, hashedPassword });
+  last()[2].onSuccess(create(Data.Response_PasswordSaltSchema, { passwordSalt: 'legacySalt000002', needsMigration: true, nonce }));
+  await settled(() => expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledExactlyOnceWith({
+    localFailure: 'passwordRequired',
+  }));
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(WebClient.instance.disconnect).toHaveBeenCalledOnce();
+});
+
 it('logs in a scrypt row with a remembered verifier without plaintext', async () => {
   await begin({ password: undefined, hashedPassword: verifier });
   await last()[2].onSuccess(challenge());
@@ -137,6 +160,8 @@ it.each([
   { nonce: new Uint8Array(33) },
   { scryptSalt: '' },
   { scryptSalt: 'A'.repeat(92) },
+  { scryptSalt: Buffer.alloc(65).toString('base64') },
+  { passwordSalt: 'A'.repeat(89) },
   { passwordSalt: '', needsMigration: true },
 ])('refuses an incomplete or malformed challenge without sending credentials (%j)', async (fields) => {
   await begin();
@@ -184,15 +209,40 @@ it('registers a fresh scrypt verifier, then obtains a fresh nonce for auto-login
   assertStored(credential);
 });
 
-it('activates first, then obtains a fresh nonce and derives the current login key', async () => {
+async function acceptActivation() {
   await begin({ reason: WebSocketConnectReason.ACTIVATE_ACCOUNT, token: 'token' });
   expect(send).toHaveBeenCalledTimes(1);
   expect(last()[0]).toBe(Data.Command_Activate_ext);
   last()[2].onResponseCode[Data.Response_ResponseCode.RespActivationAccepted]();
+  expect(WebClient.instance.response.session.accountActivationSuccess).toHaveBeenCalledOnce();
   expect(last()[0]).toBe(Data.Command_RequestPasswordSalt_ext);
+}
+
+it('activates first, then obtains a fresh nonce and derives the current login key', async () => {
+  await acceptActivation();
   await last()[2].onSuccess(challenge());
   await waitForLogin();
   expect(last()[1].hashedPassword).toBe(responseFor(key));
+});
+
+it('reports a rejected salt request after activation as a login failure', async () => {
+  await acceptActivation();
+  const responseCode = Data.Response_ResponseCode.RespTooManyRequests;
+  last()[2].onError(responseCode, create(Data.ResponseSchema, { responseCode }));
+  expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledExactlyOnceWith({ responseCode });
+  expect(WebClient.instance.response.session.accountActivationFailed).not.toHaveBeenCalled();
+  expect(WebClient.instance.disconnect).toHaveBeenCalledOnce();
+  expect(send).toHaveBeenCalledTimes(2);
+});
+
+it('settles auto-login without cancelling reconnect if the socket drops after activation', async () => {
+  await acceptActivation();
+  const responseCode = Data.Response_ResponseCode.RespNotConnected;
+  last()[2].onError(responseCode, create(Data.ResponseSchema, { responseCode }), CommandFailure.Disconnected);
+  expect(WebClient.instance.response.session.loginFailed).toHaveBeenCalledExactlyOnceWith(undefined);
+  expect(WebClient.instance.response.session.accountActivationFailed).not.toHaveBeenCalled();
+  expect(WebClient.instance.disconnect).not.toHaveBeenCalled();
+  expect(send).toHaveBeenCalledTimes(2);
 });
 
 it('resets to a fresh scrypt verifier without reusing the existing account salt', async () => {
