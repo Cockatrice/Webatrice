@@ -100,12 +100,18 @@ export function deckMoveTarget(root: ServerInfo_DeckStorage_Folder | undefined, 
   return isPublic ? 'public' : 'private';
 }
 
+export const DECK_PATH_ERROR_KEYS = {
+  tooLong: 'Decks.folderPathTooLong',
+  ambiguous: 'Decks.folderPathAmbiguous',
+  unavailable: 'Decks.folderUnavailable',
+} as const;
+
 export function deckPathError(root: ServerInfo_DeckStorage_Folder | undefined, path: string) {
   const target = deckMoveTarget(root, path);
   if (target === 'ambiguous') {
-    return deckPathTooLong(path) ? 'Decks.folderPathTooLong' : 'Decks.folderPathAmbiguous';
+    return deckPathTooLong(path) ? 'tooLong' : 'ambiguous';
   }
-  return root && target === 'missing' ? 'Decks.folderUnavailable' : null;
+  return root && target === 'missing' ? 'unavailable' : null;
 }
 
 export function findDeckFolder(

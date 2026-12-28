@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { server, type CommandFailedPayload } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
-import { useActionFeed, useCommandFailureMessage, useReduxEffect, useRequestTracker } from '@app/hooks';
+import { useActionFeed, useCommandFailureMessage, useDeckListRequest, useReduxEffect, useRequestTracker } from '@app/hooks';
 import { onSessionEnd } from '@app/services/session';
 import type { RootState } from '@app/store';
 
@@ -27,6 +27,7 @@ export function useDeckMove(onCopied: (deck: FlatDeck, copyId: number) => void, 
   const { t } = useTranslation();
   const describeFailure = useCommandFailureMessage();
   const requests = useRequestTracker();
+  const { request: listDecks } = useDeckListRequest();
   const pending = useRef<Move | null>(null);
   const finish = useCallback(() => {
     const move = pending.current;
@@ -111,7 +112,7 @@ export function useDeckMove(onCopied: (deck: FlatDeck, copyId: number) => void, 
     }
     pending.current = { deck, target, save: registry.getSnapshot(deck.id), stage: 'listing', onDone };
     if (check(pending.current)) {
-      client.request.session.deckList();
+      listDecks();
     }
   };
 }

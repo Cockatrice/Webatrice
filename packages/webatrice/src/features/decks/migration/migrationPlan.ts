@@ -101,6 +101,7 @@ export interface PlannedUpload {
   path: string;
   name: string;
   renamedFrom?: string;
+  public?: true;
 }
 
 export interface PlannedFolder {
@@ -162,7 +163,7 @@ export function canApplyDeckImportStep(
 ): boolean {
   const path = 'parent' in step ? step.parent : step.path;
   const target = deckMoveTarget(current, path);
-  if (target === 'ambiguous' || target === 'missing' || (target === 'public' && !isUnderPublicFolder(original, path))) {
+  if (target === 'ambiguous' || target === 'missing' || (target === 'public') !== isUnderPublicFolder(original, path)) {
     return false;
   }
   const folder = findDeckFolder(current, path)!;
@@ -247,7 +248,11 @@ export function planDeckImport(
       remember(folder.parent, folder.name);
       plan.folders.push(folder);
     }
-    plan.uploads.push({ id: item.id, path, name, ...(renamedFrom ? { renamedFrom } : {}) });
+    plan.uploads.push({
+      id: item.id, path, name,
+      ...(renamedFrom ? { renamedFrom } : {}),
+      ...(isUnderPublicFolder(root, path) ? { public: true } : {}),
+    });
   }
   plan.folders.sort((a, b) => joinDeckPath(a.parent, a.name).split('/').length - joinDeckPath(b.parent, b.name).split('/').length);
   return plan;

@@ -21,6 +21,7 @@ import {
   deckFolderTree,
   deckMoveTarget,
   deckPathError,
+  DECK_PATH_ERROR_KEYS,
   decksUnderFolder,
   listDeckFolder,
   type DeckFolderEntry,
@@ -35,6 +36,13 @@ import {
   readDeckSummaries, writeDeckSummary, type CachedDeckSummary,
 } from '../deckSummaryCache';
 import { useDeckMove } from './useDeckMove';
+
+const FOLDER_NAME_ERROR_KEYS = {
+  empty: 'CreateFolder.problem.empty',
+  tooLong: 'CreateFolder.problem.tooLong',
+  nameTooLong: 'CreateFolder.problem.nameTooLong',
+  exists: 'CreateFolder.problem.exists',
+} as const;
 
 const summaryCache: Map<number, DeckSummary> = new Map();
 const documentCache: Map<number, string> = new Map();
@@ -120,7 +128,6 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     clearDecksListCache();
     memoryScope = scope;
   }
-  const [listError, setListError] = useState<string | null>(null);
   const [storageError, setStorageError] = useState<string | null>(null);
 
   const [summaries, setSummaries] = useState<Map<number, DeckSummary>>(() => new Map(summaryCache));
@@ -140,7 +147,6 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
   }, [scope, webClient]);
 
   const clearSummaries = useCallback(() => {
-    setListError(null);
     if (scope) {
       const listed = server.Selectors.getBackendDecks(store.getState());
       for (const deck of decksUnderFolder(listed?.root, '')) {
@@ -155,11 +161,8 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     dropCleanCachedDecks(getDeckSaveRegistry(store, webClient));
     setSummaries(new Map());
   }, [scope, store, webClient]);
-  const { backendDecks, isConnected, refresh } = useBackendDeckList({ beforeRequest: clearSummaries });
-
-  useReduxEffect<CommandFailedPayload>(({ payload: { failure } }) => {
-    setListError(describeFailure(failure, t('Decks.listError')));
-  }, server.Types.DECK_LIST_FAILED, [describeFailure, t]);
+  const { backendDecks, isConnected, listing, refresh } = useBackendDeckList({ beforeRequest: clearSummaries });
+  const listError = listing.status === 'failed' ? describeFailure(listing.failure, t('Decks.listError')) : null;
 
   const root = backendDecks?.root;
   const folder = useMemo(() => listDeckFolder(root, folderPath), [root, folderPath]);
@@ -207,12 +210,12 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
   );
 
   const folderError = useMemo(
-    () => deckPathError(root, folderPath) ?? (folder.path !== folderPath ? 'Decks.folderUnavailable' : null),
+    () => deckPathError(root, folderPath) ?? (folder.path !== folderPath ? 'unavailable' : null),
     [root, folderPath, folder.path],
   );
   const canWritePath = (error = folderError) => {
     if (error) {
-      setStorageError(t(error));
+      setStorageError(t(DECK_PATH_ERROR_KEYS[error]));
       return false;
     }
     return isConnected;
@@ -251,7 +254,7 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     }
     const checked = checkNewFolderName(name, folderPath, folder.folders.map((entry) => entry.name));
     if ('problem' in checked) {
-      setStorageError(t(`CreateFolder.problem.${checked.problem}`));
+      setStorageError(t(FOLDER_NAME_ERROR_KEYS[checked.problem]));
       return;
     }
     webClient.request.session.deckNewDir(folder.path, checked.name);
@@ -383,7 +386,7 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     storageError,
     dismissStorageError: () => setStorageError(null),
     folder,
-    folderError: folderError ? t(folderError) : null,
+    folderError: folderError ? t(DECK_PATH_ERROR_KEYS[folderError]) : null,
     decks,
     folderTree,
     currentFolder,

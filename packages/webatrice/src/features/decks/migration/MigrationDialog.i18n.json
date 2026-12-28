@@ -1,7 +1,8 @@
 {
   "DeckMigration": {
     "title": "Import from Cockatrice",
-    "waitForDecks": "Load your deck list before importing decks. You can still import replays and custom sets.",
+    "waitForDecks": "Checking your deck list. You can still import replays and custom sets.",
+    "listFailed": "Couldn’t refresh your deck list. Retry to import decks. You can still import replays and custom sets.",
     "guest": "Decks are saved to your account on this server. Sign in with a registered account to import decks; replays and custom sets can still be imported into this browser.",
     "offline": "You're not connected to a server, so decks can't be imported right now. Replays and custom sets can still be imported into this browser.",
     "os": {
@@ -41,6 +42,8 @@
       "unknown": "{count, plural, one {# unknown card} other {# unknown cards}}",
       "onServer": "Already on server",
       "destination": "Put them in this folder (subfolders are kept)",
+      "publicWarning": "Other players can see and download decks you import into these public folders. Choose another destination to keep them private.",
+      "confirmPublic": "Make the imported decks in these folders public",
       "destinationTop": "Top level of your decks",
       "sameName": "If a deck with the same name is already there",
       "skip": "Skip it",

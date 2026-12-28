@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { server } from '@cockatrice/datatrice';
-import { useWebClient } from '@cockatrice/datatrice/react';
 import type { ServerInfo_DeckStorage_Folder } from '@cockatrice/sockatrice/generated';
 import { useAppSelector } from '@app/store';
+import { useDeckListRequest } from './useDeckListRequest';
 
 export interface BackendDeck { id: number; name: string }
 
@@ -13,7 +13,7 @@ export function flattenBackendDecks(folder: ServerInfo_DeckStorage_Folder | unde
 }
 
 export function useBackendDeckList({ beforeRequest }: { beforeRequest?: () => void } = {}) {
-  const client = useWebClient();
+  const { listing, request } = useDeckListRequest();
   const backendDecks = useAppSelector(server.Selectors.getBackendDecks);
   const isConnected = useAppSelector(server.Selectors.getIsConnected);
   const refresh = useCallback(() => {
@@ -21,13 +21,13 @@ export function useBackendDeckList({ beforeRequest }: { beforeRequest?: () => vo
       return;
     }
     beforeRequest?.();
-    client.request.session.deckList();
-  }, [client, isConnected, beforeRequest]);
+    request();
+  }, [request, isConnected, beforeRequest]);
   useEffect(() => {
     if (!backendDecks) {
       refresh();
     }
   }, [backendDecks, refresh]);
   const decks = useMemo(() => flattenBackendDecks(backendDecks?.root), [backendDecks]);
-  return { backendDecks, isConnected, decks, loading: !backendDecks, refresh };
+  return { backendDecks, isConnected, decks, loading: !backendDecks, listing, refresh };
 }

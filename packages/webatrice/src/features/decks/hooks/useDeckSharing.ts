@@ -9,7 +9,7 @@ import { useCommandFailureMessage, useReduxEffect, useRequestTracker } from '@ap
 import { useAppSelector } from '@app/store';
 import { useKnownHosts } from '@app/feature-widgets/known-hosts';
 
-import { deckPathError } from '../deckFolders';
+import { DECK_PATH_ERROR_KEYS, deckPathError } from '../deckFolders';
 import { buildDeckShareLink, shareServerFromEndpoint } from '../deckSharing';
 import type { DeckVisibility } from '../deckTree';
 
@@ -95,7 +95,7 @@ export function useDeckShareCreate() {
     }
     const problem = params.folderPath && deckPathError(root, params.folderPath);
     if (problem) {
-      setState({ status: 'failed', message: t(problem) });
+      setState({ status: 'failed', message: t(DECK_PATH_ERROR_KEYS[problem]) });
       return;
     }
     requestServer.current = shareServer;
@@ -129,7 +129,7 @@ export function useDeckVisibility() {
   const toggle = (target: VisibilityTarget, visibility: DeckVisibility) => {
     const problem = 'folderPath' in target && deckPathError(root, target.folderPath);
     if (problem) {
-      setError(t(problem));
+      setError(t(DECK_PATH_ERROR_KEYS[problem]));
       return;
     }
     const params: DeckSetVisibilityParams = { ...target, isPublic: visibility !== 'public' };

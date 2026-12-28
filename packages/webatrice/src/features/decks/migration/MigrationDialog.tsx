@@ -153,7 +153,7 @@ function SourceStep({ migration, onPasteInstead }: { migration: DeckMigration; o
   return (
     <div className="mt-2 flex min-h-0 flex-col gap-4 overflow-y-auto">
       <p className="text-sm text-text-secondary">{t('DeckMigration.source.intro')}</p>
-      {!migration.canStoreDecks && (
+      {migration.storageNotice && (
         <p className="rounded-ui border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text-primary">
           {migration.storageNotice}
         </p>
@@ -359,6 +359,21 @@ function PreviewStep({ migration }: { migration: DeckMigration }) {
           </div>
         </div>
       )}
+      {migration.canStoreDecks && migration.publicPaths.length > 0 && (
+        <div className="flex flex-col gap-2 rounded-ui border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-text-primary">
+          <p role="alert">{t('DeckMigration.preview.publicWarning')}</p>
+          <ul className="list-inside list-disc">
+            {migration.publicPaths.map((path) => (
+              <li key={path} className="break-all"><bdi>{path || t('DeckMigration.preview.topFolder')}</bdi></li>
+            ))}
+          </ul>
+          <Checkbox
+            checked={migration.publicConfirmed}
+            onChange={migration.confirmPublic}
+            label={t('DeckMigration.preview.confirmPublic')}
+          />
+        </div>
+      )}
       {sources.replays.length > 0 && (
         <Checkbox
           checked={migration.includeReplays}
@@ -407,7 +422,10 @@ function PreviewStep({ migration }: { migration: DeckMigration }) {
               </span>
             </div>
             {!migration.canStoreDecks && (
-              <p className="text-xs text-text-muted">{migration.storageNotice}</p>
+              <div className="flex items-center gap-2">
+                <p role="status" className="text-xs text-text-muted">{migration.storageNotice ?? t('DeckMigration.listFailed')}</p>
+                {migration.retryList && <Button size="sm" onClick={migration.retryList}>{t('Decks.retry')}</Button>}
+              </div>
             )}
             {migration.canStoreDecks && [...new Set(migration.plan.skipped.map((skip) => skip.reason))]
               .filter((reason) => reason !== 'exists')
@@ -433,7 +451,12 @@ function PreviewStep({ migration }: { migration: DeckMigration }) {
       </div>
       <div className="mt-4 flex shrink-0 items-center justify-end gap-2">
         <Button onClick={migration.reset}>{t('Common.action.back')}</Button>
-        <Button variant="primary" icon={<Upload size={14} />} disabled={nothing} onClick={() => void migration.start()}>
+        <Button
+          variant="primary"
+          icon={<Upload size={14} />}
+          disabled={nothing || migration.needsPublicConfirmation}
+          onClick={() => void migration.start()}
+        >
           {t('DeckMigration.preview.import', { count: uploadCount })}
         </Button>
       </div>

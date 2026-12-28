@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 import { server } from '@cockatrice/datatrice';
 import {
@@ -8,6 +8,7 @@ import {
   ServerInfo_DeckStorage_FileSchema,
   ServerInfo_DeckStorage_FolderSchema,
   ServerInfo_DeckStorage_TreeItemSchema,
+  ServerInfo_User_UserLevelFlag,
 } from '@cockatrice/sockatrice/generated';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 import userEvent from '@testing-library/user-event';
@@ -15,7 +16,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { ShortcutProvider } from '@app/feature-widgets/shortcuts';
 
-import { renderWithProviders, connected31State, connectedState, disconnectedState } from '../../__test-utils__';
+import { renderWithProviders, connected31State, connectedState, disconnectedState, makeUser } from '../../__test-utils__';
 import Decks from './Decks';
 import { hasUnloadRisk } from '../../services/unloadGuard';
 import { deckPathSiblings, privatePath, similarDeckFolders } from './fixtures/deckPathSiblings';
@@ -23,6 +24,11 @@ import type { DecksLocationState } from './deckShortcuts';
 
 const prefetchMocks = vi.hoisted(() => ({
   hook: vi.fn(() => vi.fn()),
+}));
+
+vi.mock('@app/services', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@app/services')>()),
+  lookupCards: vi.fn(async () => new Map()),
 }));
 
 vi.mock('../../RoutePrefetch', () => ({
@@ -111,6 +117,39 @@ describe('Decks (MyDecks page)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Decks.retry/ }));
     expect(webClient.request.session.deckList).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Decks.list.loading')).toBeInTheDocument();
+  });
+
+  it('blocks a cached migration during refresh, reports failure and retries without losing the preview', async () => {
+    const { store, webClient } = renderWithProviders(<Decks />, {
+      preloadedState: {
+        ...connected31State,
+        server: {
+          ...connected31State.server!,
+          user: makeUser({ userLevel: ServerInfo_User_UserLevelFlag.IsRegistered }),
+          backendDecks: create(Response_DeckListSchema, { root: {} }),
+        },
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Decks.list.refreshLabel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Decks.list.emptyFromDesktop' }));
+    fireEvent.change(screen.getByLabelText('DeckMigration.source.pickFiles'), {
+      target: { files: [new File(['4 Lightning Bolt'], 'burn.txt')] },
+    });
+    const submit = await screen.findByRole('button', { name: 'DeckMigration.preview.import' });
+    expect(submit).toBeDisabled();
+    expect(webClient.request.session.deckList).toHaveBeenCalledOnce();
+    act(() => store.dispatch(server.Actions.deckListFailed({ responseCode: Response_ResponseCode.RespInternalError })));
+    expect(screen.getByText('Decks.listError')).toBeInTheDocument();
+    expect(screen.getByText('DeckMigration.listFailed')).toBeInTheDocument();
+    expect(submit).toBeDisabled();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Decks.retry' }));
+    expect(webClient.request.session.deckList).toHaveBeenCalledTimes(2);
+    expect(submit).toBeDisabled();
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: create(Response_DeckListSchema, { root: {} }) })));
+    expect(screen.queryByText('Decks.listError')).toBeNull();
+    expect(submit).toBeEnabled();
+    expect(webClient.request.session.deckNewDir).not.toHaveBeenCalled();
+    expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
   });
 
   it('still renders the page shell when disconnected (AuthGuard does not blank the page)', () => {

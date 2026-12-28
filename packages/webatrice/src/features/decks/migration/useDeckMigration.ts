@@ -6,7 +6,7 @@ import { server } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import type { ServerInfo_DeckStorage_TreeItem } from '@cockatrice/sockatrice/generated';
 import { ServerInfo_User_UserLevelFlag } from '@cockatrice/sockatrice/generated';
-import { newRequestId, useReduxEffect, useUnloadRisk } from '@app/hooks';
+import { newRequestId, useDeckListRequest, useReduxEffect, useUnloadRisk } from '@app/hooks';
 import { importCustomSetFiles, importReplayFiles, type CardSourceImportSummary, type ImportSummary } from '@app/services';
 import { useAppSelector, type RootState } from '@app/store';
 
@@ -125,13 +125,17 @@ export function useDeckMigration() {
   const webClient = useWebClient();
   const store = useStore<RootState>();
   const session = useAppSelector(server.Selectors.selectSessionEpoch);
-  const root = useAppSelector(server.Selectors.getBackendDecks)?.root;
+  const { listing, request, isCurrent } = useDeckListRequest();
+  const cachedRoot = useAppSelector(server.Selectors.getBackendDecks)?.root;
   const isConnected = useAppSelector(server.Selectors.getIsConnected);
   const userLevel = useAppSelector(server.Selectors.getUser)?.userLevel ?? 0;
   const registered = (userLevel & ServerInfo_User_UserLevelFlag.IsRegistered) !== 0;
+  const root = isConnected && registered && listing.status === 'ready' ? cachedRoot : undefined;
   const storageNotice = !isConnected ? t('DeckMigration.offline')
-    : !registered ? t('DeckMigration.guest') : !root ? t('DeckMigration.waitForDecks') : null;
-  const canStoreDecks = isConnected && registered && !!root;
+    : !registered ? t('DeckMigration.guest')
+      : listing.status === 'failed' ? t('DeckMigration.listFailed')
+        : listing.status === 'pending' ? t('DeckMigration.waitForDecks') : null;
+  const canStoreDecks = !!root;
 
   const [stage, setStage] = useState<MigrationStage>('source');
   const [sources, setSources] = useState<ClassifiedSources | null>(null);
@@ -216,6 +220,11 @@ export function useDeckMigration() {
       setError(t('DeckMigration.error.nothingFound'));
       return;
     }
+    // A cached tree may predate a failed refresh or a visibility change on another device.
+    const level = server.Selectors.getUser(store.getState())?.userLevel ?? 0;
+    if (classified.decks.length && (level & ServerInfo_User_UserLevelFlag.IsRegistered)) {
+      request();
+    }
     setSources(classified);
     setStage('scanning');
     setScanProgress({ done: 0, total: classified.decks.length, checkingCards: false });
@@ -250,7 +259,7 @@ export function useDeckMigration() {
     setLookups(found);
     setSelected(new Set(out.filter((s) => s.deck).map((s) => s.id)));
     setStage('preview');
-  }, [t]);
+  }, [t, request, store]);
 
   const previews = useMemo(() => {
     const index = existingNameIndex(root);
@@ -261,6 +270,15 @@ export function useDeckMigration() {
     () => planDeckImport(scanned, root, { destination: destination.trim(), choice, selected }),
     [scanned, root, destination, choice, selected],
   );
+
+  const publicPaths = useMemo(
+    () => [...new Set(plan.uploads.filter((upload) => upload.public).map((upload) => upload.path))],
+    [plan],
+  );
+  // Consent belongs to this exact preview, including the listing, files, selection and conflict policy.
+  const [consent, setConsent] = useState<{ plan: typeof plan; listing: typeof listing } | null>(null);
+  const publicConfirmed = consent?.plan === plan && consent.listing === listing;
+  const needsPublicConfirmation = publicPaths.length > 0 && !publicConfirmed;
 
   const toggle = useCallback((ids: readonly string[], on: boolean) => {
     setSelected((prev) => {
@@ -306,7 +324,7 @@ export function useDeckMigration() {
       }
       const latest = server.Selectors.getBackendDecks(state)?.root;
       const level = server.Selectors.getUser(state)?.userLevel ?? 0;
-      if (!root || !latest || server.Selectors.selectSessionEpoch(state) !== session
+      if (!isCurrent() || !root || !latest || server.Selectors.selectSessionEpoch(state) !== session
         || !(level & ServerInfo_User_UserLevelFlag.IsRegistered)
         || !canApplyDeckImportStep(root, latest, step.kind === 'folder' ? step.folder : step.upload)) {
         throw new Error(t('DeckMigration.error.destinationChanged'));
@@ -388,7 +406,7 @@ export function useDeckMigration() {
   };
 
   const start = async () => {
-    if (!sources) {
+    if (!sources || stage !== 'preview' || needsPublicConfirmation) {
       return;
     }
     const current = ++run.current;
@@ -463,6 +481,11 @@ export function useDeckMigration() {
     error,
     canStoreDecks,
     storageNotice,
+    retryList: !root && listing.status !== 'pending' && registered && isConnected ? request : null,
+    publicPaths,
+    publicConfirmed,
+    confirmPublic: (checked: boolean) => setConsent(checked ? { plan, listing } : null),
+    needsPublicConfirmation,
     sources,
     previews,
     scanProgress,

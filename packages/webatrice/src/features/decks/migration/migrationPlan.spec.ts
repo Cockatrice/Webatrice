@@ -107,7 +107,7 @@ describe('planDeckImport', () => {
     const options = { destination: segment, choice: 'skip' as const, selected };
     const plan = planDeckImport(items, deckPathSiblings().root, options);
     expect(plan).toEqual({
-      folders: [], uploads: [{ id: 'a', path: publicPath, name: 'Safe' }], skipped: [{ id: 'b', reason: 'pathTooLong' }],
+      folders: [], uploads: [{ id: 'a', path: publicPath, name: 'Safe', public: true }], skipped: [{ id: 'b', reason: 'pathTooLong' }],
     });
     expect(planDeckImport([items[1]], folder([]), options)).toEqual({
       folders: [], uploads: [], skipped: [{ id: 'b', reason: 'pathTooLong' }],
