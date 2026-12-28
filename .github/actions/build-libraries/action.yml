@@ -19,26 +19,24 @@ inputs:
 runs:
   using: composite
   steps:
-    # Content-addressed cache key from git plumbing. `git rev-parse HEAD:<path>`
-    # returns the tree/blob SHA without reading file contents — same content =
-    # same SHA, regardless of working-tree state.
+    # Hash committed inputs, including the vendor gitlink before submodule init.
+    # The root manifest runs assets:submodule. Both builds share the declaration pass.
     - name: Compute cache key
       if: inputs.cache == 'true'
       id: key
       shell: bash
       run: |
-        SOCK=$(git rev-parse HEAD:packages/sockatrice)
-        DATA=$(git rev-parse HEAD:packages/datatrice)
-        LOCK=$(git rev-parse HEAD:package-lock.json)
-        TYPES=$(git rev-parse HEAD:scripts/declaration-imports.mjs)
-        TSCONFIG=$(git rev-parse HEAD:tsconfig.base.json)
-        VEND=$(git ls-tree HEAD vendor/cockatrice | awk '{print $3}')
-        echo "key=lib-dists-${{ runner.os }}-${VEND}-${SOCK}-${DATA}-${LOCK}-${TYPES}-${TSCONFIG}" >> "$GITHUB_OUTPUT"
+        digest=$(git rev-parse \
+          HEAD:packages/sockatrice HEAD:packages/datatrice HEAD:vendor/cockatrice \
+          HEAD:package.json HEAD:package-lock.json HEAD:.npmrc HEAD:.gitmodules \
+          HEAD:tsconfig.base.json HEAD:scripts/declaration-imports.mjs \
+          HEAD:.github/actions/build-libraries/action.yml | sha256sum)
+        echo "key=lib-dists-${{ runner.os }}-${digest%% *}" >> "$GITHUB_OUTPUT"
 
     - name: Restore library dists cache
       if: inputs.cache == 'true'
       id: cache
-      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae  # v5.0.5
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
       with:
         path: |
           packages/sockatrice/dist
