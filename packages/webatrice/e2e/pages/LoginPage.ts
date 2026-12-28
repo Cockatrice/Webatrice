@@ -79,6 +79,12 @@ export class LoginPage {
     await expect(dialog).toBeHidden();
   }
 
+  async waitForSelectedHost(label: string, host: string, port: number): Promise<void> {
+    await expect(this.page.getByText(label, { exact: true })).toBeVisible();
+    await expect(this.page.getByText(`· ${host}:${port}`, { exact: true })).toBeVisible();
+    await expect(this.loginButton).toBeEnabled({ timeout: 15_000 });
+  }
+
   async selectHost(label: string): Promise<void> {
     await this.openHostPicker();
     const option = this.hostOption(this.page, label);

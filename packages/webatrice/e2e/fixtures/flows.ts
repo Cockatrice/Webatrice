@@ -24,11 +24,19 @@ export interface RegisteredSession {
   user: ReturnType<typeof randomUser>;
 }
 
-// Select the e2e docker host on the login screen (shared by register + login).
-export async function reachHost(login: LoginPage): Promise<void> {
+type HostSelection = 'picker' | 'automatic';
+
+export async function reachHost(login: LoginPage, selection: HostSelection = 'picker'): Promise<void> {
   await login.goto();
   await login.addHost(E2E_HOST_LABEL, E2E_HOST.host, E2E_HOST.port);
-  await login.selectHost(E2E_HOST_LABEL);
+  if (selection === 'picker') {
+    await login.selectHost(E2E_HOST_LABEL);
+    return;
+  }
+
+  // Add already selects and probes the new host. Room setup can wait for
+  // that probe without reopening the picker and triggering another one.
+  await login.waitForSelectedHost(E2E_HOST_LABEL, E2E_HOST.host, E2E_HOST.port);
 }
 
 // Click the first joinable room (server seeds at least one). Picking the first
@@ -51,12 +59,15 @@ export async function joinFirstRoom(page: Page, rooms: RoomsPage): Promise<void>
 // Register a fresh user, select the e2e docker host, and wait until the
 // rooms list is visible. Stops at the rooms view — callers that need to
 // be inside a room should use `registerAndJoinFirstRoom`.
-export async function registerAndReachRooms(page: Page): Promise<RegisteredSession> {
+export async function registerAndReachRooms(
+  page: Page,
+  selection: HostSelection = 'picker',
+): Promise<RegisteredSession> {
   const login = new LoginPage(page);
   const rooms = new RoomsPage(page);
   const user = randomUser();
 
-  await reachHost(login);
+  await reachHost(login, selection);
   // Register against the e2e docker host — the RegisterForm mounts its
   // own KnownHosts and defaults `selectedHost` to undefined, so without
   // passing this label the dialog would pick the first entry
@@ -73,11 +84,12 @@ export async function registerAndReachRooms(page: Page): Promise<RegisteredSessi
 export async function reachRoomsAs(
   page: Page,
   credentials: { username: string; password: string },
+  selection: HostSelection = 'picker',
 ): Promise<{ login: LoginPage; rooms: RoomsPage }> {
   const login = new LoginPage(page);
   const rooms = new RoomsPage(page);
 
-  await reachHost(login);
+  await reachHost(login, selection);
   await login.login(credentials.username, credentials.password);
   await rooms.waitForRoomList();
 
@@ -86,7 +98,7 @@ export async function reachRoomsAs(
 
 // Builds on `registerAndReachRooms` and joins the first room.
 export async function registerAndJoinFirstRoom(page: Page): Promise<RegisteredSession> {
-  const session = await registerAndReachRooms(page);
+  const session = await registerAndReachRooms(page, 'automatic');
   await joinFirstRoom(page, session.rooms);
   return session;
 }
@@ -103,7 +115,7 @@ export async function joinFirstRoomAs(
   page: Page,
   credentials: { username: string; password: string },
 ): Promise<{ login: LoginPage; rooms: RoomsPage }> {
-  const session = await reachRoomsAs(page, credentials);
+  const session = await reachRoomsAs(page, credentials, 'automatic');
   await joinFirstRoom(page, session.rooms);
   return session;
 }
