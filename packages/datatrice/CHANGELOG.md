@@ -1,5 +1,169 @@
 # @cockatrice/datatrice
 
+## 5.0.0
+
+### Major Changes
+
+- 09f5f21: Sign in with typed or saved passwords on Servatrice 3.1, including strict servers, while retaining support for 3.0. Registration, password changes and resets create verifiers on servers that support them. Login failures now show the server's reason and any retry time.
+
+  Sockatrice and Datatrice require Node.js 20.19.0 or later. `ISessionResponse.loginFailed` now receives an optional `LoginFailure` object. Existing handlers that take no arguments still work. Registration failures can also include a response code. Sockatrice now exports `buildWebSocketUrl(host, port)` for callers that need to compare server endpoints. Set the optional `LoginConnectOptions.requirePasswordHash` flag to reject direct password transmission if login capabilities differ from a previous probe. When activation succeeds without a supplied password or hash, Sockatrice disconnects and waits for an explicit sign-in.
+
+  Datatrice adds failure details to server state. Its login success action no longer contains a reusable password credential. Synchronous subscribers that save credentials must call `withLoginCredential(store, loginId, receive)` during dispatch.
+
+- a01de26: Correct the return types of `server.Selectors`. Strict TypeScript consumers must handle `null` for missing server, user, login, registration, staff, deck, replay and report data. `getSupportsPasswordHash` returns `undefined` until the server reports its capability.
+
+  `getBanHistoryByUser`, `getWarnHistoryByUser` and `getAdminNotesByUser` return `undefined` until the store has a result for that user. Once loaded, a history can be an empty array and a note can be an empty string. Runtime values are unchanged.
+
+- 0566808: Correct the TypeScript declaration for `WebClientContext`. Without a `WebClientProvider`, `useContext(WebClientContext)` returns `null`. The `useWebClient()` hook still throws in that case.
+- 928ce0d: Use Sockatrice and Datatrice 5.x together with `@bufbuild/protobuf` 2.17.0 or later in the 2.x line. Both libraries now publish declarations that work with TypeScript's Bundler and NodeNext resolution modes.
+
+  Datatrice still supports Redux Toolkit 2.11.2. Its React entry point requires React 18.2 or 19 and React Redux 9.1 or later in the 9.x line. The Sockatrice testing entry points require Vitest 5.1.2 or later in the 5.x line. These peers are optional for core use.
+
+### Minor Changes
+
+- 49ddf91: Implements Sockatrice's new command-failure callbacks as signal actions carrying the response code and transport reason: `server/deckListFailed`, `deckDownloadFailed`, `deckUploadFailed` and `rooms/joinRoomFailed`, `createGameFailed`. `rooms/joinRoomFailed` carries `userInitiated` (new `JoinRoomFailedPayload` type). `moderatorCommandFailed` and `adminCommandFailed` now carry the transport reason too. New `getNotifications` and `getServerShutdown` selectors expose the `Event_NotifyUser` and `Event_ServerShutdown` messages the server slice already stored.
+- 9783ccb: `ZoneEntry.name` is now typed as a builtin zone name or any other string, since a server may add custom zones beyond the seven builtins; the game state already kept them.
+- 73cb74f: Carry optional deck-selection request IDs through success and failure actions so consumers can identify stale outcomes. Request IDs are not persisted in game state.
+- 6858f2f: The games slice now stores the deck Servatrice returns for the local player's deck selection (`deckSelected` → `PlayerEntry.deckList`, action type `games.Types.DECK_SELECTED`). A client can show the loaded deck and edit its sideboard plan before the game starts, as desktop does. A failed deck selection dispatches the `games.Types.DECK_SELECT_FAILED` signal (`GameCommandFailedPayload`) with the response code and, when the server never answered, the transport reason.
+- 96ba613: Handle Sockatrice's new `deckUpdate` answers. `updateServerDeck` dispatches `deckUpdated`, which replaces the deck's entry in the storage tree by id (the server re-derives its name), and `updateServerDeckFailed` dispatches the `deckUpdateFailed` signal (`DECK_UPDATED` / `DECK_UPDATE_FAILED`).
+- 5ceebd0: Preserve the explicit deck-selection flag on player-properties actions for game listeners, including selections with unchanged deck hashes and playmats.
+- 244cdeb: Every game log line (`GameMessage`) now carries `gameSeconds`, the game time when it was logged, for desktop's "Use game time instead of local time in game logs". As on desktop, the game clock runs on from the server's last `seconds_elapsed`: games record when it arrived (`GameEntry.secondsElapsedAt`), and replays set it from each recorded container through `replayGameTimeSynced` (the new `games.Types.GAME_TIME_SYNCED` action).
+- 1cd1d60: Dispatch next-turn success and failure signals carrying optional request IDs without storing correlation or changing game state.
+- 13bbecb: `server.info.supportsPasswordHash` (selector `getSupportsPasswordHash`) holds whether the connected
+  server advertised password hashing, from the new optional third `updateInfo` argument. It is
+  `undefined` until reported (not yet known), like a host's `supportsHashedPassword`; the field and
+  argument are additive. `accountEditChanged` no longer blanks profile fields the edit did not carry. `accountActivationFailed`
+  optionally carries the transport `CommandFailure` on `ACCOUNT_ACTIVATION_FAILED`.
+- 3c97444: Playmats and connection latency. `games.Selectors.getPlayerPlaymat(state, gameId, playerId)` returns the playmat a player's properties announce (Cockatrice 3.1 #7101) as a `games.Playmat` with its crop clamped to the server's ranges, or `null` when none is set; the result keeps its reference until the playmat changes. `games.playmatFromParams`, `games.clampPlaymatParams` and `games.DEFAULT_PLAYMAT_PARAMS` are exported. Round-trip stats from Sockatrice's `updateLatencyStats` are stored in `server.latency` and read with `server.Selectors.getLatency`.
+- 1a9476e: Replay games in the games slice.
+
+  `games.Actions.replayGameLoaded({ gameId, gameInfo })` creates (or, for a rewind, resets) a local game a replay is played back into: no local player, an omniscient spectator, flagged `replay: true`, with desktop's "You are watching a replay of game #N." log line, logged when the replay opens; a rewind clears the log without repeating it. `replayGameUnloaded({ gameId })` removes it. `GameResponseImpl` dispatches both from Sockatrice's `WebClient.loadReplayGame` / `unloadReplayGame`. Replay games survive `clearStore` and disconnects, stay on the board with "The game has been closed." when the recorded `Event_GameClosed` arrives, never raise the incoming-reveal dialog, and are left out of `getActiveGameIds` / `getActiveGames` so they get no game tab.
+
+  New `server.Actions.replayListFailed({ responseCode, failure })` signal (`server.Types.REPLAY_LIST_FAILED`), dispatched when the replay list request is rejected or never answered.
+
+- 451049e: Carry optional replay-list request IDs on success and failure actions so consumers can correlate refresh outcomes without storing request identity in domain state.
+- 0b0ddca: Carry optional report request IDs through response handlers and store actions so views can settle their own outcomes. Keep request identity out of report data and preserve the existing user-investigation privacy guard.
+- 1b969f0: State for user reports and the moderation queue (Cockatrice 3.1). `server.reports` holds the caller's reports and the moderator queue as id lists over shared rows, full report details with chat log and comment thread, queue statistics and the last replay fetched by game id, with selectors (`getMyReports`, `getReportQueue`, `getReportDetails`, `getReportQueueStatusCounts`, `getReportStats`, `getReportReplay`, …). Assign and resolve confirmations update the stored row. A new download request drops the stored replay. Report-read failures raise the new `sessionCommandFailed` signal (`Types.SESSION_COMMAND_FAILED`), and `Types` gains `REPORT_ASSIGNED`, `REPORT_RESOLVED` and `REPORT_REPLAY_DOWNLOADED` so views can react to those answers. The reported user's history is the Moderation page's `ReportUserInfo` lookup, read with `getUserInvestigation`. `REPORT_RESOLVED` / `REPORT_COMMENT` notifications also raise `getLastReportNotice`, so views can pop up and refresh. `server.filterReports`, `countReportStatuses` and `isReportOpen` mirror desktop's queue filter and gating.
+
+  Game chat lines (`GameMessage`) now carry the optional `senderName` captured when the line arrived, so a report's attached chat keeps a player who has since left. `games.Selectors.getMessages` returns `GameMessage[]` for an unknown game instead of a card-typed empty array.
+
+  `ReportStatus` is also exported from the package root, like `ServerCapability`: inside the `server` namespace the bundler emits a const-and-type pair as a type only.
+
+- 5ca764d: Server capability gating, login rejection codes and the 3.1 protocol events.
+
+  `server.Selectors.supports(state, server.ServerCapability.X)` tells whether the connected Servatrice offers a 3.1 feature family (`REPORTS`, `MODERATION_TOOLS`, `CARD_ART`, `PLAYMATS`, `DECK_SHARING`, `DEVELOPER_ROLE`), inferred from the version string it identifies with, since the protocol has no feature list and `protocol_version` is 14 on both 3.0 and 3.1. Each family has its own minimum, down to the 3.1 beta that introduced it (card art beta.2; reports, moderation tools and playmats beta.8; developer role beta.12; deck sharing beta.13), and the 3.1.0 release outranks every beta. Unknown versions answer `false`. `parseServerVersion` and `serverSupports` are exported for non-store callers.
+
+  `loginFailed` now records the rejecting response code in the optional `server.loginFailureCode` (`getLoginFailureCode`), cleared on the next connection attempt and kept through the disconnect that follows a rejected login. `Event_GameLogNotice` `UNDO_DRAW_FAILED` appends desktop's "<player> failed to undo their last draw." to the game log; unknown notice types are dropped. `adjustMod` leaves a role unchanged when its flag is omitted, as Servatrice does (promoting to moderator no longer clears judge locally), and applies the new developer flag; new `getIsUserDeveloper` selector. A refused 3.1 query dispatches the `sessionCommandFailed` / `moderatorCommandFailed` signal (`SESSION_COMMAND_FAILED`, `MODERATOR_COMMAND_FAILED`) with the command, response code and target, so a view can show desktop's error state instead of loading forever.
+
+- 3b030e9: Deck-share creation and deck-upload results carry their request identity. Deck-tree updates keep folder visibility. Redux DevTools is off in production builds, and diagnostic exports redact share tokens and deck contents.
+- e9f045a: Store the results of the Cockatrice 3.1 staff tools.
+
+  `attachResponseHandlers` now implements the moderator investigation, card-art rule and developer responses. `server.staff` holds one active investigation (`ReportUserInfo`, alts, sessions), staff last logins, card-art rules and the latest server stats snapshot, read through `getUserInvestigation`, `getModeratorLastLogins`, `getCardArtRules` and `getServerStats` (lists are `null` until loaded). `userAvatarRemoved` drops the cached avatar of that user. `DeveloperResponseImpl.commandFailed` dispatches a new `developerCommandFailed` signal (`server.Types.DEVELOPER_COMMAND_FAILED`), alongside the moderator and admin ones. `ServerCapability` is also exported flat from the package root, because the namespace bundle kept only its type. A password reset's temporary password never enters the store.
+
+  Consumers dispatch userInvestigationStarted({ userName }) before the three investigation requests. This replaces server.staff.investigation with that target and empty results, immediately discarding earlier private data. Selectors and response handlers ignore other targets, keeping late private payloads out of results and action snapshots.
+
+  Card-art add/remove acknowledgements are signals (CARD_ART_RULE_ADDED / CARD_ART_RULE_REMOVED); only the authoritative list response changes the cached rules. Webatrice re-lists after mutations, as desktop does.
+
+- 560ad90: Stores Cockatrice 3.1 deck sharing (#7241). The server slice keeps the caller's share links (`deckSharesMine`, selector `getDeckSharesMine`, emptied by `deckShareRemoved`) and other users' public deck trees (`publicDecks`, selector `getPublicDecks(state, userName)`). A visibility change updates the stored deck tree's public bit for the deck or folder. New signal actions `deckShareCreated`, `deckShareListed`, `deckShareDownloaded` and `publicDeckDownloaded` report the one-off answers; failures arrive through the existing `sessionCommandFailed`. `deckShareCreated` carries the optional `requestId` of the request it answers; it is never stored. Deck upload success and failure actions carry the optional `requestId` too.
+- 7a748cb: Expose the server session epoch and selector for session-scoped consumers. Carry optional request identities on outcome actions without storing correlation state, and retain join-game transport failure reasons for UI translation.
+- 1110945: Echo optional client-only request identities for moderation queries, role changes, log searches and their user-info prerequisite. Carry identities on success and failure actions without adding them to stored domain data. Existing callers can omit correlation.
+- 6937cc8: Carry optional join-game request IDs through response actions and retain the failed request ID on rooms.joinGameError, so game lists can identify their own errors without matching room or game IDs.
+- 2a8653d: Expose a client-only zone reorder action guarded by an exact permutation of the current card IDs. Local hand sorting preserves card data and counts, and later server events continue to update the reordered list.
+- 5f0edff: New `server/moderatorCommandFailed` and `server/adminCommandFailed` signal actions carry failed moderator/admin commands to the UI, `server/getUserInfoFailed` does the same for a failed user-info lookup, and `server.Selectors.getWarnListForUser` returns the official warning reasons Servatrice offered for a user. `adjustMod` now also refreshes the user's profile snapshot, so an open profile shows the new role. `ServerCapability` is now also exported from the package root, because the `server` namespace's type bundle kept only its type.
+- 7848220: Room and chat state for desktop-parity failure feedback.
+
+  **Room join failures.** `rooms.joinRoomFailed` is now a slice reducer: `rooms.joinRoomError` (`{ roomId, responseCode, failure? }`) holds the failed user-initiated join for the lobby's dialog (a failed autojoin, `userInitiated: false`, is left out as desktop shows no message for it), read with `rooms.Selectors.getJoinRoomError` and cleared with `rooms.Actions.clearJoinRoomError`.
+
+  **Room chat.** Messages from users on your ignore list are dropped as they arrive, history included, as desktop `TabRoom::processRoomSayEvent` does (inbound `addMessage` now goes through a `rooms/roomSayReceived` listener). A flood rejection appends a client notice line (`Message.notice === 'chatFlood'`); a message the server never answered appends a `'notSent'` line carrying `Message.failure`. Both dispatch `rooms.Actions.roomSayFailed` with the unsent text.
+
+  **Private conversations.** `server.privateChatNotices` records lines desktop `TabMessage` appends to a conversation: a rejected or unanswered message (recipient ignores you, recipient offline, flooding, or `'notSent'` with the `CommandFailure`) and the partner leaving or rejoining the server while a conversation is open. `server.Selectors.getPrivateConversation(state, name)` returns messages and notices in order; `server.Selectors.getIsUserOnline(state, name)` exposes known presence. `server.Actions.privateMessageFailed` carries the unsent text.
+
+  **A user's games.** `server.gamesOfUserStatus` tracks each "Show games" request as loading, loaded or failed (with the response code and `CommandFailure`), read with `server.Selectors.getGamesOfUserStatus`; `server.Selectors.getGamesOfUser` lists the games. Each game's type now resolves through its own room's game types; the merged map let one room's type ids shadow another's.
+
+- e987934: Add typed game-log descriptors (`kind` and `params`) and persist them as
+  `GameMessage.descriptor` so hosts can translate events and classify their tone
+  without inspecting English text. Existing text-only entries remain supported.
+
+  `LogEntry.text` is deprecated, marked with JSDoc `@deprecated`, and retained for
+  one release together with its legacy English segments. `classifyLogTone` is
+  also deprecated in favor of `logTone(entry.kind)`. No text field is removed.
+
+  Game-log and game-clock actions now capture `timeReceived` in their payload at
+  action creation, preserving existing action-creator calls and allowing explicit
+  timestamps. Reducers use that captured value rather than reading the clock.
+
+  Match desktop departure behavior: preserve the stored name verbatim, including
+  an empty name, and ignore events for missing players. This replaces the former
+  leave-only `Unknown player` fallback (desktop `message_log_widget.cpp:444` and
+  `game_event_handler.cpp:469`).
+
+### Patch Changes
+
+- 1c6fb09: The `rooms/joinRoom` action payload carries an optional `userInitiated` flag from Sockatrice, `false` for a server auto-join, so the UI can tell an auto-join from a room the user asked for.
+- 4eb4a0d: A deck storage upload or update acknowledgement no longer erases the deck's stored metadata. Servatrice answers with only the id, name, upload time and visibility, so the colour identity, banner and tags the client already holds are kept.
+- 03d7aba: Keep folders and their contents visible when moving or deleting a deck that shares a folder's numeric ID.
+- 5728f00: The game listeners are split by domain (zones, cards, counters, arrows, players, phases) with their planning moved into pure, tested helpers; every game event dispatches the same actions as before.
+- 19f357e: Internal: the game log's "has left the game" line has one formatter, in `messageLog.ts`, instead of a live copy in the reducer helpers and a dead one in the log module. The logged text and segments are unchanged.
+- f3f9cee: Mark private-message recipients offline when the server responds with RespNameNotFound.
+- 6255334: Fix `WebClientProvider` on React 18.2 so children can read the supplied client through `useWebClient()`.
+- 2222850: Show incoming reveal windows during replay playback unless the event's optional replay options request skipping them. Preserve live reveal behavior, reveal logging, and zone-view seeding when a replay window is skipped.
+- 4a8266d: Remove drawn cards from the library's known cards so repeated Undo Draw actions and automatic top-card reveals keep hand and library counts accurate.
+- 6452492: Invalidate the cached self profile after a successful account edit so later views cannot reuse stale account details.
+- 621d051: Give each loaded empty report list a distinct memoized result so report screens finish loading and can refresh.
+- 93a7444: Point each npm package to its source directory and README in Cockatrice/Webatrice and to the shared issue tracker.
+- 762b46c: Remove unreachable card-field defaults and enforce exhaustive reveal-log handling. Strengthen response-bridge integration assertions for dispatched actions and resulting moderation state.
+- e4cb559: Update Protobuf and DOMPurify in Sockatrice and refresh Webatrice's runtime dependencies, including React and Redux Toolkit. Datatrice now uses Protobuf and Redux Toolkit 2.17 in development.
+- 28a12f6: "X reversed turn order" now names the player who reversed it rather than the active player. `GameResponseImpl.turnReversed` forwards the new optional `playerId` into the `turnReversed` action, and, like desktop, the message-log listener logs nothing when the event carries no actor or names no seated player.
+- 3f16010: Preserve room names returned with a user's games and register opened private chats so presence notices appear before the first message. Closing a private chat clears its conversation and stops presence notices until it is reopened.
+
+  Record private-message receipt times in the response handler and expose them through the message and conversation selectors for report chat logs. Private messages and their reducer actions require caller-supplied timestamps; the reducer never reads the clock.
+
+- 48ac333: Updated development tools and restored the build order for Sockatrice and Datatrice. Webatrice test helpers now share the workspace Vitest installation.
+- Updated dependencies [09f5f21]
+- Updated dependencies [49ddf91]
+- Updated dependencies [71e044b]
+- Updated dependencies [37de814]
+- Updated dependencies [17e2f56]
+- Updated dependencies [1110945]
+- Updated dependencies [7a748cb]
+- Updated dependencies [95ab8af]
+- Updated dependencies [94ee905]
+- Updated dependencies [2667f0a]
+- Updated dependencies [65c122c]
+- Updated dependencies [93a7444]
+- Updated dependencies [5f0edff]
+- Updated dependencies [928ce0d]
+- Updated dependencies [0ef04ca]
+- Updated dependencies [e4cb559]
+- Updated dependencies [28a12f6]
+- Updated dependencies [7848220]
+- Updated dependencies [13bbecb]
+- Updated dependencies [1c6fb09]
+- Updated dependencies [9783ccb]
+- Updated dependencies [73cb74f]
+- Updated dependencies [5c2f719]
+- Updated dependencies [30c3f77]
+- Updated dependencies [96ba613]
+- Updated dependencies [327392b]
+- Updated dependencies [5ceebd0]
+- Updated dependencies [3c97444]
+- Updated dependencies [acdea99]
+- Updated dependencies [d35691a]
+- Updated dependencies [1cd1d60]
+- Updated dependencies [5ca764d]
+- Updated dependencies [7a93351]
+- Updated dependencies [a3f88c5]
+- Updated dependencies [097bad6]
+- Updated dependencies [c1faeb4]
+- Updated dependencies [dd6fcaa]
+- Updated dependencies [6f006db]
+- Updated dependencies [3b030e9]
+- Updated dependencies [9e9a1b8]
+- Updated dependencies [9641c6d]
+- Updated dependencies [4938270]
+- Updated dependencies [48ac333]
+  - @cockatrice/sockatrice@5.0.0
+
 ## 4.5.0
 
 ### Minor Changes
