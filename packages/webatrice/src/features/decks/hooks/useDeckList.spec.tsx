@@ -2,6 +2,7 @@ import { act } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 
 import { server } from '@cockatrice/datatrice';
+import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 import {
   Response_DeckListSchema,
   ServerInfo_DeckStorage_FileSchema,
@@ -13,7 +14,7 @@ import { endSession } from '@app/services/session';
 import { hasUnloadRisk } from '../../../services/unloadGuard';
 
 import { connectedState, createMockWebClient, disconnectedState, renderWithProviders } from '../../../__test-utils__';
-import { getCachedDeck, setCachedDeck } from '../deckEditorCache';
+import { clearDeckEditorCache, getCachedDeck, setCachedDeck } from '../deckEditorCache';
 import { deckSaveSignature } from '../deckPersistence';
 import { getDeckSaveRegistry } from '../deckSaveRegistry';
 import type { HydratedDeck } from '../types';
@@ -67,10 +68,22 @@ function setup(folderPath?: string, preloadedState = connectedState) {
     preloadedState,
     webClient,
   });
-  return { ...view, webClient, onDeckCreated };
+  const listForMove = (deckList = folderTree()) => {
+    act(() => view.store.dispatch(server.Actions.backendDecks({ deckList })));
+    const requestId = vi.mocked(webClient.request.session.deckDownload).mock.calls.at(-1)?.[1];
+    expect(requestId).toEqual(expect.any(String));
+    return requestId;
+  };
+  const downloadForMove = (deckId = 3, deckList = folderTree()) => {
+    const requestId = listForMove(deckList);
+    act(() => view.store.dispatch(server.Actions.deckDownloaded({ deckId, deck: COD('modern'), requestId })));
+    return requestId;
+  };
+  return { ...view, webClient, onDeckCreated, listForMove, downloadForMove };
 }
 
 beforeEach(() => {
+  clearDeckEditorCache();
   clearDecksListCache();
 });
 
@@ -297,7 +310,7 @@ describe('useDeckList', () => {
     });
 
     it('moves a deck by uploading a copy into the target, then deleting the original', () => {
-      const { webClient, store, onDeckCreated } = setup('Modern');
+      const { webClient, store, onDeckCreated, listForMove } = setup('Modern');
       act(() => {
         store.dispatch(server.Actions.backendDecks({ deckList: folderTree() }));
         store.dispatch(server.Actions.deckDownloaded({ deckId: 3, deck: COD('modern') }));
@@ -305,18 +318,25 @@ describe('useDeckList', () => {
       vi.mocked(webClient.request.session.deckDownload).mockClear();
 
       act(() => latest.moveDeck(latest.decks[0], 'Modern/Old'));
-      expect(webClient.request.session.deckDownload).toHaveBeenCalledWith(3);
+      expect(webClient.request.session.deckDownload).not.toHaveBeenCalled();
+      const requestId = listForMove();
+      expect(webClient.request.session.deckDownload).toHaveBeenCalledWith(3, requestId);
+      act(() => store.dispatch(server.Actions.deckDownloaded({ deckId: 3, deck: COD('stale') })));
       expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
 
       act(() => {
-        store.dispatch(server.Actions.deckDownloaded({ deckId: 3, deck: COD('modern') }));
+        store.dispatch(server.Actions.deckDownloaded({ deckId: 3, deck: COD('modern'), requestId }));
       });
-      expect(webClient.request.session.deckUpload).toHaveBeenCalledWith('Modern/Old', 0, COD('modern'), true, 'R');
+      expect(webClient.request.session.deckUpload).toHaveBeenCalledWith('Modern/Old', 0, COD('modern'), true, 'R', requestId);
+      act(() => store.dispatch(server.Actions.deckUpload({
+        path: 'Modern/Old', requestId: 'other',
+        treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, { id: 11, name: 'D' }),
+      })));
       expect(webClient.request.session.deckDel).not.toHaveBeenCalled();
 
       act(() => {
         store.dispatch(server.Actions.deckUpload({
-          path: 'Modern/Old',
+          path: 'Modern/Old', requestId,
           treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, { id: 12, name: 'D' }),
         }));
       });
@@ -325,28 +345,115 @@ describe('useDeckList', () => {
       expect(onDeckCreated).not.toHaveBeenCalled();
     });
 
-    function startMove(store: ReturnType<typeof setup>['store']) {
-      act(() => {
-        store.dispatch(server.Actions.backendDecks({ deckList: folderTree() }));
-      });
+    function startMove() {
+      const view = setup('Modern');
+      act(() => view.store.dispatch(server.Actions.backendDecks({ deckList: folderTree() })));
       act(() => latest.moveDeck(latest.decks[0], 'Modern/Old'));
-      act(() => {
-        store.dispatch(server.Actions.deckDownloaded({ deckId: 3, deck: COD('modern') }));
-      });
+      const requestId = view.downloadForMove();
+      expect(view.webClient.request.session.deckUpload).toHaveBeenCalledOnce();
+      return { ...view, requestId };
     }
 
+    it('blocks cached edits even if the save registry has no entry', () => {
+      const { webClient, store } = setup('Modern');
+      act(() => store.dispatch(server.Actions.backendDecks({ deckList: folderTree() })));
+      const deck: HydratedDeck = { name: 'Changed', format: '', cards: [], meta: { v: 1, updatedAt: 'x' } };
+      setCachedDeck(3, { deck, savedSignature: deckSaveSignature({ ...deck, name: 'Burn' }) });
+      vi.clearAllMocks();
+      act(() => latest.moveDeck(latest.decks[0], 'Modern/Old'));
+      expect(latest.storageError).toBe('MoveDeck.unsaved');
+      expect(webClient.request.session.deckList).not.toHaveBeenCalled();
+      expect(getCachedDeck(3)?.deck).toBe(deck);
+    });
+
+    it.each(['listing', 'downloading'] as const)('rechecks for dirty edits while %s', (stage) => {
+      const { webClient, store, listForMove } = setup('Modern');
+      act(() => store.dispatch(server.Actions.backendDecks({ deckList: folderTree() })));
+      const registry = getDeckSaveRegistry(store, webClient);
+      registry.initialize(3, 'saved');
+      act(() => latest.moveDeck(latest.decks[0], 'Modern/Old'));
+      const requestId = stage === 'downloading' ? listForMove() : undefined;
+      registry.markDirty(3);
+      act(() => store.dispatch(stage === 'listing'
+        ? server.Actions.backendDecks({ deckList: folderTree() })
+        : server.Actions.deckDownloaded({ deckId: 3, deck: COD('modern'), requestId })));
+      expect(latest.storageError).toBe('MoveDeck.unsaved');
+      expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+      expect(webClient.request.session.deckDel).not.toHaveBeenCalled();
+      registry.dispose();
+    });
+
+    it.each(['saving', 'failed', 'saved'] as const)('keeps the source when a concurrent edit is %s by upload completion', (status) => {
+      const { webClient, store, requestId } = startMove();
+      const registry = getDeckSaveRegistry(store, webClient);
+      const deck: HydratedDeck = { name: 'Changed', format: '', cards: [], meta: { v: 1, updatedAt: 'x' } };
+      const savedSignature = deckSaveSignature({ ...deck, name: 'Burn' });
+      registry.initialize(3, savedSignature);
+      setCachedDeck(3, { deck, savedSignature });
+      registry.save(3, deck);
+      if (status !== 'saving') {
+        vi.mocked(webClient.request.session.deckUpdate).mock.calls[0][4]!(status === 'failed' ? { responseCode: 1 } : null);
+      }
+      act(() => store.dispatch(server.Actions.deckUpload({
+        path: 'Modern/Old', requestId, treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, { id: 12, name: 'D' }),
+      })));
+      expect(latest.storageError).toBe('MoveDeck.keptOriginal');
+      expect(webClient.request.session.deckDel).not.toHaveBeenCalled();
+      expect(getCachedDeck(3)?.deck).toBe(deck);
+      registry.dispose();
+    });
+
+    it('refuses a previously private destination with a new public ancestor during download', () => {
+      const { webClient, store, listForMove } = setup();
+      act(() => store.dispatch(server.Actions.backendDecks({ deckList: folderTree() })));
+      act(() => latest.moveDeck(latest.decks.find((deck) => deck.id === 1)!, 'Modern/Old'));
+      const requestId = listForMove();
+      act(() => {
+        store.dispatch(server.Actions.deckVisibilityChanged({ folderPath: 'Modern', isPublic: true }));
+        store.dispatch(server.Actions.deckDownloaded({ deckId: 1, deck: COD('modern'), requestId }));
+      });
+      expect(latest.storageError).toBe('MoveDeck.privateOnly');
+      expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+      expect(webClient.request.session.deckDel).not.toHaveBeenCalled();
+    });
+
+    it('keeps the source when the destination disappeared before the upload acknowledgement', () => {
+      const { webClient, store, requestId } = startMove();
+      act(() => {
+        store.dispatch(server.Actions.deckDelDir({ path: 'Modern/Old' }));
+        store.dispatch(server.Actions.deckUpload({
+          path: 'Modern/Old', requestId, treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, { id: 12, name: 'D' }),
+        }));
+      });
+      expect(latest.storageError).toBe('MoveDeck.keptOriginal');
+      expect(webClient.request.session.deckDel).not.toHaveBeenCalled();
+    });
+
+    it('releases a timed-out move and allows another attempt', () => {
+      const { store, listForMove } = setup('Modern');
+      act(() => store.dispatch(server.Actions.backendDecks({ deckList: folderTree() })));
+      const done = vi.fn();
+      act(() => latest.moveDeck(latest.decks[0], 'Modern/Old', done));
+      act(() => store.dispatch(server.Actions.deckListFailed({ responseCode: 1, failure: WebsocketTypes.CommandFailure.Timeout })));
+      expect(done).toHaveBeenCalledOnce();
+      expect(latest.storageError).toBe('CommandFailure.timeout');
+      act(() => latest.moveDeck(latest.decks[0], 'Modern/Old', done));
+      listForMove();
+      act(() => store.dispatch(server.Actions.disconnected()));
+      expect(done).toHaveBeenCalledTimes(2);
+    });
+
     it('keeps the original when the copy fails, and never pairs a later answer with the failed move', () => {
-      const { webClient, store, onDeckCreated } = setup('Modern');
-      startMove(store);
+      const { webClient, store, onDeckCreated, requestId } = startMove();
 
       act(() => {
-        store.dispatch(server.Actions.deckUploadFailed({ path: 'Modern/Old', responseCode: 17 }));
+        store.dispatch(server.Actions.deckUploadFailed({ path: 'Modern/Old', responseCode: 17, requestId }));
       });
       expect(latest.storageError).toBe('Decks.moveFailed');
 
       act(() => {
         store.dispatch(server.Actions.deckUpload({
-          path: 'Modern/Old',
+          path: 'Modern/Old', requestId,
           treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, { id: 13, name: 'D' }),
         }));
       });
@@ -358,8 +465,7 @@ describe('useDeckList', () => {
     });
 
     it('ignores an unmatched answer while a move waits, and matches a nameless import by the server\'s name', () => {
-      const { webClient, store, onDeckCreated } = setup('Modern');
-      startMove(store);
+      const { webClient, store, onDeckCreated } = startMove();
       act(() => {
         latest.importDeck('<cockatrice_deck version="1"><zone name="main"/></cockatrice_deck>');
       });
@@ -385,18 +491,19 @@ describe('useDeckList', () => {
     });
 
     it('drops a move whose download fails, so a later download does not run it', () => {
-      const { webClient, store } = setup('Modern');
+      const { webClient, store, listForMove } = setup('Modern');
       act(() => {
         store.dispatch(server.Actions.backendDecks({ deckList: folderTree() }));
       });
       act(() => latest.moveDeck(latest.decks[0], 'Modern/Old'));
+      const requestId = listForMove();
       act(() => {
-        store.dispatch(server.Actions.deckDownloadFailed({ deckId: 3, responseCode: 17 }));
+        store.dispatch(server.Actions.deckDownloadFailed({ deckId: 3, responseCode: 17, requestId }));
       });
       expect(latest.storageError).toBe('Decks.moveFailed');
 
       act(() => {
-        store.dispatch(server.Actions.deckDownloaded({ deckId: 3, deck: COD('modern') }));
+        store.dispatch(server.Actions.deckDownloaded({ deckId: 3, deck: COD('modern'), requestId }));
       });
       expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
     });
@@ -439,22 +546,22 @@ describe('useDeckList', () => {
 
 describe('sparse storage acknowledgements', () => {
   it('preserves color identity through edit then move', () => {
-    const { store, webClient } = setup('Modern');
+    const { store, webClient, downloadForMove } = setup('Modern');
     act(() => store.dispatch(server.Actions.backendDecks({ deckList: folderTree() })));
     act(() => store.dispatch(server.Actions.deckUpdated({ deckId: 3, treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, {
       id: 3, name: 'Burn', file: { creationTime: 50, isPublic: true },
     }) })));
     act(() => latest.moveDeck(latest.decks[0], ''));
-    act(() => store.dispatch(server.Actions.deckDownloaded({ deckId: 3, deck: COD('modern') })));
-    expect(webClient.request.session.deckUpload).toHaveBeenLastCalledWith('', 0, COD('modern'), true, 'R');
+    const requestId = downloadForMove(3, server.Selectors.getBackendDecks(store.getState())!);
+    expect(webClient.request.session.deckUpload).toHaveBeenLastCalledWith('', 0, COD('modern'), true, 'R', requestId);
   });
 
   it('refetches unknown metadata before moving a newly moved deck again', () => {
-    const { store, webClient } = setup('Modern');
+    const { store, webClient, downloadForMove } = setup('Modern');
     act(() => store.dispatch(server.Actions.backendDecks({ deckList: folderTree() })));
     act(() => latest.moveDeck(latest.decks[0], ''));
-    act(() => store.dispatch(server.Actions.deckDownloaded({ deckId: 3, deck: COD('modern') })));
-    act(() => store.dispatch(server.Actions.deckUpload({ path: '', treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, {
+    const requestId = downloadForMove();
+    act(() => store.dispatch(server.Actions.deckUpload({ path: '', requestId, treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, {
       id: 8, name: 'D', file: { creationTime: 60, isPublic: true },
     }) })));
     vi.clearAllMocks();
@@ -465,8 +572,7 @@ describe('sparse storage acknowledgements', () => {
     listed.root!.items.push(create(ServerInfo_DeckStorage_TreeItemSchema, {
       id: 8, name: 'D', file: { creationTime: 60, isPublic: true, colorIdentity: 'R' },
     }));
-    act(() => store.dispatch(server.Actions.backendDecks({ deckList: listed })));
-    act(() => store.dispatch(server.Actions.deckDownloaded({ deckId: 8, deck: COD('modern') })));
-    expect(webClient.request.session.deckUpload).toHaveBeenLastCalledWith('Modern/Old', 0, COD('modern'), true, 'R');
+    const nextId = downloadForMove(8, listed);
+    expect(webClient.request.session.deckUpload).toHaveBeenLastCalledWith('Modern/Old', 0, COD('modern'), true, 'R', nextId);
   });
 });

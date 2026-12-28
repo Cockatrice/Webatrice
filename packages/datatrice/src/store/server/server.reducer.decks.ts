@@ -46,7 +46,7 @@ function insertAtPath(
 function removeById(folder: ServerInfo_DeckStorage_Folder, id: number): ServerInfo_DeckStorage_Folder {
   return cloneWith(ServerInfo_DeckStorage_FolderSchema, folder, {
     items: folder.items
-      .filter(item => item.id !== id)
+      .filter(item => item.folder != null || item.id !== id)
       .map(item =>
         item.folder ? { ...item, folder: removeById(item.folder, id) } : item
       ),

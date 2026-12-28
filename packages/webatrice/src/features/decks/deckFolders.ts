@@ -56,6 +56,34 @@ export function isUnderPublicFolder(root: ServerInfo_DeckStorage_Folder | undefi
   return false;
 }
 
+export type DeckMoveTarget = 'private' | 'public' | 'ambiguous' | 'missing';
+
+const folderNames = new Intl.Collator('en', { sensitivity: 'base' });
+
+export function deckMoveTarget(root: ServerInfo_DeckStorage_Folder | undefined, path: string): DeckMoveTarget {
+  if (!root) {
+    return 'missing';
+  }
+  if (new TextEncoder().encode(path).byteLength > MAX_DECK_PATH_LENGTH) {
+    return 'ambiguous';
+  }
+  let folder = root;
+  let isPublic = folder.isPublic;
+  for (const name of path ? path.split('/') : []) {
+    const matches = folder.items.filter((item) => item.folder && folderNames.compare(item.name.trimEnd(), name.trimEnd()) === 0);
+    if (matches.length > 1) {
+      return 'ambiguous';
+    }
+    const match = matches[0];
+    if (!name || !match?.folder || match.name !== name) {
+      return 'missing';
+    }
+    folder = match.folder;
+    isPublic ||= folder.isPublic;
+  }
+  return isPublic ? 'public' : 'private';
+}
+
 export function findDeckFolder(
   root: ServerInfo_DeckStorage_Folder | undefined,
   path: string,

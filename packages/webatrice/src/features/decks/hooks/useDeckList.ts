@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { server } from '@cockatrice/datatrice';
 import type { CommandFailedPayload } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
-import type { Response_DeckList, ServerInfo_DeckStorage_TreeItem } from '@cockatrice/sockatrice/generated';
+import type { ServerInfo_DeckStorage_TreeItem } from '@cockatrice/sockatrice/generated';
 import { useBackendDeckList, useCommandFailureMessage, useReduxEffect } from '@app/hooks';
 import { emptyCod, parseCod } from '@app/services';
 import { onSessionEnd, sessionGeneration } from '@app/services/session';
@@ -18,11 +18,13 @@ import {
   allDeckFolderPaths,
   deckFolderEntry,
   deckFolderTree,
+  deckMoveTarget,
   decksUnderFolder,
   listDeckFolder,
   type DeckFolderEntry,
   type DeckFolderNode,
   type DeckFolderView,
+  type DeckMoveTarget,
 } from '../deckFolders';
 import { summariesEqual, summarizeDeck, type DeckSummary } from '../deckSummary';
 import type { FlatDeck } from '../deckTree';
@@ -30,6 +32,7 @@ import {
   deckSummaryScope, deckSummaryRevision, invalidateDeckSummary, onDeckSummaryInvalidated,
   readDeckSummaries, writeDeckSummary, type CachedDeckSummary,
 } from '../deckSummaryCache';
+import { useDeckMove } from './useDeckMove';
 
 const summaryCache: Map<number, DeckSummary> = new Map();
 const documentCache: Map<number, string> = new Map();
@@ -68,9 +71,11 @@ function storedName(xml: string): string {
   return nameEl?.textContent || SERVER_UNNAMED_DECK;
 }
 
-type PendingUpload =
-  | { kind: 'create'; path: string; name: string }
-  | { kind: 'move'; path: string; name: string; fromId: number };
+interface PendingUpload {
+  path: string;
+  name: string;
+  requestId?: string;
+}
 
 export interface UseDeckList {
   isConnected: boolean;
@@ -86,6 +91,7 @@ export interface UseDeckList {
   documents: ReadonlyMap<number, string>;
   detailsSaved: (deckId: number, xml: string) => void;
   folderPaths: string[];
+  moveTarget: (path: string) => DeckMoveTarget;
   decksUnder: (path: string) => FlatDeck[];
   deckTotal: number;
   publicDeckTotal: number;
@@ -95,7 +101,7 @@ export interface UseDeckList {
   deleteDeck: (deck: FlatDeck) => void;
   createFolder: (name: string) => void;
   deleteFolder: (path: string) => void;
-  moveDeck: (deck: FlatDeck, targetPath: string) => void;
+  moveDeck: (deck: FlatDeck, targetPath: string, onDone?: () => void) => void;
 }
 
 export function useDeckList({ onDeckCreated, folderPath = '' }: {
@@ -130,8 +136,6 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     webClient.request.session.deckDownload(deck.id);
   }, [scope, webClient]);
 
-  const pendingMovesRef = useRef<Map<number, { deck: FlatDeck; targetPath: string; awaitingList?: boolean }>>(new Map());
-
   const clearSummaries = useCallback(() => {
     setListError(null);
     if (scope) {
@@ -152,12 +156,6 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
 
   useReduxEffect<CommandFailedPayload>(({ payload: { failure } }) => {
     setListError(describeFailure(failure, t('Decks.listError')));
-    for (const [id, move] of pendingMovesRef.current) {
-      if (move.awaitingList) {
-        pendingMovesRef.current.delete(id);
-        setStorageError(describeFailure(failure, t('Decks.moveFailed', { name: move.deck.name })));
-      }
-    }
   }, server.Types.DECK_LIST_FAILED, [describeFailure, t]);
 
   const root = backendDecks?.root;
@@ -175,61 +173,43 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
 
   const pendingUploadsRef = useRef<PendingUpload[]>([]);
 
-  useReduxEffect<{ path: string; treeItem: ServerInfo_DeckStorage_TreeItem }>(
-    ({ payload: { path, treeItem } }) => {
+  useReduxEffect<{ path: string; treeItem: ServerInfo_DeckStorage_TreeItem; requestId?: string }>(
+    ({ payload: { path, treeItem, requestId } }) => {
       const pending = pendingUploadsRef.current;
-      const index = pending.findIndex((p) => p.path === path && p.name === treeItem.name);
+      const index = pending.findIndex((p) => p.requestId === requestId && p.path === path && p.name === treeItem.name);
       if (index < 0) {
         return;
       }
-      const [settled] = pending.splice(index, 1);
-      if (settled.kind === 'move') {
-        const summary = summaryCache.get(settled.fromId);
-        if (summary && treeItem.id) {
-          summaryCache.set(treeItem.id, summary);
-          summaryRequestedCache.add(treeItem.id);
-          setSummaries((prev) => new Map(prev).set(treeItem.id, summary));
-        }
-        webClient.request.session.deckDel(settled.fromId);
-        forgetDeck(settled.fromId);
-      } else if (treeItem.id) {
+      pending.splice(index, 1);
+      if (treeItem.id) {
         onDeckCreated(treeItem.id);
       }
     },
     server.Types.DECK_UPLOAD,
-    [onDeckCreated, webClient],
+    [onDeckCreated],
   );
 
-  useReduxEffect<CommandFailedPayload & { path: string }>(
-    ({ payload: { path, failure } }) => {
+  useReduxEffect<CommandFailedPayload & { path: string; requestId?: string }>(
+    ({ payload: { path, failure, requestId } }) => {
       const pending = pendingUploadsRef.current;
-      const index = pending.findIndex((p) => p.path === path);
+      const index = pending.findIndex((p) => p.requestId === requestId && p.path === path);
       if (index < 0) {
         return;
       }
       const [failed] = pending.splice(index, 1);
-      const key = failed.kind === 'move' ? 'Decks.moveFailed' : 'Decks.uploadFailed';
-      setStorageError(describeFailure(failure, t(key, { name: failed.name })));
+      setStorageError(describeFailure(failure, t('Decks.uploadFailed', { name: failed.name })));
     },
     server.Types.DECK_UPLOAD_FAILED,
     [describeFailure, t],
   );
-
-  const upload = (entry: PendingUpload, xml: string, isPublic?: boolean, colorIdentity?: string, requestId?: string) => {
-    pendingUploadsRef.current.push(entry);
-    if (requestId === undefined) {
-      webClient.request.session.deckUpload(entry.path, 0, xml, isPublic, colorIdentity);
-    } else {
-      webClient.request.session.deckUpload(entry.path, 0, xml, isPublic, colorIdentity, requestId);
-    }
-  };
 
   const createDeck = (name: string, format: string): boolean => {
     if (!isConnected) {
       return false;
     }
     const deckName = name || t('Decks.list.defaultDeckName');
-    upload({ kind: 'create', path: folder.path, name: deckName }, emptyCod(deckName, format));
+    pendingUploadsRef.current.push({ path: folder.path, name: deckName });
+    webClient.request.session.deckUpload(folder.path, 0, emptyCod(deckName, format), undefined, undefined);
     return true;
   };
 
@@ -239,7 +219,8 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     }
     const requestId = crypto.randomUUID();
     trackDeckImport(store, requestId);
-    upload({ kind: 'create', path: folder.path, name: storedName(xml) }, xml, undefined, colorIdentity, requestId);
+    pendingUploadsRef.current.push({ path: folder.path, name: storedName(xml), requestId });
+    webClient.request.session.deckUpload(folder.path, 0, xml, undefined, colorIdentity, requestId);
     return true;
   };
 
@@ -265,35 +246,15 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     webClient.request.session.deckDelDir(path);
   };
 
-  const moveDeck = (deck: FlatDeck, targetPath: string) => {
-    if (!isConnected || targetPath === deck.path) {
-      return;
+  const moveDeck = useDeckMove((deck, copyId) => {
+    const summary = summaryCache.get(deck.id);
+    if (summary) {
+      summaryCache.set(copyId, summary);
+      summaryRequestedCache.add(copyId);
+      setSummaries((prev) => new Map(prev).set(copyId, summary));
     }
-    const awaitingList = deck.colorIdentity === undefined;
-    pendingMovesRef.current.set(deck.id, { deck, targetPath, awaitingList });
-    if (awaitingList) {
-      webClient.request.session.deckList();
-    } else {
-      webClient.request.session.deckDownload(deck.id);
-    }
-  };
-
-  useReduxEffect<{ deckList: Response_DeckList }>(({ payload: { deckList } }) => {
-    const listed = decksUnderFolder(deckList.root, '');
-    for (const [id, move] of pendingMovesRef.current) {
-      if (!move.awaitingList) {
-        continue;
-      }
-      const deck = listed.find((entry) => entry.id === id);
-      if (!deck) {
-        pendingMovesRef.current.delete(id);
-        setStorageError(t('Decks.moveFailed', { name: move.deck.name }));
-        continue;
-      }
-      pendingMovesRef.current.set(id, { ...move, deck, awaitingList: false });
-      webClient.request.session.deckDownload(id);
-    }
-  }, server.Types.BACKEND_DECKS, [webClient, t]);
+    deleteDeck(deck);
+  }, setStorageError);
 
   useEffect(() => {
     if (!isConnected || !root) {
@@ -345,16 +306,6 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
       requestedVersions.current.delete(payload.deckId);
       const currentDeck = decksUnderFolder(server.Selectors.getBackendDecks(store.getState())?.root, '')
         .find((deck) => deck.id === payload.deckId);
-      const move = pendingMovesRef.current.get(payload.deckId);
-      if (move && !move.awaitingList) {
-        pendingMovesRef.current.delete(payload.deckId);
-        upload(
-          { kind: 'move', path: move.targetPath, name: storedName(payload.deck), fromId: payload.deckId },
-          payload.deck,
-          move.deck.isPublic,
-          move.deck.colorIdentity,
-        );
-      }
       if (scope && requested && (requested.revision !== deckSummaryRevision(scope, payload.deckId)
         || requested.creationTime !== currentDeck?.creationTime)) {
         if (currentDeck) {
@@ -390,7 +341,7 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
   );
 
   useReduxEffect<CommandFailedPayload & { deckId: number }>(
-    ({ payload: { deckId, failure } }) => {
+    ({ payload: { deckId } }) => {
       const requested = requestedVersions.current.get(deckId);
       requestedVersions.current.delete(deckId);
       const currentDeck = decksUnderFolder(server.Selectors.getBackendDecks(store.getState())?.root, '')
@@ -399,15 +350,8 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
         || requested.creationTime !== currentDeck.creationTime)) {
         requestSummary(currentDeck);
       }
-      const move = pendingMovesRef.current.get(deckId);
-      if (!move) {
-        return;
-      }
-      pendingMovesRef.current.delete(deckId);
-      setStorageError(describeFailure(failure, t('Decks.moveFailed', { name: move.deck.name })));
     },
     server.Types.DECK_DOWNLOAD_FAILED,
-    [describeFailure, t],
   );
 
   return {
@@ -441,6 +385,7 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
       setSummaries((prev) => new Map(prev).set(deckId, summary));
     },
     folderPaths,
+    moveTarget: (path) => deckMoveTarget(root, path),
     decksUnder: (path: string) => decksUnderFolder(root, path),
     deckTotal,
     publicDeckTotal,

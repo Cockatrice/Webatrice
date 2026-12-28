@@ -98,6 +98,20 @@ describe('deckVisibilityChanged', () => {
   });
 });
 
+it('keeps the destination folder and uploaded copy when the source deck has the same ID as the folder', () => {
+  const destination = makeDeckTreeItem({ id: 1, name: 'Archive', folder: { items: [] } });
+  const source = makeDeckTreeItem({ id: 1, name: 'Burn', file: { creationTime: 5 } });
+  const copy = makeDeckTreeItem({ id: 2, name: 'Burn', file: { creationTime: 10 } });
+  const deckList = makeDeckList({ root: { items: [destination, source] } });
+  const listed = serverReducer(undefined, Actions.backendDecks({ deckList }));
+  const uploaded = serverReducer(listed, Actions.deckUpload({ path: 'Archive', treeItem: copy }));
+  const moved = serverReducer(uploaded, Actions.deckDelete({ deckId: source.id }));
+
+  expect(moved.backendDecks!.root!.items).toMatchObject([
+    { id: 1, name: 'Archive', folder: { items: [copy] } },
+  ]);
+});
+
 describe('published folders after tree mutations', () => {
   const uploaded = makeDeckTreeItem({ id: 3, name: 'Control', file: create(ServerInfo_DeckStorage_FileSchema) });
   const updated = makeDeckTreeItem({ id: 2, name: 'Elves updated', file: create(ServerInfo_DeckStorage_FileSchema) });

@@ -223,6 +223,14 @@ describe('Decks (integration)', () => {
       fireEvent.click(screen.getByRole('button', { name: /MoveDeck.move/ }));
 
       await waitFor(() => expect(findAllSessionCommands(Command_DeckList_ext)).toHaveLength(listRequestsBefore + 1));
+      const dialog = screen.getByRole('dialog', { name: 'MoveDeck.title' });
+      expect(within(dialog).getByRole('status')).toHaveTextContent('MoveDeck.moving');
+      expect(within(dialog).getByRole('button', { name: 'MoveDeck.cancel' })).toBeDisabled();
+      expect(within(dialog).getByRole('button', { name: /MoveDeck.move/ })).toBeDisabled();
+      expect(within(dialog).getByRole('combobox')).toBeDisabled();
+      expect(folderTree().closest('[inert]')).not.toBeNull();
+      fireEvent.keyDown(dialog, { key: 'Escape' });
+      expect(dialog).toBeInTheDocument();
       expect(downloadsOf(1)).toBe(1);
       expect(findAllSessionCommands(Command_DeckUpload_ext)).toHaveLength(0);
       act(() => {
@@ -236,6 +244,8 @@ describe('Decks (integration)', () => {
 
       const upload = findLastSessionCommand(Command_DeckUpload_ext);
       expect([upload.value.path, upload.value.deckId, upload.value.deckList]).toEqual(['Tournament/Old', 0, xml]);
+      expect(upload.value.isPublic).toBe(false);
+      expect(dialog).toBeInTheDocument();
       expect(findAllSessionCommands(Command_DeckDel_ext)).toHaveLength(0);
       act(() => {
         deliverMessage(buildResponseMessage(buildResponse({
@@ -248,6 +258,8 @@ describe('Decks (integration)', () => {
       });
 
       const del = findLastSessionCommand(Command_DeckDel_ext);
+      expect(dialog).not.toBeInTheDocument();
+      expect(folderTree().closest('[inert]')).toBeNull();
       expect(del.value.deckId).toBe(1);
       expect(screen.getAllByRole('article', { name: 'Older Deck' })).toHaveLength(2);
       acknowledge(del.cmdId);
@@ -256,6 +268,30 @@ describe('Decks (integration)', () => {
       expect(tile('Older Deck')).toBeInTheDocument();
       expect(screen.queryByTestId('location')).toBeNull();
       expect(folderTree()).toBeInTheDocument();
+    });
+
+    it.each(['public', 'ambiguous', 'missing'])('stops a private move if a refreshed path is %s', async (change) => {
+      const source = deckFile(1, 'Older Deck', NOW_SECONDS);
+      source.file!.colorIdentity = 'U';
+      const target = deckFolder('Tournament', [deckFolder('Old', [])]);
+      await loadTree([source, target]);
+      await waitFor(() => expect(downloadsOf(1)).toBe(1));
+      deckAction('Older Deck', 'DeckActionsMenu.move');
+      fireEvent.change(screen.getByRole('combobox', { name: 'MoveDeck.target' }), { target: { value: 'Tournament/Old' } });
+      fireEvent.click(screen.getByRole('button', { name: /MoveDeck.move/ }));
+      const shared = deckFolder(change === 'ambiguous' ? 'tóurnament' : 'Tournament', [deckFolder('Old', [])]);
+      shared.folder!.isPublic = true;
+      act(() => {
+        respondToDeckList(change === 'missing' ? [source] : change === 'ambiguous' ? [source, shared, target] : [source, shared]);
+      });
+      expect(screen.queryByRole('dialog', { name: 'MoveDeck.title' })).toBeNull();
+      expect(folderTree().closest('[inert]')).toBeNull();
+      expect(screen.getByText(change === 'missing' ? 'Decks.moveFailed'
+        : change === 'ambiguous' ? 'MoveDeck.ambiguous' : 'MoveDeck.privateOnly')).toBeVisible();
+      expect(downloadsOf(1)).toBe(1);
+      expect(findAllSessionCommands(Command_DeckUpload_ext)).toHaveLength(0);
+      expect(findAllSessionCommands(Command_DeckDel_ext)).toHaveLength(0);
+      expect(tile('Older Deck')).toBeInTheDocument();
     });
   });
 

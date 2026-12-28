@@ -11,6 +11,7 @@ import {
   checkNewFolderName,
   deckFolderEntry,
   deckFolderTree,
+  deckMoveTarget,
   deckPathCrumbs,
   decksUnderFolder,
   findDeckFolder,
@@ -58,6 +59,40 @@ describe('findDeckFolder', () => {
     expect(findDeckFolder(root, 'Root deck')).toBeUndefined();
     expect(findDeckFolder(root, 'Modern/Missing')).toBeUndefined();
     expect(findDeckFolder(undefined, 'Modern')).toBeUndefined();
+  });
+});
+
+describe('deckMoveTarget', () => {
+  it('requires an exact path and checks visibility at every level', () => {
+    const tree = create(ServerInfo_DeckStorage_FolderSchema, { items: [
+      { name: 'Public', folder: { isPublic: true, items: [folder('Inner', [])] } },
+    ] });
+    expect(deckMoveTarget(tree, '')).toBe('private');
+    expect(deckMoveTarget(tree, 'Public')).toBe('public');
+    expect(deckMoveTarget(tree, 'Public/Inner')).toBe('public');
+    expect(deckMoveTarget(tree, 'Public/Missing')).toBe('missing');
+    expect(deckMoveTarget(tree, 'public/Inner')).toBe('missing');
+    expect(deckMoveTarget(undefined, '')).toBe('missing');
+  });
+
+  it.each(['Work', 'work', 'Wórk'])('rejects duplicate or confusable sibling names including %s', (other) => {
+    const tree = create(ServerInfo_DeckStorage_FolderSchema, { items: [
+      folder('Outer', [folder('Work', [folder('Inner', [])]), folder(other, [])]),
+    ] });
+    expect(deckMoveTarget(tree, 'Outer')).toBe('private');
+    expect(deckMoveTarget(tree, 'Outer/Work')).toBe('ambiguous');
+    expect(deckMoveTarget(tree, 'Outer/Work/Inner')).toBe('ambiguous');
+  });
+
+  it('blocks a private path that would be truncated to a public path at 255 UTF-8 bytes', () => {
+    const name = '界'.repeat(28);
+    const prefix = `${name}/${name}/${name}x`;
+    const last = create(ServerInfo_DeckStorage_TreeItemSchema, { name: `${name}x`, folder: { isPublic: true } });
+    const tree = create(ServerInfo_DeckStorage_FolderSchema, {
+      items: [folder(name, [folder(name, [last, folder(`${name}xx`, [])])])],
+    });
+    expect(deckMoveTarget(tree, prefix)).toBe('public');
+    expect(deckMoveTarget(tree, `${prefix}x`)).toBe('ambiguous');
   });
 });
 

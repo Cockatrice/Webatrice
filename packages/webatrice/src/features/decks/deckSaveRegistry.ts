@@ -9,7 +9,6 @@ import {
   getCachedDeck,
   retainCachedDecks,
   setCachedDeck,
-  type CachedDeck,
 } from './deckEditorCache';
 import { deckColorIdentity, deckSaveSignature, serializeDeckForSave } from './deckPersistence';
 import type { HydratedDeck } from './types';
@@ -222,9 +221,9 @@ export function createDeckSaveRegistry(store: SessionStore, client: WebClient) {
 
 type SnapshotSource = Pick<ReturnType<typeof createDeckSaveRegistry>, 'getSnapshot'>;
 
-function holdsUnsavedWork(registry: SnapshotSource, deckId: number, entry: CachedDeck): boolean {
+export function holdsUnsavedWork(registry: SnapshotSource, deckId: number, entry = getCachedDeck(deckId)): boolean {
   const snapshot = registry.getSnapshot(deckId);
-  return snapshot.isModified || snapshot.pending.size > 0 || deckSaveSignature(entry.deck) !== entry.savedSignature;
+  return snapshot.isModified || snapshot.pending.size > 0 || (!!entry && deckSaveSignature(entry.deck) !== entry.savedSignature);
 }
 
 export function dropCleanCachedDecks(registry: SnapshotSource): void {

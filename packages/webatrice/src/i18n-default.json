@@ -2597,9 +2597,17 @@
   "MoveDeck": {
     "title": "Move {name}",
     "target": "To folder",
-    "howItWorks": "The deck is copied into the folder and keeps its visibility; the original is deleted once the copy is saved. The copy gets a new deck id. Share links you already made keep working: they hold a copy of the deck from when they were made.",
+    "howItWorks": "Move saves a copy with a new deck ID, then deletes the original. Existing share links still show the deck as it was when you shared it.",
     "move": "Move",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "chooseFolder": "Choose another folder",
+    "noFolder": "No available folders",
+    "privateOnly": "Public folders and their subfolders are unavailable because they would make this deck public.",
+    "ambiguous": "Some folder paths are too long or too similar for the server to tell apart safely.",
+    "moving": "Moving deck…",
+    "becomesPrivate": "This deck is public through its current folder. Moving it here will make it private.",
+    "unsaved": "Save your changes to {name} before moving it.",
+    "keptOriginal": "The copy was saved, but the move couldn’t finish. The original deck is still in its folder."
   },
   "PrintingPicker": {
     "title": "Choose printing",

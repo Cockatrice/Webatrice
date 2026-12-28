@@ -2,7 +2,9 @@ import { StrictMode, type ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { combineReducers } from '@reduxjs/toolkit';
+import { create } from '@bufbuild/protobuf';
 import { server } from '@cockatrice/datatrice';
+import { Response_DeckListSchema } from '@cockatrice/sockatrice/generated';
 
 import { rootReducerMap, type RootState } from '@app/store';
 import { connectedState, createMockWebClient } from '../../../__test-utils__';
@@ -11,6 +13,7 @@ import { clearDeckEditorCache, getCachedDeck, setCachedDeck } from '../deckEdito
 import { deckSaveSignature } from '../deckPersistence';
 import type { HydratedDeck } from '../types';
 import { useDeckEditor } from './useDeckEditor';
+import { useDeckList } from './useDeckList';
 
 const deck: HydratedDeck = {
   name: 'Cached', format: 'modern', meta: { v: 1, updatedAt: 'x' },
@@ -47,6 +50,20 @@ describe('useDeckEditor — save settlement across unmount', () => {
     expect(webClient.request.session.deckUpdate).toHaveBeenCalledTimes(1);
     if (outcome !== 'pending') {
       response(outcome === 'success' ? null : { responseCode: 1 });
+    }
+
+    if (outcome !== 'success') {
+      store.dispatch(server.Actions.backendDecks({ deckList: create(Response_DeckListSchema, {
+        root: { items: [{ id: 7, name: deck.name, file: { colorIdentity: 'U' } }, { name: 'Old', folder: {} }] },
+      }) }));
+      const list = renderHook(() => useDeckList({ onDeckCreated: vi.fn() }), { wrapper });
+      vi.mocked(webClient.request.session.deckDownload).mockClear();
+      act(() => list.result.current.moveDeck(list.result.current.decks[0], 'Old'));
+      expect(list.result.current.storageError).toBe('MoveDeck.unsaved');
+      expect(webClient.request.session.deckList).not.toHaveBeenCalled();
+      expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+      expect(webClient.request.session.deckDel).not.toHaveBeenCalled();
+      list.unmount();
     }
 
     const reopened = renderHook(() => useDeckEditor(7), { wrapper });

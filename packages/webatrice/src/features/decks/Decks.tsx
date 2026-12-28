@@ -68,7 +68,7 @@ function Decks() {
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<FlatDeck | null>(null);
   const [pendingFolderDelete, setPendingFolderDelete] = useState<DeckFolderEntry | null>(null);
-  const [pendingMove, setPendingMove] = useState<FlatDeck | null>(null);
+  const [pendingMove, setPendingMove] = useState<{ deck: FlatDeck; busy: boolean } | null>(null);
   const [pendingEdit, setPendingEdit] = useState<{ kind: DeckStorageEditKind; deck: FlatDeck } | null>(null);
 
   const sharingSupported = useDeckSharingSupported();
@@ -173,7 +173,7 @@ function Decks() {
       : list.documents.has(deck.id) ? undefined : t('Decks.grid.stillLoading'),
     onShare: sharingSupported ? () => startShare({ deckId: deck.id }) : undefined,
     onTogglePublic: sharingSupported ? () => visibility.toggle({ deckId: deck.id }, deck.visibility) : undefined,
-    onMove: canMove ? () => setPendingMove(deck) : undefined,
+    onMove: canMove ? () => setPendingMove({ deck, busy: false }) : undefined,
     onDownload: () => files.download([deck], deck.path),
     onDelete: () => setPendingDelete(deck),
   });
@@ -184,7 +184,7 @@ function Decks() {
   return (
     <Layout>
       <AuthGuard />
-      <div className="flex h-full min-h-0 bg-bg-base">
+      <div className="flex h-full min-h-0 bg-bg-base" inert={pendingMove?.busy}>
         <DeckStorageSidebar
           loading={list.loading}
           deckTotal={list.deckTotal}
@@ -314,12 +314,14 @@ function Decks() {
 
       {pendingMove && (
         <MoveDeckDialog
-          deck={pendingMove}
+          deck={pendingMove.deck}
+          busy={pendingMove.busy}
           folderPaths={list.folderPaths}
+          moveTarget={list.moveTarget}
           onCancel={() => setPendingMove(null)}
           onMove={(target) => {
-            list.moveDeck(pendingMove, target);
-            setPendingMove(null);
+            setPendingMove({ ...pendingMove, busy: true });
+            list.moveDeck(pendingMove.deck, target, () => setPendingMove(null));
           }}
         />
       )}
