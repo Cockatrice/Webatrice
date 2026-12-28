@@ -1,5 +1,337 @@
 # @cockatrice/webatrice
 
+## 5.4.0
+
+### Minor Changes
+
+- a6e28ed: Keyboard and screen-reader fixes across the platform screens. Dialogs now take focus when they open, keep Tab inside, close on Escape, and return focus to the control that opened them, or to its list when that control is gone. The game filter and shortcut-recording dialogs now share that behaviour. The user context menu (private chat, buddy and ignore lists, report, every moderator action, and "Show games") opens from the keyboard with Shift+F10 or the Menu key on a user's name. It and the user menu in the top bar are now real menus: arrow keys, Home and End move between items, typing jumps to an item, Escape closes the menu, and focus goes back to where it was. Menus open on the side of the name or pointer that has room, so near the bottom or right of the screen they open above or to the left instead of covering it or shrinking to a scroll box. Unavailable entries stay reachable and say why they are off, and a submenu opened by hovering waits briefly before closing so the pointer can reach it; moving to another entry with the arrow keys closes it. A space typed while searching a menu by its letters is part of the search rather than choosing the item. Toasts are announced reliably. Their countdown pauses while the pointer or focus is on them, and toasts that lead somewhere, such as an incoming private message or a report update, stay until dismissed; only the newest three stay on screen, with the rest behind a "+N more" button, and a toast that has focus is never folded away. Screen readers now read room and private chat as they arrive and announce connection changes in the top bar. Form errors are attached to their fields. The page language follows the chosen UI language, and the browser tab names the current page. Primary buttons and form-field borders now meet WCAG contrast in both palettes, and error text uses the theme's danger colour.
+- 2ce0933: Settings gains desktop's General and Storage sections, and Appearance gains a theme choice: it offers a Light, Dark or System palette that switches live and follows the operating system in System mode; existing users keep the dark palette. Every shipped translation (12 languages) can be chosen in General › Language or on the login page, and browsers reporting a regional language such as `pt-BR` now reach its catalogue. The Storage section shows browser storage usage and per-table counts, requests persistent storage, and clears the Scryfall cache or the imported card database without touching settings, shortcuts or servers. A "View debug log" dialog, reachable from the login page, the user menu and Settings › General, shows recent client messages with passwords, credentials and email addresses redacted, and can copy or clear them. The Account page's labels are now translated.
+- 6b1565f: Declare the supported browsers (Chrome/Edge 111, Firefox 114, Safari 16.4 or newer) and check, before the app loads, that the browser can run it. `browserslist` now lists those versions, and it drives autoprefixer, so the CSS carries fewer vendor prefixes. The Vite build target is pinned to the same versions.
+
+  A small classic script (`public/preflight.js`) runs before the app bundle. A browser that cannot parse modern JavaScript, has no ES module support, or lacks BigInt, WebSocket, secure random numbers, TextEncoder, structuredClone, fetch, IndexedDB or ResizeObserver gets an "Unsupported Browser" screen naming what is missing. The app bundle is not downloaded, where before the page stayed blank or the client failed later. The screen uses the app's theme colours and the user's language when a translation is available.
+
+  When Web Workers, BroadcastChannel or the clipboard are unavailable, the app starts with a warning that names the missing features.
+
+- 09f5f21: Sign in with typed or saved passwords on Servatrice 3.1, including strict servers, while retaining support for 3.0. Registration, password changes and resets create verifiers on servers that support them. Login failures now show the server's reason and any retry time.
+
+  Sockatrice and Datatrice require Node.js 20.19.0 or later. `ISessionResponse.loginFailed` now receives an optional `LoginFailure` object. Existing handlers that take no arguments still work. Registration failures can also include a response code. Sockatrice now exports `buildWebSocketUrl(host, port)` for callers that need to compare server endpoints. Set the optional `LoginConnectOptions.requirePasswordHash` flag to reject direct password transmission if login capabilities differ from a previous probe. When activation succeeds without a supplied password or hash, Sockatrice disconnects and waits for an explicit sign-in.
+
+  Datatrice adds failure details to server state. Its login success action no longer contains a reusable password credential. Synchronous subscribers that save credentials must call `withLoginCredential(store, loginId, receive)` during dispatch.
+
+- 49ddf91: Waiting on the server can no longer hang the UI, and server notices reach the user.
+
+  **Command failures settle with a reason.** My Decks shows why the deck list failed, with a Retry button, instead of spinning forever. The deck editor leaves its loading skeleton when the download fails, and autosave shows "Save failed" and resends on the next change instead of "Saving…" forever. Joining a room yourself (not an autojoin, which fails silently as on desktop), creating a game and creating or importing a deck report failures in a dialog, and the dialogs still queued are dropped once you are disconnected, with desktop's messages for server rejections and a timed-out / connection-lost reason when the server never answered. Log search and the moderation dialogs (ban/warn history, admin notes, replay access, force activation, role changes) show the same timed-out / connection-lost reason in their existing notices.
+
+  **Crash containment.** A page that throws while rendering shows a recovery panel ("Reload page", "Return to lobby") instead of a blank app, and a game board crash keeps the top bar and your seat ("Reload board").
+
+  **Server notices.** A scheduled server shutdown shows its reason and a live countdown, and Event_NotifyUser messages (idle timeout, promotion, moderator warning, custom server messages, unknown events) appear as desktop's message boxes.
+
+- 3101917: Edit deck banners and tags directly from storage previews and author per-deck playmats with desktop-compatible XML.
+- 72fbe99: The deck list, deck editor, card search, deck breakdown and deck dialogs are now fully translatable: their remaining English text moved into the translation catalogue, counts use proper plural forms, and deck ages follow the UI language. Lint now rejects new hard-coded text in the decks feature.
+
+  Decks can now be built and shared with the keyboard and a screen reader alone. The deck list is one tab stop: the arrows, Home and End move between cards, Enter, + and Shift+→ add a copy, − and Shift+← remove one, Delete removes the card and Shift+S moves it between main deck and sideboard. Each card has an actions menu (Shift+F10 or the Menu key) with a new "Card details" entry. Quick add is a proper combobox that announces its suggestions, the advanced search field is named, and deck dialogs take focus, keep it inside and give it back when they close. New rebindable shortcuts in the deck editor: Save (Ctrl+S), New deck (Ctrl+Alt+N, since browsers keep desktop's Ctrl+N), Load deck (Ctrl+O), and add or remove a copy (+ / −).
+
+- ed798dc: Deck share links and public decks on Servatrice 3.1 servers (Cockatrice #7241). My Decks can share a deck or a folder's decks by link, publish or unpublish a deck or folder (shown as Public or Public (inherited)), list and revoke your share links, and open a pasted link, Webatrice's or desktop's `cockatrice://opendeck`. The deck editor gains "Share deck...". A Webatrice share link (`#share=<token>&hostname=<host>&port=<port>`, kept in the fragment so the token never reaches the web host) shows the shared decks after login, read-only, with "Import to my decks". The user menu offers "View this user's public decks". None of it appears on a 3.0 server.
+- e9965ad: Keyboard and screen-reader fixes on the game board. The game log is now read out as it happens: draws, moves, life changes and chat are announced once each, politely, and lines are not read again when the log drops its oldest one. Your life total is a spin button that says whose life it is and its value: Up and Down change it by one and Enter opens the set-life prompt. The mana pool is one tab stop, with Left and Right moving between colours and Up and Down adding or removing mana. Phase bar buttons are named even while the bar is collapsed, the current phase is marked, the bar expands while it has focus, and a player who may not change phases can still focus the buttons to read the current phase. Library, graveyard and other zone views take focus when they open (unless typing is kept in the game chat), name their search box and close button, close on Escape and give focus back. The game info, user details and "Put top cards on stack until…" dialogs now keep focus inside and return it on close. Each player in the player list has a "More actions" button that opens their menu from the keyboard, and the hand button opens the hand menu under itself from the keyboard; both menus support arrow keys, type-ahead and Escape. Game controls show a visible focus ring, and each seat is a landmark with its battlefield, stack and hand named by owner and card count.
+- c3bd575: More of desktop Cockatrice's in-game menus. Hand cards and library / sideboard view cards get desktop's card menu, including "Reveal to..." a player or everyone (plus an unbound "Reveal selected cards to all players" shortcut). Every card menu offers "View related cards", which shows the related card in the card-info pane. A read-only reveal window lets you hide cards from your view (Alt+H). "Open deck in deck editor" now opens the deck you are playing as an unsaved draft, whatever its origin. The player menu gains a Tally of the selected cards' subtypes or total power / toughness (shown over the board with the selection count), a Custom Zones submenu for servers that add zones, and a Say menu (Alt+1 … Alt+0) that sends the message macros you set up in Settings.
+- 07f0f74: The game board works from the keyboard. Cards in the hand, on the battlefield, on the stack and in card views are focusable (arrow keys move and select, Shift+arrows extend, Ctrl+arrows move without selecting and Space marks or unmarks a card, Enter plays or taps, M moves cards to any zone and position, a lent card included, Shift+F10 opens the card menu, hold Z to zoom), and are read out with their state. Library, graveyard and exile piles are buttons named by their count and top card that open their menus, and each player block has a player menu button. An arrow or attach pick is announced and can be resolved with Enter on a card or a player's life. Tab stays Next Phase on the board; F6 leaves a zone. Every game menu now uses the shared accessible menu.
+- 95f9141: The pre-game lobby now follows desktop's deck view. Once a deck is loaded it shows the Maindeck and Sideboard with Unload deck, Ready to start, a Sideboard locked/unlocked toggle and, for the host, Force start. While the sideboard is unlocked and you are not ready, clicking a card moves it between Maindeck and Sideboard and sends your sideboard plan, both before the first game and between games. Force start asks for confirmation and then sends a single force-start ready command, so the server removes unready players and starts the game in one step instead of the lobby kicking each player. If the server rejects a deck, or never answers, the lobby stays on the deck picker and says why.
+
+  The lobby and the in-game player list now offer "Copy game link" and "Invite to Game...". Both use desktop's `cockatrice://joingame` link, so desktop players can open it too. An invite sends that link as a private message to an online user you pick (buddies only for a buddies-only game). Game links in room, game and private chat become "Join game" buttons that confirm, join the room if needed, ask for a password or offer spectating when needed, and open the game.
+
+- 1570677: Adds desktop's Game menu to the battlefield sidebar: Next phase, Next phase with action, Next turn, Reverse turn order, and Rotate view clockwise / counterclockwise. "Next phase with action" takes desktop's Shift+Tab, so the Webatrice-only "Previous phase" shortcut is now unbound by default (rebind it in Settings → Shortcuts if you used it). Reverse turn order and the two rotations are listed unbound, as on desktop. Also fixes "Transform into" missing on the first card of a game, P/T zone sorting leaving non-creatures in arbitrary order, and "reveal to all players" from the game-level reveal dialogs being rejected by the server.
+- d2e09e5: Adds the rest of desktop's game shortcuts (75 new actions) and groups the Shortcuts settings tab the way desktop does (Card Counters, Player Counters, Power and Toughness, Game Phases, Playing Area, Move Selected Card, View, Move Top Card, Move Bottom Card, Gameplay, Drawing, Hand). New actions include tap / untap, play and play face down, create all related tokens, moving the selection to exile, hand, top of library or battlefield, viewing the hand and exile, sorting and revealing the hand, every top- and bottom-of-library move, shuffling the top or bottom cards, the D / E / F card counters, life and mana-pool counters, the P/T flows and setting a phase directly. Desktop keys the browser keeps for itself are remapped: Create all related tokens is Ctrl+Shift+K (desktop Ctrl+Shift+T), and add / remove life are Shift+F12 / Shift+F11 (desktop F12 / F11). The direct phase actions ship unbound, because desktop's F5-F10 reload the page or drive the browser. Most new actions are unbound, as on desktop, and the menus show each action's current key. The card menu gains "All tokens" when a card has more than one related token. The move-to-graveyard and move-to-bottom-of-library shortcuts now also move selected hand cards, as desktop's do. Create all related tokens now follows desktop: it skips relations cards.xml marks `exclude` (an empty attribute included), asks how many when the one token it creates has an "x" count, and "Create another token" then repeats it, built from the token's card. Moving cards onto the battlefield from the hand, the stack, the library or a zone view lets the server pick the column, stacking a card on a pile of the same name; moving selected cards there places each card in its cards.xml row with its printed P/T, tapped when it comes into play tapped; moving several cards to the top or bottom of the library shuffles them there so their order stays hidden. Tap / Untap flips each selected card.
+- 5f0edff: Moderators and admins get desktop's moderator section on every user context menu — room and server user lists, chat author names, the Player page and the game's player list: warn (with the server's official warning reasons), ban (by name, IP and client id, permanent or timed), warn and ban history, admin notes, and for admins promote/demote moderator, judge and (on 3.1 servers) developer. Warning reasons show their recommended intervention level, as desktop does, on servers that send one. The moderator log search gains desktop's date range, maximum results and empty/failed result messages, and the Logs page hosts the moderator functions to grant replay access and force-activate an account.
+- c1050a9: Five more desktop settings. General › Startup tab chooses where the first login after opening Webatrice lands: Deck Storage, Game Replays, the server lobby (the default, as before) or a Server Room opened by name, optionally only on one server; reloading the page, reconnecting and signing in again return to the page you were on. General › Version can tell you, once per server, when the server supports features this Webatrice does not. Chat › Enable mention completer suggests names as you type `@` in room, private and game chat, chosen with the arrow keys and inserted with Enter or Tab. User Interface › Replay sets the buffer time that merges quick backward skips into one rewind. Decks opened from My Decks now each get their own tab, as on desktop, and the deck editor gains Open deck…; User Interface › Open deck in new tab by default decides whether that opens in a new tab or replaces the deck being edited, which asks to save, discard or open in a new tab when the deck has unsaved changes. The Commander bracket estimate no longer sends your deck list to Commander Spellbook without asking: as on desktop, the first Commander deck you open asks whether to enable the integration (on request), make it automatic, or disable it, and User Interface › CommanderSpellbook integration changes the choice later.
+- 7848220: Rooms, chat and user-menu parity with desktop Cockatrice.
+
+  **Room permissions.** The rooms table shows a room's privilege level when its permission level is `none`, as desktop does, instead of always showing `none`.
+
+  **Room join errors.** A failed join is explained in the lobby with desktop's message (the room doesn't exist, you lack the permission, or an unknown error with its code), or with the timed-out / connection-lost reason when the server never answered, and leaves you there to retry. This replaces the generic join-room notice.
+
+  **Room chat.** Ignored users' messages no longer appear. Sending too fast shows desktop's "You are flooding the chat" line, and a message the server never answered shows "Message not sent" with the reason; either way the unsent text goes back into an empty input. Chat history received on joining a room shows each line's server time, like desktop.
+
+  **Private chat.** The conversation shows the partner's online state and notes when they leave or rejoin the server. A message the server rejects (they ignore you, they went offline, you are flooding) or never answers is explained in the conversation and the text comes back into the composer. While the partner is offline, or on your ignore list, the composer says why and keeps your draft instead of sending.
+
+  **Show a user's games.** Right-clicking a user (in user lists or on a name in chat) now offers _Show this user's games_, as on desktop, ahead of the moderator section. It lists the games they are in, with their room, and lets you join or spectate (judges also get the judge variants) through the same flow as a room's game list: password prompt, full games joined as a spectator, and the server's error messages (or the timed-out / connection-lost reason). Like desktop, it is available only while the user is online and asks you to join the game's room first.
+
+- 7da92d1: Settings is now a searchable page laid out like desktop's settings dialog, with Appearance, User Interface, Chat, Sound and Shortcuts sections whose changes are saved as you make them. It brings desktop's play-to-stack, tap animation and close-empty-card-view options; chat mentions, alert words and highlight colours; history, unregistered-user and private-message filters; in-game message macros; and sound with desktop's Default and Legacy sound themes, volume and a test button. Game events, mentions, private messages and buddies signing on now play desktop's sounds, and while Webatrice is in a background tab it can show system notifications (after you allow them in Settings) and marks the tab title; otherwise notifications appear inside the page. Existing settings and shortcut overrides carry over.
+- 66f84c0: A game can now be joined without a mouse: a room's games list is a keyboard grid where the arrow keys, Home and End move the selection (scrolling it into view), Enter joins like a double-click, and the column headers are sort buttons. The top bar's room, game, replay and page tabs are links in a navigation landmark, reachable with Tab, each with a Close button named after its tab. Saved servers on the login screen are a single-tab-stop listbox: the arrow keys, Home, End and typing a name move through them, Enter or Space picks one, a separate Edit button acts on the selected server, and the connection test result is announced. Tab always enters the games grid, even after its selected row is scrolled away. Card names in chat preview on keyboard focus as well as hover and are described by their type line and P/T. Screen readers get names for shortcut Edit and Reset buttons, report grids, game-creation sections, country flags and the "cards that use this token" toggle, and plain virtualized lists expose their items. The unused GameSelector, OpenGames and SayMessage components are removed.
+- 13bbecb: Account self-service, server discovery and navigation now match desktop:
+
+  - The Account page's Edit, Change Password and Change Avatar buttons open working dialogs
+    (desktop `DlgEditUser`, `DlgEditPassword`, `DlgEditAvatar`). Edits re-fetch your own record, ask
+    for your current password only when a hash-capable server needs it to change your email, and show
+    desktop's message for each refusal (or the timed-out / connection-lost reason when the server never
+    answered) while keeping what you typed. Avatars are downscaled to
+    1024 px and re-encoded as JPEG under Servatrice's 2 MB limit; confirming with no image removes yours.
+  - Activating an account now logs you in afterwards with the password you registered or logged in
+    with, held in memory only until activation finishes or is cancelled. An activation that times out or
+    loses its connection says so instead of reporting a rejected token.
+  - The host picker lists Cockatrice's public servers (the list desktop downloads), with a refresh
+    button and an offline fallback to the last download. Saved hosts are never overwritten. A picked
+    server is saved as `host/servatrice` on port 443 and dials `wss://host/servatrice`, the endpoint
+    desktop opens on that port; servers without a WebSocket port on 443 are shown disabled as
+    desktop-only, since desktop reaches any other WebSocket port over plain `ws://`, which an https page
+    cannot open.
+  - The user menu reaches Account, Settings, Shortcuts, Logs (moderators and developers) and card
+    import. Developers who are not moderators search the logs through the developer command family,
+    without the IP filter and Private Chat, as on desktop. Its
+    entries come from one list in `userMenuEntries.ts`, so new destinations are a one-line addition.
+    The unused LeftNav was removed.
+
+- f7d697a: The board now follows desktop's board and card presentation settings. User Interface gains "Double-click cards to play them" (off plays on a single click), "Clicking plays all selected cards", "Do not delete arrows inside of subphases", "Auto focus search bar when card view window is opened", "Annotate card text on tokens", the drag-selection and total selection counts, "Keep game chat focused when clicking in game", and the animation settings: Enable all / Disable all, arrow draw animation, life counter flash and battlefield flash on damage, which follow the system's reduce-motion setting until you choose. With all four off, the board's other motion stops too (card flips, draw flights, the hand slide, the end step flash and hover transitions). Chat gains "Use game time instead of local time in game logs". Appearance gains the hand layout (a vertical hand, left justification), the minimum player count for a two-column table, card rendering (card names, auto-rotating sideways cards in the preview, hover scaling, rounded corners, the card font size in pixels), card layout (stack and vertical hand overlap, card view heights, which a header button or a title-bar double-click expands up to the zone's contents), card counter colours, the menus' shortcut hints, "Bump sets that the deck contains cards from to the top in the printing selector", and backgrounds for the hand, stack, table and player area, chosen from a card's art like a playmat. The board's selection, attach and doesn't-untap rings, its marquee, the text over card art and the mana pips now come from theme tokens; the attach and doesn't-untap rings darken in the light palette.
+- aa09eeb: Card database management, matching desktop's Card Database menu. The card-import dialog now has tabs for the Oracle import, the loaded data, Manage sets and custom tokens.
+
+  **Sources and reload.** Every imported file (cards.xml, tokens.xml, spoiler.xml, custom set files, editor tokens) is kept as a source, and the card tables are rebuilt from all of them in desktop's load order inside one transaction: the first file to define a card wins, later files add printings. Re-importing a file replaces the one of the same kind, custom sets can be added and removed, "Reload card database" re-derives everything, and a malformed file leaves the previous database untouched. The loaded-data tab lists each file with its counts, origin, version and import time.
+
+  **Updates.** Tokens and spoilers update straight from the URLs Oracle and desktop's spoiler updater use, including dropping spoiler.xml when spoiler season ends. "Check for card updates" compares the imported cards.xml with MTGJSON's current build and points at Oracle when a newer one exists.
+
+  **Manage sets.** Enable or disable sets, search, move sets to the top/up/down/bottom, restore the default order, or sort by a column and adopt it as the priority. The list works from the keyboard as desktop's does: arrows move and select, Shift extends, Ctrl moves without selecting, Space or Enter selects and Ctrl+A selects every set shown. The order decides which printing's art is shown and which printing the deck editor offers first. New sets found on import raise desktop's "New sets found" question.
+
+  **Custom tokens.** Add tokens (refusing names already in use), edit color, P/T and annotation, remove them and export them as `TK.xml`. The token list and the URL list below can be used from the keyboard (arrows to move, Space or Enter to select).
+
+  **Card sources.** Settings › Card Sources edits an ordered list of picture URL templates (desktop's defaults and placeholders), tried per printing after the card's own picture URL and before the Scryfall fallback; a failed image moves on to the next URL.
+
+  **Storage.** Settings › Storage counts the loaded card files, set preferences and download settings. "Delete card data" also removes the loaded files, so a reload cannot bring the cards back, and keeps the tokens made in the token editor, set preferences and download URLs.
+
+  Existing imports are migrated (Dexie v7) without a re-import or any copy of the cards during the upgrade: they become an "earlier import" source that loads after cards.xml, tokens.xml and spoiler.xml, so re-importing any of those takes over the cards it defines and nothing else is lost. It goes away once all three are imported again, or when removed from the loaded-data tab.
+
+- 96ba613: The deck pages catch up with desktop's deck editor and deck storage:
+
+  - **Folders.** My Decks shows the server's folder tree one folder at a time, with a breadcrumb. You can create and delete folders (deleting says how many decks go with it), create or import decks into a folder, move a deck to another folder (a copy keeps its visibility and color identity, and the original is deleted only once the copy is saved; a failed move says so and leaves the original), and download a deck or a whole folder as `.cod` files.
+  - **Undo and redo.** Every card and metadata edit can be undone and redone, from the buttons, from Ctrl+Z / Ctrl+Y (rebindable in Settings → Shortcuts), or by jumping through the history list.
+  - **Legality.** Cards that are banned, not legal or over the allowed count in the deck's format are shown in red, with a summary in the sidebar. Imported format rules (allowed counts and exceptions) apply; cards or formats with no legality data say so instead of being flagged.
+  - **Banner card and tags** can be edited in the sidebar; unknown tag data and desktop's playmat card are kept.
+  - **Sample hand** with an adjustable size and redraw.
+  - **Print deck**, **Create decklist** on decklist.org / decklist.xyz, and **Analyze** on deckstats.net / tappedout.net. "Load deck from online service" recognizes Archidekt, Deckstats, Moxfield and TappedOut links; those sites don't let a web page read decks, so it opens the site's export for you to paste.
+
+  Autosave now uploads only when the deck actually changed (it used to upload on every scheduled save), goes through Sockatrice's `deckUpdate` with the deck's color identity (so 3.1 servers no longer lose it on every save), and reports a failed save with a Retry link.
+
+  The Commander bracket estimate no longer counts sideboard cards when it asks Commander Spellbook for combos, and sends designated commanders in Spellbook's own `commanders` list; moving a card between zones or changing the commander now re-checks a saved estimate.
+
+  The bracket estimate now asks before contacting Scryfall and Commander Spellbook. Until you choose "Allow online lookups" in the bracket section (remembered in this browser, and revocable from the same place), opening a deck sends nothing to either service; a bracket already saved with the deck still shows.
+
+- 3c97444: Playmats and a ping display. On servers that support playmats (Servatrice 3.1), each player's chosen card art is shown behind their battlefield, cropped as on desktop, and your playmat is announced after you select a deck. A new Playmats settings tab mirrors desktop's playmat settings: who to show playmats for, whether your collection overrides a deck's own playmat, and the collection itself with its list mode and a crop editor. The top bar now shows the server round-trip time with a small graph; click it for the last, median, 95th-percentile and maximum ping.
+- f35779f: Replays. The Replays tab (top bar → Replays) lists the matches stored on the server for registered users, with desktop's actions: watch, download as a `.cor` file, save to local replays, toggle the expiration lock, delete, get a share code and look a replay up by share code. A local replay library kept in the browser holds folders and `.cor` files that you can import, open, rename, delete and save back out, and you can watch a picked `.cor` without importing it, also offline. Replays play on the regular game board in read-only mode, with a timeline that shows activity and seeks on click, play/pause, ±1 s and ±10 s skips, fast forward with a configurable speed, skipping of empty sections, and desktop's replay shortcuts.
+- f32d3e3: Staff pages from desktop Cockatrice: Administration, Moderation, Card Art Rules and Developer.
+
+  Administration (moderators; server functions for admins only) updates the server message, shuts the server down with a reason and delay, reloads the configuration, grants replay access, force-activates accounts (moved here from the Logs page), and has desktop's Lock / Unlock safety toggle, which, while locked, also hides the moderator section of user context menus and the in-game moderator powers (Kick from game for a non-host, talking as a spectator where the game forbids it). An unlocked moderator, or the game's judge, can now talk as a spectator, as on desktop. On Cockatrice 3.1 servers, Moderation investigates a user (account info, alts, sessions), lists staff last logins, resets a password (admins; the temporary password is shown once and never stored) and removes an avatar; Card Art Rules lists, adds (with or without a provider id) and removes card-art rules; Developer shows live server statistics to developers. User context menus gain "Investigate user" on 3.1 servers. The pages are listed in the user menu for the roles that can use them, and the 3.1 pages stay hidden on older servers.
+
+- dac7f80: Report users and work the moderation queue on Cockatrice 3.1 servers. "Report user" in every user context menu (user lists, chat names, the game player list) and on a player's page opens the report dialog (category, game, description and, when raised from a room or game chat, the recent chat log). "My Reports" (user menu and Account page) lists your reports with their status, comments and resolution, and pops up a notice when a moderator comments or resolves one. Moderators get a "Report Queue" with filters, assignment, resolve or dismiss with a note, comments, the reported user's history, statistics, joining the reported game as a spectator and opening its replay in the replay viewer. Nothing of this shows on 3.0 servers.
+
+### Patch Changes
+
+- 8e126d2: Show the user level in the player details dialog with the shared formatter, keep toasts announced while a dialog is open, and colour card names in the replay log.
+- 32bddb6: Webatrice clears typed passwords when you switch servers or accounts. Editing a server’s address or port removes its saved login. After changing or resetting a password, sign in with the new password to save it again. Webatrice now asks before sending your password directly to a server that previously used a verifier. After activating an account with a saved verifier, enter your password to sign in again.
+- 91e520b: Keep malformed bracket-source entries and omitted collection cards from producing a complete saved assessment.
+- c4906fa: Wait for a current deck list before changing or sharing folders. If the list changes while you review a deletion, review the folder again before deleting it.
+- a446727: Refresh the server deck list before importing from Cockatrice. Show which folders will make imported decks public and ask for confirmation before uploading.
+- 97d1e10: Check the destination before creating or importing a deck in a folder. Ask for confirmation if other players will be able to see the deck and its future edits.
+- 71e044b: Keep a deck's colour identity current after uploads and saves, and show only the colours a deck has on the Decks page.
+- 3a8c9e7: Open the deck editor as soon as the deck is loaded; card images now load in the background, a few at a time.
+- 4c5c2cd: Open the deck editor frame at once with what is already known about the deck, and prefetch the editor from the Decks page and Home recent decks.
+- bfc0253: Load deck card data from local caches first and refresh stale entries in the background; look cards up by their saved printing.
+- 6cad731: Show a deck's card list in the editor as soon as its file is available, from the saved copy when there is one, while card data loads.
+- 17037dd: Show the keyboard focus outline on game presets in the Create Game dialog in Firefox 114 through 120.
+- 6bd5c91: Drop cards into the frontmost overlapping zone view, dispose pointer gestures when leaving a board, keep pointer movement from re-rendering the source seat, and use current stack/library state when submitting the move-top-until dialog.
+- ca97817: Play selected cards in descending positional order and respect the play-to-stack preference from card menus. Restrict printed P/T tally fallback to battlefield cards, and include reveal-window selections in the tally and selection count.
+- 0e2c7d3: Match keyboard move column bounds to the battlefield drop surface, including wider neighbouring rows and blank viewport space. Show the selection ring on cards selected in top and bottom library views.
+- 573b87d: Hide cached warning reasons when a warning-list request fails and expose the player moderation actions as a named group.
+- abb6d0f: Keep menu focus within its owning branch, advance Tab past the opener, and restore removed openers to their list or landmark. Isolate modal backgrounds, preserve focus when loading dialogs hand over to alerts, bound notifications to the viewport, and expose Mac shortcut alternatives to assistive technology.
+- 6452492: Wait for fresh account details before editing, prevent avatar submission during image decoding, recover from password-hashing failures, and share staff log-access policy across navigation and guards.
+- 2d178c4: Enable reports from game-chat authors with game and chat evidence, preserve room history timestamps, and surface report reload failures over stale details and action feedback.
+
+  Start the reported user investigation when selecting a queue report so its context loads while results for other active investigations remain protected.
+
+- 86fcfaa: Keep URL, mention, and alert-word formatting when a chat message also contains a game link.
+- 8ef8c60: Validate game links against the live server's configured desktop port, disable unusable invitations, bound link IDs, and hide invite controls in replays.
+- 27b6b65: Preserve lobby sideboard edits and unloaded deck views per game and seat across navigation, and always cancel readiness when unloading a deck.
+- 0e2590c: Retain board rotation for each open game when switching tabs or returning to its route.
+- 58c558a: Allow conceded judges to reverse the turn, matching Servatrice permissions.
+- 7c8207c: Validate card XML before replacing sources, preserve concurrent custom-token edits and imports, match Cockatrice card-data merging and text decoding, and bound imports and downloads through body completion.
+- 2778c5b: The battlefield card menu, the battlefield's own menu and double-click, and the game's keyboard shortcuts now run the same card actions, and arrows and attachments go through one target pick, so the paths that had drifted apart now match desktop. "Draw arrow..." from a hand card plays the card and then draws the arrow from where it lands, as desktop does: onto the stack, or onto the battlefield for a land or when "Play all nonlands onto the stack" is off. A right-button drag can now start from a hand card, and an arrow pick can target a card in an open graveyard or exile view. An arrow to a card on the stack targets that card on the stack rather than the battlefield, an attach pick on a card off the battlefield cancels, as desktop refuses it, and a right-button drag keeps the colour of the modifier held when it started. Every way of playing a card, and dragging a card onto the battlefield from another zone, now lands it with its printed power and toughness; a played card that comes into play tapped arrives tapped. While an arrow or attach target pick is pending, a real card drag cancels the pick, and Escape is left to an open dialog.
+- be9c031: Enable read-only replay zone views and custom-zone card actions, recognize multicolor tokens, translate replay parser errors, display library positions from one, and limit modal isolation observation to sibling changes.
+- 43242d7: Tab and Shift+Tab move focus again inside dialogs and menus and between buttons and form fields during a game; they only advance the phase (Tab) or run Next phase with action (Shift+Tab) when focus is on the board or on a card there, including one you just clicked. Library, graveyard and other zone views count as dialogs, so Tab moves focus inside them. While a modal dialog is open, game, deck-editor, room and replay shortcuts are paused, so Escape closes the dialog instead of a zone view.
+- 379005a: Block deck writes over 65,535 bytes to prevent silent truncation on stock Servatrice. Reopening a game draft now restores its save warning. You can edit the draft or export a Cockatrice (.cod) copy. Desktop imports continue with the remaining files.
+- 19773a6: Dragging cards within your own hand now reorders them. The drop used to be discarded as a same-zone no-op; it now sends `Command_MoveCard` from hand to hand at the drop slot, as desktop does, so your hand order updates (other players never see the order of a private zone). A multi-card selection keeps its order and lands together at the drop slot. Dropping a hand card back on the _View hand_ dialog still does nothing.
+- 49d66fd: Pace Scryfall requests with bounded rate-limit retries, share cancellable lookups, refresh stale legality data, respect printing hints and set preferences, and try every configured card image source.
+- eeeb78e: Check untranslated non-JSX text, ratchet legacy dynamic translation calls and locale coverage, and translate token prompts and deck format labels.
+- f62f639: The rooms screen, top bar, lobby, private chat and shared components now follow the chosen language instead of always showing English: Create Game and Filter Games, the games list, room and lobby panels, tab titles, connection status, card details, badges and dialog buttons. The password-reset toast shows its message instead of the raw key, and the General, Card Sources and Storage settings pages show their titles. A CI check now fails on missing, unused or malformed translation keys.
+- 466c318: Keep keyboard focus on the same game after live list updates, scroll active saved hosts into view, and restore focus after host dialogs and tab closure.
+- 3f16010: Avoid duplicate login probes, select newly added hosts, confirm spectator joins to full games, and match desktop user-menu permissions. Use response room names in user-game lists, track private-chat presence until the tab closes, send lowercase registration country codes, prefill read-only private-chat report logs with receipt times, format account details, and clarify desktop-port help.
+- 5785e19: Sort the local hand without sending game commands, using desktop's name, main type, mana value, color and printing comparisons. Reject stale sort results when the hand's card membership changes.
+- 762b46c: Import desktop v3 card databases into the existing card records. Manage route and dialog focus consistently, preserve game-board focus, remove the unused room-message view, and centralize game-restriction capabilities.
+- cfebfc5: Match preflight locale fallback to the app and load unsupported-browser styling from an external stylesheet for strict style CSP.
+- 0c0e8af: Internal refactor of the deck list and deck editor. The deck pages, card-detail dialog and breakdown panel are split into tested pure modules (grouping, search query, stats, import/export, pricing, card detail), hooks that own state and persistence (deck list, autosave, pricing, card search, bracket assessment) and small presentational components. Characterization specs pin the Sockatrice commands and visible output of both pages.
+
+  Fix: the bracket estimate no longer treats a failed, timed-out or malformed Commander Spellbook or Scryfall response as "no combos" or "no Game Changers". Third-party calls now time out after 15 seconds; an incomplete estimate shows as a floor ("At least bracket N", with an "N+" level) with the failed sources and a Retry button, and only a complete assessment is saved to the deck. The section always names its data sources (Scryfall, and Commander Spellbook, which receives the deck's card names and quantities), and is fully translatable.
+
+  The deck dialogs are now announced as modal dialogs named by their headings.
+
+- af9fe50: Internal refactor of the game seat (`PlayerBox`), with a few visible changes:
+
+  - Card counter badges and their menu swatches use desktop Cockatrice's counter colours, the same ones the rest of the game already uses.
+  - Mulligan (Ctrl+M), Set life (Ctrl+L) and Remove local arrows (Ctrl+R) are now rebindable in the Shortcuts settings, with desktop's defaults.
+  - You can only drag cards you own, wherever they are shown: your aura on an opponent's creature can be dragged off their board, and theirs on yours cannot (the server always rejected that move). Clicking another player's card still selects it. A judge can drag any player's cards, and the move is sent on the card owner's behalf, as on desktop.
+  - While dragging onto a battlefield, the landing slot is highlighted on the board under the pointer, including an opponent's when gifting a card.
+  - Escape clears a card selection on the board.
+  - The seat's number and text prompts (set life, P/T, annotation, counters, library counts) and its Create token dialog are now the game's shared dialogs, and only one card menu is open at a time across all seats.
+  - The library, graveyard, exile, hand and sideboard views are game-level zone views: graveyard, exile and hand views can stay open side by side, Escape closes the most recent one (a library view still shuffles on close when "shuffle when closing" is ticked), and Select All / Select Column in a graveyard or exile view now select cards, which Clone then copies.
+
+  The seat now has a characterization suite that pins its menus, dialogs, selection, drag-and-drop and command payloads, and the previously skipped game drag/orchestration specs are restored. The card catalog and the Cockatrice `.cod` deck codec move to shared root owners (`services/cards`, `services/decks`, `types`), and the lint boundaries now reject any import from one feature into another.
+
+  The seat is now described by a `PlayerBoardModel` built from game state and four grouped command ports (zone, card, counter, target) that own every request payload, optimistic update and rollback. Battlefield layout, card placement, the card menu model, P/T and life-expression parsing and zone-view sorting move out of `PlayerBox` to their owning modules with table tests.
+
+  Selection, card preview, keyboard shortcuts and drag-and-drop now run through the game-level owners instead of per-seat copies: one selection for the whole game, one preview store, every key binding registered by `useGameShortcuts`, and every seat drag coordinated by `useGameDnd` with the shared optimistic move path. `PlayerBox` loses its window pointer listeners, DOM drop hit-testing and module-level selection singleton.
+
+  Menus, prompts and zone views converge on the game dialogs: the seat's card menus render through `CardContextMenu`, its prompts through `PromptDialog`, its zone viewers through `ZoneViewDialog`, and "Put top cards on stack until…" moves to `MoveTopUntilDialog` with its loop in `useMoveTopUntil`.
+
+  The seat itself is now `PlayerBoard`, rendered directly by `GameBoardCell` from the seat model and the command ports: the `PlayerBox` façade and its flat-prop adapter are gone. Its regions render through their owners (`PlayerInfoPanel`, `ZoneStack`, `StackColumn`, `Battlefield`, `HandZone`, and the seat card menus), and its state and actions are split into focused hooks (card metadata, prompts, pending arrows, marquee, menus, shortcuts, drag and drop, battlefield layout), each with its own spec. The seat warms its card images and metadata from the deck list you loaded, as the server sends it, instead of a copy the lobby kept in local storage. The in-game sideboard plan dialog, which nothing could open, is removed; sideboarding happens in the game lobby.
+
+- 67698ed: Internal refactor of Scryfall access and the card catalog. Scryfall requests and image URLs are now built by one client (`services/scryfall`; the deck editor's card search moves onto it later), the card catalog is split into its Dexie, cache, mapping and lookup layers, the deck and game card-detail views share one detail fetch, and the deck editor's mana-symbol renderer is shared with the game. Requests are byte-identical, pinned by characterization specs.
+
+  Grids with keyboard row navigation (replays, reports, card-art rules, the token and card-source editors, a user's games) now also move ten rows with PageUp/PageDown, and the game lobby's bracket badge uses the same colours as the deck editor's.
+
+- 1690db0: The game's floating card views (the zone view, the top / bottom N view and the incoming-reveal view) now share one implementation of their geometry, view choices, card metadata, card layout and marquee selection, and one translatable list of zone names; their titles ("P2 reveals their library", "Top 3 cards — P1") are translated as whole sentences, so a language can order and inflect them. A size or position remembered on a larger screen is now kept within the viewport the same way for all three: the incoming-reveal view no longer opens larger than the window, and the reveal views restore a partly off-screen position as the zone view does, keeping the title bar reachable. On a window smaller than a view's minimum size, the view now shrinks to fit the window rather than overflowing it.
+- e4cb559: Update Protobuf and DOMPurify in Sockatrice and refresh Webatrice's runtime dependencies, including React and Redux Toolkit. Datatrice now uses Protobuf and Redux Toolkit 2.17 in development.
+- 2788a09: Share only the decks directly in the folder you reviewed. If those decks change, review the folder again before sharing. Moving a deck stops if the destination changes between private and public.
+- 0922de6: Skip unnamed cards when importing a card database, use the shared full-game spectator confirmation for game links, and check the supported browser floors against required features.
+- 3f01baa: Pin a default printing per card name, as on desktop: lookups, deck defaults, images and the printing picker honour the pin, and tokens send the pinned printing id or none.
+- c98ad37: Removing the Google Analytics measurement ID now stops Webatrice from loading the tag on the next reload, even with a warm cache. Custom hosts should switch from `env.js` to `env.json` and clear the unused file when upgrading or rolling back.
+- 4e36029: Distinguish empty Scryfall searches from failures, display invalid-query details, and ignore superseded search outcomes.
+- fe60ede: Settle private-message filtering at ingress, limit report evidence to visible chat, and apply chat highlighting consistently. Respect notification preferences and window focus, stop sound when disabled, and verify settings migration from the actual v4 schema.
+- 0948f6d: On macOS, keyboard shortcuts bound to Ctrl now also answer to Cmd, as they do in desktop Cockatrice (Qt maps Ctrl to Cmd there, and the shortcut hints already show ⌘). Control keeps working.
+- 93a4cea: A pinned Shortcuts tab now survives a reload.
+- 4938270: Update the protocol bindings and end-to-end test server to Cockatrice 3.1.2. The wire protocol stays at version 14, so Webatrice can still use Servatrice 3.0.
+
+  Several types in `@cockatrice/sockatrice/generated` now require additional properties, including `ServerInfo_Room.channelList` and `Event_ServerIdentification.supportsChallengeResponse`. If you construct messages as object literals, use `create(schema, fields)` from `@bufbuild/protobuf` to supply defaults for omitted fields.
+
+  Use `SERVATRICE_IMAGE=<image> npm run test:e2e` to test another release. Browser tests select features from the version the server advertises.
+
+- eff3444: Play a card onto the end of the stack (x = -1) on every play path, including drawing an arrow from a hand card, as desktop does.
+- 5bf27d7: Internal refactor of the top bar: its tab model, sticky-tab store, sign-in identity check, deck-name lookup and last-route persistence move into their own modules, and the user menu and tab strip become components. The top bar no longer fails to render when the browser blocks local storage: its sign-in identity check now tolerates it, as the saved tabs and last route already did.
+- 1c6fb09: A server auto-join no longer pulls the user out of the Lobby. As on desktop, the auto-joined room opens without becoming the current view; joining a room yourself still takes you into it.
+- 03dcbd3: Preserve chat drafts after synchronous send failures, mask and identify game passwords, close the selector when switching to an open game, and place history timestamps before senders.
+- 5ca764d: Identify the real Webatrice build to Servatrice and explain two login rejections.
+
+  `Command_Login.clientver` was the hard-coded `webclient-1.0 (2019-10-31)`. It is now built like desktop's VERSION_STRING from the package version and last commit date (for example `webatrice-5.3.0 (2026-10-03)`).
+
+  When a server refuses a login because an administrator reset the password (`RespPasswordChangeRequired`) or because it is full (`RespServerFull`), the login screen now shows a translated explanation instead of the generic status line. Servatrice refuses every login while a password change is pending and only a forgot-password reset clears it, so that explanation sends the user to Forgot Password and offers a button that opens it.
+
+- 23bd08b: Prevent deck changes from reaching the wrong folder when paths are too long or names are too similar.
+  Deck imports and first draft saves now work on local HTTP connections without `crypto.randomUUID`.
+- 03d7aba: Move keeps the original deck if edits are unsaved or the deck changes during the move. Private decks can no longer be moved into public folders or their subfolders.
+- 135950e: The game board no longer requests `api.scryfall.com/cards/?format=image` for deck cards without a Scryfall id; it prefetches their images by exact name, the same URL the card later shows.
+- e0cde3d: Refresh storage status on return visits and preserve successful status reads when another API fails. Keep secondary action labels readable in both themes, prevent superseded language loads from changing the interface, and redact address and IP fields from captured debug logs.
+- 3fd036e: Make the Webatrice lint gate pass and enforce it in CI.
+
+  **Auto Connect now saves.** Ticking _Auto Connect_ on the login form had stopped persisting the preference, so it reset on the next visit. The checkbox is wired back to its persist handler.
+
+  **Deck autosave after switching decks.** If the editor moved straight from one deck to another without unmounting, autosave could write one deck's contents under the other deck's id. The debounced save kept the first deck's id, and switching to a deck already opened this session kept showing (and saving) the previous deck. The editor now re-seeds from the open deck on every switch, and an edit still pending at the switch is saved to the deck it was made on.
+
+  **Lint.** `eslint-plugin-react-hooks` is installed (`rules-of-hooks` as an error, `exhaustive-deps` as a warning), every finding has been fixed or annotated, overlong lines are reformatted, and `TopBar` moves into page chrome so no shared layer imports a feature. CI now runs `npm run -w @cockatrice/webatrice lint`.
+
+- 5e387eb: Keep playmats synchronized across route changes and repeated deck selections. Migrate playmat preferences into Settings with Restore defaults, validate collection card names, and share configured image sources, fallback and sideways-art cropping between the battlefield and editor.
+- b304a97: Keep replay user actions isolated from the connected server and omit the live game clock. Add a signed-out replay entry, bound replay decoding and timeline rendering, and prevent saves beneath deleted replay folders.
+- 88f62c7: Show reveal windows during replay playback. Suppress them on rewinds and for forward-seek events more than ten seconds before the target. Keep replay reveal cards read-only, including recorded lends and Clone actions.
+- 12680f7: Keep a pasted deck list or selected file under review if the server fails to save it. You can retry the import without starting over. Webatrice checks the destination folder again before retrying.
+
+  An earlier New Deck request can finish without closing the review of a pasted deck list or a single imported file.
+
+- 3b030e9: Deck sharing is safer:
+  - links open only on the server that issued them, and a desktop link needs the server's desktop port set in its settings;
+  - a cancelled share can't show a stale link;
+  - revoke failures stay visible;
+  - shared-deck downloads run one at a time;
+  - imported copies are matched by request.
+- 48ac333: Updated development tools and restored the build order for Sockatrice and Datatrice. Webatrice test helpers now share the workspace Vitest installation.
+- Updated dependencies [09f5f21]
+- Updated dependencies [49ddf91]
+- Updated dependencies [49ddf91]
+- Updated dependencies [a01de26]
+- Updated dependencies [1c6fb09]
+- Updated dependencies [9783ccb]
+- Updated dependencies [4eb4a0d]
+- Updated dependencies [03d7aba]
+- Updated dependencies [73cb74f]
+- Updated dependencies [6858f2f]
+- Updated dependencies [96ba613]
+- Updated dependencies [5ceebd0]
+- Updated dependencies [5728f00]
+- Updated dependencies [244cdeb]
+- Updated dependencies [19f357e]
+- Updated dependencies [1cd1d60]
+- Updated dependencies [0566808]
+- Updated dependencies [13bbecb]
+- Updated dependencies [3c97444]
+- Updated dependencies [f3f9cee]
+- Updated dependencies [6255334]
+- Updated dependencies [1a9476e]
+- Updated dependencies [451049e]
+- Updated dependencies [2222850]
+- Updated dependencies [0b0ddca]
+- Updated dependencies [1b969f0]
+- Updated dependencies [5ca764d]
+- Updated dependencies [3b030e9]
+- Updated dependencies [e9f045a]
+- Updated dependencies [4a8266d]
+- Updated dependencies [71e044b]
+- Updated dependencies [560ad90]
+- Updated dependencies [37de814]
+- Updated dependencies [17e2f56]
+- Updated dependencies [7a748cb]
+- Updated dependencies [1110945]
+- Updated dependencies [7a748cb]
+- Updated dependencies [95ab8af]
+- Updated dependencies [6452492]
+- Updated dependencies [94ee905]
+- Updated dependencies [621d051]
+- Updated dependencies [2667f0a]
+- Updated dependencies [6937cc8]
+- Updated dependencies [65c122c]
+- Updated dependencies [93a7444]
+- Updated dependencies [2a8653d]
+- Updated dependencies [5f0edff]
+- Updated dependencies [5f0edff]
+- Updated dependencies [928ce0d]
+- Updated dependencies [762b46c]
+- Updated dependencies [0ef04ca]
+- Updated dependencies [e4cb559]
+- Updated dependencies [28a12f6]
+- Updated dependencies [28a12f6]
+- Updated dependencies [7848220]
+- Updated dependencies [7848220]
+- Updated dependencies [13bbecb]
+- Updated dependencies [1c6fb09]
+- Updated dependencies [9783ccb]
+- Updated dependencies [73cb74f]
+- Updated dependencies [5c2f719]
+- Updated dependencies [30c3f77]
+- Updated dependencies [96ba613]
+- Updated dependencies [327392b]
+- Updated dependencies [5ceebd0]
+- Updated dependencies [3c97444]
+- Updated dependencies [acdea99]
+- Updated dependencies [d35691a]
+- Updated dependencies [1cd1d60]
+- Updated dependencies [5ca764d]
+- Updated dependencies [7a93351]
+- Updated dependencies [a3f88c5]
+- Updated dependencies [097bad6]
+- Updated dependencies [c1faeb4]
+- Updated dependencies [dd6fcaa]
+- Updated dependencies [6f006db]
+- Updated dependencies [3b030e9]
+- Updated dependencies [9e9a1b8]
+- Updated dependencies [9641c6d]
+- Updated dependencies [4938270]
+- Updated dependencies [e987934]
+- Updated dependencies [3f16010]
+- Updated dependencies [48ac333]
+  - @cockatrice/sockatrice@5.0.0
+  - @cockatrice/datatrice@5.0.0
+
 ## 5.3.0
 
 ### Minor Changes
