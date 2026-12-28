@@ -18,6 +18,7 @@
     },
     "toasts": {
       "accountActivationSuccess": "Account Activated Successfully",
+      "activationSignIn": "Account activated. Enter your password to sign in.",
       "passwordResetSuccessToast": "Password Reset Successfully"
     },
     "status": {

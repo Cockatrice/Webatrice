@@ -5,7 +5,7 @@ import { useRequestPasswordResetForm } from './useRequestPasswordResetForm';
 import { server } from '@cockatrice/datatrice';
 
 const Probe = () => {
-  const { errorMessage, setErrorMessage, isMFA, setIsMFA } = useRequestPasswordResetForm();
+  const { errorMessage, setErrorMessage, isMFA, setIsMFA } = useRequestPasswordResetForm(() => true);
   return (
     <div>
       <span data-testid="errorMessage">{String(errorMessage)}</span>

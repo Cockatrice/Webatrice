@@ -10,7 +10,7 @@ export interface RequestPasswordResetForm {
   setIsMFA: (v: boolean) => void;
 }
 
-export function useRequestPasswordResetForm(): RequestPasswordResetForm {
+export function useRequestPasswordResetForm(isCurrentRequest: () => boolean): RequestPasswordResetForm {
   const [errorMessage, setErrorMessage] = useState(false);
   const [isMFA, setIsMFA] = useState(false);
 
@@ -19,7 +19,9 @@ export function useRequestPasswordResetForm(): RequestPasswordResetForm {
   }, server.Types.RESET_PASSWORD_FAILED, []);
 
   useReduxEffect(() => {
-    setIsMFA(true);
+    if (isCurrentRequest()) {
+      setIsMFA(true);
+    }
   }, server.Types.RESET_PASSWORD_CHALLENGE, []);
 
   return { errorMessage, setErrorMessage, isMFA, setIsMFA };

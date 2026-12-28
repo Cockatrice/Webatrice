@@ -62,6 +62,7 @@ function setup({ autoConnect = true, userName = 'joe', remember = true } = {}) {
   vi.spyOn(settingsModule, 'getSettings').mockResolvedValue(settings);
   vi.spyOn(hostsModule, 'getKnownHosts').mockResolvedValue(hosts);
   const client = createMockWebClient();
+  Object.assign(client.socket, { target: { host: host.host, port: host.port } });
   client.clientOptions = { autojoinrooms: true, keepalive: 5000 };
   return { settings, hosts, client, preparation: Promise.resolve<[typeof settings, typeof hosts]>([settings, hosts]) };
 }
@@ -192,6 +193,11 @@ it.each(['boot', 'page'] as const)('allows only the %s winner to log in and pers
   );
   await waitFor(() => expect(client.request.authentication.login).toHaveBeenCalledTimes(1));
   expect(autoLoginGate.source).toBe(winner);
+  act(() => {
+    store.dispatch(server.Actions.testConnectionFailed());
+    store.dispatch(server.Actions.connectUnreachable());
+  });
+  expect(autoLoginGate.inFlight).toBe(true);
   expect(within(screen.getByRole('heading', { name: 'Rooms' }).closest('section')!).getByText('Cached room')).toBeVisible();
   if (winner === 'page') {
     await act(async () => {
@@ -221,6 +227,29 @@ it('checks the latest host instead of using credentials cleared while boot was w
   });
   expect(autoLoginGate.hasChecked).toBe(true);
   expect(client.request.authentication.login).not.toHaveBeenCalled();
+});
+
+it.each(['new connection', 'different target'])('drops a pending boot result on a %s', async change => {
+  const { client, preparation, hosts } = setup();
+  const { store } = renderWithProviders(<BootSession preparation={preparation}><div /></BootSession>, {
+    preloadedState: disconnectedState, webClient: client,
+  });
+  vi.mocked(client.request.authentication.login).mockImplementation(({ host, port }) => {
+    store.dispatch(server.Actions.connectionAttempted());
+    Object.assign(client.socket, { target: { host, port } });
+  });
+  await waitFor(() => expect(client.request.authentication.login).toHaveBeenCalledOnce());
+  expect(autoLoginGate.inFlight).toBe(true);
+  await act(async () => {
+    if (change === 'new connection') {
+      store.dispatch(server.Actions.connectionAttempted());
+    } else {
+      Object.assign(client.socket, { target: { host: 'other.example', port: '4747' } });
+    }
+    store.dispatch(server.Actions.updateUser({ user: makeUser({ name: 'joe' }) }));
+    attachResponseHandlers(store).session.loginSuccessful({ hashedPassword: 'replacement' });
+  });
+  expect(hosts.selectedHost.save).not.toHaveBeenCalled();
 });
 
 it('never redirects a pending boot result to another selected row for the same user and server', async () => {

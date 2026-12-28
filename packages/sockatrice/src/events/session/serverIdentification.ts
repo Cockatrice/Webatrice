@@ -84,12 +84,12 @@ export async function serverIdentification(info: Event_ServerIdentification): Pr
     }
     case WebSocketConnectReason.ACTIVATE_ACCOUNT: {
       const { password, ...rest } = options;
-      if (info.supportsChallengeResponse) {
+      if (!password || info.supportsChallengeResponse) {
         SessionCommands.activate(rest, password);
       } else if (serverSupportsPasswordHash) {
         SessionCommands.requestPasswordSalt(rest,
           (salt) => {
-            if (!salt || salt.length > 88 || !password) {
+            if (!salt || salt.length > 88) {
               SessionCommands.activate(rest);
               return;
             }

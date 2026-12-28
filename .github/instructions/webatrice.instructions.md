@@ -75,6 +75,8 @@ Dexie (IndexedDB) holds cards, sets, tokens, known hosts, settings and the local
 
 A server probe can turn off saving. It cannot grant permission to send a password directly in place of a saved verifier. Keep the verifier on same-account attempts until an explicit, single-use choice. Unticking Save password allows a legacy hash retry only. Direct password submission requires its own checkbox. Keep password reset requests bound to their submitted server and account. Sockatrice reports a disconnect before it reports reset success.
 
+Boot and manual sign-in must capture the submitted host and account. Sockatrice dispatches `CONNECTION_ATTEMPTED` synchronously during `login()`. Arm the pending save after that call and abandon it on the next real connection, even to the same address. Verify the socket target again at sign-in success. A background probe can report `connectUnreachable` independently of the command socket. It must not cancel an active sign-in or reset. Activation opens a new connection, so withhold the typed password for accounts with a saved verifier and ask the user to sign in once activated.
+
 ### Replay playback
 
 A replay is played into a **local game** in the Datatrice games slice, never a server game:

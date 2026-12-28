@@ -23,6 +23,12 @@ export function activate(options: ConnectTarget & ActivateParams, password?: str
     onResponseCode: {
       [Response_ResponseCode.RespActivationAccepted]: () => {
         WebClient.instance.response.session.accountActivationSuccess();
+        if (!password && !hashedPassword) {
+          // A caller can withhold a password when activation needs a fresh connection.
+          updateStatus(StatusEnum.DISCONNECTED, null);
+          disconnect();
+          return;
+        }
         const logIn = WebClient.instance.serverSupportsChallengeResponse ? loginWithFreshSalt : login;
         logIn({
           host: options.host,

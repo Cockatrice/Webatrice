@@ -46,6 +46,10 @@ function setup(preloadedState: Partial<RootState>) {
     reducer: reducer as never,
     preloadedState: preloadedState as never,
   });
+  vi.mocked(webClient.request.authentication.login).mockImplementation(({ host, port }) => {
+    store.dispatch(server.Actions.connectionAttempted());
+    Object.assign(webClient.socket, { target: { host, port } });
+  });
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <Provider store={store}>
@@ -92,13 +96,20 @@ describe('useLogin', () => {
       expect(result.current.loginFailed).toBe(true);
     });
 
-    it('is set when the connection fails or the server is unreachable', () => {
+    it('ignores a failed test socket but ends the attempt when the login socket closes', () => {
       const { result, store } = setup(disconnectedState);
       attempt(result);
       act(() => {
+        store.dispatch(server.Actions.testConnectionFailed());
         store.dispatch(server.Actions.connectUnreachable());
       });
+      expect(result.current.loginFailed).toBe(false);
+      expect(result.current.submitButtonDisabled).toBe(true);
+      act(() => {
+        store.dispatch(server.Actions.disconnected());
+      });
       expect(result.current.loginFailed).toBe(true);
+      expect(result.current.submitButtonDisabled).toBe(false);
     });
 
     it('is cleared by a new attempt', () => {
@@ -215,6 +226,20 @@ describe('useLogin', () => {
       result.current.handleLogin(makeLoginValues({ userName: 'bob', password: '', remember: true, selectedHost: host }));
     });
     expect(vi.mocked(webClient.request.authentication.login).mock.calls[0][0].hashedPassword).toBeUndefined();
+  });
+
+  it('does not accept the next connection’s credential even for the same account and endpoint', async () => {
+    const { result, store, hostsUpdate } = setup(disconnectedState);
+    const selectedHost = makeHost({ userName: 'alice' });
+    act(() => result.current.handleLogin(makeLoginValues({ selectedHost, userName: 'alice', remember: true })));
+    expect(result.current.submitButtonDisabled).toBe(true);
+    await act(async () => {
+      store.dispatch(server.Actions.connectionAttempted());
+      store.dispatch(server.Actions.updateUser({ user: makeUser({ name: 'alice' }) }));
+      attachResponseHandlers(store).session.loginSuccessful({ hashedPassword: 'replacement' });
+    });
+    expect(hostsUpdate).not.toHaveBeenCalled();
+    expect(result.current.submitButtonDisabled).toBe(false);
   });
 
   it('warns if turning off Save password succeeds at login but fails to remove the local credential', async () => {
@@ -386,6 +411,27 @@ describe('useLogin', () => {
         token: 'tok',
         password: 'secret',
       });
+    });
+
+    it.each(['verifier', 'legacyHash'])('requires manual sign-in after activation when protected by %s', mode => {
+      const { result, webClient, store } = setup(disconnectedState);
+      const selectedHost = makeHost({ ...pending, hashedPassword: '$scrypt$saved', remember: true });
+      act(() => {
+        result.current.handleLogin(makeLoginValues({
+          selectedHost, userName: pending.userName, remember: mode === 'verifier',
+          allowWeakerSignIn: mode === 'legacyHash' ? 'legacyHash' : undefined,
+        }));
+        store.dispatch(server.Actions.accountAwaitingActivation({ options: pending }));
+      });
+      act(() => result.current.handleAccountActivationDialogSubmit({ token: 'tok' }));
+      expect(Boolean(vi.mocked(webClient.request.authentication.activateAccount).mock.calls[0][0].password)).toBe(false);
+      act(() => {
+        store.dispatch(server.Actions.accountActivationSuccess());
+        store.dispatch(server.Actions.disconnected());
+      });
+      expect(screen.getByText('Login.toasts.activationSignIn')).toBeInTheDocument();
+      expect(result.current.submitButtonDisabled).toBe(false);
+      expect(result.current.dialogState.activationDialog).toBe(false);
     });
 
     it('discards a failed login password before a later activation of the same account', async () => {

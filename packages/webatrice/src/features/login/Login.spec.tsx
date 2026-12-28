@@ -303,6 +303,7 @@ describe('Login — LOGIN_SUCCESSFUL → knownHosts persistence', () => {
     );
     hoisted.getSettings.mockResolvedValue(makeSettings({ autoConnect: true }));
     hoisted.getKnownHosts.mockResolvedValue({ hosts: [host], selectedHost: host });
+    Object.assign(hoisted.mockWebClient.socket, { target: { host: host.host, port: host.port } });
     return { update, hostId: host.id! };
   };
 

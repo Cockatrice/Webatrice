@@ -342,13 +342,14 @@ it('rejects malformed base64 salt without submitting login', async () => {
   expect(send).toHaveBeenCalledTimes(1);
 });
 
-it.each([true, false])('activation without a password asks for it locally, legacy row: %s', async (needsMigration) => {
-  await begin({ reason: WebSocketConnectReason.ACTIVATE_ACCOUNT, token: 'token', password: undefined });
+it.each([
+  { challenge: true, options: 1 }, { challenge: false, options: 1 }, { challenge: false, options: 0 },
+])('finishes activation without logging in if no credential was supplied (%j)', async ({ challenge, options }) => {
+  await begin({ reason: WebSocketConnectReason.ACTIVATE_ACCOUNT, token: 'token', password: undefined }, challenge, options);
   expect(last()[0]).toBe(Data.Command_Activate_ext);
   last()[2].onResponseCode[Data.Response_ResponseCode.RespActivationAccepted]();
-  expect(last()[0]).toBe(Data.Command_RequestPasswordSalt_ext);
-  await last()[2].onSuccess(challenge({ needsMigration }));
-  await settled(() => expect(WebClient.instance.response.session.loginFailed)
-    .toHaveBeenCalledWith({ localFailure: 'passwordRequired' }));
-  expect(send.mock.calls.some(([extension]) => extension === Data.Command_Login_ext)).toBe(false);
+  expect(WebClient.instance.response.session.accountActivationSuccess).toHaveBeenCalledOnce();
+  expect(WebClient.instance.response.session.loginFailed).not.toHaveBeenCalled();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(WebClient.instance.disconnect).toHaveBeenCalledOnce();
 });

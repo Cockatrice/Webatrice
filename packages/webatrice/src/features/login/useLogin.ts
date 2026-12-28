@@ -18,7 +18,7 @@ import type { LoginFormValues } from './forms/LoginForm/LoginForm';
 import type { RegisterFormValues } from './forms/RegisterForm/RegisterForm';
 import type { RequestPasswordResetFormValues } from './forms/RequestPasswordResetForm/RequestPasswordResetForm';
 import type { ResetPasswordFormValues } from './forms/ResetPasswordForm/ResetPasswordForm';
-import { sameAccount, sameLoginHost } from './forms/credentialTarget';
+import { matchesLoginEndpoint, sameAccount, sameLoginHost } from './forms/credentialTarget';
 import { loginAttempt, useLoginAttemptFailed } from './loginAttempt';
 import { loginFailureMessage } from './loginFailureMessage';
 import { useAutoLogin } from './useAutoLogin';
@@ -65,13 +65,14 @@ function forgetOnResetSuccess(
   store: Store<RootState>, target: Pick<Host, 'host' | 'port'>, userName: string, onFailure: () => void,
 ) {
   const unsubscribe = store.subscribe(() => {
-    // Sockatrice reports DISCONNECTED immediately before the reset outcome.
+    // DISCONNECTED precedes a successful reset. A separate probe can also report
+    // connectUnreachable while the command socket is still waiting for its reply.
     const { type } = store.getState().action;
     if (type === server.Types.RESET_PASSWORD_SUCCESS) {
       unsubscribe();
       void forgetPassword(target, userName).catch(onFailure);
     } else if (type === server.Types.RESET_PASSWORD_FAILED || type === server.Types.CONNECTION_ATTEMPTED
-      || type === server.Types.CONNECTION_FAILED || type === server.Actions.connectUnreachable.type) {
+      || type === server.Types.CONNECTION_FAILED) {
       unsubscribe();
     }
   });
@@ -116,7 +117,7 @@ export function useLogin(): Login {
     useState<WebsocketTypes.PendingActivationContext | null>(null);
 
   const rememberLoginRef = useRef<{
-    selectedHost: Host; userName: string; password: string; remember?: boolean;
+    selectedHost: Host; userName: string; password?: string; remember?: boolean;
   } | null>(null);
   const pendingActivationPasswordRef = useRef<string | undefined>(undefined);
   const attemptFailed = useLoginAttemptFailed(selectedHost ? getHostKey(selectedHost) : null);
@@ -210,7 +211,11 @@ export function useLogin(): Login {
   }, server.Types.RESET_PASSWORD_SUCCESS, []);
 
   useReduxEffect(() => {
-    accountActivatedToast.openToast();
+    if (pendingActivationPasswordRef.current) {
+      accountActivatedToast.openToast();
+    } else {
+      pushToast(t('Login.toasts.activationSignIn'), { severity: 'success' });
+    }
     closeActivateAccountDialog();
     setPendingActivationOptions(null);
   }, server.Types.ACCOUNT_ACTIVATION_SUCCESS, []);
@@ -228,7 +233,6 @@ export function useLogin(): Login {
   const onSubmitLogin = useCallback((loginForm: LoginFormValues) => {
     autoLoginGate.hasChecked = true;
     const { userName, password, selectedHost, remember } = loginForm;
-    rememberLoginRef.current = { userName, password, selectedHost: { ...selectedHost }, remember };
 
     const options: Omit<WebsocketTypes.LoginConnectOptions, 'reason'> = {
       ...getHostPort(selectedHost),
@@ -237,9 +241,10 @@ export function useLogin(): Login {
     };
 
     const storedCredential = selectedHost.hashedPassword;
-    const savedVerifier = storedCredential?.startsWith('$scrypt$');
+    const savedAccount = sameAccount(selectedHost.userName, userName);
+    const savedVerifier = savedAccount && storedCredential?.startsWith('$scrypt$');
     // A probe can turn off saving. Only the user can allow a weaker sign-in.
-    if (sameAccount(selectedHost.userName, userName)) {
+    if (savedAccount) {
       if (savedVerifier && !remember && password && loginForm.allowWeakerSignIn) {
         options.requirePasswordHash = loginForm.allowWeakerSignIn === 'legacyHash';
       } else if (savedVerifier || (remember && !password)) {
@@ -247,11 +252,26 @@ export function useLogin(): Login {
       }
     }
 
-    loginAttempt.started(getHostKey(selectedHost));
     webClient.request.authentication.login(options);
+    // The connect dispatch is synchronous. Only a later connection can supersede this one.
+    // Activation reconnects, so never reuse consent to downgrade a saved verifier.
+    rememberLoginRef.current = {
+      userName, selectedHost: { ...selectedHost }, remember,
+      password: savedVerifier ? undefined : password,
+    };
+    loginAttempt.started(getHostKey(selectedHost));
   }, [webClient]);
 
   const [submitButtonDisabled, resetSubmitButton, handleLogin] = useFireOnce(onSubmitLogin);
+
+  useReduxEffect(() => {
+    if (rememberLoginRef.current?.remember !== undefined) {
+      resetSubmitButton();
+      loginAttempt.reset();
+      autoLoginGate.inFlight = false;
+    }
+    rememberLoginRef.current = null;
+  }, server.Types.CONNECTION_ATTEMPTED, []);
 
   useReduxEffect(() => {
     resetSubmitButton();
@@ -266,11 +286,11 @@ export function useLogin(): Login {
         }
       });
     }
-  }, [server.Types.CONNECTION_FAILED, server.Types.LOGIN_FAILED, server.Types.DISCONNECTED, server.Actions.connectUnreachable.type], []);
+  }, [server.Types.CONNECTION_FAILED, server.Types.LOGIN_FAILED, server.Types.DISCONNECTED], []);
 
   useReduxEffect<{ loginId: number }>(({ payload: { loginId } }) => {
     const loginForm = rememberLoginRef.current;
-    if (loginForm?.remember !== undefined
+    if (loginForm?.remember !== undefined && matchesLoginEndpoint(loginForm.selectedHost, webClient.socket.target)
       && sameAccount(loginForm.userName, server.Selectors.getUser(store.getState())?.name)) {
       withLoginCredential(store, loginId, credential => {
         void persistLoginCredentials(credential, {
@@ -294,7 +314,6 @@ export function useLogin(): Login {
 
   const handleRegistrationDialogSubmit = (registerForm: RegisterFormValues) => {
     const { userName, password, email, country, realName, selectedHost } = registerForm;
-    rememberLoginRef.current = { userName, password, selectedHost: { ...selectedHost } };
 
     webClient.request.authentication.register({
       ...getHostPort(selectedHost),
@@ -304,6 +323,7 @@ export function useLogin(): Login {
       country: country.toLowerCase(),
       realName,
     });
+    rememberLoginRef.current = { userName, password, selectedHost: { ...selectedHost } };
   };
 
   const handleAccountActivationDialogSubmit = ({ token }: { token: string }) => {

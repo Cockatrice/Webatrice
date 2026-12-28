@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { server, withLoginCredential } from '@cockatrice/datatrice';
 import { Login } from '@app/features/login';
+import BootSession, { prepareBootSession } from '../../../src/BootSession';
 import { useLogin } from '../../../src/features/login/useLogin';
 import { HostDTO, SettingDTO } from '@app/services';
 import { APP_USER } from '@app/types';
@@ -18,6 +19,7 @@ import formMessages from '../../../src/features/login/forms/LoginForm/LoginForm.
 import {
   Command_ForgotPasswordReset_ext,
   Command_Login_ext,
+  Command_Register_ext,
   Command_RequestPasswordSalt_ext,
   Event_ServerIdentificationSchema,
   Event_ServerIdentification_ServerOptions,
@@ -30,7 +32,7 @@ import {
   ServerInfo_UserSchema,
 } from '@cockatrice/sockatrice/generated';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
-import { PROTOCOL_VERSION, getMockWebSocket, openMockWebSocket } from '../helpers/setup';
+import { PROTOCOL_VERSION, getMockWebSocket, getWebClient, openMockWebSocket } from '../helpers/setup';
 import { buildResponse, buildResponseMessage, buildSessionEventMessage, deliverMessage } from '../helpers/protobuf-builders';
 import { findAllSessionCommands, findLastSessionCommand } from '../helpers/command-capture';
 import { resetDexie } from '../services/dexie/resetDexie';
@@ -41,13 +43,18 @@ const verifierKey = scryptSync('secret', saltBytes, 64, { N: 1024, r: 8, p: 1 })
 const verifier = `$scrypt$1024$8$1$${saltBytes.toString('base64')}$${verifierKey.toString('base64')}`;
 const nonce = Uint8Array.from({ length: 32 }, (_, i) => i);
 
-function identifyServer(secure = true) {
+function startBackgroundProbe() {
+  getWebClient().testConnect({ host: 'server.example', port: '4748' });
+  return getMockWebSocket();
+}
+
+function identifyServer(secure = true, challenge = secure) {
   openMockWebSocket();
   deliverMessage(buildSessionEventMessage(Event_ServerIdentification_ext, create(Event_ServerIdentificationSchema, {
     protocolVersion: PROTOCOL_VERSION,
     serverVersion: '3.1.2',
     serverOptions: secure ? Event_ServerIdentification_ServerOptions.SupportsPasswordHash : 0,
-    supportsChallengeResponse: secure,
+    supportsChallengeResponse: challenge,
   })));
 }
 
@@ -175,7 +182,44 @@ describe('challenge-response login from the sign-in screen', () => {
     expect(directPasswordChoice()).not.toBeChecked();
   });
 
-  it('forgets the saved credential after a real reset response even when the dialog and route have closed', async () => {
+  it('never persists a replacement registration login over an outstanding boot login', async () => {
+    const setting = new SettingDTO(APP_USER);
+    setting.autoConnect = true;
+    await setting.save();
+    const id = Number(await HostDTO.add({
+      name: 'Original server', host: 'server.example', port: '4748', editable: false,
+      lastSelected: true, userName: 'alice', remember: true, hashedPassword: verifier,
+    }));
+    autoLoginGate.hasChecked = false;
+    const client = getWebClient();
+    const view = renderAppScreen(<BootSession preparation={prepareBootSession()}><span /></BootSession>);
+    await waitFor(() => expect(client.socket.target?.host).toBe('server.example'));
+    expect(autoLoginGate.source).toBe('boot');
+    expect(autoLoginGate.inFlight).toBe(true);
+    act(() => {
+      client.request.authentication.register({
+        host: 'other.example', port: '4748', userName: 'alice', password: 'new', country: 'us', email: '', realName: '',
+      });
+      identifyServer(true, false);
+    });
+    await waitFor(() => expect(findAllSessionCommands(Command_Register_ext)).toHaveLength(1));
+    await act(async () => {
+      deliverMessage(buildResponseMessage(buildResponse({
+        cmdId: findLastSessionCommand(Command_Register_ext).cmdId,
+        responseCode: Response_ResponseCode.RespRegistrationAccepted,
+      })));
+      deliverMessage(buildResponseMessage(buildResponse({
+        cmdId: findLastSessionCommand(Command_Login_ext).cmdId, ext: Response_Login_ext,
+        value: create(Response_LoginSchema, { userInfo: create(ServerInfo_UserSchema, { name: 'alice' }) }),
+      })));
+    });
+    expect(store.getState().server.user?.name).toBe('alice');
+    expect(autoLoginGate.inFlight).toBe(false);
+    expect((await HostDTO.get(id)).hashedPassword === verifier).toBe(true);
+    view.unmount();
+  });
+
+  it('forgets the saved credential despite a failed background probe and a closed reset dialog', async () => {
     const id = Number(await HostDTO.add({
       name: 'Test Server', host: 'server.example', port: '4748', editable: false,
       lastSelected: true, userName: 'alice', remember: true, hashedPassword: verifier,
@@ -193,11 +237,14 @@ describe('challenge-response login from the sign-in screen', () => {
         }}>Reset</button>
       );
     }
+    const probe = startBackgroundProbe();
     const view = renderAppScreen(<Reset />);
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     view.unmount();
     identifyServer(false);
     const { cmdId } = findLastSessionCommand(Command_ForgotPasswordReset_ext);
+    probe.onerror?.();
+    expect(store.getState().server.connectUnreachable).toBe(true);
     deliverMessage(buildResponseMessage(buildResponse({ cmdId })));
     await waitFor(async () => expect(Boolean((await HostDTO.get(id)).hashedPassword)).toBe(false));
     expect(knownHostsStore.peek()?.selectedHost.remember).toBe(false);
@@ -225,10 +272,13 @@ describe('challenge-response login from the sign-in screen', () => {
     );
   });
 
-  it('saves a successful verifier without exposing it to cloned Redux snapshots or replay', async () => {
+  it('saves after a failed background probe without exposing the verifier to Redux snapshots or replay', async () => {
     const { hostId } = await mountLogin();
+    const probe = startBackgroundProbe();
     await submitAndChallenge(false);
     await waitFor(() => expect(findAllSessionCommands(Command_Login_ext)).toHaveLength(1), { timeout: 30000 });
+    await act(async () => probe.onerror?.());
+    expect(store.getState().server.connectUnreachable).toBe(true);
     const snapshots: unknown[] = [];
     const unsubscribe = store.subscribe(() => {
       const { action } = store.getState();
