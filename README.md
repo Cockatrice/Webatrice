@@ -72,7 +72,10 @@ The required **CI Success** check summarizes the [workflow](.github/workflows/ci
 
 ### i18n
 
-- `npm run translate` — re-run the i18n merge only (`prebuild.js -i18nOnly`)
+- `npm run -w @cockatrice/webatrice translate` regenerates the source catalog.
+- `npm run -w @cockatrice/webatrice i18n:check` checks the catalogs and `python3 scripts/check-transifex.py` validates [the Transifex configuration](.tx/config). Both checks run offline in CI.
+
+The [Update Translations workflow](.github/workflows/translations-pull.yml) downloads translations with `TX_TOKEN` and opens a PR. It runs on a schedule or by manual dispatch on the `master` branch of `Cockatrice/Webatrice`.
 
 ## Generated files
 
