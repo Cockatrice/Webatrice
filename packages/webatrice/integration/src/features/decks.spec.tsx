@@ -210,7 +210,12 @@ describe('Decks (integration)', () => {
 
       fireEvent.click(screen.getAllByRole('button', { name: /Decks\.list\.newDeck/ })[0]);
       fireEvent.change(screen.getByPlaceholderText('CreateDeckDialog.namePlaceholder'), { target: { value: 'Side Brew' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Common.action.create' }));
+      const submit = screen.getByRole('button', { name: 'Common.action.create' });
+      expect(submit).toBeDisabled();
+      expect(findAllSessionCommands(Command_DeckList_ext)).toHaveLength(2);
+      act(() => respondToDeckList(NESTED_TREE));
+      expect(screen.getByPlaceholderText('CreateDeckDialog.namePlaceholder')).toHaveValue('Side Brew');
+      fireEvent.click(submit);
 
       const { cmdId, value } = findLastSessionCommand(Command_DeckUpload_ext);
       expect(value.path).toBe('Tournament');

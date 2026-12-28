@@ -7,6 +7,8 @@ import { ExportHelp } from '../components/ExportHelp';
 import { FormatPicker } from '../components/FormatPicker';
 import { DECK_FILE_ACCEPT } from '../deckFiles';
 import { useDeckImportFlow, type DeckImportFlow, type DeckImportHandler } from '../hooks/useDeckImportFlow';
+import type { DeckUploadDestination } from '../hooks/useDeckList';
+import { DeckUploadNotice, uploadBlocked } from './DeckUploadNotice';
 import { DeckDialogFrame } from './DeckDialogFrame';
 
 const SECONDARY_BUTTON_CLASS =
@@ -23,9 +25,10 @@ export interface ImportDeckDialogProps {
   onImport: DeckImportHandler;
   initialText?: string;
   blockedReason?: string | null;
+  destination?: DeckUploadDestination;
 }
 
-export function ImportDeckDialog({ open, onClose, onImport, initialText, blockedReason }: ImportDeckDialogProps) {
+export function ImportDeckDialog({ open, onClose, onImport, initialText, blockedReason, destination }: ImportDeckDialogProps) {
   const { t } = useTranslation();
   const flow = useDeckImportFlow(open, onImport, initialText);
   const titleId = useId();
@@ -68,6 +71,8 @@ export function ImportDeckDialog({ open, onClose, onImport, initialText, blocked
             </div>
           )}
 
+          <DeckUploadNotice destination={destination} review={flow.phase === 'review'} />
+
           {flow.phase === 'input' && <ImportInputStep flow={flow} />}
 
           {flow.phase === 'resolving' && <ImportProgress label={t('ImportDeckDialog.resolving')} />}
@@ -85,7 +90,7 @@ export function ImportDeckDialog({ open, onClose, onImport, initialText, blocked
             <button
               type="button"
               onClick={() => void flow.resolve()}
-              disabled={!!blockedReason || !flow.text.trim()}
+              disabled={!!blockedReason || !!destination?.error || !flow.text.trim()}
               className={PRIMARY_BUTTON_CLASS}
             >
               {t('ImportDeckDialog.next')}
@@ -93,13 +98,20 @@ export function ImportDeckDialog({ open, onClose, onImport, initialText, blocked
           )}
           {flow.phase === 'review' && (
             <>
-              <button type="button" onClick={flow.backToInput} className={SECONDARY_BUTTON_CLASS}>
+              <button
+                type="button"
+                onClick={() => {
+                  destination?.confirm(false);
+                  flow.backToInput();
+                }}
+                className={SECONDARY_BUTTON_CLASS}
+              >
                 {t('Common.action.back')}
               </button>
               <button
                 type="button"
                 onClick={flow.confirm}
-                disabled={!!blockedReason || flow.resolved.length === 0}
+                disabled={!!blockedReason || uploadBlocked(destination) || flow.resolved.length === 0}
                 className={PRIMARY_BUTTON_CLASS}
               >
                 <Upload size={14} /> {t('ImportDeckDialog.importCards', { count: flow.totalCount })}

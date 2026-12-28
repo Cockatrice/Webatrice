@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { generatePath, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -71,6 +71,13 @@ function Decks() {
   const [pendingMove, setPendingMove] = useState<{ deck: FlatDeck; busy: boolean } | null>(null);
   const [pendingEdit, setPendingEdit] = useState<{ kind: DeckStorageEditKind; deck: FlatDeck } | null>(null);
 
+  const { checkDestination } = list;
+  useLayoutEffect(() => {
+    if (requestedPath && (createOpen || importOpen)) {
+      checkDestination();
+    }
+  }, [checkDestination, requestedPath, createOpen, importOpen]);
+
   const sharingSupported = useDeckSharingSupported();
   const share = useDeckShareCreate();
   const visibility = useDeckVisibility();
@@ -128,12 +135,12 @@ function Decks() {
     setMigrateOpen(true);
   };
 
-  const handleImport = (xml: string, colorIdentity: string): boolean => {
+  const handleImport = (xml: string, colorIdentity: string): true | 'blocked' => {
     const sent = list.importDeck(xml, colorIdentity);
     if (sent) {
       setImportOpen(false);
     }
-    return sent;
+    return sent || 'blocked';
   };
 
   const listRef = useRef<HTMLDivElement>(null);
@@ -165,7 +172,7 @@ function Decks() {
   };
 
   const { folder, currentFolder } = list;
-  const creationBlocked = (createOpen || newFolderOpen) && list.folderError != null;
+  const creationBlocked = newFolderOpen && list.folderError != null;
   const canMove = list.folderPaths.length > 1;
   const folderCount = currentFolder ? currentFolder.folderCount : list.folderPaths.length - 1;
 
@@ -354,7 +361,7 @@ function Decks() {
 
       <ImportDeckDialog
         open={importOpen}
-        blockedReason={list.folderError}
+        destination={list.uploadDestination}
         onClose={() => setImportOpen(false)}
         onImport={handleImport}
       />
@@ -370,7 +377,8 @@ function Decks() {
       />
 
       <CreateDeckDialog
-        open={createOpen && !creationBlocked}
+        open={createOpen}
+        destination={list.uploadDestination}
         onClose={() => setCreateOpen(false)}
         onCreate={handleCreate}
       />
@@ -379,10 +387,7 @@ function Decks() {
         isOpen={creationBlocked}
         title={t('Decks.list.title')}
         message={list.folderError ?? ''}
-        onDismiss={() => {
-          setCreateOpen(false);
-          setNewFolderOpen(false);
-        }}
+        onDismiss={() => setNewFolderOpen(false)}
       />
 
       <ShareDeckDialog

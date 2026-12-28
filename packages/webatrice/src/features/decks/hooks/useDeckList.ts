@@ -87,7 +87,18 @@ interface PendingUpload {
   requestId: string;
 }
 
+export interface DeckUploadDestination {
+  pending: boolean;
+  error: string | null;
+  retry: (() => void) | null;
+  publicPath: string | null;
+  confirmed: boolean;
+  confirm: (checked: boolean) => void;
+}
+
 export interface UseDeckList {
+  uploadDestination: DeckUploadDestination;
+  checkDestination: () => void;
   isConnected: boolean;
   loading: boolean;
   listError: string | null;
@@ -161,7 +172,7 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     dropCleanCachedDecks(getDeckSaveRegistry(store, webClient));
     setSummaries(new Map());
   }, [scope, store, webClient]);
-  const { backendDecks, isConnected, listing, refresh } = useBackendDeckList({ beforeRequest: clearSummaries });
+  const { backendDecks, isConnected, listing, refresh, request, isCurrent } = useBackendDeckList({ beforeRequest: clearSummaries });
   const listError = listing.status === 'failed' ? describeFailure(listing.failure, t('Decks.listError')) : null;
 
   const root = backendDecks?.root;
@@ -221,8 +232,42 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     return isConnected;
   };
 
+  // A new top-level deck has no ancestor to inherit visibility from. Never substitute
+  // that path for a missing folder. Only a current, unambiguous folder can accept a write.
+  const publicDestination = useMemo(() => (
+    folderPath && listing.status === 'ready' && deckMoveTarget(root, folderPath) === 'public'
+      ? { path: folderPath, listing } : null
+  ), [folderPath, listing, root]);
+  const [consent, setConsent] = useState<typeof publicDestination>(null);
+  const confirmed = publicDestination !== null && consent === publicDestination;
+  const uploadDestination: DeckUploadDestination = {
+    pending: !!folderPath && listing.status === 'pending',
+    error: !isConnected ? t('DeckImport.error.notConnected')
+      : !folderPath ? null : listError ?? (folderError ? t(DECK_PATH_ERROR_KEYS[folderError]) : null),
+    retry: folderPath && isConnected && (listError || folderError) && listing.status !== 'pending' ? request : null,
+    publicPath: publicDestination?.path ?? null,
+    confirmed,
+    confirm: (checked) => setConsent(checked ? publicDestination : null),
+  };
+
+  const canUpload = () => {
+    const state = store.getState();
+    if (!canWritePath() || !server.Selectors.getIsConnected(state)) {
+      return false;
+    }
+    if (!folderPath) {
+      return true;
+    }
+    const latest = server.Selectors.getBackendDecks(state)?.root;
+    if (!isCurrent() || latest !== root || folder.path !== folderPath) {
+      return false;
+    }
+    const target = deckMoveTarget(latest, folderPath);
+    return target === 'private' || (target === 'public' && confirmed);
+  };
+
   const createDeck = (name: string, format: string): boolean => {
-    if (!canWritePath()) {
+    if (!canUpload()) {
       return false;
     }
     const deckName = name || t('Decks.list.defaultDeckName');
@@ -233,7 +278,7 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
   };
 
   const importDeck = (xml: string, colorIdentity = ''): boolean => {
-    if (!canWritePath()) {
+    if (!canUpload()) {
       return false;
     }
     const requestId = newRequestId();
@@ -416,6 +461,8 @@ export function useDeckList({ onDeckCreated, folderPath = '' }: {
     deckTotal,
     publicDeckTotal,
     refresh,
+    checkDestination: request,
+    uploadDestination,
     createDeck,
     importDeck,
     deleteDeck,

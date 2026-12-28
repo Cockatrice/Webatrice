@@ -1985,6 +1985,9 @@
     "uploadFailed": "Couldn’t save {name} to the server.",
     "folderPathTooLong": "This folder path is too long for the server to identify safely. Choose a shorter path.",
     "folderPathAmbiguous": "The server may confuse these folder names. Choose a different folder.",
+    "checkingFolder": "Checking the destination folder…",
+    "publicFolder": "Other players can see and download this deck and any changes you save in this public folder.",
+    "confirmPublic": "Make this deck public",
     "folderUnavailable": "This folder is unavailable. Refresh your deck list and select a folder.",
     "dismiss": "Dismiss",
     "list": {

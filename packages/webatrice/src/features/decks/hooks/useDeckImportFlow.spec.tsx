@@ -83,6 +83,29 @@ it('names an unnamed desktop deck after its file and infers the format', async (
   expect(flow.format).toBe('');
 });
 
+it('ignores a late file read after a different deck has reached review', async () => {
+  renderWithProviders(<Probe />, { preloadedState: connectedState, webClient: createMockWebClient() });
+  let complete!: () => void;
+  const read = vi.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function delayRead(this: FileReader) {
+    complete = () => {
+      Object.defineProperty(this, 'result', { value: DESKTOP_COD });
+      this.dispatchEvent(new ProgressEvent('load'));
+    };
+  });
+  try {
+    act(() => flow.pickFile(new File([DESKTOP_COD], 'desktop.cod')));
+    act(() => flow.setText('2 Negate'));
+    await act(() => flow.resolve());
+    expect(flow.phase).toBe('review');
+    act(() => complete());
+    expect(flow.fileName).toBeNull();
+    expect(flow.totalCount).toBe(2);
+    expect(lookupCards).toHaveBeenCalledOnce();
+  } finally {
+    read.mockRestore();
+  }
+});
+
 it('refuses files that are not decks', async () => {
   renderWithProviders(<Probe />, { preloadedState: connectedState, webClient: createMockWebClient() });
   act(() => flow.pickFile(new File(['x'], 'cards.xml')));

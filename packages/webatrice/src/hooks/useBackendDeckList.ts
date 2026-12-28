@@ -13,7 +13,7 @@ export function flattenBackendDecks(folder: ServerInfo_DeckStorage_Folder | unde
 }
 
 export function useBackendDeckList({ beforeRequest }: { beforeRequest?: () => void } = {}) {
-  const { listing, request } = useDeckListRequest();
+  const { listing, request, isCurrent } = useDeckListRequest();
   const backendDecks = useAppSelector(server.Selectors.getBackendDecks);
   const isConnected = useAppSelector(server.Selectors.getIsConnected);
   const refresh = useCallback(() => {
@@ -29,5 +29,5 @@ export function useBackendDeckList({ beforeRequest }: { beforeRequest?: () => vo
     }
   }, [backendDecks, refresh]);
   const decks = useMemo(() => flattenBackendDecks(backendDecks?.root), [backendDecks]);
-  return { backendDecks, isConnected, decks, loading: !backendDecks, listing, refresh };
+  return { backendDecks, isConnected, decks, loading: !backendDecks, listing, request, isCurrent, refresh };
 }

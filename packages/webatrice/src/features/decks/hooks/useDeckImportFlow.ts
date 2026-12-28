@@ -17,7 +17,7 @@ import { parseDecklist } from '../decklistParser';
 
 export type ImportPhase = 'input' | 'resolving' | 'review' | 'importing';
 
-export type DeckImportHandler = (xml: string, colorIdentity: string) => boolean | void;
+export type DeckImportHandler = (xml: string, colorIdentity: string) => boolean | 'blocked' | void;
 
 export interface DeckImportFlow {
   phase: ImportPhase;
@@ -122,8 +122,13 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
       setError(t('DeckImport.error.notDeckFile', { name: picked.name }));
       return;
     }
+    // An earlier file read must not replace a newer import after the user reviews it.
+    const run = ++generation.current;
     const reader = new FileReader();
     reader.onload = () => {
+      if (run !== generation.current) {
+        return;
+      }
       const content = typeof reader.result === 'string' ? reader.result : '';
       const { deck: parsed, ignored: skipped } = readDeckFile(picked.name, content);
       if (parsed.cards.length === 0) {
@@ -134,7 +139,9 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
       void review(parsed, skipped);
     };
     reader.onerror = () => {
-      setError(t('DeckImport.error.readFailed'));
+      if (run === generation.current) {
+        setError(t('DeckImport.error.readFailed'));
+      }
     };
     reader.readAsText(picked);
   };
@@ -164,9 +171,11 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
     setError(null);
     setPhase('importing');
     const sent = onImport(buildImportedDeckCod(deck, resolved, { name, format, t }), resolvedImportColorIdentity(resolved));
-    if (sent === false) {
+    if (sent === false || sent === 'blocked') {
       setPhase('review');
-      setError(t('DeckImport.error.notConnected'));
+      if (sent === false) {
+        setError(t('DeckImport.error.notConnected'));
+      }
     }
   };
 

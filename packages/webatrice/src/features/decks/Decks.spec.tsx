@@ -158,6 +158,111 @@ describe('Decks (MyDecks page)', () => {
   });
 });
 
+describe('single deck uploads into a folder', () => {
+  const path = 'Collection/Testing';
+  function setup() {
+    const view = renderWithProviders(<Decks />, { route: '/decks?folder=Collection%2FTesting', preloadedState: connected31State });
+    const listed = (isPublic: boolean) => {
+      act(() => view.store.dispatch(server.Actions.backendDecks({ deckList: create(Response_DeckListSchema, {
+        root: { items: [{ name: 'Collection', folder: { isPublic, items: [{ name: 'Testing', folder: {} }] } }] },
+      }) })));
+    };
+    listed(false);
+    return { ...view, listed };
+  }
+  const confirm = () => screen.getByRole('checkbox', { name: 'Decks.confirmPublic' });
+  const openImportMenu = () => fireEvent.click(screen.getByRole('button', { name: 'ImportMenu.import' }));
+
+  it('preserves pasted text through a failed refresh from the desktop handoff, then requires public consent', async () => {
+    const { webClient, store, listed } = setup();
+    openImportMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'ImportMenu.fromCockatrice' }));
+    fireEvent.click(screen.getByRole('button', { name: 'DeckMigration.source.paste' }));
+    expect(webClient.request.session.deckList).toHaveBeenCalledTimes(2);
+    const input = screen.getByLabelText('ImportDeckDialog.decklist');
+    fireEvent.change(input, { target: { value: '2 Forest' } });
+    act(() => store.dispatch(server.Actions.deckListFailed({ responseCode: 3 })));
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('alert')).toHaveTextContent('Decks.listError');
+    expect(input).toHaveValue('2 Forest');
+    expect(hasUnloadRisk()).toBe(true);
+    fireEvent.click(dialog.getByRole('button', { name: 'Decks.retry' }));
+    expect(webClient.request.session.deckList).toHaveBeenCalledTimes(3);
+    expect(input).toHaveValue('2 Forest');
+    fireEvent.click(dialog.getByRole('button', { name: 'ImportDeckDialog.next' }));
+    const submit = await dialog.findByRole('button', { name: 'ImportDeckDialog.importCards' });
+    expect(submit).toBeDisabled();
+    listed(true);
+    expect(dialog.getByText(path)).toBeInTheDocument();
+    expect(submit).toBeDisabled();
+    fireEvent.click(confirm());
+    expect(submit).toBeEnabled();
+    listed(true);
+    expect(confirm()).not.toBeChecked();
+    expect(submit).toBeDisabled();
+    fireEvent.click(confirm());
+    fireEvent.click(dialog.getByRole('button', { name: 'Common.action.back' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'ImportDeckDialog.next' }));
+    const resubmit = await dialog.findByRole('button', { name: 'ImportDeckDialog.importCards' });
+    expect(resubmit).toBeDisabled();
+    expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+    fireEvent.click(confirm());
+    fireEvent.click(resubmit);
+    expect(webClient.request.session.deckUpload).toHaveBeenCalledExactlyOnceWith(
+      path, 0, expect.stringContaining('Forest'), undefined, expect.any(String), expect.any(String),
+    );
+    const requestId = vi.mocked(webClient.request.session.deckUpload).mock.calls[0][5];
+    act(() => store.dispatch(server.Actions.deckUploadFailed({ path, requestId, responseCode: 3 })));
+  });
+
+  it('keeps a file under review when the destination turns public, and allows a private destination without consent', async () => {
+    const { webClient, listed, store } = setup();
+    openImportMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'ImportMenu.pasteOrOpen' }));
+    listed(false);
+    fireEvent.change(screen.getByLabelText('ImportDeckDialog.uploadFile', { selector: 'input' }), {
+      target: { files: [new File(['2 Forest'], 'trees.txt')] },
+    });
+    const submit = await screen.findByRole('button', { name: 'ImportDeckDialog.importCards' });
+    expect(submit).toBeEnabled();
+    act(() => store.dispatch(server.Actions.deckVisibilityChanged({ folderPath: path, isPublic: true })));
+    expect(confirm()).not.toBeChecked();
+    fireEvent.click(submit);
+    expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+    listed(false);
+    expect(screen.queryByText('Decks.confirmPublic')).toBeNull();
+    expect(screen.getByText('trees.txt')).toBeInTheDocument();
+    fireEvent.click(submit);
+    const [target, , , , , requestId] = vi.mocked(webClient.request.session.deckUpload).mock.calls[0];
+    expect(target).toBe(path);
+    act(() => store.dispatch(server.Actions.deckUploadFailed({ path, requestId, responseCode: 3 })));
+  });
+
+  it('blocks Enter on a new deck until the inherited visibility has been acknowledged for this name', () => {
+    const { webClient, listed } = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Decks.list.newDeck' }));
+    const input = screen.getByPlaceholderText('CreateDeckDialog.namePlaceholder');
+    const submit = screen.getByRole('button', { name: 'Common.action.create' });
+    fireEvent.change(input, { target: { value: 'Test deck' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(submit).toBeDisabled();
+    listed(true);
+    expect(screen.getByText(path)).toBeInTheDocument();
+    expect(input).toHaveValue('Test deck');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.click(confirm());
+    expect(submit).toBeEnabled();
+    fireEvent.change(input, { target: { value: 'My deck' } });
+    expect(submit).toBeDisabled();
+    expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+    fireEvent.click(confirm());
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(webClient.request.session.deckUpload).toHaveBeenCalledExactlyOnceWith(
+      path, 0, expect.stringContaining('My deck'), undefined, undefined, expect.any(String),
+    );
+  });
+});
+
 describe('Decks sharing (Servatrice 3.1)', () => {
   const storage = create(Response_DeckListSchema, {
     root: create(ServerInfo_DeckStorage_FolderSchema, {

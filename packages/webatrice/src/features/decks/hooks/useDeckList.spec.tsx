@@ -380,12 +380,34 @@ describe('useDeckList', () => {
       act(() => latest.createFolder(`${name}x`));
       expect(webClient.request.session.deckNewDir).toHaveBeenCalledWith(parentPath, `${name}x`);
       rerender(<Probe folderPath={publicPath} onDeckCreated={onDeckCreated} />);
+      expect(latest.createDeck('Test', 'modern')).toBe(false);
+      act(() => latest.uploadDestination.confirm(true));
       act(() => {
         expect(latest.createDeck('Test', 'modern')).toBe(true);
         expect(latest.deleteFolder(publicPath)).toBe(true);
       });
       expect(vi.mocked(webClient.request.session.deckUpload).mock.calls[0][0]).toBe(publicPath);
       expect(webClient.request.session.deckDelDir).toHaveBeenCalledWith(publicPath);
+    });
+
+    it.each(['refresh', 'failure', 'visibility'])('checks the current tree at send time after %s', (change) => {
+      const { webClient, store } = setup('Modern/Old');
+      act(() => store.dispatch(server.Actions.backendDecks({ deckList: folderTree() })));
+      const reviewed = latest;
+      act(() => {
+        if (change === 'visibility') {
+          store.dispatch(server.Actions.deckVisibilityChanged({ folderPath: 'Modern', isPublic: true }));
+        } else {
+          latest.refresh();
+          if (change === 'failure') {
+            store.dispatch(server.Actions.deckListFailed({ responseCode: 3 }));
+          }
+        }
+        expect(reviewed.importDeck(COD('modern'))).toBe(false);
+        expect(reviewed.createDeck('New', 'modern')).toBe(false);
+      });
+      expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+      expect(hasUnloadRisk()).toBe(false);
     });
 
     it('shows a folder with the decks under it, downloading only those', () => {
