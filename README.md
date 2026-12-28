@@ -10,11 +10,11 @@ For the full set of diagrams (detailed layer map + command/response/event sequen
 
 ## Stack
 
-React 19 + TypeScript, built with [Vite](https://vite.dev/) 8. State via Redux Toolkit + RxJS, UI via MUI v9, tests via Vitest. Protobuf bindings come pre-built from the [`sockatrice`](https://github.com/seavor/Sockatrice) npm package as `sockatrice/generated`.
+React 19 + TypeScript, built with [Vite](https://vite.dev/) 8. State via Redux Toolkit, UI via MUI v9, tests via Vitest. Sockatrice generates the protobuf bindings and exports them from `@cockatrice/sockatrice/generated`.
 
 ## Prerequisites
 
-- Node.js and npm
+- For development, use Node.js 24.24.0 and npm 11.21.3. Sockatrice and Datatrice support Node.js 20.19.0 and later for consumers.
 
 ## Supported browsers
 

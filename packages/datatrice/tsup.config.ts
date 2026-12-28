@@ -21,7 +21,8 @@ export default defineConfig({
     'testing/index': 'src/testing/index.ts',
   },
   format: ['esm'],
-  dts: true,
+  // Keep namespace type exports intact. The build:types script uses tsc.
+  dts: false,
   splitting: true,
   sourcemap: true,
   clean: true,

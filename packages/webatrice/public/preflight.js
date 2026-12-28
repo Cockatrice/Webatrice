@@ -265,7 +265,7 @@
   }
 
   function storedChoice(key, allowed) {
-    var value = null;
+    var value;
     try {
       value = root.localStorage.getItem(key);
     } catch (error) {
@@ -292,7 +292,7 @@
   }
 
   function preferredLocales() {
-    var language = null;
+    var language;
     try {
       language = root.localStorage.getItem('i18nextLng');
     } catch (error) {
@@ -327,7 +327,7 @@
     }
     var request = new root.XMLHttpRequest();
     request.onload = function onTranslation() {
-      var translation = null;
+      var translation;
       try {
         translation = request.status === 200 ? JSON.parse(request.responseText) : null;
       } catch (error) {

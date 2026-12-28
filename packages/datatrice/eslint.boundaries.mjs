@@ -8,24 +8,24 @@ const elements = [
   { type: 'types', pattern: ['src/types/**'] },
   { type: 'integration', pattern: ['src/integration/**'] },
   { type: 'testing', pattern: ['src/testing/**'] },
-  { type: 'root', pattern: ['src/*.ts'], mode: 'file' },
 ];
 
-const types = (...types) => types.map((type) => ({ to: { type } }));
+const layer = (type) => type === 'root' ? { file: { categories: 'root' } } : { element: { type } };
+const types = (...types) => types.map((type) => ({ to: layer(type) }));
 
-const rules = [
-  { from: { type: 'common' }, allow: types('common', 'types') },
-  { from: { type: 'types' }, allow: types('types') },
-  { from: { type: 'slice' }, allow: types('common', 'types', 'slice') },
-  { from: { type: 'api' }, allow: types('common', 'types', 'slice', 'api', 'root') },
-  { from: { type: 'react' }, allow: types('common', 'types', 'slice', 'api', 'root') },
-  { from: { type: 'root' }, allow: types('common', 'types', 'slice', 'api', 'root') },
+const policies = [
+  { from: layer('common'), allow: types('common', 'types') },
+  { from: layer('types'), allow: types('types') },
+  { from: layer('slice'), allow: types('common', 'types', 'slice') },
+  { from: layer('api'), allow: types('common', 'types', 'slice', 'api', 'root') },
+  { from: layer('react'), allow: types('common', 'types', 'slice', 'api', 'root') },
+  { from: layer('root'), allow: types('common', 'types', 'slice', 'api', 'root') },
   // integration tests compose the whole stack — they're allowed to import from
   // every other layer (and themselves for shared helpers).
-  { from: { type: 'integration' }, allow: types('common', 'types', 'slice', 'api', 'react', 'root', 'integration') },
+  { from: layer('integration'), allow: types('common', 'types', 'slice', 'api', 'react', 'root', 'integration') },
   // testing surface ships state-shape fixtures; reaches into types and the
   // slice-state interfaces it constructs.
-  { from: { type: 'testing' }, allow: types('common', 'types', 'slice', 'testing') },
+  { from: layer('testing'), allow: types('common', 'types', 'slice', 'testing') },
 ];
 
 export const boundariesConfig = [
@@ -33,6 +33,7 @@ export const boundariesConfig = [
     plugins: { boundaries },
     settings: {
       'boundaries/elements': elements,
+      'boundaries/files': [{ category: 'root', pattern: 'src/*.ts' }],
       'import/resolver': {
         typescript: {
           alwaysTryTypes: true,
@@ -43,7 +44,7 @@ export const boundariesConfig = [
     rules: {
       'boundaries/dependencies': ['error', {
         default: 'disallow',
-        rules,
+        policies,
       }],
     },
   },

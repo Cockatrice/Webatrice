@@ -30,8 +30,10 @@ runs:
         SOCK=$(git rev-parse HEAD:packages/sockatrice)
         DATA=$(git rev-parse HEAD:packages/datatrice)
         LOCK=$(git rev-parse HEAD:package-lock.json)
+        TYPES=$(git rev-parse HEAD:scripts/declaration-imports.mjs)
+        TSCONFIG=$(git rev-parse HEAD:tsconfig.base.json)
         VEND=$(git ls-tree HEAD vendor/cockatrice | awk '{print $3}')
-        echo "key=lib-dists-${{ runner.os }}-${VEND}-${SOCK}-${DATA}-${LOCK}" >> "$GITHUB_OUTPUT"
+        echo "key=lib-dists-${{ runner.os }}-${VEND}-${SOCK}-${DATA}-${LOCK}-${TYPES}-${TSCONFIG}" >> "$GITHUB_OUTPUT"
 
     - name: Restore library dists cache
       if: inputs.cache == 'true'

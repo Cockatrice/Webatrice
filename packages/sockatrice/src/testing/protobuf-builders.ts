@@ -114,9 +114,8 @@ export function buildGameEventMessage<V>(
 
 /**
  * Deliver an encoded ServerMessage to the currently-connected mock socket.
- * WebSocketService wires `onmessage` to push events into its RxJS subject,
- * which ProtobufService subscribes to — so this triggers the full inbound
- * pipeline synchronously.
+ * WebSocketService passes the event through WebClient to
+ * ProtobufService.handleMessageEvent, exercising the inbound path synchronously.
  */
 export function deliverMessage(binary: Uint8Array): void {
   const mock = getMockWebSocket();

@@ -2,14 +2,20 @@ import boundaries from 'eslint-plugin-boundaries';
 
 const elements = [
   { type: 'generated', pattern: ['src/generated/**'] },
-  { type: 'lib', pattern: ['src/**'], mode: 'folder' },
+  { type: 'lib', pattern: ['src/**'] },
 ];
 
-const types = (...types) => types.map((type) => ({ to: { type } }));
+const layer = (type) => ({ element: { type } });
 
-const rules = [
-  { from: { type: 'generated' }, allow: [] },
-  { from: { type: 'lib' }, allow: types('generated', 'lib') },
+const policies = [
+  { from: layer('generated'), allow: [] },
+  {
+    from: layer('lib'),
+    allow: [
+      { to: layer('lib') },
+      { to: { element: { type: 'generated' }, file: { path: 'src/generated/index.ts' } } },
+    ],
+  },
 ];
 
 export const boundariesConfig = [
@@ -27,7 +33,7 @@ export const boundariesConfig = [
     rules: {
       'boundaries/dependencies': ['error', {
         default: 'disallow',
-        rules,
+        policies,
       }],
     },
   },

@@ -5,15 +5,15 @@ export { sanitizeDiagnostics } from './sanitizeDiagnostics';
 export { listenerMiddleware } from './listenerMiddleware';
 
 // Per-slice namespace re-exports. Consumers use these as:
-//   import { server } from 'datatrice';
+//   import { server } from '@cockatrice/datatrice';
 //   server.Actions.userJoined({ user })
-//   server.Selectors.selectBuddyList(state)
+//   server.Selectors.getBuddyList(state)
 //   server.registerServerListeners(mw)
 export * as server from './server';
 export * as rooms from './rooms';
 export * as games from './games';
 
-// Flat type re-exports — sidestep tsup's namespace-of-types limitation.
+// Keep flat type imports available alongside the slice namespaces.
 // See .github/instructions/datatrice-store.instructions.md#slice-authoring.
 export type { GamesState } from './games/game.interfaces';
 export type { RoomsState, GameFilters, JoinGameError } from './rooms/rooms.interfaces';

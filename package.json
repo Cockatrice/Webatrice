@@ -2,7 +2,7 @@
   "name": "webatrice-mono-repo",
   "version": "0.0.0",
   "private": true,
-  "packageManager": "npm@10.9.4",
+  "packageManager": "npm@11.21.3",
   "workspaces": [
     "packages/*"
   ],

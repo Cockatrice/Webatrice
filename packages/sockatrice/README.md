@@ -5,7 +5,7 @@ Developed inside the [Webatrice monorepo](https://github.com/Cockatrice/Webatric
 
 ## Installation
 
-Node.js consumers require Node 20.19.0 or later.
+Sockatrice ships ES modules. Node.js consumers require Node 20.19.0 or later.
 
 Sockatrice is published to **GitHub Packages** under the `@cockatrice` scope.
 Add this to your project's `.npmrc`:
@@ -21,11 +21,26 @@ Add this to your project's `.npmrc`:
 npm install @cockatrice/sockatrice
 ```
 
+The `/testing` and `/testing/setup-hooks` entry points require Vitest `^5.1.2`. Vitest is optional for application code.
+
+### Upgrading to 5.x
+
+The wire protocol remains at version 14. Generated messages now require additional properties such as `ServerInfo_Room.channelList`. Install `@bufbuild/protobuf@^2.17.0` and use `create` to fill in omitted fields.
+
+```ts
+import { create } from '@bufbuild/protobuf';
+import { ServerInfo_RoomSchema } from '@cockatrice/sockatrice/generated';
+
+const room = create(ServerInfo_RoomSchema, { name: 'Lobby' });
+```
+
+If you implement `ISessionResponse.loginFailed`, accept an optional `WebsocketTypes.LoginFailure` and read the server code from `failure?.responseCode`. A local failure may have no server code.
+
 [gh-pkg-auth]: https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages
 
 ## Development (inside the Webatrice monorepo)
 
-Sockatrice lives at `packages/sockatrice/` in the [Webatrice monorepo](https://github.com/Cockatrice/Webatrice). Clone the monorepo, then:
+Sockatrice lives at `packages/sockatrice/` in the [Webatrice monorepo](https://github.com/Cockatrice/Webatrice). Use Node 24.11+ in the 24.x line for development. Clone the monorepo, then:
 
 ```sh
 npm install                                            # at the monorepo root
@@ -92,7 +107,7 @@ A **major** bump is required when any of these change:
 
 **Minor** bumps cover additive exports, additive proto fields, and new optional methods. **Patch** bumps cover bug fixes and internal refactors with no surface change.
 
-A Sockatrice **minor** automatically cascades a Datatrice **minor** (its `Enriched.*` types embed Sockatrice protobuf types — a minor surface change here is a visible surface change there). A Sockatrice **major** does NOT auto-cascade Datatrice major — author a paired Datatrice changeset by hand.
+Changesets promotes Datatrice to a major release when a new Sockatrice major falls outside its peer range. Include both packages in a changeset when changing both APIs.
 
 ## License
 
