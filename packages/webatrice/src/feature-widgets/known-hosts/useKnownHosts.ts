@@ -138,7 +138,10 @@ export const updateKnownHost = (id: number, patch: Partial<Host>, expected?: Hos
     const edited = (patch.host !== undefined && patch.host !== row.host)
       || (patch.port !== undefined && patch.port !== row.port);
     const changedAccount = 'userName' in patch && row.userName?.toLowerCase() !== patch.userName?.toLowerCase();
-    if (edited || changedAccount || 'hashedPassword' in patch) {
+    // An identical Auto Connect save in another tab must not invalidate a pending opt-out.
+    const sameLogin = row.remember && patch.remember && row.userName === patch.userName
+      && row.hashedPassword === patch.hashedPassword;
+    if (edited || changedAccount || ('hashedPassword' in patch && !sameLogin)) {
       row.credentialRevision = (row.credentialRevision ?? 0) + 1;
     }
     Object.assign(row, patch);

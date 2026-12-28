@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 
-import RegisterForm from '../../../src/features/login/forms/RegisterForm/RegisterForm';
-import ResetPasswordForm from '../../../src/features/login/forms/ResetPasswordForm/ResetPasswordForm';
+import RegisterForm, { type RegisterFormValues } from '../../../src/features/login/forms/RegisterForm/RegisterForm';
+import ResetPasswordForm, { type ResetPasswordFormValues } from '../../../src/features/login/forms/ResetPasswordForm/ResetPasswordForm';
 import RequestPasswordResetForm from '../../../src/features/login/forms/RequestPasswordResetForm/RequestPasswordResetForm';
 import AccountActivationForm from '../../../src/features/login/forms/AccountActivationForm/AccountActivationForm';
 import RegistrationDialog from '../../../src/features/login/dialogs/RegistrationDialog/RegistrationDialog';
@@ -12,9 +12,10 @@ import { renderFeatureScreen } from './helpers';
 
 // Stubbing KnownHosts decouples these specs from the known-hosts service
 // (its store loads asynchronously from Dexie). The forms still drive their
-// own onSubmit / state via the render-side stub.
+// own onSubmit / state via the render-side stub. A second notification simulates
+// editing the same row. Even a disabled picker receives selected-host updates.
 vi.mock('@app/feature-widgets/known-hosts', () => ({
-  KnownHosts: ({ onChange }: { onChange: (v: unknown) => void }) => (
+  KnownHosts: ({ value, onChange }: { value?: { host: string }; onChange: (v: unknown) => void }) => (
     <button
       type="button"
       data-testid="pick-host"
@@ -22,7 +23,7 @@ vi.mock('@app/feature-widgets/known-hosts', () => ({
         onChange({
           id: 1,
           name: 'h',
-          host: 'h',
+          host: value ? 'edited.example' : 'original.example',
           port: '4747',
           editable: false,
           remember: false,
@@ -43,20 +44,42 @@ beforeEach(() => {
   vi.useRealTimers();
 });
 
+const field = (name: string) => screen.getByLabelText<HTMLInputElement>(`Common.label.${name}`);
+
+function enter(name: string, value: string) {
+  fireEvent.change(field(name), { target: { value } });
+}
+
+function checkHostEditClears(...names: string[]) {
+  for (const name of names) {
+    expect(field(name).value.length).toBeGreaterThan(0);
+  }
+  fireEvent.click(screen.getByTestId('pick-host'));
+  for (const name of names) {
+    expect(field(name).value.length).toBe(0);
+  }
+}
+
 describe('Login forms (integration)', () => {
-  it('mounts RegisterForm, accepts input, and submits when valid', async () => {
-    const onSubmit = vi.fn();
+  it('RegisterForm clears the old password and submits a fresh one for the edited host', async () => {
+    const onSubmit = vi.fn<(values: RegisterFormValues) => void>();
     renderFeatureScreen(<RegisterForm onSubmit={onSubmit} />);
 
-    fireEvent.change(screen.getByLabelText('Common.label.username'), { target: { value: 'alice' } });
-    fireEvent.change(screen.getByLabelText('Common.label.password'), { target: { value: 'password1' } });
-    fireEvent.change(screen.getByLabelText('Common.label.confirmPassword'), { target: { value: 'password1' } });
     fireEvent.click(screen.getByTestId('pick-host'));
+    enter('username', 'alice');
+    enter('password', 'previous');
+    enter('confirmPassword', 'previous');
+    checkHostEditClears('password', 'confirmPassword');
+
+    enter('password', 'replacement');
+    enter('confirmPassword', 'replacement');
     fireEvent.click(screen.getByRole('button', { name: 'RegisterForm.label.register' }));
 
-    await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledTimes(1);
-    });
+    await waitFor(() => expect(onSubmit.mock.calls.length).toBe(1));
+    const [submitted] = onSubmit.mock.calls[0];
+    expect(submitted.selectedHost.host).toBe('edited.example');
+    expect(submitted.userName).toBe('alice');
+    expect(submitted.password === 'replacement' && submitted.passwordConfirm === submitted.password).toBe(true);
   });
 
   it('mounts AccountActivationForm and submits a token', async () => {
@@ -87,20 +110,28 @@ describe('Login forms (integration)', () => {
     });
   });
 
-  it('mounts ResetPasswordForm and submits with token + password', async () => {
-    const onSubmit = vi.fn();
+  it('ResetPasswordForm clears the old token and password and submits fresh values for the edited host', async () => {
+    const onSubmit = vi.fn<(values: ResetPasswordFormValues) => void>();
     renderFeatureScreen(<ResetPasswordForm onSubmit={onSubmit} />);
 
-    fireEvent.change(screen.getByLabelText('Common.label.username'), { target: { value: 'alice' } });
-    fireEvent.change(screen.getByLabelText('Common.label.token'), { target: { value: 'tok123' } });
-    fireEvent.change(screen.getByLabelText('Common.label.password'), { target: { value: 'password1' } });
-    fireEvent.change(screen.getByLabelText('Common.label.passwordAgain'), { target: { value: 'password1' } });
     fireEvent.click(screen.getByTestId('pick-host'));
+    enter('username', 'alice');
+    enter('token', 'previous-token');
+    enter('password', 'previous');
+    enter('passwordAgain', 'previous');
+    checkHostEditClears('token', 'password', 'passwordAgain');
+
+    enter('token', 'replacement-token');
+    enter('password', 'replacement');
+    enter('passwordAgain', 'replacement');
     fireEvent.click(screen.getByRole('button', { name: 'ResetPasswordForm.label.reset' }));
 
-    await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledTimes(1);
-    });
+    await waitFor(() => expect(onSubmit.mock.calls.length).toBe(1));
+    const [submitted] = onSubmit.mock.calls[0];
+    expect(submitted.selectedHost.host).toBe('edited.example');
+    expect(submitted.userName).toBe('alice');
+    expect(submitted.token === 'replacement-token').toBe(true);
+    expect(submitted.newPassword === 'replacement' && submitted.passwordAgain === submitted.newPassword).toBe(true);
   });
 
   it('mounts RegistrationDialog open and renders the embedded form', () => {

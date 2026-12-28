@@ -219,6 +219,19 @@ describe('useLogin', () => {
       .toBe(expected ? host.hashedPassword : undefined);
   });
 
+  it.each([undefined, 'legacyHash', 'direct'])(
+    'sends no credential when Save password is off and the password is blank (permission: %s)', allowWeakerSignIn => {
+      const { result, webClient } = setup(disconnectedState);
+      const selectedHost = makeHost({ userName: 'alice', remember: true, hashedPassword: '$scrypt$saved-verifier' });
+      act(() => result.current.handleLogin(makeLoginValues({
+        userName: 'alice', selectedHost, password: '', remember: false, allowWeakerSignIn,
+      })));
+      const login = vi.mocked(webClient.request.authentication.login).mock.calls[0][0];
+      expect(Boolean(login.password || login.hashedPassword)).toBe(false);
+      expect(login.requirePasswordHash).toBeUndefined();
+    },
+  );
+
   it('does not use another account’s saved verifier with an empty password', () => {
     const { result, webClient } = setup(disconnectedState);
     const host = makeHost({ userName: 'alice', hashedPassword: '$scrypt$saved-verifier' });

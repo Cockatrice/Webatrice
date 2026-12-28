@@ -28,7 +28,7 @@ const simulateLogout = () => {
   store.dispatch(server.Actions.updateStatus({ status: { state: WebsocketTypes.StatusEnum.DISCONNECTED, description: null } }));
 };
 
-const seedAutoConnect = async () => {
+const seedAutoConnect = async (credential = 'stored-hash') => {
   const setting = new SettingDTO(APP_USER);
   setting.autoConnect = true;
   await setting.save();
@@ -42,7 +42,7 @@ const seedAutoConnect = async () => {
   const host = (await HostDTO.get(id))!;
   host.remember = true;
   host.userName = 'alice';
-  host.hashedPassword = 'stored-hash';
+  host.hashedPassword = credential;
   host.lastSelected = true;
   await host.save();
 };
@@ -217,6 +217,32 @@ describe('saved credentials on an edited host (real Dexie)', () => {
     expect((await HostDTO.get(selectedHost.id!)).hashedPassword).toBeFalsy();
     expect((await getKnownHosts()).selectedHost.remember).toBe(false);
   });
+
+  it.each(['unchanged', 'replaced', 'restored'])(
+    'honours a pending opt-out only across identical saves in another tab (%s)', async mode => {
+      await seedAutoConnect('$scrypt$original');
+      const { selectedHost: first } = await getKnownHosts();
+      const second = await HostDTO.get(first.id!);
+      const save = (selectedHost: HostDTO, credential: string) =>
+        persistLoginCredentials(credential, { selectedHost, userName: 'alice', remember: true }, updateKnownHost);
+      await save(second, mode === 'unchanged' ? second.hashedPassword! : '$scrypt$new');
+      if (mode === 'restored') {
+        await save(await HostDTO.get(first.id!), first.hashedPassword!);
+      }
+      await persistLoginCredentials(undefined, { selectedHost: first, userName: 'alice', remember: false }, updateKnownHost);
+      knownHostsStore.reset();
+      const { selectedHost: reloaded } = await getKnownHosts();
+      expect(reloaded.remember).toBe(mode !== 'unchanged');
+      if (mode === 'unchanged') {
+        expect(Boolean(reloaded.hashedPassword)).toBe(false);
+        renderAppScreen(<Login />);
+        await flushStoresAndEffects();
+        expect(attempted()).toBe(false);
+      } else {
+        expect(reloaded.hashedPassword === (mode === 'restored' ? first.hashedPassword : '$scrypt$new')).toBe(true);
+      }
+    },
+  );
 
   it('rejects a pending first save for Bob over Alice after Bob resets his password', async () => {
     await seedAutoConnect();

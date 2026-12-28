@@ -247,7 +247,7 @@ export function useLogin(): Login {
     if (savedAccount) {
       if (savedVerifier && !remember && password && loginForm.allowWeakerSignIn) {
         options.requirePasswordHash = loginForm.allowWeakerSignIn === 'legacyHash';
-      } else if (savedVerifier || (remember && !password)) {
+      } else if (password ? savedVerifier : remember) {
         options.hashedPassword = storedCredential;
       }
     }
