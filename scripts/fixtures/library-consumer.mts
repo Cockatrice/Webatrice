@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createElement } from 'react';
+import { createElement, useContext, type ContextType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 import { PROTOCOL_VERSION, SOCKATRICE_FEATURES, WebClient } from '@cockatrice/sockatrice';
@@ -9,7 +9,7 @@ import {
   type Event_ServerIdentification, type ServerInfo_Room, type ServerInfo_User,
 } from '@cockatrice/sockatrice/generated';
 import { attachResponseHandlers, createStore, mergeSetFields, server, type games } from '@cockatrice/datatrice';
-import { DatatriceProvider, WebClientProvider, useAppSelector, useWebClient } from '@cockatrice/datatrice/react';
+import { DatatriceProvider, WebClientContext, WebClientProvider, useAppSelector, useWebClient } from '@cockatrice/datatrice/react';
 import { Phase, type App } from '@cockatrice/datatrice/types';
 import { makeUser } from '@cockatrice/datatrice/testing';
 
@@ -38,6 +38,14 @@ assert.equal(event.supportsChallengeResponse, false);
 const bytes = toBinary(ServerInfo_UserSchema, makeUser({ name: 'test' }));
 const user: ServerInfo_User = fromBinary(ServerInfo_UserSchema, bytes);
 store.dispatch(server.Actions.updateBuddyList({ buddyList: [user] }));
+
+function WithoutProvider() {
+  const expected: ContextType<typeof WebClientContext> = null;
+  assert.strictEqual(useContext(WebClientContext), expected);
+  return null;
+}
+assert.equal(renderToStaticMarkup(createElement(WithoutProvider)), '');
+
 function Buddy() {
   assert.strictEqual(useWebClient(), client);
   return createElement('b', null, useAppSelector(server.Selectors.getBuddyList).test.name);

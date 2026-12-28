@@ -1,11 +1,11 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type Context, type ReactNode } from 'react';
 import { useStore } from 'react-redux';
 import { WebClient } from '@cockatrice/sockatrice';
 import type { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
 import { attachResponseHandlers } from '../api';
 
-export const WebClientContext = createContext<WebClient | null>(null);
+export const WebClientContext: Context<WebClient | null> = createContext<WebClient | null>(null);
 WebClientContext.displayName = 'WebClientContext';
 
 export interface WebClientProviderProps {
