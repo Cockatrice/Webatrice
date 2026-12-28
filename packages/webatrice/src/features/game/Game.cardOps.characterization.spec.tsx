@@ -527,13 +527,22 @@ describe('battlefield card menu actions', () => {
     [['Card counters', 'Add counter (F)'], { wire: [['bulkSetCardCounterEntries', counters([10, 5, 1], [11, 5, 1])]] }],
   ];
 
-  it.each(OWN)('%j', (path, expected) => {
+  async function expectMenuOutcome(game: GameRequests, expected: { wire: unknown[]; dialogs: unknown[]; selected: string[] }) {
+    const outcome = () => ({ wire: wire(game), dialogs: dialogNames(), selected: selectedCards() });
+    expect(outcome()).toEqual(expected);
+    // The mock card lookups resolve immediately. Their pending React updates
+    // must not send extra commands or change the dialog or selection.
+    await act(async () => {});
+    expect(outcome()).toEqual(expected);
+  }
+
+  it.each(OWN)('%j', async (path, expected) => {
     const { game } = renderGame();
     selectOgreAndMorph();
     openContextMenu(cardEl(OGRE.id, 'battlefield'));
     chooseMenuPath(...path);
 
-    expect({ wire: wire(game), dialogs: dialogNames(), selected: selectedCards() }).toEqual({
+    await expectMenuOutcome(game, {
       wire: expected.wire ?? [],
       dialogs: expected.dialogs ?? [],
       selected: expected.selected ?? ['battlefield:10', 'battlefield:11'],
@@ -595,12 +604,13 @@ describe('battlefield card menu actions', () => {
     ['Select Row', { selected: ['battlefield:20'] }],
   ];
 
-  it.each(OPPONENT)('opponent card: %s', (label, expected) => {
+  it.each(OPPONENT)('opponent card: %s', async (label, expected) => {
     const { game } = renderGame();
     openContextMenu(cardEl(BEAR.id, 'battlefield'));
     chooseMenuPath(label);
-    expect({ wire: wire(game), selected: selectedCards() }).toEqual({
+    await expectMenuOutcome(game, {
       wire: expected.wire ?? [],
+      dialogs: [],
       selected: expected.selected ?? [],
     });
   });

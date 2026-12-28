@@ -7,10 +7,10 @@ import { registerAndJoinFirstRoom } from '../fixtures/flows';
 import { randomSuffix } from '../fixtures/users';
 
 // Heavy two-context flow: host creates a game, joiner joins, both load
-// the same minimal deck, both ready up, host draws + plays a card + ends
-// turn, both leave. Exercises Webatrice UI + Sockatrice protocol +
-// Datatrice reducers against real Servatrice — the migration-safety
-// flow.
+// the same minimal deck, both ready up, the active player draws, plays
+// a card and ends the turn, then both leave. This migration-safety flow
+// exercises Webatrice UI, Sockatrice protocol and Datatrice reducers
+// against real Servatrice.
 //
 // Per-test timeout override (180s); do NOT raise the global timeout —
 // fast specs must keep failing fast.
@@ -69,8 +69,27 @@ test('two clients create+join, load decks, draw, play, end turn', async ({ newCo
     joinerGame.waitForBoard(),
   ]);
 
-  await hostGame.drawCard();
-  await hostGame.endTurn();
+  // Either participant can pass, but only the active player can advance a phase.
+  await expect.poll(async () => (await hostGame.canAdvancePhase()) !== (await joinerGame.canAdvancePhase()), {
+    timeout: 15_000,
+  }).toBe(true);
+  const hostActive = await hostGame.canAdvancePhase();
+  const [active, waiting] = hostActive ? [hostGame, joinerGame] : [joinerGame, hostGame];
+
+  const libraryBefore = await waiting.zoneStackCount('deck', waiting.opponentBoard);
+  await active.drawCard();
+  await expect.poll(() => waiting.zoneStackCount('deck', waiting.opponentBoard), { timeout: 15_000 })
+    .toBe(libraryBefore - 1);
+
+  await active.playCardFromHand('Forest');
+  const played = waiting.cardsOnBoard(waiting.opponentBoard);
+  await expect(played).toBeVisible({ timeout: 15_000 });
+  await expect(played).toHaveAccessibleName('Forest');
+
+  await active.endTurn();
+  await expect.poll(() => Promise.all([active.canAdvancePhase(), waiting.canAdvancePhase()]), {
+    timeout: 15_000,
+  }).toEqual([false, true]);
 
   await hostGame.leaveGame();
 

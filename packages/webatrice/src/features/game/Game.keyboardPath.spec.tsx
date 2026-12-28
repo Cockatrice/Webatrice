@@ -85,23 +85,29 @@ describe('the board from the keyboard', () => {
     expect(cardEl(ISLAND.id, 'stack')).toBeInTheDocument();
   });
 
-  it('taps a battlefield card on Enter, the selection when the card is in it', () => {
+  it('taps a battlefield card on Enter, the selection when the card is in it', async () => {
     const game = renderGame();
     const ogre = cardEl(OGRE.id, 'battlefield');
     focus(ogre);
     key(ogre, { key: 'ArrowRight', shiftKey: true });
     expect(cardEl(WALL.id, 'battlefield')).toHaveFocus();
     key(cardEl(WALL.id, 'battlefield'), { key: 'Enter' });
-    const taps = vi.mocked(game.setCardAttr).mock.calls.map(([gameId, params, judgeTargetId]) =>
-      ({ gameId, params, judgeTargetId }));
-    expect(taps).toHaveLength(2);
-    for (const { id } of [OGRE, WALL]) {
-      expect(taps).toContainEqual({
-        gameId: 1,
-        params: { zone: ZoneName.TABLE, cardId: id, attribute: CardAttribute.AttrTapped, attrValue: '1' },
-        judgeTargetId: undefined,
-      });
-    }
+    const expectBothTaps = () => {
+      const taps = vi.mocked(game.setCardAttr).mock.calls.map(([gameId, params, judgeTargetId]) =>
+        ({ gameId, params, judgeTargetId }));
+      expect(taps).toHaveLength(2);
+      for (const { id } of [OGRE, WALL]) {
+        expect(taps).toContainEqual({
+          gameId: 1,
+          params: { zone: ZoneName.TABLE, cardId: id, attribute: CardAttribute.AttrTapped, attrValue: '1' },
+          judgeTargetId: undefined,
+        });
+      }
+    };
+    expectBothTaps();
+    // Keep the immediate check and catch duplicate sends as the mock card lookups settle.
+    await act(async () => {});
+    expectBothTaps();
   });
 
   it('moves a card to the graveyard through the menu Shift+F10 opens on it', () => {
