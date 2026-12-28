@@ -2,7 +2,8 @@ import { create, setExtension, toBinary } from '@bufbuild/protobuf';
 import { describe, expect, it, vi } from 'vitest';
 import * as Data from '../../src/generated';
 import { SessionCommands, WebClient } from '../../src';
-import { connectAndLogin, getMockResponse, getMockWebSocket } from '../../src/testing/setup';
+import { connectAndLogin, getMockWebSocket } from '../../src/testing/setup';
+import { getMockResponse } from './response-spies';
 import { buildResponse, buildResponseMessage, buildSessionEventMessage, deliverMessage } from '../../src/testing/protobuf-builders';
 import { findLastSessionCommand } from '../../src/testing/command-capture';
 

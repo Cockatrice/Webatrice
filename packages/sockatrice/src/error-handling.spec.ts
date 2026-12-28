@@ -9,23 +9,18 @@
 // don't fit cleanly into either neighbour — they describe *what does not
 // break the rest of the session* when something goes wrong.
 
+import type { Mocked } from 'vitest';
 import { create, toBinary } from '@bufbuild/protobuf';
 
-import { ProtobufService, type EventRegistries } from './services/ProtobufService';
+import { ProtobufService, type EventRegistries, type SocketTransport } from './services/ProtobufService';
 import {
   CommandContainerSchema,
   ResponseSchema,
   ServerMessageSchema,
   ServerMessage_MessageType,
-  type Response,
 } from './generated';
 
-type ProtobufInternal = ProtobufService & {
-  cmdId: number;
-  pendingCommands: Map<number, { onResponse: (response: Response) => void }>;
-};
-
-let mockSocket: { isOpen: ReturnType<typeof vi.fn>; send: ReturnType<typeof vi.fn> };
+let mockSocket: Mocked<SocketTransport>;
 let registries: EventRegistries;
 let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
 let consoleWarnSpy: ReturnType<typeof vi.spyOn>;
@@ -68,7 +63,7 @@ describe('Malformed inbound frames', () => {
     const responseCb = vi.fn();
     const cmd = create(CommandContainerSchema);
     svc.sendCommand(cmd, responseCb);
-    const sentCmdId = (svc as ProtobufInternal).cmdId;
+    const sentCmdId = svc['cmdId'];
 
     // First: garbage.
     svc.handleMessageEvent({ data: new Uint8Array([0xff, 0xff, 0xff]).buffer } as MessageEvent);
@@ -104,7 +99,7 @@ describe('Late & duplicate responses', () => {
     const svc = makeService();
     const responseCb = vi.fn();
     svc.sendCommand(create(CommandContainerSchema), responseCb);
-    const sentCmdId = (svc as ProtobufInternal).cmdId;
+    const sentCmdId = svc['cmdId'];
 
     const response = create(ResponseSchema, { cmdId: BigInt(sentCmdId) });
     const message = create(ServerMessageSchema, {
@@ -123,7 +118,7 @@ describe('Late & duplicate responses', () => {
     const svc = makeService();
     const responseCb = vi.fn();
     svc.sendCommand(create(CommandContainerSchema), responseCb);
-    const sentCmdId = (svc as ProtobufInternal).cmdId;
+    const sentCmdId = svc['cmdId'];
 
     svc.resetCommands();
 
@@ -181,7 +176,7 @@ describe('Callback chaos', () => {
       throw new Error('consumer bug');
     });
     svc.sendCommand(create(CommandContainerSchema), throwingCb);
-    const firstCmdId = (svc as ProtobufInternal).cmdId;
+    const firstCmdId = svc['cmdId'];
 
     const message1 = create(ServerMessageSchema, {
       messageType: ServerMessage_MessageType.RESPONSE,
@@ -199,7 +194,7 @@ describe('Callback chaos', () => {
     // Second command — registry must still be clean enough to register a new pending entry.
     const goodCb = vi.fn();
     svc.sendCommand(create(CommandContainerSchema), goodCb);
-    const secondCmdId = (svc as ProtobufInternal).cmdId;
+    const secondCmdId = svc['cmdId'];
 
     const message2 = create(ServerMessageSchema, {
       messageType: ServerMessage_MessageType.RESPONSE,
@@ -221,11 +216,11 @@ describe('Rapid send race', () => {
     for (let i = 0; i < 50; i++) {
       const cb = vi.fn();
       svc.sendCommand(create(CommandContainerSchema), cb);
-      cmdIds.push((svc as ProtobufInternal).cmdId);
+      cmdIds.push(svc['cmdId']);
     }
 
     expect(cmdIds).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
-    expect((svc as ProtobufInternal).pendingCommands.size).toBe(50);
+    expect(svc['pendingCommands'].size).toBe(50);
   });
 
   it('after a response arrives, the pending entry is removed; the rest survive', () => {
@@ -243,10 +238,10 @@ describe('Rapid send race', () => {
       data: toBinary(ServerMessageSchema, message).buffer,
     } as MessageEvent);
 
-    const internal = svc as ProtobufInternal;
-    expect(internal.pendingCommands.size).toBe(4);
-    expect(internal.pendingCommands.has(3)).toBe(false);
-    expect(internal.pendingCommands.has(1)).toBe(true);
-    expect(internal.pendingCommands.has(5)).toBe(true);
+    const pendingCommands = svc['pendingCommands'];
+    expect(pendingCommands.size).toBe(4);
+    expect(pendingCommands.has(3)).toBe(false);
+    expect(pendingCommands.has(1)).toBe(true);
+    expect(pendingCommands.has(5)).toBe(true);
   });
 });

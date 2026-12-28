@@ -269,7 +269,7 @@ describe('replay game clock', () => {
     const client = getWebClient();
     const original = client.response.game;
     const gameSay = vi.fn();
-    client.response.game = { gameSay } as typeof original;
+    client.response.game = { ...original, gameSay, replayGameTimeSynced: undefined };
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       client.replayGameEventContainer(recordedChat(95), -1001);

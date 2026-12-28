@@ -363,7 +363,9 @@ describe('deck operations: update acknowledgements', () => {
     sendUpdate(settled);
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      getMockWebSocket().close();
+      const socket = getMockWebSocket();
+      socket.readyState = WebSocket.CLOSED;
+      socket.onclose!(new CloseEvent('close', { code: 1006, wasClean: false }));
       expect(vi.mocked(session.updateServerDeckFailed!).mock.calls).toEqual([
         [7, Data.Response_ResponseCode.RespNotConnected, WebsocketTypes.CommandFailure.Disconnected],
       ]);

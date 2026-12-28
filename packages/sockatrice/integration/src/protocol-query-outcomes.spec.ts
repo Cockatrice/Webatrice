@@ -1,9 +1,10 @@
-import { create } from '@bufbuild/protobuf';
+import { create, type Message } from '@bufbuild/protobuf';
 import type { GenExtension } from '@bufbuild/protobuf/codegenv2';
 import type { Mock } from 'vitest';
 import { AdminCommands, DeveloperCommands, ModeratorCommands, SessionCommands } from '../../src';
 import * as Data from '../../src/generated';
-import { connectAndLogin, getMockResponse } from '../../src/testing/setup';
+import { connectAndLogin } from '../../src/testing/setup';
+import { getMockResponse } from './response-spies';
 import { buildResponse, buildResponseMessage, deliverMessage } from '../../src/testing/protobuf-builders';
 import {
   findLastAdminCommand, findLastDeveloperCommand, findLastModeratorCommand, findLastSessionCommand,
@@ -13,7 +14,7 @@ interface QueryCase {
   name: string;
   command: string;
   send: () => void;
-  capture: () => { cmdId: number; value: unknown };
+  capture: () => { cmdId: number; value: Message };
   wire: object;
   forwardsFailureReason?: boolean;
   response?: (cmdId: number) => Data.Response;
@@ -35,7 +36,7 @@ const payloads = {
   deckShareListMine: create(Data.Response_DeckShareListMineSchema, {
     shares: [create(Data.ServerInfo_DeckShareSummarySchema, { id: 8, name: 'Cube' })]
   }),
-  deckListOtherUser: create(Data.Response_DeckListSchema, { root: create(Data.ServerInfo_DeckStorage_FolderSchema, { name: 'Public' }) }),
+  deckListOtherUser: create(Data.Response_DeckListSchema, { root: { isPublic: true } }),
   deckDownloadPublic: create(Data.Response_DeckDownloadSchema, { deck: '<public-deck/>' }),
   reportMyList: create(Data.Response_ReportMyListSchema, { reports: [create(Data.ServerInfo_ReportSchema, { reportId: 9 })] }),
   reportDetails: create(Data.Response_ReportDetailsSchema, {

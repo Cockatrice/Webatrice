@@ -135,7 +135,7 @@ describe('shuffle event', () => {
 
 describe('rollDie event', () => {
   it('delegates to WebClient.instance.response.game.dieRolled with gameId, playerId and data', () => {
-    const data = create(Event_RollDieSchema, { die: 6, result: 4 });
+    const data = create(Event_RollDieSchema, { sides: 6, value: 4 });
     rollDie(data, meta);
     expect(WebClient.instance.response.game.dieRolled).toHaveBeenCalledWith(5, 2, data);
   });

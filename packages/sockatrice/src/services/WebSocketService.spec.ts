@@ -4,14 +4,9 @@ import { Mock } from 'vitest';
 
 import { WebSocketService } from './WebSocketService';
 import type { WebSocketServiceConfig, ReconnectConfig } from './WebSocketService';
-import { KeepAliveService } from './KeepAliveService';
 import { StatusEnum } from '../types/StatusEnum';
 
-type WebSocketInternal = WebSocketService & {
-  keepAliveService: KeepAliveService;
-};
-
-let MockWS: Mock;
+let MockWS: Mock<typeof WebSocket>;
 let mockInstance: ReturnType<typeof installMockWebSocketHarness>['mockInstance'];
 let sockets: ReturnType<typeof installMockWebSocketHarness>['instances'];
 let restoreWebSocket: ReturnType<typeof installMockWebSocketHarness>['restore'];
@@ -26,7 +21,7 @@ beforeEach(() => {
   vi.useFakeTimers();
 
   const installed = installMockWebSocketHarness();
-  MockWS = installed.MockWS;
+  MockWS = vi.mocked(installed.MockWS);
   mockInstance = installed.mockInstance;
   sockets = installed.instances;
   restoreWebSocket = installed.restore;
@@ -155,7 +150,7 @@ describe('WebSocketService', () => {
 
     it('starts the ping loop with the keepalive interval', () => {
       const service = new WebSocketService(mockConfig);
-      const startSpy = vi.spyOn((service as WebSocketInternal).keepAliveService, 'startPingLoop');
+      const startSpy = vi.spyOn(service['keepAliveService'], 'startPingLoop');
       service.connect({ host: 'h', port: '1' });
       mockInstance.onopen();
       expect(startSpy).toHaveBeenCalledWith(1000, expect.any(Function));
@@ -163,7 +158,7 @@ describe('WebSocketService', () => {
 
     it('ping loop callback calls keepAliveFn', () => {
       const service = new WebSocketService(mockConfig);
-      const startSpy = vi.spyOn((service as WebSocketInternal).keepAliveService, 'startPingLoop');
+      const startSpy = vi.spyOn(service['keepAliveService'], 'startPingLoop');
       service.connect({ host: 'h', port: '1' });
       mockInstance.onopen();
       const pingCb = startSpy.mock.calls[0][1] as (done: Function) => void;
@@ -189,7 +184,7 @@ describe('WebSocketService', () => {
 
     it('ends the ping loop on close', () => {
       const service = new WebSocketService(mockConfig);
-      const endSpy = vi.spyOn((service as WebSocketInternal).keepAliveService, 'endPingLoop');
+      const endSpy = vi.spyOn(service['keepAliveService'], 'endPingLoop');
       service.connect({ host: 'h', port: '1' });
       mockInstance.onclose();
       expect(endSpy).toHaveBeenCalled();
@@ -382,7 +377,7 @@ describe('WebSocketService', () => {
     it('detaches a retired OPEN socket\'s onclose AND onerror so neither leaks onto the live replacement', () => {
       const { instances } = installMockWebSocketHarness();
       const service = new WebSocketService(mockConfig);
-      const endSpy = vi.spyOn((service as WebSocketInternal).keepAliveService, 'endPingLoop');
+      const endSpy = vi.spyOn(service['keepAliveService'], 'endPingLoop');
 
       service.connect({ host: 'h', port: '1' });
       instances[0].onopen();

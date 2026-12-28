@@ -1,15 +1,10 @@
-import { KeepAliveService } from './KeepAliveService';
-
-type KeepAliveInternal = KeepAliveService & {
-  worker: Worker | null;
-  fallbackTimer: ReturnType<typeof setInterval> | null;
-  lastPingPending: boolean;
-};
+import type { Mock } from 'vitest';
+import { KeepAliveService, type KeepAliveHealthChange } from './KeepAliveService';
 
 describe('KeepAliveService', () => {
   let service: KeepAliveService;
-  let mockIsOpen: ReturnType<typeof vi.fn>;
-  let mockOnHealthChange: ReturnType<typeof vi.fn>;
+  let mockIsOpen: Mock<() => boolean>;
+  let mockOnHealthChange: Mock<KeepAliveHealthChange>;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -40,16 +35,16 @@ describe('KeepAliveService', () => {
     });
 
     it('should start ping loop using setInterval fallback', () => {
-      expect((service as KeepAliveInternal).fallbackTimer).toBeDefined();
-      expect((service as KeepAliveInternal).worker).toBeNull();
-      expect((service as KeepAliveInternal).lastPingPending).toBeTruthy();
+      expect(service['fallbackTimer']).toBeDefined();
+      expect(service['worker']).toBeNull();
+      expect(service['lastPingPending']).toBeTruthy();
     });
 
     it('should call ping callback when done', () => {
       resolvePing();
 
       return promise.then(() => {
-        expect((service as KeepAliveInternal).lastPingPending).toBeFalsy();
+        expect(service['lastPingPending']).toBeFalsy();
       });
     });
 
@@ -73,7 +68,7 @@ describe('KeepAliveService', () => {
 
       expect(vi.getTimerCount()).toBe(timersBefore);
       expect(mockOnHealthChange).toHaveBeenLastCalledWith(20, expect.any(Number));
-      expect((service as KeepAliveInternal).fallbackTimer).not.toBeNull();
+      expect(service['fallbackTimer']).not.toBeNull();
     });
 
     it('should endPingLoop if socket is not open', () => {
@@ -88,7 +83,7 @@ describe('KeepAliveService', () => {
 
     it('should clear previous interval when startPingLoop is called again', () => {
       const clearSpy = vi.spyOn(globalThis, 'clearInterval');
-      const previousTimer = (service as KeepAliveInternal).fallbackTimer;
+      const previousTimer = service['fallbackTimer'];
 
       service.startPingLoop(interval, ping);
 
@@ -96,12 +91,12 @@ describe('KeepAliveService', () => {
     });
 
     it('should reset lastPingPending in endPingLoop', () => {
-      expect((service as KeepAliveInternal).lastPingPending).toBe(true);
+      expect(service['lastPingPending']).toBe(true);
 
       service.endPingLoop();
 
-      expect((service as KeepAliveInternal).lastPingPending).toBe(false);
-      expect((service as KeepAliveInternal).fallbackTimer).toBeNull();
+      expect(service['lastPingPending']).toBe(false);
+      expect(service['fallbackTimer']).toBeNull();
     });
 
     it('should fall back when the Worker constructor throws', () => {
@@ -115,8 +110,8 @@ describe('KeepAliveService', () => {
 
       service.startPingLoop(interval, ping);
 
-      expect((service as KeepAliveInternal).worker).toBeNull();
-      expect((service as KeepAliveInternal).fallbackTimer).not.toBeNull();
+      expect(service['worker']).toBeNull();
+      expect(service['fallbackTimer']).not.toBeNull();
     });
   });
 
@@ -131,9 +126,9 @@ describe('KeepAliveService', () => {
     let workerCtor: ReturnType<typeof vi.fn>;
     let constructorArgs: { url: unknown; options: unknown }[];
     let workerService: KeepAliveService;
-    let workerIsOpen: ReturnType<typeof vi.fn>;
-    let workerOnHealthChange: ReturnType<typeof vi.fn>;
-    let pingFn: ReturnType<typeof vi.fn>;
+    let workerIsOpen: Mock<() => boolean>;
+    let workerOnHealthChange: Mock<KeepAliveHealthChange>;
+    let pingFn: Mock<Parameters<KeepAliveService['startPingLoop']>[1]>;
 
     beforeEach(() => {
       mockWorker = {
@@ -177,7 +172,7 @@ describe('KeepAliveService', () => {
 
       expect(mockWorker.addEventListener).toHaveBeenCalledWith('message', expect.any(Function));
       expect(mockWorker.postMessage).toHaveBeenCalledWith({ type: 'start', interval: 5000 });
-      expect((workerService as unknown as KeepAliveInternal).fallbackTimer).toBeNull();
+      expect(workerService['fallbackTimer']).toBeNull();
     });
 
     it('should send a ping when the worker posts a tick', () => {
@@ -186,7 +181,7 @@ describe('KeepAliveService', () => {
       mockWorker._listener!({ data: { type: 'tick' } } as MessageEvent);
 
       expect(pingFn).toHaveBeenCalledTimes(1);
-      expect((workerService as unknown as KeepAliveInternal).lastPingPending).toBe(true);
+      expect(workerService['lastPingPending']).toBe(true);
     });
 
     it('should ignore non-tick messages', () => {
@@ -235,7 +230,7 @@ describe('KeepAliveService', () => {
       mockWorker._listener!({ data: { type: 'tick' } } as MessageEvent);
       expect(workerOnHealthChange).toHaveBeenLastCalledWith(2, expect.any(Number));
 
-      const onPong = pingFn.mock.calls.at(-1)![0] as () => void;
+      const onPong = pingFn.mock.calls.at(-1)![0];
       onPong();
       expect(workerOnHealthChange).toHaveBeenLastCalledWith(0, 0);
 

@@ -1,8 +1,3 @@
-vi.mock('../../generated/proto/event_server_identification_pb', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../generated/proto/event_server_identification_pb')>()),
-  Event_ServerIdentification_ServerOptions: { SupportsPasswordHash: 1 },
-}));
-
 import { hashPassword, generateSalt, passwordHashAvailable, passwordSaltSupported } from './passwordHasher';
 
 describe('hashPassword', () => {
