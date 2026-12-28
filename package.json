@@ -12,6 +12,7 @@
     "preview": "turbo run preview --filter @cockatrice/webatrice",
     "lint": "turbo run lint",
     "check:path-case": "node scripts/check-path-case.mjs",
+    "version-packages": "changeset version && node scripts/workspace-lock.mjs --write",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test --concurrency=1",
     "test:integration": "turbo run test:integration --concurrency=1",

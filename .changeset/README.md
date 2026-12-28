@@ -25,13 +25,40 @@ After CI passes on a push to `master` in `Cockatrice/Webatrice`, `changesets.yml
 With pending changesets, the action opens or updates a **Version Packages** PR that
 
 - bumps the relevant package versions
-- updates internal dep ranges (datatrice's peerDep on Sockatrice, webatrice's deps on both) when their targets bump
+- updates internal dependency ranges according to the Changesets policy below
+- syncs workspace versions and internal dependency ranges in `package-lock.json`
 - writes/updates `CHANGELOG.md` for each package
 - consumes (deletes) the changeset files
 
-Once that PR merges and CI passes on `master`, `release.yml` looks for a version change and an added or modified `CHANGELOG.md` in the same package. A changelog correction alone skips publication.
+To reproduce the versioning step locally, run `npm run version-packages` on a clean branch. This consumes pending changesets. CI checks the lockfile without writing it using `node scripts/workspace-lock.mjs --check`. The sync only updates existing workspace fields. If dependencies were added or removed, update the lockfile with npm first.
 
-The library job publishes to **GitHub Packages** under the `@cockatrice` scope. The app job creates a **GitHub Release** tagged at the tested commit. A retry can reuse that tag only if it points to the same commit. Deployment is a separate manual step in `deploy.yml`.
+Once that PR merges and CI passes on `master`, `release.yml` looks for a version change and an added or modified `CHANGELOG.md` in the same package. A changelog correction or a single version change alone skips publication. When multiple versions change, a missing changelog update stops the entire release.
+
+### Release day
+
+Before merging **Version Packages**, check the version and changelog for each selected package. Confirm that `Cockatrice/Webatrice` has Actions access to read and publish the selected libraries on GitHub Packages. The workflow reads the registry versions, `latest` and tarball metadata with its token. It stops if those reads fail or if it cannot download and verify a published tarball.
+
+Keep `master` clear of other merges until the release finishes. GitHub signs [a `workflow_run` build](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run) with the default branch commit at the start of the run. If that differs from the commit CI tested, the release stops before publishing.
+
+The workflow builds fresh copies of both libraries. It packs each new library version once, attests that tarball, publishes it to **GitHub Packages** and checks the downloaded bytes. Sockatrice goes first when both change. If the same release already has an app archive, the workflow checks its attestation and embedded commit before publishing either library. Each library gets a tag at the tested commit and a GitHub Release with its changelog entry.
+
+The private app goes to **GitHub Releases** after any libraries in the same release have succeeded. App-only releases can proceed independently. Deployment remains a separate manual step in `deploy.yml`.
+
+### Recovering a failed release
+
+For an interrupted upload or a delay before a package or attestation becomes readable, wait for it to appear, then choose **Re-run all jobs** on the original Release run. The workflow checks existing downloads against this repository’s `release.yml` attestation for the tested commit. It can finish missing tags, releases or uploads without publishing a version twice or replacing an app archive.
+
+An interrupted app upload can leave a zero-byte `starter` asset. Wait until all uploads stop. Have a maintainer review the asset ID and filename from the error, confirm the tag still points to the tested commit and check that the release is still a draft. Only if that exact asset is still a zero-byte `starter` may the maintainer remove it and rerun the original Release. Keep the release, tag and every other asset. Leave published or ambiguous assets intact.
+
+If the source commits differ, compare the CI head SHA with the Release run SHA. Re-running the same Release cannot change its source. Check which versions are already published and prepare a new version and changelog for the affected packages through the normal version PR. If a tag, archive, attestation or registry version conflicts, investigate the published bytes and commit before proceeding. Keep existing tags and assets intact.
+
+### Deploying and rolling back
+
+1. Run [Deploy](../.github/workflows/deploy.yml) on `master` with `stage` and the exact published app tag. Leave `current_sha` blank. This verifies the archive against the release workflow and tag, then compares the public site with the pinned SSH destination without uploading.
+2. Review the target and preview. To apply, repeat the same selection with the **current live commit** from that environment’s preview. If it changed, preview again. The upload leaves unrelated files in place and disables the unused analytics config format on upgrades and rollbacks.
+3. Check the staging app. Repeat the preview and apply steps for `prod` with the same tag and production’s own current SHA. Production requires staging to serve the selected archive’s index and version. To roll back, follow the same sequence with an earlier verified tag.
+
+If an upload or public verification fails, inspect the site, config caches and SSH destination before another preview. Verify the environment’s `SITE_URL` and the host key for port 4924 independently. A staging site with a verified `webatrice-environment.txt` marker can proceed while production is offline. An unmarked staging site in that situation allows diagnostics only. Restore production visibility or have a host administrator independently verify the staging web root before creating a missing marker containing the exact staging URL and a newline. Never replace a conflicting marker or bypass host verification.
 
 ## Cross-package coordination
 
@@ -67,11 +94,11 @@ Changesets' default `shouldBumpMajor` rule is range-blind: any non-patch bump of
 
 Setting `___experimentalUnsafeOptions_WILL_CHANGE_IN_PATCH.onlyUpdatePeerDependentsWhenOutOfRange: true` makes the check range-aware: datatrice only escalates to major when sockatrice's new version actually exits the dep range (i.e. on sockatrice major). This matches the semver policy below.
 
-The flag is "experimental" by name but has been stable since `@changesets/cli@2.6.0` (Aug 2020). The Changesets v4 roadmap ([discussion #1473](https://github.com/changesets/changesets/discussions/1473)) plans to make this behavior the default. `@changesets/cli` is tilde-pinned to `~2.31.0` so minor upgrades require a CHANGELOG review.
+The flag is "experimental" by name but has been stable since `@changesets/cli@2.6.0` (Aug 2020). The Changesets v4 roadmap ([discussion #1473](https://github.com/changesets/changesets/discussions/1473)) plans to make this behavior the default. `@changesets/cli` is tilde-pinned to `~2.31.1` so minor upgrades require a CHANGELOG review.
 
 **On any `@changesets/cli` minor or major upgrade**, re-verify with `npx changeset status --verbose` that bump levels still match this policy. If the flag becomes default or is renamed, update the config accordingly.
 
-[Dependabot](../.github/dependabot.yml) skips major upgrades of `changesets/action` while this repository uses CLI v2. Migrate the CLI and both release workflows together before lifting the restriction. [Action v2](https://github.com/changesets/action/releases/tag/v2.0.0) requires CLI v3 and changes the token, publish command and output names.
+[Dependabot](../.github/dependabot.yml) skips major upgrades of `changesets/action` while this repository uses CLI v2. Before lifting the restriction, migrate the CLI and versioning action together. Check that a standalone Sockatrice major still produces a Datatrice major. CLI 3 can produce a patch in this case, even when the combined release plan looks correct. [Action v2](https://github.com/changesets/action/releases/tag/v2.0.0) requires CLI v3 and changes the token, publish command and output names.
 
 ## Semver policy
 

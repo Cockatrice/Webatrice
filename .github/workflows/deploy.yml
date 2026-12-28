@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       environment:
-        description: "Target environment"
+        description: Target environment
         required: true
         default: stage
         type: choice
@@ -12,12 +12,17 @@ on:
           - stage
           - prod
       tag:
-        description: "Optional release tag to deploy (defaults to the latest release)"
+        description: 'Published app release tag (e.g. @cockatrice/webatrice@5.3.0)'
+        required: true
+        type: string
+      current_sha:
+        description: 'Leave blank for a dry run. To deploy, enter the current live SHA from the dry run.'
         required: false
         type: string
 
+# Keep staging stable while production checks it.
 concurrency:
-  group: deploy-${{ inputs.environment }}
+  group: deploy
   cancel-in-progress: false
 
 permissions:
@@ -25,105 +30,56 @@ permissions:
 
 jobs:
   deploy:
-    name: Deploy to ${{ inputs.environment }}
-    # Scopes secrets + non-secret variables (e.g. SITE_URL) to the chosen
-    # environment. Each environment has its own SSH key, host, and site URL.
+    name: ${{ inputs.current_sha && 'Deploy to' || 'Preview' }} ${{ inputs.environment }}
+    if: >-
+      github.repository == 'Cockatrice/Webatrice' &&
+      github.ref == 'refs/heads/master' &&
+      (inputs.environment == 'stage' || inputs.environment == 'prod')
     environment: ${{ inputs.environment }}
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     steps:
-      - name: Download release archive
+      - name: Checkout deployment scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Verify release and extract the app
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ inputs.tag }}
-        run: |
-          if [ -z "$RELEASE_TAG" ]; then
-            # Find the most-recent @cockatrice/webatrice@<version> tag. After
-            # the monorepo migration, the registry also produces tags for
-            # @cockatrice/sockatrice@<version> + @cockatrice/datatrice@<version>;
-            # filter to webatrice-only so a sibling library release doesn't
-            # divert the deploy.
-            RELEASE_TAG="$(gh release list --limit 50 --json tagName --jq '[.[].tagName | select(startswith("@cockatrice/webatrice@"))][0]')"
-            if [ -z "$RELEASE_TAG" ] || [ "$RELEASE_TAG" = "null" ]; then
-              echo "No @cockatrice/webatrice@ release found" >&2
-              exit 1
-            fi
-          fi
-          echo "Deploying release \`$RELEASE_TAG\`" >> "$GITHUB_STEP_SUMMARY"
-          gh release download "$RELEASE_TAG" --pattern 'webatrice-*.tar.gz' --dir .
+        run: python3 scripts/deploy.py prepare
 
-      # Cryptographic chain back to release.yml's `actions/attest-build-provenance`
-      # step. Fails the deploy if the tarball isn't attested by this repo's
-      # release workflow.
-      - name: Verify build provenance
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh attestation verify webatrice-*.tar.gz --repo "$GITHUB_REPOSITORY"
-
-      - name: Extract archive
-        run: tar -xzf webatrice-*.tar.gz
-
-      # Inject the per-environment Google Analytics measurement id into the
-      # runtime config the app reads (public/env.js -> build/env.js). Optional:
-      # when RR_GA_KEY is unset the file is written with an empty key and
-      # analytics stays disabled. Scoped to the chosen environment via the
-      # job-level `environment:` key below.
+      # New archives ship an empty env.json. Keep older releases deployable
+      # with their original env.js, escaping the value as JSON in both formats.
+      # The sync helper writes an empty key in the unused format so that an
+      # upgrade or rollback cannot leave a previous measurement ID on disk.
       - name: Generate runtime GA config
         env:
           RR_GA_KEY: ${{ vars.RR_GA_KEY }}
         run: |
-          printf 'window.Cockatrice = window.Cockatrice || {};\nwindow.Cockatrice.env = { RR_GA_KEY: "%s" };\n' "$RR_GA_KEY" > build/env.js
+          config="$(jq -anc --arg id "$RR_GA_KEY" '{RR_GA_KEY: $id}')"
+          if [ -f build/env.json ]; then
+            printf '%s\n' "$config" > build/env.json
+          else
+            printf 'window.Cockatrice = window.Cockatrice || {};\nwindow.Cockatrice.env = %s;\n' "$config" > build/env.js
+          fi
           if [ -n "$RR_GA_KEY" ]; then
-            echo "GA enabled for this environment" >> "$GITHUB_STEP_SUMMARY"
+            echo "RR_GA_KEY set for this environment" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "RR_GA_KEY unset — analytics disabled" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Read release SHA
-        id: sha
+      - name: Check target, preview changes and deploy only with a matching current SHA
         env:
+          TARGET: ${{ inputs.environment }}
           SITE_URL: ${{ vars.SITE_URL }}
-        run: |
-          sha="$(tr -d '\n' < build/version.txt)"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          echo "Deploying commit \`$sha\` to $SITE_URL" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Set up SSH
-        uses: shimataro/ssh-key-action@87a8f067114a8ce263df83e9ed5c849953548bc3  # v2.8.1
-        with:
-          key: ${{ secrets.RR_PRIVATE_SSH_KEY }}
-          known_hosts: ${{ secrets.RR_KNOWN_HOSTS }}
-          name: deploy_key
-
-      - name: Sync release to droplet
-        env:
+          EXPECTED_SHA: ${{ steps.release.outputs.sha }}
+          CURRENT_SHA: ${{ inputs.current_sha }}
           DEPLOY_USER: ${{ secrets.RR_DEPLOY_USER }}
           DEPLOY_HOST: ${{ secrets.RR_DEPLOY_HOST }}
-        run: |
-          rsync -avz --delete \
-            -e "ssh -i ~/.ssh/deploy_key -p 4924 -o StrictHostKeyChecking=accept-new" \
-            ./build/ "$DEPLOY_USER@$DEPLOY_HOST:"
-
-      # Smoke test: confirm the live site is up and serving the SHA we just
-      # rsynced. prebuild.js writes the commit SHA into public/version.txt,
-      # which Vite copies to build/ and the server exposes at /version.txt.
-      - name: Smoke test deployed site
-        env:
-          EXPECTED_SHA: ${{ steps.sha.outputs.sha }}
-          SITE_URL: ${{ vars.SITE_URL }}
-        run: |
-          set -eu
-          echo "Polling ${SITE_URL%/}/version.txt for SHA $EXPECTED_SHA"
-          for i in $(seq 1 10); do
-            ACTUAL=$(curl -fsSL --max-time 10 "${SITE_URL%/}/version.txt" 2>/dev/null | tr -d '\n' || true)
-            if [ "$ACTUAL" = "$EXPECTED_SHA" ]; then
-              echo "Attempt $i: live site serving expected SHA $EXPECTED_SHA"
-              echo "Live site serving expected SHA $EXPECTED_SHA" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            echo "Attempt $i: got '$ACTUAL', want '$EXPECTED_SHA' — retrying"
-            sleep 5
-          done
-          echo "Live site did not converge on expected SHA after 10 attempts" >&2
-          exit 1
+          DEPLOY_KEY: ${{ secrets.RR_PRIVATE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.RR_KNOWN_HOSTS }}
+        run: python3 scripts/deploy.py sync
