@@ -5,10 +5,12 @@ import { rooms, server, withLoginCredential } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import type { WebClient } from '@cockatrice/sockatrice';
 import type { ServerInfo_Room } from '@cockatrice/sockatrice/generated';
+import type { Host } from '@app/types';
 import type { RootState } from '@app/store';
 import { getHostKey, getHostPort } from '@app/utils';
 import { getSettings, settingsStore } from './hooks/useSettings';
 import { getKnownHosts, knownHostsStore, updateKnownHost } from './feature-widgets/known-hosts/useKnownHosts';
+import { sameAccount } from './features/login/forms/credentialTarget';
 import { loginAttempt } from './features/login/loginAttempt';
 import { persistLoginCredentials } from './features/login/persistLoginCredentials';
 import { captureHomeSnapshot } from './features/server/homeSnapshot';
@@ -18,7 +20,9 @@ import { clearHomeSnapshot, homePreview, loadHomeSnapshot, saveHomeSnapshot } fr
 export const prepareBootSession = () => Promise.all([getSettings(), getKnownHosts()]);
 type Preparation = ReturnType<typeof prepareBootSession>;
 
-export function observeHomeSession(store: Store<RootState>, client: WebClient): () => void {
+export function observeHomeSession(
+  store: Store<RootState>, client: WebClient, boot: { host?: Host } = {},
+): () => void {
   let roomsReady = false;
   let usersReady = false;
   const pendingRooms = new Set<number>();
@@ -67,16 +71,18 @@ export function observeHomeSession(store: Store<RootState>, client: WebClient): 
       timer = undefined;
       homePreview.set(null);
       autoLoginGate.inFlight = false;
+      boot.host = undefined;
       loginAttempt.failed();
     } else if (action.type === server.Types.LOGIN_SUCCESSFUL) {
       persistenceRevision = homePreview.revision;
       roomsReady = usersReady = false;
       pendingRooms.clear();
       if (autoLoginGate.inFlight && autoLoginGate.source === 'boot') {
-        const host = knownHostsStore.peek()?.selectedHost;
+        const host = boot.host;
+        boot.host = undefined;
         const { loginId } = action.payload as { loginId: number };
         if (host && autoLoginGate.target === getHostKey(host)
-          && host.userName === server.Selectors.getUser(state)?.name) {
+          && sameAccount(host.userName, server.Selectors.getUser(state)?.name)) {
           withLoginCredential(store, loginId, credential => {
             void persistLoginCredentials(credential, {
               selectedHost: host, remember: true, userName: host.userName,
@@ -143,17 +149,19 @@ export default function BootSession({ preparation, children }: { preparation: Pr
   const store = useStore<RootState>();
   useLayoutEffect(() => {
     let cancelled = false;
-    const unsubscribe = observeHomeSession(store, client);
+    const boot: { host?: Host } = {};
+    const unsubscribe = observeHomeSession(store, client, boot);
     void preparation.then(([settings, hosts]) => {
       if (cancelled) {
         return;
       }
-      const host = hosts.selectedHost;
+      const host = (knownHostsStore.peek() ?? hosts).selectedHost;
       if (!autoLoginGate.hasChecked && !server.Selectors.getConnectionAttemptMade(store.getState())) {
         autoLoginGate.hasChecked = true;
         if (!settings.autoConnect) {
           clearHomeSnapshot();
-        } else if (host?.remember && host.hashedPassword && host.userName) {
+        } else if (host?.remember && host.hashedPassword && host.userName?.trim()) {
+          boot.host = { ...host };
           homePreview.set(loadHomeSnapshot(getHostKey(host), host.userName));
           autoLoginGate.inFlight = true;
           autoLoginGate.source = 'boot';

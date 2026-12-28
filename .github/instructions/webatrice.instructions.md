@@ -71,6 +71,8 @@ Dexie (IndexedDB) holds cards, sets, tokens, known hosts, settings and the local
 
 **Schema migrations can't change a primary key in place.** Dexie throws "Not yet support for changing primary key" — drop the affected tables and recreate under the new key, accepting a clean re-import. The v1→v2→v3 migration of `cards`/`sets` to the XSD v4 shape is the worked example. Dexie tables that use `mapToClass(DTO)` (HostDTO, SettingDTO, …) return DTO instances — not plain interface shapes. Widen call-site types to the DTO when callbacks need `.save()` or instance methods.
 
+**Saved logins.** Use [useKnownHosts](../../packages/webatrice/src/feature-widgets/known-hosts/useKnownHosts.ts) for host writes. Selection, server probes and login completions share the same rows. Read them inside the Dexie transaction and pass the submitted host snapshot back on a completion so a late result cannot undo an edit or a password reset. Changing the WebSocket host or port clears that row’s credentials and server capability. Renaming a host or editing its desktop port keeps the saved login. After a successful password change or reset, forget all copies for the submitted server and account, keeping other accounts and the global Auto Connect preference intact.
+
 ### Replay playback
 
 A replay is played into a **local game** in the Datatrice games slice, never a server game:

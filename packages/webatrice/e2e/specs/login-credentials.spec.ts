@@ -1,39 +1,9 @@
-import type { Page } from '@playwright/test';
-
 import { E2E_ADMIN, E2E_HOST_LABEL, E2E_JUDGE, reachHost, reachRoomsAs, registerAndReachRooms } from '../fixtures/flows';
+import { savedLogin, signInSavingPassword } from '../fixtures/savedLogin';
 import { queryServerDb } from '../fixtures/serverDb';
 import { serverHas } from '../fixtures/serverVersion';
 import { expect, test } from '../fixtures/test';
 import { LoginPage, RoomsPage } from '../pages';
-
-function storedCredentials(page: Page): Promise<string[]> {
-  return page.evaluate(() => new Promise<string[]>((resolve, reject) => {
-    const open = indexedDB.open('Webatrice');
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const database = open.result;
-      const read = database.transaction('hosts').objectStore('hosts').getAll();
-      read.onerror = () => reject(read.error);
-      read.onsuccess = () => {
-        database.close();
-        resolve((read.result as { hashedPassword?: string }[]).flatMap((host) => host.hashedPassword ?? []));
-      };
-    };
-  }));
-}
-
-async function signInSavingPassword(login: LoginPage, page: Page, username: string, password: string): Promise<void> {
-  await page.getByText('Save password', { exact: true }).click();
-  await expect(page.getByLabel('Save password')).toBeChecked();
-  await login.login(username, password);
-}
-
-async function expectUsableCredential(page: Page, password: string): Promise<void> {
-  await expect.poll(() => storedCredentials(page)).toHaveLength(1);
-  const [credential] = await storedCredentials(page);
-  expect(credential).not.toContain(password);
-  expect(credential.startsWith('$challenge$')).toBe(false);
-}
 
 test.setTimeout(90_000);
 
@@ -43,7 +13,7 @@ test('a saved password signs a registered account in again', async ({ page }) =>
   await login.selectHost(E2E_HOST_LABEL);
   await signInSavingPassword(login, page, user.username, user.password);
   await rooms.waitForRoomList();
-  await expectUsableCredential(page, user.password);
+  await expect.poll(() => savedLogin(page, user.password)).toBe('saved');
 
   await page.reload();
   await login.selectHost(E2E_HOST_LABEL);
@@ -52,13 +22,44 @@ test('a saved password signs a registered account in again', async ({ page }) =>
   await rooms.waitForRoomList();
 });
 
+test('editing the server clears typed and saved passwords and stops automatic sign-in', async ({ page }) => {
+  const { login, rooms, user } = await registerAndReachRooms(page);
+  await page.reload();
+  await login.selectHost(E2E_HOST_LABEL);
+  await signInSavingPassword(login, page, user.username, user.password, true);
+  await rooms.waitForRoomList();
+  await expect.poll(() => savedLogin(page, user.password)).toBe('saved');
+  await page.reload();
+  await rooms.waitForRoomList();
+
+  await page.getByRole('button', { name: user.username, exact: true }).click();
+  await page.getByRole('menuitem', { name: /sign out/i }).click();
+  await expect(login.loginButton).toBeEnabled();
+  const password = page.locator('input[name="password"]');
+  await password.fill('discard this draft');
+  await login.openHostPicker();
+  await page.getByRole('button', { name: 'Edit e2e', exact: true }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit Known Host' });
+  // Same isolated Servatrice under a second loopback address.
+  await edit.getByLabel(/host address/i).fill('127.0.0.1');
+  await edit.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(edit).toBeHidden();
+  await expect(password).toHaveValue('');
+  await expect(page.getByLabel(/^username$/i)).toHaveValue('');
+  await expect.poll(() => savedLogin(page, user.password)).toBe('empty');
+  await page.reload();
+  await expect(login.loginButton).toBeEnabled({ timeout: 15_000 });
+  await expect(page.getByLabel('Save password')).not.toBeChecked();
+  await expect(page.getByLabel(/^username$/i)).toHaveValue('');
+});
+
 test('a saved password signs a seeded older-format account in again', async ({ page }) => {
   const login = new LoginPage(page);
   const rooms = new RoomsPage(page);
   await reachHost(login);
   await signInSavingPassword(login, page, E2E_JUDGE.username, E2E_JUDGE.password);
   await rooms.waitForRoomList();
-  await expectUsableCredential(page, E2E_JUDGE.password);
+  await expect.poll(() => savedLogin(page, E2E_JUDGE.password)).toBe('saved');
 
   await page.reload();
   await login.selectHost(E2E_HOST_LABEL);
@@ -76,7 +77,7 @@ test('a wrong password is refused and nothing is saved', async ({ page }) => {
   await expect(page.getByText(/incorrect username or password/i).first()).toBeVisible({ timeout: 15_000 });
   await expect(login.loginButton).toBeEnabled({ timeout: 15_000 });
   await expect(page.getByLabel(/^username$/i)).toHaveValue(user.username);
-  expect(await storedCredentials(page)).toEqual([]);
+  expect(await savedLogin(page, user.password)).toBe('empty');
 });
 
 test('a ban shows its end time and reason, and is indefinite without one', async ({ page }) => {
@@ -120,6 +121,11 @@ test('a reset token requested from the login page sets a new password', async ({
   await page.reload();
   await login.selectHost(E2E_HOST_LABEL);
 
+  await signInSavingPassword(login, page, user.username, user.password);
+  await rooms.waitForRoomList();
+  await expect.poll(() => savedLogin(page, user.password)).toBe('saved');
+  await page.reload();
+  await login.selectHost(E2E_HOST_LABEL);
   await page.getByRole('button', { name: /forgot password/i }).click();
   await page.getByRole('dialog').getByLabel(/^username$/i).fill(user.username);
   await page.getByRole('button', { name: 'Request Reset Token' }).click();
@@ -137,6 +143,7 @@ test('a reset token requested from the login page sets a new password', async ({
   await reset.getByRole('button', { name: 'Reset Password' }).click();
   await expect(page.getByText('Password Reset Successfully')).toBeVisible({ timeout: 15_000 });
   await expect(reset).toBeHidden();
+  await expect.poll(() => savedLogin(page, user.password)).toBe('empty');
 
   await login.login(user.username, newPassword);
   await rooms.waitForRoomList();

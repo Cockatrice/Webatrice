@@ -7,6 +7,7 @@ import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 
 import { CountryDropdown, InputField } from '@app/components';
+import { sameAccount, sameLoginHost } from '../credentialTarget';
 import { KnownHosts } from '@app/feature-widgets/known-hosts';
 import type { HostDTO } from '@app/services';
 import { server } from '@cockatrice/datatrice';
@@ -102,6 +103,11 @@ const RegisterForm = ({ onSubmit }: RegisterFormProps) => {
     onHostChange();
   }, [formHost, onHostChange]);
 
+  const clearSecrets = () => {
+    setValue('password', '');
+    setValue('passwordConfirm', '');
+  };
+
   const submit = handleSubmit((values) => {
     dispatch(server.Actions.clearRegistrationErrors());
     onSubmit({
@@ -123,6 +129,12 @@ const RegisterForm = ({ onSubmit }: RegisterFormProps) => {
               render={({ field, fieldState }) => (
                 <InputField
                   {...field}
+                  onChange={event => {
+                    if (!sameAccount(field.value, event.target.value)) {
+                      clearSecrets();
+                    }
+                    field.onChange(event);
+                  }}
                   label={t('Common.label.username')}
                   autoComplete="username"
                   error={fieldState.error?.message}
@@ -170,7 +182,12 @@ const RegisterForm = ({ onSubmit }: RegisterFormProps) => {
               render={({ field, fieldState }) => (
                 <KnownHosts
                   value={field.value}
-                  onChange={field.onChange}
+                  onChange={host => {
+                    if (!sameLoginHost(getValues('selectedHost'), host)) {
+                      clearSecrets();
+                    }
+                    field.onChange(host);
+                  }}
                   error={fieldState.error?.message}
                   touched={fieldState.isTouched}
                 />

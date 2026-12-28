@@ -25,7 +25,9 @@ export function useAutoLogin(
 
     let cancelled = false;
 
-    Promise.all([getSettings(), getKnownHosts()]).then(([settings, hosts]) => {
+    void getSettings().then(async settings => {
+      // The user can edit the saved server while the settings are loading.
+      const hosts = await getKnownHosts();
       if (cancelled || autoLoginGate.hasChecked) {
         return;
       }
@@ -36,17 +38,17 @@ export function useAutoLogin(
         return;
       }
       const { selectedHost } = hosts;
-      if (!selectedHost?.remember || !selectedHost?.hashedPassword) {
+      if (!selectedHost?.remember || !selectedHost.hashedPassword || !selectedHost.userName?.trim()) {
         return;
       }
 
-      homePreview.set(loadHomeSnapshot(getHostKey(selectedHost), selectedHost.userName ?? ''));
+      homePreview.set(loadHomeSnapshot(getHostKey(selectedHost), selectedHost.userName));
       autoLoginGate.source = 'page';
       autoLoginGate.target = getHostKey(selectedHost);
       autoLoginGate.inFlight = true;
       onLogin({
         selectedHost,
-        userName: selectedHost.userName ?? '',
+        userName: selectedHost.userName,
         remember: true,
         password: '',
       });

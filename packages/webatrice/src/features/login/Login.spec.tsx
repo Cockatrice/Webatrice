@@ -1,12 +1,12 @@
 import { act, fireEvent, waitFor } from '@testing-library/react';
 
-import { server } from '@cockatrice/datatrice';
+import { attachResponseHandlers, server } from '@cockatrice/datatrice';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 import { SessionScope } from '../../SessionScope';
 
 import { Response_ResponseCode } from '@cockatrice/sockatrice/generated';
 
-import { renderWithProviders, createMockWebClient, disconnectedState } from '../../__test-utils__';
+import { renderWithProviders, createMockWebClient, disconnectedState, makeUser } from '../../__test-utils__';
 
 const flushEffects = async (): Promise<void> => {
   await act(async () => {
@@ -319,9 +319,9 @@ describe('Login — LOGIN_SUCCESSFUL → knownHosts persistence', () => {
       expect(hoisted.mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
     });
 
-    store.dispatch({
-      type: 'server/loginSuccessful',
-      payload: { options: { hashedPassword: 'real-hash-xyz' } },
+    act(() => {
+      store.dispatch(server.Actions.updateUser({ user: makeUser({ name: 'alice' }) }));
+      attachResponseHandlers(store).session.loginSuccessful({ hashedPassword: 'real-hash-xyz' });
     });
     await flushEffects();
 
@@ -329,7 +329,7 @@ describe('Login — LOGIN_SUCCESSFUL → knownHosts persistence', () => {
       remember: true,
       userName: 'alice',
       hashedPassword: 'real-hash-xyz',
-    });
+    }, expect.objectContaining({ id: hostId, host: 'test.example', port: '4747' }));
   });
 
   test('does not persist credentials when hashedPassword is empty (empty-salt fallback)', async () => {
@@ -347,9 +347,9 @@ describe('Login — LOGIN_SUCCESSFUL → knownHosts persistence', () => {
 
     // Empty-salt fallback: response layer has no hash; guard in useLogin.updateHost
     // clears remember+credentials so a stale "checked" checkbox can't sit against a null hash.
-    store.dispatch({
-      type: 'server/loginSuccessful',
-      payload: { options: { hashedPassword: undefined } },
+    act(() => {
+      store.dispatch(server.Actions.updateUser({ user: makeUser({ name: 'alice' }) }));
+      attachResponseHandlers(store).session.loginSuccessful({ hashedPassword: undefined });
     });
     await flushEffects();
 
@@ -357,7 +357,7 @@ describe('Login — LOGIN_SUCCESSFUL → knownHosts persistence', () => {
       remember: false,
       userName: null,
       hashedPassword: null,
-    });
+    }, expect.objectContaining({ id: hostId, host: 'test.example', port: '4747' }));
   });
 });
 

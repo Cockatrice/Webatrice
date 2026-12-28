@@ -801,6 +801,7 @@
       "success": "Server reachable",
       "failed": "Couldn't reach the server"
     },
+    "forgetFailed": "Your password changed, but this browser couldn’t remove the old saved password. Untick “Save password” when you next sign in.",
     "toast": "Host successfully {mode, select, created {created} deleted {deleted} other {edited}}.",
     "public": {
       "title": "Public servers",

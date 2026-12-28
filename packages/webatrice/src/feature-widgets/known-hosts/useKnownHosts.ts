@@ -9,15 +9,6 @@ export interface KnownHostsValue {
   selectedHost: HostDTO;
 }
 
-const loadAll = async (): Promise<HostDTO[]> => {
-  let hosts = await HostDTO.getAll();
-  if (!hosts?.length) {
-    await HostDTO.bulkAdd(DefaultHosts);
-    hosts = await HostDTO.getAll();
-  }
-  return hosts;
-};
-
 const fallbackHost = (hosts: HostDTO[]): HostDTO => {
   const [preferred] = DefaultHosts;
   return hosts.find((h) => h.host === preferred?.host && h.port === preferred?.port) ?? hosts[0];
@@ -29,91 +20,120 @@ const normalize = (hosts: HostDTO[]): KnownHostsValue => {
 };
 
 export const knownHostsStore = createSharedStore<KnownHostsValue>(async () => {
-  const hosts = await loadAll();
+  let hosts = await HostDTO.getAll();
+  if (!hosts?.length) {
+    await HostDTO.bulkAdd(DefaultHosts);
+    hosts = await HostDTO.getAll();
+  }
   return normalize(hosts);
 });
-
-const store = knownHostsStore;
 
 export type KnownHostsHook = Loadable<KnownHostsValue> & {
   select: (id: number) => Promise<void>;
   add: (host: Host) => Promise<HostDTO>;
-  update: (id: number, patch: Partial<HostDTO>) => Promise<HostDTO>;
+  update: typeof updateKnownHost;
   remove: (id: number) => Promise<void>;
 };
 
-const requireValue = (method: string): KnownHostsValue => {
-  const current = store.peek();
-  if (!current) {
-    throw new Error(`useKnownHosts.${method} called before hosts loaded`);
-  }
-  return current;
-};
+// Always patch fresh rows in one transaction. A selection or probe finishing late
+// must never put an old copy of a password back, including from another tab.
+async function changeHosts<T>(change: (hosts: HostDTO[]) => Promise<T>): Promise<T> {
+  const { hosts, result } = await HostDTO.readWrite(async () => {
+    const hosts = await HostDTO.getAll();
+    return { hosts, result: await change(hosts) };
+  });
+  knownHostsStore.setValue(normalize(hosts));
+  return result;
+}
 
-const select = async (id: number): Promise<void> => {
-  const { hosts } = requireValue('select');
+const select = (id: number) => changeHosts(async hosts => {
   const target = hosts.find((h) => h.id === id);
   if (!target) {
     throw new Error(`useKnownHosts.select: unknown host id ${id}`);
   }
-
-  const writes: Promise<unknown>[] = [];
-  for (const h of hosts) {
-    if (h === target) {
-      if (!h.lastSelected) {
-        h.lastSelected = true;
-        writes.push(h.save());
-      }
-    } else if (h.lastSelected) {
-      h.lastSelected = false;
-      writes.push(h.save());
+  for (const host of hosts) {
+    if (Boolean(host.lastSelected) !== (host === target)) {
+      host.lastSelected = host === target;
+      await host.save();
     }
   }
-  await Promise.all(writes);
+});
 
-  store.setValue({ hosts: [...hosts], selectedHost: target });
-};
-
-const add = async (host: Host): Promise<HostDTO> => {
-  const { hosts, selectedHost } = requireValue('add');
+const add = (host: Host) => changeHosts(async hosts => {
   const created = await HostDTO.get((await HostDTO.add(host)) as number);
-  store.setValue({ hosts: [...hosts, created], selectedHost });
+  hosts.push(created);
   return created;
-};
+});
 
-export const updateKnownHost = async (id: number, patch: Partial<HostDTO>): Promise<HostDTO> => {
-  const { hosts, selectedHost } = requireValue('update');
-  const existing = hosts.find((h) => h.id === id);
-  if (!existing) {
-    throw new Error(`useKnownHosts.update: unknown host id ${id}`);
-  }
-  Object.assign(existing, patch);
-  await existing.save();
-  store.setValue({
-    hosts: [...hosts],
-    selectedHost: selectedHost.id === id ? existing : selectedHost,
-  });
-  return existing;
-};
+const forgotten = { remember: false, userName: null, hashedPassword: null };
 
-const remove = async (id: number): Promise<void> => {
-  const { hosts, selectedHost } = requireValue('remove');
-  await HostDTO.delete(id);
-  const next = hosts.filter((h) => h.id !== id);
-  let nextSelected = selectedHost;
-  if (selectedHost.id === id) {
-    nextSelected = fallbackHost(next);
-    if (nextSelected) {
-      nextSelected.lastSelected = true;
-      await nextSelected.save();
+export const updateKnownHost = (id: number, patch: Partial<Host>, expected?: Host) =>
+  changeHosts(async hosts => {
+    const row = hosts.find(h => h.id === id);
+    if (!row || (expected && (row.host !== expected.host || row.port !== expected.port
+      || row.credentialRevision !== expected.credentialRevision
+      || row.userName !== expected.userName || row.hashedPassword !== expected.hashedPassword))) {
+      return;
     }
+    const edited = (patch.host !== undefined && patch.host !== row.host)
+      || (patch.port !== undefined && patch.port !== row.port);
+    const changedAccount = 'userName' in patch && row.userName?.toLowerCase() !== patch.userName?.toLowerCase();
+    if (edited || changedAccount || 'hashedPassword' in patch) {
+      row.credentialRevision = (row.credentialRevision ?? 0) + 1;
+    }
+    Object.assign(row, patch);
+    if (edited) {
+      Object.assign(row, forgotten, { supportsHashedPassword: undefined });
+    } else if (changedAccount && row.hashedPassword && !('hashedPassword' in patch)) {
+      row.hashedPassword = null;
+      row.remember = false;
+    }
+    await row.save();
+    return row;
+  });
+
+export function forgetPassword(target: Pick<Host, 'host' | 'port'>, userName: string) {
+  // A pending first save can still be carrying a row without a userName.
+  const matches = (row: Host) => row.host === target.host && row.port === target.port
+    && (!row.userName || row.userName.toLowerCase() === userName.toLowerCase());
+  const clear = (row: HostDTO) => Object.assign(row, forgotten, {
+    credentialRevision: (row.credentialRevision ?? 0) + 1,
+  });
+
+  // Stop offering the stale password immediately, even if the transaction aborts.
+  const current = knownHostsStore.peek();
+  if (current) {
+    knownHostsStore.setValue(normalize(current.hosts.map(row =>
+      matches(row) ? clear(Object.assign(new HostDTO(), row)) : row)));
   }
-  store.setValue({ hosts: next, selectedHost: nextSelected });
-};
+  return changeHosts(async hosts => {
+    for (const row of hosts) {
+      if (matches(row)) {
+        await clear(row).save();
+      }
+    }
+  });
+}
+
+const remove = (id: number) => changeHosts(async hosts => {
+  const index = hosts.findIndex(h => h.id === id);
+  if (index < 0) {
+    return;
+  }
+  const { selectedHost } = normalize(hosts);
+  await HostDTO.delete(id);
+  hosts.splice(index, 1);
+  if (selectedHost.id === id && hosts.length) {
+    const next = fallbackHost(hosts);
+    next.lastSelected = true;
+    await next.save();
+  }
+});
 
 export function useKnownHosts(): KnownHostsHook {
-  const state = useSharedStore(store);
+  const state = useSharedStore(knownHostsStore);
   return { ...state, select, add, update: updateKnownHost, remove };
 }
 
-export const getKnownHosts = (): Promise<KnownHostsValue> => store.whenReady();
+export const getKnownHosts = (): Promise<KnownHostsValue> =>
+  Promise.resolve(knownHostsStore.peek() ?? knownHostsStore.whenReady());

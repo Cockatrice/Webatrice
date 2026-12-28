@@ -29,7 +29,7 @@ vi.mock('react-i18next', async (orig) => {
   };
 });
 
-import { useKnownHosts } from '../../feature-widgets/known-hosts/useKnownHosts';
+import { forgetPassword, useKnownHosts } from '../../feature-widgets/known-hosts/useKnownHosts';
 import { useLogin } from './useLogin';
 import { loginAttempt } from './loginAttempt';
 
@@ -242,6 +242,26 @@ describe('useLogin', () => {
     expect(screen.getByText('Login.toasts.passwordResetSuccessToast')).toBeInTheDocument();
   });
 
+  it('clears only the submitted reset account on success, including after the dialog closes', () => {
+    const { result, store } = setup(disconnectedState);
+    const host = makeHost();
+    const reset = () => result.current.handleResetPasswordDialogSubmit({
+      userName: 'alice', token: 'token', newPassword: 'new-password', passwordAgain: 'new-password', selectedHost: host,
+    });
+    act(reset);
+    act(() => {
+      store.dispatch(server.Actions.resetPasswordFailed());
+    });
+    expect(forgetPassword).not.toHaveBeenCalled();
+    act(reset);
+    act(() => result.current.closeResetPasswordDialog());
+    host.host = 'changed.example';
+    act(() => {
+      store.dispatch(server.Actions.resetPasswordSuccess());
+    });
+    expect(forgetPassword).toHaveBeenCalledExactlyOnceWith({ host: 'test.example', port: '4747' }, 'alice');
+  });
+
   it('skipTokenRequest stores the user and pivots the dialog to the reset step', () => {
     const { result } = setup(disconnectedState);
 
@@ -297,7 +317,7 @@ describe('useLogin', () => {
           email: 'a@b.com',
           country: 'US',
           realName: '',
-          selectedHost: makeHost() as any,
+          selectedHost: makeHost({ host: pending.host, port: pending.port }),
         } as any);
       });
       act(() => {
@@ -336,6 +356,18 @@ describe('useLogin', () => {
       const call = vi.mocked(webClient.request.authentication.activateAccount).mock.calls[0][0];
       expect(call.password).toBe('pw2');
     });
+
+    it.each([{ host: 'other.example' }, { port: '2' }, { userName: 'other' }])(
+      'never activates another server or account with the submitted password (%j)', changed => {
+        const { result, webClient, store } = setup(disconnectedState);
+        act(() => result.current.handleLogin(makeLoginValues({ userName: pending.userName })));
+        act(() => {
+          store.dispatch(server.Actions.accountAwaitingActivation({ options: { ...pending, ...changed } }));
+        });
+        act(() => result.current.handleAccountActivationDialogSubmit({ token: 'tok' }));
+        expect(vi.mocked(webClient.request.authentication.activateAccount).mock.calls[0][0].password).toBeUndefined();
+      },
+    );
 
     it('drops the retained password when the activation dialog is cancelled', () => {
       const { result, webClient } = registerThenAwaitActivation();

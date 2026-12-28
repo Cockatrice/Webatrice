@@ -7,6 +7,10 @@ export class HostDTO extends Host {
     return dexieService.hosts.put(this);
   }
 
+  static readWrite<T>(scope: () => Promise<T>): Promise<T> {
+    return dexieService.readWrite([dexieService.hosts], scope);
+  }
+
   static add(host: Host): Promise<IndexableType> {
     return dexieService.hosts.add(host);
   }

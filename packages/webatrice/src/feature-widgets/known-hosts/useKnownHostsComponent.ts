@@ -113,7 +113,7 @@ export function useKnownHostsComponent({
       return;
     }
     if (!isConnected && !autoLoginGate.hasChecked && (settings.status === LoadingState.LOADING
-      || (settings.value?.autoConnect && host.remember && host.hashedPassword && host.userName))) {
+      || (settings.value?.autoConnect && host.remember && host.hashedPassword && host.userName?.trim()))) {
       return;
     }
     testConnection(host);
@@ -133,7 +133,7 @@ export function useKnownHostsComponent({
     pendingTestRef.current = null;
 
     if (host.id != null && host.supportsHashedPassword !== supportsHashedPassword) {
-      void knownHosts.update(host.id, { supportsHashedPassword });
+      void knownHosts.update(host.id, { supportsHashedPassword }, host);
     }
   }, server.Types.TEST_CONNECTION_SUCCESSFUL, []);
 

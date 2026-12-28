@@ -5,6 +5,7 @@ import { LoadingState, useSettings } from '@app/hooks';
 import { useKnownHosts } from '@app/feature-widgets/known-hosts';
 import { HostDTO } from '@app/services';
 
+import { sameAccount } from '../credentialTarget';
 import type { LoginFormValues } from './loginFormSchema';
 
 export interface LoginFormBody {
@@ -30,10 +31,10 @@ export function useLoginFormBody({ setValue, getValues }: UseLoginFormBodyArgs):
   const selectedHost = hosts.status === LoadingState.READY ? hosts.value?.selectedHost : undefined;
 
   const [useStoredPasswordLabel, setUseStoredPasswordLabel] = useState(false);
-  const [storedHashInvalidated, setStoredHashInvalidated] = useState(false);
 
   const canUseStoredPassword = (remember: boolean, password: string | undefined) =>
-    Boolean(remember && selectedHost?.hashedPassword && !password && !storedHashInvalidated);
+    Boolean(remember && selectedHost?.hashedPassword && !password
+      && sameAccount(selectedHost.userName, getValues().userName));
 
   const togglePasswordLabel = (on: boolean) => setUseStoredPasswordLabel(on);
 
@@ -47,8 +48,7 @@ export function useLoginFormBody({ setValue, getValues }: UseLoginFormBodyArgs):
     setValue('userName', host.userName ?? '');
     setValue('password', '');
     setValue('remember', !nakedServer && Boolean(host.remember));
-    setStoredHashInvalidated(false);
-    togglePasswordLabel(!nakedServer && Boolean(host.remember && host.hashedPassword));
+    togglePasswordLabel(!nakedServer && Boolean(host.remember && host.userName && host.hashedPassword));
 
     if (nakedServer) {
       setValue('autoConnect', false);
@@ -59,11 +59,13 @@ export function useLoginFormBody({ setValue, getValues }: UseLoginFormBodyArgs):
   };
 
   const onUserNameChange = (userName: string | undefined) => {
-    const { remember, password } = getValues();
-    const fieldChanged = selectedHost?.userName?.toLowerCase() !== userName?.toLowerCase();
-    if (canUseStoredPassword(remember, password) && fieldChanged) {
-      setStoredHashInvalidated(true);
+    const current = getValues();
+    if (sameAccount(current.userName, userName)) {
+      return;
     }
+    setValue('password', '');
+    togglePasswordLabel(Boolean(current.remember && selectedHost?.hashedPassword
+      && sameAccount(selectedHost.userName, userName)));
   };
 
   const onRememberChange = (checked: boolean) => {

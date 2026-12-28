@@ -10,6 +10,7 @@ import { LoadingState, useSettings } from '@app/hooks';
 import { HostDTO } from '@app/services';
 import { server, type TestConnectionStatus } from '@cockatrice/datatrice';
 import { useAppSelector } from '@app/store';
+import { sameLoginHost } from '../credentialTarget';
 import { useLoginFormBody } from './useLoginForm';
 import LoginField from './LoginField';
 import LoginCheckbox from './LoginCheckbox';
@@ -107,12 +108,14 @@ const LoginFormBody = ({
   } = useLoginFormBody({ setValue, getValues });
 
   const formHost = watch('selectedHost');
-  const formUserName = watch('userName');
   const formRemember = watch('remember');
 
   const lastHostRef = useRef<HostDTO | undefined>(undefined);
   useEffect(() => {
-    if (formHost === lastHostRef.current) {
+    const last = lastHostRef.current;
+    if (sameLoginHost(formHost, last) && formHost?.userName === last?.userName
+      && formHost?.credentialRevision === last?.credentialRevision && formHost?.remember === last?.remember
+      && !(formHost?.supportsHashedPassword === false && last?.supportsHashedPassword !== false)) {
       return;
     }
     lastHostRef.current = formHost;
@@ -120,13 +123,6 @@ const LoginFormBody = ({
     // Fire on a host change only: lastHostRef dedupes, and the handler reads settings at call time.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
   }, [formHost]);
-
-  useEffect(() => {
-    onUserNameChange(formUserName);
-    // Fire on a username change only: re-firing when selectedHost changes would compare the new
-    // host against the old username and invalidate the new host's stored hash.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
-  }, [formUserName]);
 
   useEffect(() => {
     onRememberChange(formRemember);
@@ -159,7 +155,12 @@ const LoginFormBody = ({
           <KnownHosts
             variant="summary"
             value={field.value}
-            onChange={field.onChange}
+            onChange={host => {
+              if (!sameLoginHost(getValues('selectedHost'), host)) {
+                setValue('password', '');
+              }
+              field.onChange(host);
+            }}
             error={fieldState.error?.message}
             touched={fieldState.isTouched}
           />
@@ -173,6 +174,10 @@ const LoginFormBody = ({
           render={({ field, fieldState }) => (
             <LoginField
               {...field}
+              onChange={event => {
+                onUserNameChange(event.target.value);
+                field.onChange(event);
+              }}
               label={t('Common.label.username')}
               autoComplete="username"
               error={fieldState.error?.message}

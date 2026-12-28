@@ -8,7 +8,7 @@ import { Login } from '@app/features/login';
 import { HostDTO, SettingDTO } from '@app/services';
 import { APP_USER } from '@app/types';
 import { settingsStore } from '../../../src/hooks/useSettings';
-import { knownHostsStore } from '../../../src/feature-widgets/known-hosts/useKnownHosts';
+import { knownHostsStore, updateKnownHost } from '../../../src/feature-widgets/known-hosts/useKnownHosts';
 import { autoLoginGate } from '../../../src/features/login/useAutoLogin';
 import { loginAttempt } from '../../../src/features/login/loginAttempt';
 import { testI18n } from '../../../src/__test-utils__/renderWithProviders';
@@ -105,6 +105,30 @@ beforeEach(async () => {
 });
 
 describe('challenge-response login from the sign-in screen', () => {
+  it('preserves typing through a rename but clears it on an account or same-row endpoint change', async () => {
+    const { hostId, password } = await mountLogin(verifier);
+    const username = screen.getByLabelText('Username');
+    fireEvent.change(username, { target: { value: 'ALICE' } });
+    await act(async () => {
+      await updateKnownHost(hostId, { name: 'Renamed' });
+    });
+    expect(password.value.length).toBeGreaterThan(0);
+    fireEvent.change(username, { target: { value: 'bob' } });
+    expect(password).toHaveValue('');
+    fireEvent.blur(password);
+    expect(screen.queryByLabelText(/saved password/i)).toBeNull();
+    fireEvent.change(username, { target: { value: 'alice' } });
+    expect(screen.getByLabelText(/saved password/i)).toBe(password);
+    fireEvent.focus(password);
+    fireEvent.change(password, { target: { value: 'typed' } });
+    await act(async () => {
+      await updateKnownHost(hostId, { port: '4749' });
+    });
+    expect(password).toHaveValue('');
+    expect(username).toHaveValue('');
+    expect(screen.queryByLabelText(/saved password/i)).toBeNull();
+  });
+
   it('refuses a typed password with a saved verifier until Save password is unticked', async () => {
     await mountLogin(verifier);
     await submitAndChallenge(true);
@@ -146,7 +170,8 @@ describe('challenge-response login from the sign-in screen', () => {
           value: create(Response_LoginSchema, { userInfo: create(ServerInfo_UserSchema, { name: 'alice' }) }),
         })));
       });
-      await waitFor(async () => expect((await HostDTO.get(hostId))?.hashedPassword).toBe(verifier));
+      await waitFor(() => expect(knownHostsStore.peek()?.selectedHost.hashedPassword === verifier).toBe(true));
+      expect((await HostDTO.get(hostId))?.hashedPassword === verifier).toBe(true);
       expect(snapshots).toEqual([{ loginId: expect.any(Number), options: { missingFeatures: [] } }]);
       const receive = vi.fn();
       withLoginCredential(store, (snapshots[0] as { loginId: number }).loginId, receive);

@@ -1,9 +1,9 @@
 import type { KnownHostsHook } from '@app/feature-widgets/known-hosts';
-import type { LoginFormValues } from './forms/LoginForm/loginFormSchema';
+import type { Host } from '@app/types';
 
 export function persistLoginCredentials(
   hashedPassword: string | undefined,
-  { selectedHost, remember, userName }: Pick<LoginFormValues, 'selectedHost' | 'remember' | 'userName'>,
+  { selectedHost, remember, userName }: { selectedHost: Host; remember: boolean; userName: string },
   update: KnownHostsHook['update'],
 ): ReturnType<KnownHostsHook['update']> | undefined {
   if (selectedHost.id == null) {
@@ -15,5 +15,5 @@ export function persistLoginCredentials(
     remember: persistCredentials,
     userName: persistCredentials ? userName : null,
     hashedPassword: persistCredentials ? hashedPassword : null,
-  });
+  }, selectedHost);
 }

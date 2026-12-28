@@ -3,7 +3,10 @@ import { Response_ResponseCode } from '@cockatrice/sockatrice/generated';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
 import { connectedState, renderWithProviders } from '../../../../__test-utils__';
+import { forgetPassword } from '@app/feature-widgets/known-hosts';
 import ChangePasswordDialog from './ChangePasswordDialog';
+
+vi.mock('@app/feature-widgets/known-hosts', () => ({ forgetPassword: vi.fn().mockResolvedValue(undefined) }));
 
 function setup() {
   const handleClose = vi.fn();
@@ -84,6 +87,36 @@ describe('ChangePasswordDialog', () => {
     });
 
     expect(screen.getByRole('alert')).toHaveTextContent('CommandFailure.timeout');
+  });
+
+  it('forgets the live account only on success, even if the dialog closes before the response', async () => {
+    const { accountPassword, webClient, unmount } = setup();
+    const target = { host: 'server.example', port: '4748' };
+    Object.assign(webClient.socket, { target });
+    fill('oldpassword', 'newpassword');
+    await submit();
+    act(() => {
+      accountPassword.mock.calls[0][3]!(Response_ResponseCode.RespWrongPassword);
+    });
+    expect(forgetPassword).not.toHaveBeenCalled();
+    await submit();
+    unmount();
+    Object.assign(webClient.socket, { target: { host: 'other.example', port: '443' } });
+    accountPassword.mock.calls[1][2]!();
+    expect(forgetPassword).toHaveBeenCalledExactlyOnceWith(target, 'testUser');
+  });
+
+  it('warns when the password changed but local removal failed without exposing the storage error', async () => {
+    const { accountPassword, webClient } = setup();
+    Object.assign(webClient.socket, { target: { host: 'server.example', port: '4748' } });
+    vi.mocked(forgetPassword).mockRejectedValueOnce(new Error('private input'));
+    fill('oldpassword', 'newpassword');
+    await submit();
+    await act(async () => {
+      accountPassword.mock.calls[0][2]!();
+    });
+    expect(screen.getByText('KnownHosts.forgetFailed')).toBeVisible();
+    expect(screen.queryByText(/private input/)).toBeNull();
   });
 
   it('closes once the server accepts the change', async () => {
