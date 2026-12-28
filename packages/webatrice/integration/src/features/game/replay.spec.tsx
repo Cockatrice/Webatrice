@@ -41,7 +41,9 @@ describe('replay playback of a recorded game', () => {
   });
 
   afterEach(() => {
-    getOpenedReplays().forEach(({ key }) => closeReplay(key));
+    act(() => {
+      getOpenedReplays().forEach(({ key }) => closeReplay(key));
+    });
     vi.useRealTimers();
   });
 
