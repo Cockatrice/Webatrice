@@ -10,6 +10,7 @@ import {
 import {
   CardAttribute,
   Event_AttachCardSchema,
+  Event_ChangeZonePropertiesSchema,
   Event_CreateArrowSchema,
   Event_CreateTokenSchema,
   Event_DestroyCardSchema,
@@ -741,30 +742,29 @@ describe('game listeners: scripted event stream', () => {
           [
             "cardsDrawn",
             {
-              "zoneCardCountAdjusted": {
-                "delta": -2,
-                "playerId": 1,
-                "zoneName": "deck",
-              },
-            },
-            {
               "topRevealedCardCleared": {
                 "playerId": 1,
                 "zoneName": "deck",
               },
             },
             {
-              "cardInsertedIntoZone": {
+              "cardMovedBetweenZones": {
                 "card": "#50 Swamp",
-                "playerId": 1,
-                "zoneName": "hand",
+                "fromCardId": 50,
+                "fromPlayerId": 1,
+                "fromZone": "deck",
+                "toPlayerId": 1,
+                "toZone": "hand",
               },
             },
             {
-              "cardInsertedIntoZone": {
+              "cardMovedBetweenZones": {
                 "card": "#51 Plains",
-                "playerId": 1,
-                "zoneName": "hand",
+                "fromCardId": 51,
+                "fromPlayerId": 1,
+                "fromZone": "deck",
+                "toPlayerId": 1,
+                "toZone": "hand",
               },
             },
             {
@@ -1303,6 +1303,101 @@ describe('game listeners: branch recordings', () => {
           "cardMoved",
         ]
       `);
+    });
+  });
+
+  describe('cardsDrawn', () => {
+    const alice = { gameId: 1, playerId: ALICE };
+    const island = { id: 42, name: 'Island' };
+    const forest = { id: 17, name: 'Forest' };
+
+    function drawGame() {
+      const state = scriptedState();
+      game(state).players[ALICE].zones.hand = makeZoneEntry({ name: 'hand', type: 0 });
+      const { play, games } = makeRecordingStore(state);
+      return {
+        play,
+        zones: () => game(games()).players[ALICE].zones,
+        draw: (...cards: typeof island[]) => play(Actions.cardsDrawn({
+          ...alice, data: create(Event_DrawCardsSchema, { number: cards.length, cards }),
+        })),
+        undo: (card: typeof island) => play(Actions.cardMoved({
+          ...alice, isUndoDraw: true,
+          data: move({ cardId: card.id, newCardId: card.id, cardName: card.name, targetZone: 'deck' }),
+        })),
+        revealTop: (card: typeof island) => play(Actions.cardsRevealed({
+          ...alice,
+          data: create(Event_RevealCardsSchema, { zoneName: 'deck', cardId: [0], numberOfCards: 1, cards: [card] }),
+        })),
+      };
+    }
+
+    it('can undo the same draw twice and draw the card again exactly once', () => {
+      const { draw, undo, zones } = drawGame();
+      for (let i = 0; i < 2; i++) {
+        draw(island);
+        undo(island);
+        expect(zones().hand).toMatchObject({ cardCount: 0, order: [] });
+        expect(zones().deck).toMatchObject({ cardCount: 30, order: [42], byId: { 42: island } });
+      }
+      draw(island);
+
+      expect(zones().hand).toMatchObject({ cardCount: 1, order: [42], byId: { 42: island } });
+      expect(zones().deck).toMatchObject({ cardCount: 29, order: [] });
+      expect(zones().deck.byId).toEqual({});
+    });
+
+    it('undoes the first draw with Always look at top card and preserves the next known card', () => {
+      const { play, draw, undo, revealTop, zones } = drawGame();
+      play(Actions.zonePropertiesChanged({
+        ...alice, data: create(Event_ChangeZonePropertiesSchema, { zoneName: 'deck', alwaysLookAtTopCard: true }),
+      }));
+      revealTop(island);
+      draw(island);
+      revealTop(forest);
+      undo(island);
+      revealTop(island);
+
+      expect(zones().hand).toMatchObject({ cardCount: 0, order: [] });
+      expect(zones().hand.byId).toEqual({});
+      expect(zones().deck).toMatchObject({ cardCount: 30, topRevealedCard: island, byId: { 42: island, 17: forest } });
+      draw(island);
+      revealTop(forest);
+      expect(zones().hand).toMatchObject({ cardCount: 1, order: [42] });
+      expect(zones().deck).toMatchObject({ cardCount: 29, order: [17], topRevealedCard: forest });
+      expect(zones().deck.byId[42]).toBeUndefined();
+    });
+
+    it('removes drawn IDs from a partially known library without treating known order as deck positions', () => {
+      const { draw, undo, zones } = drawGame();
+      draw(forest, island);
+      undo(island);
+      undo(forest);
+      draw(forest);
+      expect(zones().deck).toMatchObject({ cardCount: 29, order: [42], byId: { 42: island } });
+      expect(zones().deck.byId[17]).toBeUndefined();
+      draw(island, { id: 0, name: 'Plains' });
+      expect(zones().deck).toMatchObject({ cardCount: 27, order: [] });
+      expect(zones().deck.byId).toEqual({});
+      expect(zones().hand).toMatchObject({ cardCount: 3, order: [17, 42, 0] });
+    });
+
+    it('removes the public top card on a hidden draw and keeps the opposing hand hidden', () => {
+      const state = scriptedState();
+      game(state).players[BOB].zones.deck.alwaysRevealTopCard = true;
+      const { play, games } = makeRecordingStore(state);
+      play(Actions.cardsRevealed({
+        gameId: 1, playerId: BOB,
+        data: create(Event_RevealCardsSchema, { zoneName: 'deck', cardId: [0], cards: [island] }),
+      }));
+      play(Actions.cardsDrawn({ gameId: 1, playerId: BOB, data: create(Event_DrawCardsSchema, { number: 2 }) }));
+
+      const { hand, deck } = game(games()).players[BOB].zones;
+      expect(hand).toMatchObject({ cardCount: 9, order: [] });
+      expect(hand.byId).toEqual({});
+      expect(deck).toMatchObject({ cardCount: 38, order: [] });
+      expect(deck.byId).toEqual({});
+      expect(deck.topRevealedCard).toBeUndefined();
     });
   });
 

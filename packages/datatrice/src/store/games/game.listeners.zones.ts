@@ -175,10 +175,21 @@ export function registerZonesListeners(mw: ListenerMiddlewareInstance<unknown>):
         return;
       }
 
-      if (player.zones[ZoneName.DECK]) {
-        api.dispatch(Actions.zoneCardCountAdjusted({
-          gameId, playerId, zoneName: ZoneName.DECK, delta: -drawCount,
-        }));
+      const deck = player.zones[ZoneName.DECK];
+      const hiddenCount = drawCount - cards.length;
+      if (deck && drawCount > 0) {
+        const knownTop = cards.length === 0 && deck.topRevealedCard;
+        if (knownTop) {
+          api.dispatch(Actions.cardRemovedFromZone({
+            gameId, playerId, zoneName: ZoneName.DECK, cardId: knownTop.id,
+          }));
+        }
+        const unknownCount = hiddenCount - (knownTop ? 1 : 0);
+        if (unknownCount > 0) {
+          api.dispatch(Actions.zoneCardCountAdjusted({
+            gameId, playerId, zoneName: ZoneName.DECK, delta: -unknownCount,
+          }));
+        }
         // Draw removes the top card — the previously-revealed face on
         // the pile is now stale. If auto-reveal is still on, Servatrice
         // re-emits Event_RevealCards immediately after this event (via
@@ -193,17 +204,23 @@ export function registerZonesListeners(mw: ListenerMiddlewareInstance<unknown>):
       }
 
       for (const card of cards) {
-        api.dispatch(Actions.cardInsertedIntoZone({
-          gameId, playerId, zoneName: ZoneName.HAND, card,
-        }));
+        if (deck) {
+          api.dispatch(Actions.cardMovedBetweenZones({
+            gameId, fromPlayerId: playerId, fromZone: ZoneName.DECK, fromCardId: card.id,
+            toPlayerId: playerId, toZone: ZoneName.HAND, card,
+          }));
+        } else {
+          api.dispatch(Actions.cardInsertedIntoZone({
+            gameId, playerId, zoneName: ZoneName.HAND, card,
+          }));
+        }
       }
 
       // Opponent draws: bump cardCount for hidden slots.
       // See .github/instructions/datatrice-game.instructions.md#servatrice-game-event-quirks.
-      if (drawCount > cards.length) {
+      if (hiddenCount > 0) {
         api.dispatch(Actions.zoneCardCountAdjusted({
-          gameId, playerId, zoneName: ZoneName.HAND,
-          delta: drawCount - cards.length,
+          gameId, playerId, zoneName: ZoneName.HAND, delta: hiddenCount,
         }));
       }
 
