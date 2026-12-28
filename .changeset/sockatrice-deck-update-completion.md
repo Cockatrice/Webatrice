@@ -2,4 +2,4 @@
 '@cockatrice/sockatrice': minor
 ---
 
-`deckUpdate` accepts an optional completion callback that receives the server's reply for that request, so a caller can match each acknowledgement to the save it sent. Existing callers and the datatrice response path are unchanged.
+Pass an optional fifth argument, `onSettled`, to `deckUpdate` to track an individual save. It receives `null` on success or `{ responseCode, failure? }` on error. The session callbacks still run.
