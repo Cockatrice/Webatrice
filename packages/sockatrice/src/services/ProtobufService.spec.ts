@@ -7,10 +7,11 @@ vi.mock('@bufbuild/protobuf', async (importOriginal) => ({
   setExtension: vi.fn(),
 }));
 
+import type { Mocked } from 'vitest';
 import { create, fromBinary, hasExtension, getExtension, setExtension, toBinary } from '@bufbuild/protobuf';
 import type { GenExtension } from '@bufbuild/protobuf/codegenv2';
 
-import { ProtobufService, type EventRegistries } from './ProtobufService';
+import { ProtobufService, type EventRegistries, type SocketTransport } from './ProtobufService';
 import { CommandFailure } from './command-options';
 import type { GameExtensionRegistry } from '../events/game';
 import type { RoomExtensionRegistry } from '../events/room';
@@ -25,7 +26,6 @@ import type {
   GameEvent,
   GameEventContainer,
   ModeratorCommand,
-  Response,
   RoomCommand,
   RoomEvent,
   SessionCommand,
@@ -34,21 +34,16 @@ import type {
 import {
   Command_Judge_ext,
   CommandContainerSchema,
+  GameEventContainerSchema,
+  GameEventSchema,
   ResponseSchema,
+  RoomEventSchema,
+  SessionEventSchema,
   ServerMessageSchema,
   ServerMessage_MessageType,
 } from '../generated';
 
-type ProtobufInternal = ProtobufService & {
-  cmdId: number;
-  pendingCommands: Map<number, { onResponse: (response: Response) => void }>;
-  processGameEvent(container: unknown, extra?: unknown): void;
-  processRoomEvent(event: unknown): void;
-  processSessionEvent(event: unknown): void;
-  processServerResponse(response: unknown): void;
-};
-
-let mockSocket: { isOpen: ReturnType<typeof vi.fn>; send: ReturnType<typeof vi.fn> };
+let mockSocket: Mocked<SocketTransport>;
 let gameEvents: GameExtensionRegistry;
 let roomEvents: RoomExtensionRegistry;
 let sessionEvents: SessionExtensionRegistry;
@@ -83,11 +78,11 @@ describe('ProtobufService', () => {
   describe('resetCommands', () => {
     it('clears pendingCommands without reusing cmdId', () => {
       const service = makeService();
-      service.sendSessionCommand(sessionExt, vi.fn());
-      expect((service as ProtobufInternal).cmdId).toBe(1);
+      service.sendSessionCommand(sessionExt, {});
+      expect(service['cmdId']).toBe(1);
       service.resetCommands();
-      expect((service as ProtobufInternal).cmdId).toBe(1);
-      expect((service as ProtobufInternal).pendingCommands).toEqual(new Map());
+      expect(service['cmdId']).toBe(1);
+      expect(service['pendingCommands']).toEqual(new Map());
     });
   });
 
@@ -96,8 +91,8 @@ describe('ProtobufService', () => {
       const service = makeService();
       const cb = vi.fn();
       service.sendCommand(create(CommandContainerSchema), cb);
-      expect((service as ProtobufInternal).cmdId).toBe(1);
-      expect((service as ProtobufInternal).pendingCommands.get(1)!.onResponse).toBe(cb);
+      expect(service['cmdId']).toBe(1);
+      expect(service['pendingCommands'].get(1)!.onResponse).toBe(cb);
     });
 
     it('sends encoded data when socket is OPEN', () => {
@@ -113,8 +108,8 @@ describe('ProtobufService', () => {
       const cb = vi.fn();
       service.sendCommand(create(CommandContainerSchema), cb);
       expect(mockSocket.send).not.toHaveBeenCalled();
-      expect((service as ProtobufInternal).cmdId).toBe(0);
-      expect((service as ProtobufInternal).pendingCommands.size).toBe(0);
+      expect(service['cmdId']).toBe(0);
+      expect(service['pendingCommands'].size).toBe(0);
     });
 
     it('returns true when command is sent', () => {
@@ -183,8 +178,8 @@ describe('ProtobufService', () => {
     it('stores callback and increments cmdId', () => {
       const service = makeService();
       service.sendSessionCommand(sessionExt, {});
-      expect((service as ProtobufInternal).cmdId).toBe(1);
-      expect((service as ProtobufInternal).pendingCommands.get(1)!.onResponse).toBeTypeOf('function');
+      expect(service['cmdId']).toBe(1);
+      expect(service['pendingCommands'].get(1)!.onResponse).toBeTypeOf('function');
     });
 
     it('invokes onResponse with raw response when the pending command is triggered', () => {
@@ -192,7 +187,7 @@ describe('ProtobufService', () => {
       const cb = vi.fn();
       service.sendSessionCommand(sessionExt, {}, { onResponse: cb });
 
-      const storedCb = (service as ProtobufInternal).pendingCommands.get(1)!;
+      const storedCb = service['pendingCommands'].get(1)!;
       storedCb.onResponse(create(ResponseSchema));
 
       expect(cb).toHaveBeenCalledWith(create(ResponseSchema));
@@ -202,7 +197,7 @@ describe('ProtobufService', () => {
       const service = makeService();
       service.sendSessionCommand(sessionExt, {});
 
-      const storedCb = (service as ProtobufInternal).pendingCommands.get(1)!;
+      const storedCb = service['pendingCommands'].get(1)!;
       expect(() => storedCb.onResponse(create(ResponseSchema))).not.toThrow();
     });
   });
@@ -211,7 +206,7 @@ describe('ProtobufService', () => {
     it('stores callback and increments cmdId', () => {
       const service = makeService();
       service.sendRoomCommand(42, roomExt, {});
-      expect((service as ProtobufInternal).cmdId).toBe(1);
+      expect(service['cmdId']).toBe(1);
     });
 
     it('invokes onResponse with raw response when the pending command is triggered', () => {
@@ -219,7 +214,7 @@ describe('ProtobufService', () => {
       const cb = vi.fn();
       service.sendRoomCommand(42, roomExt, {}, { onResponse: cb });
 
-      const storedCb = (service as ProtobufInternal).pendingCommands.get(1)!;
+      const storedCb = service['pendingCommands'].get(1)!;
       storedCb.onResponse(create(ResponseSchema));
 
       expect(cb).toHaveBeenCalledWith(create(ResponseSchema));
@@ -229,7 +224,7 @@ describe('ProtobufService', () => {
       const service = makeService();
       service.sendRoomCommand(42, roomExt, {});
 
-      const storedCb = (service as ProtobufInternal).pendingCommands.get(1)!;
+      const storedCb = service['pendingCommands'].get(1)!;
       expect(() => storedCb.onResponse(create(ResponseSchema))).not.toThrow();
     });
   });
@@ -238,7 +233,7 @@ describe('ProtobufService', () => {
     it('stores callback and increments cmdId', () => {
       const service = makeService();
       service.sendGameCommand(7, gameExt, {});
-      expect((service as ProtobufInternal).cmdId).toBe(1);
+      expect(service['cmdId']).toBe(1);
     });
 
     it('invokes onResponse with raw response when the pending command is triggered', () => {
@@ -246,7 +241,7 @@ describe('ProtobufService', () => {
       const cb = vi.fn();
       service.sendGameCommand(7, gameExt, {}, { onResponse: cb });
 
-      const storedCb = (service as ProtobufInternal).pendingCommands.get(1)!;
+      const storedCb = service['pendingCommands'].get(1)!;
       storedCb.onResponse(create(ResponseSchema));
 
       expect(cb).toHaveBeenCalledWith(create(ResponseSchema));
@@ -256,7 +251,7 @@ describe('ProtobufService', () => {
       const service = makeService();
       service.sendGameCommand(7, gameExt, {});
 
-      const storedCb = (service as ProtobufInternal).pendingCommands.get(1)!;
+      const storedCb = service['pendingCommands'].get(1)!;
       expect(() => storedCb.onResponse(create(ResponseSchema))).not.toThrow();
     });
 
@@ -304,7 +299,7 @@ describe('ProtobufService', () => {
     it('returns early for an empty batch (no cmdId, no send)', () => {
       const service = makeService();
       service.sendGameCommands(7, []);
-      expect((service as ProtobufInternal).cmdId).toBe(0);
+      expect(service['cmdId']).toBe(0);
       expect(mockSocket.send).not.toHaveBeenCalled();
     });
 
@@ -315,7 +310,7 @@ describe('ProtobufService', () => {
         { ext: gameExt, value: {} },
         { ext: gameExt, value: {} },
       ]);
-      expect((service as ProtobufInternal).cmdId).toBe(1);
+      expect(service['cmdId']).toBe(1);
       const container = lastContainer();
       expect(container.gameCommand).toHaveLength(2);
       expect(container.cmdId).toBe(BigInt(1));
@@ -362,8 +357,8 @@ describe('ProtobufService', () => {
         { ext: gameExt, value: {} },
         { ext: gameExt, value: {} },
       ], { onResponse: cb });
-      expect((service as ProtobufInternal).pendingCommands.size).toBe(1);
-      const storedCb = (service as ProtobufInternal).pendingCommands.get(1)!;
+      expect(service['pendingCommands'].size).toBe(1);
+      const storedCb = service['pendingCommands'].get(1)!;
       storedCb.onResponse(create(ResponseSchema));
       expect(cb).toHaveBeenCalledTimes(1);
     });
@@ -373,7 +368,7 @@ describe('ProtobufService', () => {
     it('stores callback and increments cmdId', () => {
       const service = makeService();
       service.sendModeratorCommand(moderatorExt, {});
-      expect((service as ProtobufInternal).cmdId).toBe(1);
+      expect(service['cmdId']).toBe(1);
     });
 
     it('invokes onResponse with raw response when the pending command is triggered', () => {
@@ -381,7 +376,7 @@ describe('ProtobufService', () => {
       const cb = vi.fn();
       service.sendModeratorCommand(moderatorExt, {}, { onResponse: cb });
 
-      const storedCb = (service as ProtobufInternal).pendingCommands.get(1)!;
+      const storedCb = service['pendingCommands'].get(1)!;
       storedCb.onResponse(create(ResponseSchema));
 
       expect(cb).toHaveBeenCalledWith(create(ResponseSchema));
@@ -391,7 +386,7 @@ describe('ProtobufService', () => {
       const service = makeService();
       service.sendModeratorCommand(moderatorExt, {});
 
-      const storedCb = (service as ProtobufInternal).pendingCommands.get(1)!;
+      const storedCb = service['pendingCommands'].get(1)!;
       expect(() => storedCb.onResponse(create(ResponseSchema))).not.toThrow();
     });
   });
@@ -400,7 +395,7 @@ describe('ProtobufService', () => {
     it('stores callback and increments cmdId', () => {
       const service = makeService();
       service.sendAdminCommand(adminExt, {});
-      expect((service as ProtobufInternal).cmdId).toBe(1);
+      expect(service['cmdId']).toBe(1);
     });
 
     it('invokes onResponse with raw response when the pending command is triggered', () => {
@@ -408,7 +403,7 @@ describe('ProtobufService', () => {
       const cb = vi.fn();
       service.sendAdminCommand(adminExt, {}, { onResponse: cb });
 
-      const storedCb = (service as ProtobufInternal).pendingCommands.get(1)!;
+      const storedCb = service['pendingCommands'].get(1)!;
       storedCb.onResponse(create(ResponseSchema));
 
       expect(cb).toHaveBeenCalledWith(create(ResponseSchema));
@@ -418,7 +413,7 @@ describe('ProtobufService', () => {
       const service = makeService();
       service.sendAdminCommand(adminExt, {});
 
-      const storedCb = (service as ProtobufInternal).pendingCommands.get(1)!;
+      const storedCb = service['pendingCommands'].get(1)!;
       expect(() => storedCb.onResponse(create(ResponseSchema))).not.toThrow();
     });
   });
@@ -432,7 +427,7 @@ describe('ProtobufService', () => {
       const container = vi.mocked(toBinary).mock.calls.at(-1)![1] as CommandContainer;
       expect(container.developerCommand).toHaveLength(1);
       expect(container.moderatorCommand).toHaveLength(0);
-      expect((service as ProtobufInternal).cmdId).toBe(1);
+      expect(service['cmdId']).toBe(1);
     });
 
     it('calls onError when the command is dropped', () => {
@@ -448,8 +443,7 @@ describe('ProtobufService', () => {
     it('routes RESPONSE message to processServerResponse', () => {
       const service = makeService();
       const cb = vi.fn();
-      (service as ProtobufInternal).cmdId = 1;
-      (service as ProtobufInternal).pendingCommands.set(1, { onResponse: cb });
+      service.sendCommand(create(CommandContainerSchema), cb);
 
       vi.mocked(fromBinary).mockReturnValue(
         create(ServerMessageSchema, {
@@ -460,12 +454,13 @@ describe('ProtobufService', () => {
 
       service.handleMessageEvent({ data: new ArrayBuffer(0) } as MessageEvent);
       expect(cb).toHaveBeenCalledWith(expect.objectContaining({ cmdId: BigInt(1) }));
-      expect((service as ProtobufInternal).pendingCommands.get(1)).toBeUndefined();
+      expect(service['pendingCommands'].get(1)).toBeUndefined();
     });
 
     it('routes ROOM_EVENT message', () => {
       const service = makeService();
-      const processRoomEvent = vi.spyOn(service as ProtobufInternal, 'processRoomEvent');
+      const processRoomEvent = vi.fn(service['processRoomEvent']);
+      service['processRoomEvent'] = processRoomEvent;
 
       vi.mocked(fromBinary).mockReturnValue(
         create(ServerMessageSchema, {
@@ -479,7 +474,8 @@ describe('ProtobufService', () => {
 
     it('routes SESSION_EVENT message', () => {
       const service = makeService();
-      const processSessionEvent = vi.spyOn(service as ProtobufInternal, 'processSessionEvent');
+      const processSessionEvent = vi.fn(service['processSessionEvent']);
+      service['processSessionEvent'] = processSessionEvent;
 
       vi.mocked(fromBinary).mockReturnValue(
         create(ServerMessageSchema, {
@@ -493,7 +489,8 @@ describe('ProtobufService', () => {
 
     it('routes GAME_EVENT_CONTAINER message', () => {
       const service = makeService();
-      const processGameEvent = vi.spyOn(service as ProtobufInternal, 'processGameEvent');
+      const processGameEvent = vi.fn(service['processGameEvent']);
+      service['processGameEvent'] = processGameEvent;
 
       vi.mocked(fromBinary).mockReturnValue(
         create(ServerMessageSchema, {
@@ -511,7 +508,7 @@ describe('ProtobufService', () => {
 
       vi.mocked(fromBinary).mockReturnValue(
         create(ServerMessageSchema, {
-          messageType: 999,
+          messageType: 999 as ServerMessage_MessageType,
         })
       );
 
@@ -539,12 +536,12 @@ describe('ProtobufService', () => {
   });
 
   describe('processGameEvent', () => {
-    it.each([undefined, []])('ignores a replay container with eventList %s', (eventList) => {
+    it.each([{ eventList: undefined }, { eventList: [] }])('ignores a replay container with eventList $eventList', ({ eventList }) => {
       const handler = vi.fn();
       const mockExt = {} as GenExtension<GameEvent, unknown>;
       (gameEvents as Array<[GenExtension<GameEvent, unknown>, typeof handler]>).push([mockExt, handler]);
       const service = makeService();
-      service.replayGameEventContainer({ eventList } as GameEventContainer, -1000);
+      service.replayGameEventContainer({ ...create(GameEventContainerSchema), eventList }, -1000);
       expect(handler.mock.calls).toEqual([]);
       expect(vi.mocked(hasExtension).mock.calls).toEqual([]);
     });
@@ -552,7 +549,7 @@ describe('ProtobufService', () => {
     it('returns early when container has no eventList', () => {
       const service = makeService();
       vi.mocked(hasExtension).mockReturnValue(false);
-      (service as ProtobufInternal).processGameEvent(null, {});
+      service['processGameEvent'](undefined);
       expect(hasExtension).not.toHaveBeenCalled();
     });
 
@@ -566,10 +563,10 @@ describe('ProtobufService', () => {
       vi.mocked(hasExtension).mockReturnValue(true);
       vi.mocked(getExtension).mockReturnValue(payload);
 
-      (service as ProtobufInternal).processGameEvent({
+      service['processGameEvent'](create(GameEventContainerSchema, {
         gameId: 42,
         eventList: [{ playerId: 5 }],
-      }, {});
+      }));
 
       expect(handler).toHaveBeenCalledWith(payload, expect.objectContaining({ gameId: 42, playerId: 5 }));
     });
@@ -584,9 +581,10 @@ describe('ProtobufService', () => {
       vi.mocked(hasExtension).mockReturnValue(true);
       vi.mocked(getExtension).mockReturnValue(payload);
 
-      (service as ProtobufInternal).processGameEvent({
+      service['processGameEvent']({
+        ...create(GameEventContainerSchema),
         gameId: undefined,
-        eventList: [{ playerId: undefined }],
+        eventList: [{ ...create(GameEventSchema), playerId: undefined }],
       });
 
       expect(handler).toHaveBeenCalledWith(payload, expect.objectContaining({ gameId: -1, playerId: -1 }));
@@ -618,8 +616,7 @@ describe('ProtobufService', () => {
         const expectedMeta = { context: null, secondsElapsed, forcedByJudge };
 
         service.replayGameEventContainer(container, replayGameId, options);
-        const liveService = service as unknown as { processGameEvent(container: GameEventContainer): void };
-        liveService.processGameEvent(container);
+        service['processGameEvent'](container);
         service.replayGameEventContainer(container, replayGameId);
 
         expect(handler.mock.calls).toEqual([
@@ -659,9 +656,9 @@ describe('ProtobufService', () => {
   describe('processServerResponse', () => {
     it('returns early when response is undefined', () => {
       const service = makeService();
-      (service as ProtobufInternal).pendingCommands.set(1, { onResponse: vi.fn() });
-      (service as ProtobufInternal).processServerResponse(undefined);
-      expect((service as ProtobufInternal).pendingCommands.size).toBe(1);
+      service.sendCommand(create(CommandContainerSchema), vi.fn());
+      service['processServerResponse'](undefined);
+      expect(service['pendingCommands'].size).toBe(1);
     });
   });
 
@@ -669,7 +666,7 @@ describe('ProtobufService', () => {
     it('returns early when event is undefined', () => {
       const service = makeService();
       vi.mocked(hasExtension).mockReturnValue(false);
-      (service as ProtobufInternal).processRoomEvent(undefined);
+      service['processRoomEvent'](undefined);
       expect(hasExtension).not.toHaveBeenCalled();
     });
 
@@ -683,8 +680,8 @@ describe('ProtobufService', () => {
       vi.mocked(hasExtension).mockReturnValue(true);
       vi.mocked(getExtension).mockReturnValue(payload);
 
-      const event = { roomId: 10 };
-      (service as ProtobufInternal).processRoomEvent(event);
+      const event = create(RoomEventSchema, { roomId: 10 });
+      service['processRoomEvent'](event);
 
       expect(handler).toHaveBeenCalledWith(payload, event);
     });
@@ -694,7 +691,7 @@ describe('ProtobufService', () => {
     it('returns early when event is undefined', () => {
       const service = makeService();
       vi.mocked(hasExtension).mockReturnValue(false);
-      (service as ProtobufInternal).processSessionEvent(undefined);
+      service['processSessionEvent'](undefined);
       expect(hasExtension).not.toHaveBeenCalled();
     });
 
@@ -708,7 +705,7 @@ describe('ProtobufService', () => {
       vi.mocked(hasExtension).mockReturnValue(true);
       vi.mocked(getExtension).mockReturnValue(payload);
 
-      (service as ProtobufInternal).processSessionEvent({ sessionId: 7 });
+      service['processSessionEvent'](create(SessionEventSchema));
 
       expect(handler).toHaveBeenCalledWith(payload, undefined);
     });

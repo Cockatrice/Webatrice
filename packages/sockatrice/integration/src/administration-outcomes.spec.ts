@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import * as Data from '../../src/generated';
 import { AdminCommands, DeveloperCommands, ModeratorCommands } from '../../src';
 import { CommandFailure } from '../../src/types/CommandFailure';
-import { connectAndLogin, getMockResponse, getMockWebSocket, getWebClient } from '../../src/testing/setup';
+import { connectAndLogin, getMockWebSocket, getWebClient } from '../../src/testing/setup';
+import { getMockResponse } from './response-spies';
 import { buildResponse, buildResponseMessage, deliverMessage } from '../../src/testing/protobuf-builders';
 import {
   findLastAdminCommand,

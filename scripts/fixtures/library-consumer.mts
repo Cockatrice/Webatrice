@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
+import { PROTOCOL_VERSION, SOCKATRICE_FEATURES, WebClient } from '@cockatrice/sockatrice';
+import { WebsocketTypes } from '@cockatrice/sockatrice/types';
+import {
+  Command_CreateGameSchema, Event_ServerIdentificationSchema, ServerInfo_RoomSchema, ServerInfo_UserSchema,
+  type Event_ServerIdentification, type ServerInfo_Room, type ServerInfo_User,
+} from '@cockatrice/sockatrice/generated';
+import { attachResponseHandlers, createStore, mergeSetFields, server, type games } from '@cockatrice/datatrice';
+import { DatatriceProvider, WebClientProvider, useAppSelector, useWebClient } from '@cockatrice/datatrice/react';
+import { Phase, type App } from '@cockatrice/datatrice/types';
+import { makeUser } from '@cockatrice/datatrice/testing';
+
+const store = createStore();
+const state: games.GamesState = store.getState().games;
+assert.ok(state);
+const params: App.CreateGameParams = {};
+assert.equal(create(Command_CreateGameSchema, params).$typeName, 'Command_CreateGame');
+const response: WebsocketTypes.IWebClientResponse = attachResponseHandlers(store);
+const client = new WebClient(
+  response,
+  { clientid: 'test', clientver: '1', clientfeatures: [...SOCKATRICE_FEATURES] },
+  { autojoinrooms: false, keepalive: 0 },
+);
+assert.equal(client.protocolVersion, PROTOCOL_VERSION);
+assert.ok(WebsocketTypes.StatusEnum);
+assert.equal(Phase.Untap, 0);
+
+const room: ServerInfo_Room = create(ServerInfo_RoomSchema);
+mergeSetFields(ServerInfo_RoomSchema, room, create(ServerInfo_RoomSchema, { name: 'test' }));
+assert.equal(room.name, 'test');
+assert.deepEqual(room.channelList, []);
+const event: Event_ServerIdentification = create(Event_ServerIdentificationSchema);
+assert.equal(event.supportsChallengeResponse, false);
+
+const bytes = toBinary(ServerInfo_UserSchema, makeUser({ name: 'test' }));
+const user: ServerInfo_User = fromBinary(ServerInfo_UserSchema, bytes);
+store.dispatch(server.Actions.updateBuddyList({ buddyList: [user] }));
+function Buddy() {
+  assert.strictEqual(useWebClient(), client);
+  return createElement('b', null, useAppSelector(server.Selectors.getBuddyList).test.name);
+}
+const provider = createElement(DatatriceProvider, {
+  store,
+  children: createElement(WebClientProvider, {
+    config: client.clientConfig,
+    options: client.clientOptions,
+    client,
+    children: createElement(Buddy),
+  }),
+});
+assert.equal(renderToStaticMarkup(provider), '<b>test</b>');
+WebClient.dispose();

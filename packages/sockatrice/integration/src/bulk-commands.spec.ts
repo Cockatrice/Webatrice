@@ -3,7 +3,7 @@
 // CommandContainer (see commands/game/bulk). Exercises the builders end-to-end
 // across the protocol layers, complementing the unit suite's branch coverage.
 
-import { create } from '@bufbuild/protobuf';
+import { create, type MessageInitShape } from '@bufbuild/protobuf';
 import { describe, expect, it } from 'vitest';
 
 import * as Data from '../../src/generated';
@@ -14,7 +14,7 @@ import { captureLastOutbound, findLastGameCommand } from '../../src/testing/comm
 
 const gameId = 42;
 
-function card(id: number, props: Partial<Data.ServerInfo_Card> = {}) {
+function card(id: number, props: MessageInitShape<typeof Data.ServerInfo_CardSchema> = {}) {
   return create(Data.ServerInfo_CardSchema, { id, ...props });
 }
 

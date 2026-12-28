@@ -304,7 +304,7 @@ describe('WebClient', () => {
       const data = buildServerIdentificationMessage({
         serverOptions: Event_ServerIdentification_ServerOptions.SupportsPasswordHash,
       });
-      wsMockInstance.onmessage({ data: data.buffer });
+      wsMockInstance.onmessage(new MessageEvent('message', { data: data.buffer }));
       expect(mockResponse.session.testConnectionSuccessful).toHaveBeenCalledWith(true);
       expect(wsMockInstance.close).toHaveBeenCalled();
     });
@@ -312,14 +312,14 @@ describe('WebClient', () => {
     it('dispatches testConnectionSuccessful with supportsHashedPassword=false for naked-password servers', () => {
       client.testConnect(target);
       const data = buildServerIdentificationMessage({ serverOptions: 0 });
-      wsMockInstance.onmessage({ data: data.buffer });
+      wsMockInstance.onmessage(new MessageEvent('message', { data: data.buffer }));
       expect(mockResponse.session.testConnectionSuccessful).toHaveBeenCalledWith(false);
     });
 
     it('fails on protocol-version mismatch instead of reporting success', () => {
       client.testConnect(target);
       const data = buildServerIdentificationMessage({ protocolVersion: PROTOCOL_VERSION + 1 });
-      wsMockInstance.onmessage({ data: data.buffer });
+      wsMockInstance.onmessage(new MessageEvent('message', { data: data.buffer }));
       expect(mockResponse.session.testConnectionFailed).toHaveBeenCalled();
       expect(mockResponse.session.testConnectionSuccessful).not.toHaveBeenCalled();
     });
@@ -327,13 +327,13 @@ describe('WebClient', () => {
     it('does not signal connectionUnreachable on a protocol-version mismatch (server was reached)', () => {
       client.testConnect(target);
       const data = buildServerIdentificationMessage({ protocolVersion: PROTOCOL_VERSION + 1 });
-      wsMockInstance.onmessage({ data: data.buffer });
+      wsMockInstance.onmessage(new MessageEvent('message', { data: data.buffer }));
       expect(mockResponse.session.connectionUnreachable).not.toHaveBeenCalled();
     });
 
     it('does not signal connectionUnreachable on a decode failure (bytes were received)', () => {
       client.testConnect(target);
-      wsMockInstance.onmessage({ data: new Uint8Array([0xff, 0xff, 0xff, 0xff]).buffer });
+      wsMockInstance.onmessage(new MessageEvent('message', { data: new Uint8Array([0xff, 0xff, 0xff, 0xff]).buffer }));
       expect(mockResponse.session.testConnectionFailed).toHaveBeenCalled();
       expect(mockResponse.session.connectionUnreachable).not.toHaveBeenCalled();
     });
@@ -341,7 +341,7 @@ describe('WebClient', () => {
     it('does not signal connectionUnreachable on a successful probe', () => {
       client.testConnect(target);
       const data = buildServerIdentificationMessage();
-      wsMockInstance.onmessage({ data: data.buffer });
+      wsMockInstance.onmessage(new MessageEvent('message', { data: data.buffer }));
       expect(mockResponse.session.testConnectionSuccessful).toHaveBeenCalled();
       expect(mockResponse.session.connectionUnreachable).not.toHaveBeenCalled();
     });
@@ -418,7 +418,7 @@ describe('WebClient', () => {
     it('ignores a second resolve once already resolved', () => {
       client.testConnect(target);
       const data = buildServerIdentificationMessage();
-      wsMockInstance.onmessage({ data: data.buffer });
+      wsMockInstance.onmessage(new MessageEvent('message', { data: data.buffer }));
       expect(mockResponse.session.testConnectionSuccessful).toHaveBeenCalledTimes(1);
       // Now an error fires after success — the resolved guard should prevent
       // a stray testConnectionFailed.
@@ -458,7 +458,7 @@ describe('WebClient', () => {
         messageType: ServerMessage_MessageType.RESPONSE,
       });
       const data = toBinary(ServerMessageSchema, server);
-      wsMockInstance.onmessage({ data: data.buffer });
+      wsMockInstance.onmessage(new MessageEvent('message', { data: data.buffer }));
       expect(mockResponse.session.testConnectionSuccessful).not.toHaveBeenCalled();
       expect(mockResponse.session.testConnectionFailed).not.toHaveBeenCalled();
     });
@@ -471,7 +471,7 @@ describe('WebClient', () => {
         sessionEvent,
       });
       const data = toBinary(ServerMessageSchema, server);
-      wsMockInstance.onmessage({ data: data.buffer });
+      wsMockInstance.onmessage(new MessageEvent('message', { data: data.buffer }));
       expect(mockResponse.session.testConnectionSuccessful).not.toHaveBeenCalled();
       expect(mockResponse.session.testConnectionFailed).not.toHaveBeenCalled();
     });
@@ -479,7 +479,7 @@ describe('WebClient', () => {
     it('fails when message data cannot be decoded', () => {
       client.testConnect(target);
       // Garbage bytes — fromBinary throws, the catch block runs resolve(false).
-      wsMockInstance.onmessage({ data: new Uint8Array([0xff, 0xff, 0xff, 0xff]).buffer });
+      wsMockInstance.onmessage(new MessageEvent('message', { data: new Uint8Array([0xff, 0xff, 0xff, 0xff]).buffer }));
       expect(mockResponse.session.testConnectionFailed).toHaveBeenCalled();
     });
 
@@ -609,7 +609,7 @@ describe('WebClient', () => {
 
     it('keeps the reason already shown when the socket then closes', () => {
       client.updateStatus(StatusEnum.DISCONNECTED);
-      mockResponse.session.updateStatus.mockClear();
+      vi.mocked(mockResponse.session.updateStatus).mockClear();
       captured.wsOptions!.onStatusChange(StatusEnum.DISCONNECTED, 'Connection Closed');
       expect(mockResponse.session.updateStatus).not.toHaveBeenCalled();
     });
@@ -625,7 +625,7 @@ describe('WebClient', () => {
     it('reports a failure of the next connection after an earlier disconnect', () => {
       client.updateStatus(StatusEnum.DISCONNECTED);
       client.connect({ host: 'localhost', port: '4748' });
-      mockResponse.session.updateStatus.mockClear();
+      vi.mocked(mockResponse.session.updateStatus).mockClear();
       captured.wsOptions!.onStatusChange(StatusEnum.DISCONNECTED, 'Connection Failed');
       expect(mockResponse.session.updateStatus).toHaveBeenCalledExactlyOnceWith(StatusEnum.DISCONNECTED, 'Connection Failed');
     });

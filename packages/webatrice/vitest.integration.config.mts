@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config';
-import viteConfig from './vite.config';
+import viteConfig from './vite.config.mts';
 
 // Integration test suite (`npm run test:integration` / `test:integration:coverage`).
 //

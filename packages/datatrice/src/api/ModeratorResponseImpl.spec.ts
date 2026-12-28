@@ -35,7 +35,7 @@ describe('ModeratorResponseImpl', () => {
 
   it('banHistory dispatches the banHistory action with the ban list', () => {
     const { impl, dispatch } = setup();
-    const bans = [create(ServerInfo_BanSchema, { adminName: 'admin', reason: 'spam' })];
+    const bans = [create(ServerInfo_BanSchema, { adminName: 'admin', banReason: 'spam' })];
     impl.banHistory('alice', bans);
     expect(dispatch).toHaveBeenCalledWith(ServerActions.banHistory({ userName: 'alice', banHistory: bans }));
   });
@@ -56,7 +56,7 @@ describe('ModeratorResponseImpl', () => {
 
   it('warnListOptions dispatches the warnListOptions action with the list', () => {
     const { impl, dispatch } = setup();
-    const warnList = [create(Response_WarnListSchema, { warning: 'spam' })];
+    const warnList = [create(Response_WarnListSchema, { warning: ['spam'] })];
     impl.warnListOptions(warnList);
     expect(dispatch).toHaveBeenCalledWith(ServerActions.warnListOptions({ warnList }));
   });

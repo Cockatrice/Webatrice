@@ -10,9 +10,9 @@ Vitest + Testing Library + jsdom. [src/setupTests.ts](../../packages/webatrice/s
 
 ## Vitest configuration
 
-- Unit specs run under [vite.config.ts](../../packages/webatrice/vite.config.ts) with `test.isolate: true`: every spec file gets a fresh module graph, but tests **within the same file share it**. `vi.clearAllMocks()` runs in the global `afterEach` and is safe.
+- Unit specs run under [vite.config.mts](../../packages/webatrice/vite.config.mts) with `test.isolate: true`: every spec file gets a fresh module graph, but tests **within the same file share it**. `vi.clearAllMocks()` runs in the global `afterEach` and is safe.
 - The unit pool is `vmForks` with a 1 GB V8 heap per worker. Source modules are fresh per file, but `node_modules` (React, Testing Library, MUI) load once per worker and are shared by every file it runs. Never leave async work running past a spec's end (await it, or mock what it waits on), and never assert on a call recorded at import time after the first test: copy `mock.calls` at module load instead. Workers are recycled between files at 600 MB to bound accumulation during coverage runs; a single file that exceeds the 1 GB cap needs investigation, not a higher limit.
-- Integration specs run under [vitest.integration.config.ts](../../packages/webatrice/vitest.integration.config.ts) via `npm run test:integration` — slower; exercise the wired-up `WebClient` against fakes in [src/__test-utils__/](../../packages/webatrice/src/__test-utils__/).
+- Integration specs run under [vitest.integration.config.mts](../../packages/webatrice/vitest.integration.config.mts) via `npm run test:integration` — slower; exercise the wired-up `WebClient` against fakes in [src/__test-utils__/](../../packages/webatrice/src/__test-utils__/).
 - Run `npm run golden` before declaring work done. It covers lint, app translations, unit tests and integration tests. Typechecking and browser tests run separately. [CI Success](../workflows/ci.yml) is the required GitHub check.
 
 ## Mocking footguns

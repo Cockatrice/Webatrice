@@ -6,11 +6,7 @@
 // run from `vitest.integration.config.ts`.
 import { defineConfig } from 'vitest/config';
 
-// Sockatrice's compiled output uses extensionless imports inside
-// `dist/generated/index.js` (e.g. `export * from './proto/admin_commands_pb'`)
-// which native Node ESM cannot resolve. Inlining routes sockatrice through
-// vite's transform pipeline, which fills in the extension. Webatrice's
-// vite.config.ts does the same.
+// Vitest transforms the Sockatrice workspace package alongside Datatrice's tests.
 export default defineConfig({
   test: {
     globals: true,

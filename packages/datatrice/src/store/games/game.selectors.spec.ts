@@ -44,7 +44,7 @@ describe('Selectors', () => {
   });
 
   it('getIncomingReveal → returns the pending reveal when set', () => {
-    const incomingReveal = { gameId: 1, sourceOwnerId: 2, zoneName: 'deck', cards: [makeCard()] };
+    const incomingReveal = { gameId: 1, sourceOwnerId: 2, zoneName: 'deck', cards: [makeCard()], grantWriteAccess: false };
     const state = makeState({ incomingReveal });
     expect(Selectors.getIncomingReveal(rootState(state))).toBe(incomingReveal);
   });

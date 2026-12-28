@@ -3,6 +3,7 @@ import { create } from '@bufbuild/protobuf';
 import { createStore } from '../store/createStore';
 import { ServerInfo_GameSchema, ServerInfo_RoomSchema, ServerInfo_UserSchema } from '@cockatrice/sockatrice/generated';
 import { Actions as RoomsActions } from '../store/rooms/rooms.actions';
+import { makeMessage } from '../testing/fixtures/rooms';
 import { RoomResponseImpl } from './RoomResponseImpl';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
@@ -55,7 +56,7 @@ describe('RoomResponseImpl', () => {
 
   it('addMessage dispatches roomSayReceived for the ignore-list listener', () => {
     const { impl, dispatch } = setup();
-    const message = { senderName: 'alice', message: 'hi', timeReceived: 123 };
+    const message = makeMessage({ name: 'alice', message: 'hi', timeReceived: 123 });
     impl.addMessage(3, message);
     expect(dispatch).toHaveBeenCalledWith(RoomsActions.roomSayReceived({ roomId: 3, message }));
   });

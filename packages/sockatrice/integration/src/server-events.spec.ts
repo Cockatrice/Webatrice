@@ -47,14 +47,14 @@ describe('server events', () => {
     deliverMessage(buildSessionEventMessage(
       Data.Event_NotifyUser_ext,
       create(Data.Event_NotifyUserSchema, {
-        type: Data.Event_NotifyUser_NotificationType.PROMOTION,
+        type: Data.Event_NotifyUser_NotificationType.PROMOTED,
         customTitle: 'You have been promoted',
         customContent: 'Now a judge',
       })
     ));
 
     expect(getMockResponse().session.notifyUser).toHaveBeenCalledWith(
-      expect.objectContaining({ customTitle: 'You have been promoted' }),
+      expect.objectContaining({ type: Data.Event_NotifyUser_NotificationType.PROMOTED, customTitle: 'You have been promoted' }),
     );
   });
 

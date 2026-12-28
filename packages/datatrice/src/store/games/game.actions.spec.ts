@@ -213,7 +213,7 @@ describe('Actions', () => {
   });
 
   it('gameSay', () => {
-    const action = Actions.gameSay({ gameId: 1, playerId: 2, message: 'hello' });
-    expect(action.payload).toEqual({ gameId: 1, playerId: 2, message: 'hello' });
+    const action = Actions.gameSay({ gameId: 1, playerId: 2, message: 'hello', timeReceived: 123 });
+    expect(action.payload).toEqual({ gameId: 1, playerId: 2, message: 'hello', timeReceived: 123 });
   });
 });

@@ -100,13 +100,14 @@ describe('rendered board motion owners', () => {
     await renderOwners();
     const wrapper = screen.getByTitle(name).parentElement!;
     expect(getComputedStyle(wrapper).transitionProperty).toBe('transform');
-    expect(getComputedStyle(wrapper).transitionDuration).toBe('150ms');
+    expect(getComputedStyle(wrapper).transitionDuration).toBe('0.15s');
+    expect(getComputedStyle(wrapper).transform).toBe('none');
     expect(wrapper.parentElement).toHaveClass('group');
     wrapper.parentElement!.setAttribute('data-test-hover', '');
-    expect(getComputedStyle(wrapper).getPropertyValue('--tw-scale-x')).toBe('var(--card-hover-scale,1.1)');
+    expect(getComputedStyle(wrapper).transform).toContain('scaleX(1.1) scaleY(1.1)');
     expect(document.documentElement.style.getPropertyValue('--card-hover-scale')).toBe('1.1');
     await setPolicy(false, false);
     expect(document.documentElement.style.getPropertyValue('--card-hover-scale')).toBe('1');
-    expect(getComputedStyle(wrapper).getPropertyValue('--tw-scale-x')).toBe('var(--card-hover-scale,1.1)');
+    expect(getComputedStyle(wrapper).transform).toContain('scaleX(1) scaleY(1)');
   });
 });

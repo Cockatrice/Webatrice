@@ -21,7 +21,7 @@ function parsePlaymat(value: unknown): games.Playmat | null {
 }
 
 export function parsePlaymatSettings(raw: string | null): PlaymatSettings {
-  let stored: Partial<PlaymatSettings> = {};
+  let stored: Partial<PlaymatSettings>;
   try {
     stored = raw ? JSON.parse(raw) ?? {} : {};
   } catch {

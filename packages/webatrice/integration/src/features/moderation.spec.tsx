@@ -1,7 +1,7 @@
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { create, isFieldSet } from '@bufbuild/protobuf';
+import { create, isFieldSet, type MessageInitShape } from '@bufbuild/protobuf';
 import type { GenExtension } from '@bufbuild/protobuf/codegenv2';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -76,7 +76,7 @@ function respond<V>(cmdId: number, ext?: GenExtension<Response, V>, value?: V, r
   });
 }
 
-function makeTarget(name: string, extra: Partial<ServerInfo_User> = {}): ServerInfo_User {
+function makeTarget(name: string, extra: MessageInitShape<typeof ServerInfo_UserSchema> = {}): ServerInfo_User {
   return create(ServerInfo_UserSchema, { name, userLevel: Flag.IsUser | Flag.IsRegistered, ...extra });
 }
 

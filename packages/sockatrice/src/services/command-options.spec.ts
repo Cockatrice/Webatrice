@@ -14,7 +14,7 @@ describe('handleResponse', () => {
   it('calls onResponse and returns early when provided', () => {
     const onResponse = vi.fn();
     const onSuccess = vi.fn();
-    handleResponse('test', create(ResponseSchema, { responseCode: 99 }), { onResponse, onSuccess });
+    handleResponse('test', create(ResponseSchema, { responseCode: Response_ResponseCode.RespContextError }), { onResponse, onSuccess });
     expect(onResponse).toHaveBeenCalled();
     expect(onSuccess).not.toHaveBeenCalled();
   });
@@ -43,14 +43,14 @@ describe('handleResponse', () => {
 
   it('calls onError when responseCode is not RespOk and no specific handler', () => {
     const onError = vi.fn();
-    const raw = create(ResponseSchema, { responseCode: 99 });
+    const raw = create(ResponseSchema, { responseCode: Response_ResponseCode.RespContextError });
     handleResponse('test', raw, { onError });
-    expect(onError).toHaveBeenCalledWith(99, raw);
+    expect(onError).toHaveBeenCalledWith(Response_ResponseCode.RespContextError, raw);
   });
 
   it('logs error to console when no callbacks for non-RespOk response', () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    handleResponse('test.Type', create(ResponseSchema, { responseCode: 42 }), {});
+    handleResponse('test.Type', create(ResponseSchema, { responseCode: Response_ResponseCode.RespAccessDenied }), {});
     expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();
   });

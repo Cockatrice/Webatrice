@@ -1,3 +1,5 @@
+import { create } from '@bufbuild/protobuf';
+import { Event_DrawCardsSchema, Event_MoveCardSchema } from '@cockatrice/sockatrice/generated';
 import { configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 import { Actions } from './game.actions';
 import { gamesReducer } from './game.reducer';
@@ -91,7 +93,7 @@ describe('zoneOrderReplacedLocally', () => {
     const store = eventStore();
     store.dispatch(reorder([3, 1, 2]));
     store.dispatch(Actions.cardsDrawn({
-      gameId: 1, playerId: 1, data: { number: 1, cards: [makeCard({ id: 4 })] },
+      gameId: 1, playerId: 1, data: create(Event_DrawCardsSchema, { number: 1, cards: [makeCard({ id: 4 })] }),
     }));
     const afterDraw = store.getState();
     expect(afterDraw.games.games[1].players[1].zones.hand.order).toEqual([3, 1, 2, 4]);
@@ -107,11 +109,11 @@ describe('zoneOrderReplacedLocally', () => {
     store.dispatch(Actions.cardMoved({
       gameId: 1,
       playerId: 1,
-      data: {
+      data: create(Event_MoveCardSchema, {
         cardId: 2, cardName: '', startPlayerId: 1, startZone: 'hand',
         position: -1, targetPlayerId: 1, targetZone: 'hand',
         x: 1, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
-      },
+      }),
     }));
     expect(store.getState().games.games[1].players[1].zones.hand.order).toEqual([3, 2, 1]);
   });

@@ -6,7 +6,8 @@ import GamesList from '../../../src/features/rooms/components/GamesList';
 import CreateGameDialog from '../../../src/features/rooms/dialogs/CreateGameDialog/CreateGameDialog';
 import { rooms } from '@cockatrice/datatrice';
 import { ServerInfo_RoomSchema } from '@cockatrice/sockatrice/generated';
-import type { Room as RoomType } from '@cockatrice/datatrice';
+import { testI18n } from '../../../src/__test-utils__/renderWithProviders';
+import messages from '../../../src/features/rooms/dialogs/CreateGameDialog/CreateGameDialog.i18n.json';
 
 import { renderFeatureScreen, simulateLoggedIn, store } from './helpers';
 
@@ -26,17 +27,11 @@ beforeEach(() => {
   }));
 });
 
-const makeRoom = (): RoomType => ({
-  info: { roomId: 1, name: 'Lobby' },
-  gametypeMap: {},
-  order: 0,
-  games: {},
-  users: {},
-}) as unknown as RoomType;
+testI18n.addResourceBundle('en-US', 'translation', messages, true, true);
 
 describe('Rooms components (integration)', () => {
   it('mounts GamesList with an empty room as a games grid under the quick-filter bar', () => {
-    renderFeatureScreen(<GamesList room={makeRoom()} />);
+    renderFeatureScreen(<GamesList room={rooms.Selectors.getRoom(store.getState(), 1)} />);
 
     expect(screen.getByRole('grid', { name: 'GamesList.heading' })).toBeInTheDocument();
     expect(screen.getByRole('searchbox', { name: 'QuickFilterBar.search' })).toBeInTheDocument();
@@ -44,16 +39,18 @@ describe('Rooms components (integration)', () => {
     expect(screen.getByText('GamesList.empty')).toBeInTheDocument();
   });
 
-  it('mounts CreateGameDialog open', () => {
+  it('names the room in the open CreateGameDialog', () => {
+    const room = rooms.Selectors.getRoom(store.getState(), 1);
     renderFeatureScreen(
       <CreateGameDialog
         isOpen
-        gametypeMap={{}}
+        roomName={room.info.name}
+        gametypeMap={room.gametypeMap}
         onCancel={vi.fn()}
         onSubmit={vi.fn()}
       />,
     );
 
-    expect(screen.getByText('CreateGameDialog.title')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /Lobby/ })).toBeInTheDocument();
   });
 });

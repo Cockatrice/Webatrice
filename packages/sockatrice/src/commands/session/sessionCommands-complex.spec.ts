@@ -186,7 +186,7 @@ describe('login', () => {
   });
 
   it('onSuccess passes hashedPassword to loginSuccessful when options.hashedPassword is set', () => {
-    login({ host: 'h', port: '1', userName: 'alice', reason: WebSocketConnectReason.LOGIN, hashedPassword: 'hashed_pw' }, 'pw');
+    login(makeLoginOpts({ hashedPassword: 'hashed_pw' }), 'pw');
     const loginResp = { buddyList: [], ignoreList: [], userInfo: { name: 'alice' } };
     invokeOnSuccess(loginResp, { responseCode: 0 });
     const calledWith = (WebClient.instance.response.session.loginSuccessful as Mock).mock.calls[0][0];
@@ -334,7 +334,7 @@ describe('register', () => {
   });
 
   it('uses hashedPassword when options.hashedPassword is set', () => {
-    register(makeRegisterOpts({ hashedPassword: 'pre_hashed' }), 'pw');
+    register({ ...makeRegisterOpts(), hashedPassword: 'pre_hashed' }, 'pw');
     expect(WebClient.instance.protobuf.sendSessionCommand).toHaveBeenCalledWith(
       Command_Register_ext,
       expect.objectContaining({ hashedPassword: 'pre_hashed' }),
@@ -353,7 +353,7 @@ describe('register', () => {
   });
 
   it('RespRegistrationAccepted forwards hashedPassword to login', () => {
-    register(makeRegisterOpts({ hashedPassword: 'pre_hashed' }), 'pw');
+    register({ ...makeRegisterOpts(), hashedPassword: 'pre_hashed' }, 'pw');
     invokeResponseCode(Response_ResponseCode.RespRegistrationAccepted);
     expect(SessionIndexMocks.login).toHaveBeenCalledWith(
       expect.objectContaining({ hashedPassword: 'pre_hashed' }),
@@ -656,7 +656,7 @@ describe('requestPasswordSalt', () => {
 
   it('passes a rejection code from the server to onFailure', () => {
     const onFailure = vi.fn();
-    requestPasswordSalt({ host: 'h', port: '1', userName: 'alice' }, vi.fn(), onFailure);
+    requestPasswordSalt({ host: 'h', port: '1', userName: 'alice' }, vi.fn<(salt: string) => void>(), onFailure);
     invokeOnError(Response_ResponseCode.RespContextError);
     expect(onFailure).toHaveBeenCalledWith(undefined, Response_ResponseCode.RespContextError);
   });
@@ -672,7 +672,7 @@ describe('requestPasswordSalt', () => {
 
   it('a timed-out salt request reports the missing response', () => {
     const onFailure = vi.fn();
-    requestPasswordSalt({ host: 'h', port: '1', userName: 'alice' }, vi.fn(), onFailure);
+    requestPasswordSalt({ host: 'h', port: '1', userName: 'alice' }, vi.fn<(salt: string) => void>(), onFailure);
     invokeOnError(Response_ResponseCode.RespNotConnected, {}, CommandFailure.Timeout);
     expect(SessionIndexMocks.updateStatus).toHaveBeenCalledWith(StatusEnum.DISCONNECTED, 'Login failed: the server did not respond');
     expect(onFailure).toHaveBeenCalled();
@@ -680,7 +680,7 @@ describe('requestPasswordSalt', () => {
 
   it('a salt request cut off by a disconnect only settles the caller', () => {
     const onFailure = vi.fn();
-    requestPasswordSalt({ host: 'h', port: '1', userName: 'alice' }, vi.fn(), onFailure);
+    requestPasswordSalt({ host: 'h', port: '1', userName: 'alice' }, vi.fn<(salt: string) => void>(), onFailure);
     invokeOnError(Response_ResponseCode.RespNotConnected, {}, CommandFailure.Disconnected);
     expect(SessionIndexMocks.updateStatus).not.toHaveBeenCalled();
     expect(onFailure).toHaveBeenCalledWith(CommandFailure.Disconnected);

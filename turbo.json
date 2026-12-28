@@ -1,6 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["tsconfig.base.json"],
+  "globalDependencies": ["tsconfig.base.json", "scripts/declaration-imports.mjs"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

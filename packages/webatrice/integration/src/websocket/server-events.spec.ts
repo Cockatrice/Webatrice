@@ -57,7 +57,7 @@ describe('server events', () => {
     deliverMessage(buildSessionEventMessage(
       Event_NotifyUser_ext,
       create(Event_NotifyUserSchema, {
-        type: Event_NotifyUser_NotificationType.PROMOTION,
+        type: Event_NotifyUser_NotificationType.PROMOTED,
         customTitle: 'You have been promoted',
         customContent: 'Now a judge',
       })
@@ -65,7 +65,11 @@ describe('server events', () => {
 
     const notifications = store.getState().server.notifications;
     expect(notifications).toHaveLength(1);
-    expect(notifications[0].customTitle).toBe('You have been promoted');
+    expect(notifications[0]).toMatchObject({
+      type: Event_NotifyUser_NotificationType.PROMOTED,
+      customTitle: 'You have been promoted',
+      customContent: 'Now a judge',
+    });
   });
 
   describe('connection closed', () => {

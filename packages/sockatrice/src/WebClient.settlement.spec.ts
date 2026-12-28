@@ -1,4 +1,5 @@
 import { create } from '@bufbuild/protobuf';
+import type { CommandOptions } from './services/command-options';
 import { WebClient } from './WebClient';
 import { Command_Ping_ext, Command_PingSchema } from './generated';
 import { CommandFailure } from './types/CommandFailure';
@@ -17,7 +18,7 @@ function client() {
     { autojoinrooms: false, keepalive: 3000 });
 }
 const target = { host: 'localhost', port: '4748' };
-const send = (owner: WebClient, onError: ReturnType<typeof vi.fn>) =>
+const send = (owner: WebClient, onError: CommandOptions['onError']) =>
   owner.protobuf.sendSessionCommand(Command_Ping_ext, create(Command_PingSchema), { onError });
 
 beforeEach(() => {

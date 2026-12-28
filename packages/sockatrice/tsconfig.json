@@ -1,12 +1,14 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "typeRoots": ["node_modules/@types"],
+    "types": ["node", "vitest/globals"],
     "allowJs": true,
     "noEmit": true,
     "noFallthroughCasesInSwitch": false
   },
   "include": [
-    "src"
+    "src",
+    "integration",
+    "e2e"
   ]
 }

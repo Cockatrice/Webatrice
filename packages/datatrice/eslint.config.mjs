@@ -1,7 +1,8 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import globals from 'globals';
-import importPlugin from 'eslint-plugin-import';
+import { importX } from 'eslint-plugin-import-x';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import { boundariesConfig } from './eslint.boundaries.mjs';
 
 export default tseslint.config(
@@ -14,14 +15,10 @@ export default tseslint.config(
   ...boundariesConfig,
 
   {
-    plugins: { import: importPlugin },
+    plugins: { 'import-x': importX },
     settings: {
-      'import/resolver': {
-        typescript: {
-          alwaysTryTypes: true,
-          project: './tsconfig.json',
-        },
-      },
+      'import-x/parsers-next': [{ parser: tseslint.parser, extensions: ['.ts', '.tsx', '.mts', '.cts'] }],
+      'import-x/resolver-next': [createTypeScriptImportResolver({ alwaysTryTypes: true, project: './tsconfig.json' })],
     },
     languageOptions: {
       ecmaVersion: 2020,
@@ -32,7 +29,7 @@ export default tseslint.config(
       },
     },
     rules: {
-      'import/no-cycle': ['error', { maxDepth: Infinity, ignoreExternal: true }],
+      'import-x/no-cycle': ['error', { ignoreExternal: true }],
       '@typescript-eslint/no-unused-vars': ['warn', { varsIgnorePattern: '^_', argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-require-imports': 'off',

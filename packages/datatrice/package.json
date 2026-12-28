@@ -5,12 +5,13 @@
   "license": "GPL-2.0-or-later",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Cockatrice/Datatrice.git"
+    "url": "git+https://github.com/Cockatrice/Webatrice.git",
+    "directory": "packages/datatrice"
   },
   "bugs": {
-    "url": "https://github.com/Cockatrice/Datatrice/issues"
+    "url": "https://github.com/Cockatrice/Webatrice/issues"
   },
-  "homepage": "https://github.com/Cockatrice/Datatrice#readme",
+  "homepage": "https://github.com/Cockatrice/Webatrice/blob/master/packages/datatrice/README.md",
   "engines": {
     "node": ">=20.19.0"
   },
@@ -40,9 +41,10 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch --no-dts",
-    "typecheck": "tsc -p tsconfig.build.json --noEmit",
+    "build": "tsup && npm run build:types",
+    "build:types": "tsc -p tsconfig.build.json --emitDeclarationOnly && node ../../scripts/declaration-imports.mjs",
+    "dev": "tsup --watch src --onSuccess \"npm run build:types\"",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit && tsc --noEmit",
     "lint": "eslint src integration",
     "lint:fix": "eslint src integration --fix",
     "test": "vitest run",
@@ -55,12 +57,17 @@
     "pack": "npm pack"
   },
   "dependencies": {
-    "dequal": "^2.0.3"
+    "dequal": "^2.0.3",
+    "redux": "^5.0.1",
+    "redux-thunk": "^3.1.0",
+    "reselect": "^5.1.0"
   },
   "peerDependencies": {
-    "@bufbuild/protobuf": "^2.11.0",
+    "@bufbuild/protobuf": "^2.17.0",
     "@reduxjs/toolkit": "^2.11.2",
-    "@cockatrice/sockatrice": "^4.0.0"
+    "@cockatrice/sockatrice": "^4.0.0",
+    "react": "^18.2.0 || ^19.0.0",
+    "react-redux": "^9.1.0"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -73,26 +80,26 @@
   "devDependencies": {
     "@bufbuild/protobuf": "^2.17.0",
     "@cockatrice/sockatrice": "^4.3.0",
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@reduxjs/toolkit": "^2.17.0",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^22.20.8",
+    "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^9.39.4",
+    "eslint": "^10.17.0",
     "eslint-import-resolver-typescript": "^4.4.6",
-    "eslint-plugin-boundaries": "^6.0.2",
-    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-boundaries": "^7.4.5",
+    "eslint-plugin-import-x": "^4.20.5",
     "globals": "^17.15.1",
-    "jsdom": "^29.1.1",
+    "jsdom": "^31.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-redux": "^9.3.3",
-    "tsup": "^8.5.1",
+    "tsup": "^9.0.0",
     "typescript": "~6.0",
     "typescript-eslint": "^8.77.0",
-    "vitest": "^5.0.3"
+    "vitest": "^5.1.2"
   },
   "keywords": [
     "cockatrice",

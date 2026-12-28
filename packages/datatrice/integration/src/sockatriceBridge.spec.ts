@@ -15,7 +15,7 @@ import {
 } from '@cockatrice/sockatrice/testing';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
-import { attachResponseHandlers, createStore, games, server } from '../../src';
+import { attachResponseHandlers, createStore, games, type RootState, server } from '../../src';
 import { makeServerState, makeUser } from '../../src/testing/fixtures/server';
 import { ServerInfo_RoomSchema } from '@cockatrice/sockatrice/generated';
 
@@ -217,7 +217,7 @@ describe('socket response bridge for playmats and latency', () => {
   it('selects a zero window from legacy state, then stores measured latency and clears it on disconnect', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      const store = createStore({ preloadedState: { server: makeServerState({ latency: undefined }) } });
+      const store = createStore<RootState>({ preloadedState: { server: makeServerState({ latency: undefined }) } });
       expect(store.getState().server.latency).toBeUndefined();
       expect(server.Selectors.getLatency(store.getState())).toEqual({
         stats: { lastMs: 0, medianMs: 0, p95Ms: 0, maxMs: 0, sampleCount: 0 }, samplesMs: [],

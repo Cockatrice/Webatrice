@@ -1,8 +1,10 @@
 
+import type { Mocked } from 'vitest';
 import { create, toBinary } from '@bufbuild/protobuf';
 import type { GenExtension } from '@bufbuild/protobuf/codegenv2';
 
 import { DEFAULT_COMMAND_TIMEOUT_MS, LATENCY_STATS_INTERVAL_MS, ProtobufService } from './ProtobufService';
+import type { LatencyStatsListener, SocketTransport } from './ProtobufService';
 import { CommandFailure } from './command-options';
 import {
   Command_Ping_ext,
@@ -14,7 +16,7 @@ import {
   type SessionCommand,
 } from '../generated';
 
-let socket: { isOpen: ReturnType<typeof vi.fn>; send: ReturnType<typeof vi.fn> };
+let socket: Mocked<SocketTransport>;
 
 const makeService = (timeoutMs?: number) =>
   new ProtobufService(socket, { game: [], room: [], session: [] }, timeoutMs);
@@ -329,7 +331,7 @@ describe('reset isolation', () => {
 });
 
 describe('round-trip timing', () => {
-  const makeTimedService = (onLatencyStats: ReturnType<typeof vi.fn>) =>
+  const makeTimedService = (onLatencyStats: LatencyStatsListener) =>
     new ProtobufService(socket, { game: [], room: [], session: [] }, undefined, onLatencyStats);
 
   it('times an answered command from send to response', () => {

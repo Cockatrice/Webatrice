@@ -67,7 +67,7 @@ it('rotates the full image of a landscape card clockwise before applying crop co
   Object.defineProperties(img, { naturalWidth: { value: 900 }, naturalHeight: { value: 600 } });
   fireEvent.load(img);
   expect(img.style).toMatchObject({ left: '1000px', top: '-350px', width: '1500px', height: '1000px',
-    transform: 'rotate(90deg)', transformOrigin: '0 0' });
+    transform: 'rotate(90deg)', transformOrigin: '0px 0px' });
 });
 
 it('hides dimensions from the old image immediately when a fallback starts loading', async () => {

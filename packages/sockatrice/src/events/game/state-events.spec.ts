@@ -8,6 +8,7 @@ import {
   Event_GameLogNotice_NoticeType,
   Event_GameLogNoticeSchema,
   Event_GameStateChangedSchema,
+  Event_PlayerPropertiesChangedSchema,
   GameEventContextSchema,
   ServerInfo_PlayerPropertiesSchema,
 } from '../../generated';
@@ -42,13 +43,13 @@ describe('gameStateChanged event', () => {
 describe('playerPropertiesChanged event', () => {
   it('delegates to WebClient.instance.response.game.playerPropertiesChanged with gameId, playerId, properties', () => {
     const playerProperties = create(ServerInfo_PlayerPropertiesSchema, { playerId: 2 });
-    const data = { playerProperties };
+    const data = create(Event_PlayerPropertiesChangedSchema, { playerProperties });
     playerPropertiesChanged(data, meta);
     expect(WebClient.instance.response.game.playerPropertiesChanged).toHaveBeenCalledWith(5, 2, playerProperties, false);
   });
 
   it('forwards undefined playerProperties when payload is malformed', () => {
-    const data = { playerProperties: undefined as unknown as ReturnType<typeof create<typeof ServerInfo_PlayerPropertiesSchema>> };
+    const data = create(Event_PlayerPropertiesChangedSchema);
     playerPropertiesChanged(data, meta);
     expect(WebClient.instance.response.game.playerPropertiesChanged).toHaveBeenCalledWith(5, 2, undefined, false);
   });
@@ -59,8 +60,8 @@ describe('playerPropertiesChanged event', () => {
     const playerProperties = create(ServerInfo_PlayerPropertiesSchema, {
       deckHash: 'same-deck', playmatParams: { cardName: 'Forest' },
     });
-    playerPropertiesChanged({ playerProperties }, { ...meta, context });
-    playerPropertiesChanged({ playerProperties }, { ...meta, context });
+    playerPropertiesChanged(create(Event_PlayerPropertiesChangedSchema, { playerProperties }), { ...meta, context });
+    playerPropertiesChanged(create(Event_PlayerPropertiesChangedSchema, { playerProperties }), { ...meta, context });
     expect(WebClient.instance.response.game.playerPropertiesChanged).toHaveBeenNthCalledWith(1, 5, 2, playerProperties, true);
     expect(WebClient.instance.response.game.playerPropertiesChanged).toHaveBeenNthCalledWith(2, 5, 2, playerProperties, true);
   });
@@ -69,7 +70,7 @@ describe('playerPropertiesChanged event', () => {
     const context = create(GameEventContextSchema);
     setExtension(context, Context_UndoDraw_ext, create(Context_UndoDrawSchema));
     const playerProperties = create(ServerInfo_PlayerPropertiesSchema, { playmatParams: { cardName: 'Forest' } });
-    playerPropertiesChanged({ playerProperties }, { ...meta, context });
+    playerPropertiesChanged(create(Event_PlayerPropertiesChangedSchema, { playerProperties }), { ...meta, context });
     expect(WebClient.instance.response.game.playerPropertiesChanged).toHaveBeenCalledWith(5, 2, playerProperties, false);
   });
 });

@@ -1,7 +1,8 @@
 import { create } from '@bufbuild/protobuf';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
-import { attachResponseHandlers, createStore, games } from '../../src';
+import { attachResponseHandlers, createStore, games, type RootState } from '../../src';
+import { makeCard } from '../../src/testing/fixtures/games';
 import {
   CardAttribute,
   Event_AttachCardSchema,
@@ -26,7 +27,6 @@ import {
   Event_SetCounterSchema,
   Event_ShuffleSchema,
   ServerInfo_ArrowSchema,
-  ServerInfo_Card,
   ServerInfo_CardSchema,
   ServerInfo_CounterSchema,
   ServerInfo_GameSchema,
@@ -42,7 +42,7 @@ import {
 // zone events. Asserts via games.selectors so the selector layer is exercised
 // alongside the listeners + game.reducer.* primitives + messageLog.
 
-type Store = ReturnType<typeof createStore>;
+type Store = ReturnType<typeof createStore<RootState>>;
 
 const GAME_ID = 42;
 
@@ -104,15 +104,6 @@ function seedGame(): { store: Store; response: WebsocketTypes.IWebClientResponse
     secondsElapsed: 0,
   }));
   return { store, response };
-}
-
-function tableCard(id: number, name: string, overrides: Partial<ServerInfo_Card> = {}): ServerInfo_Card {
-  return create(ServerInfo_CardSchema, {
-    id, name, x: 0, y: 0, faceDown: false, tapped: false, attacking: false,
-    color: '', pt: '', annotation: '', destroyOnZoneChange: false, doesntUntap: false,
-    counterList: [], attachPlayerId: -1, attachZone: '', attachCardId: -1, providerId: '',
-    ...overrides,
-  });
 }
 
 // --- lifecycle -----------------------------------------------------------
@@ -280,7 +271,7 @@ describe('integration: game chat and table events', () => {
     // Draw a known card to Alice, then return it to her library so the hidden deck
     // tracks its identity (order/byId), and open a "View library" snapshot.
     response.game.cardsDrawn(GAME_ID, 1, create(Event_DrawCardsSchema, {
-      number: 1, cards: [tableCard(100, 'Island')],
+      number: 1, cards: [makeCard({ id: 100, name: 'Island' })],
     }));
     response.game.cardMoved(GAME_ID, 1, create(Event_MoveCardSchema, {
       cardId: 100, startPlayerId: 1, startZone: 'hand',
@@ -289,7 +280,7 @@ describe('integration: game chat and table events', () => {
     }));
     response.game.zoneViewRevealed(GAME_ID, 1, 'deck', [
       create(ServerInfo_CardSchema, { id: 0, name: 'Island' }),
-    ]);
+    ], false);
     const before = games.Selectors.getZone(store.getState(), GAME_ID, 1, 'deck');
     expect(before?.order).toContain(100);
     const countBefore = before?.cardCount ?? 0;
@@ -308,7 +299,7 @@ describe('integration: game chat and table events', () => {
     const { store, response } = seedGame();
     // Hand is a PrivateZone: the owner sees its cards, so a shuffle must not blank them.
     response.game.cardsDrawn(GAME_ID, 1, create(Event_DrawCardsSchema, {
-      number: 1, cards: [tableCard(200, 'Plains')],
+      number: 1, cards: [makeCard({ id: 200, name: 'Plains' })],
     }));
     response.game.zoneShuffled(GAME_ID, 1, create(Event_ShuffleSchema, { zoneName: 'hand' }));
 
@@ -335,7 +326,7 @@ describe('integration: game chat and table events', () => {
       create(ServerInfo_CardSchema, { id: 0, name: 'Forest' }),
       create(ServerInfo_CardSchema, { id: 1, name: 'Island' }),
     ];
-    response.game.zoneViewRevealed(GAME_ID, 1, 'deck', cards);
+    response.game.zoneViewRevealed(GAME_ID, 1, 'deck', cards, false);
     const revealed = games.Selectors.getRevealedCards(store.getState(), GAME_ID, 1, 'deck');
     expect(revealed.map(c => c.name)).toEqual(['Forest', 'Island']);
   });
@@ -344,7 +335,7 @@ describe('integration: game chat and table events', () => {
     const { store, response } = seedGame();
     response.game.zoneViewRevealed(GAME_ID, 1, 'deck', [
       create(ServerInfo_CardSchema, { id: 0, name: 'Forest' }),
-    ]);
+    ], false);
     // A mid-game resync (e.g. a spectator joining) re-sends the full playerList,
     // which carries no revealedCards. The transient view must survive it.
     response.game.gameStateChanged(GAME_ID, create(Event_GameStateChangedSchema, {
@@ -416,7 +407,7 @@ describe('integration: card events', () => {
     const { store, response } = seedGame();
     response.game.cardsDrawn(GAME_ID, 1, create(Event_DrawCardsSchema, {
       number: 2,
-      cards: [tableCard(100, 'Island'), tableCard(101, 'Forest')],
+      cards: [makeCard({ id: 100, name: 'Island' }), makeCard({ id: 101, name: 'Forest' })],
     }));
 
     const state = store.getState();
@@ -455,7 +446,7 @@ describe('integration: card events', () => {
     const { store, response } = seedGame();
     response.game.cardsRevealed(GAME_ID, 1, create(Event_RevealCardsSchema, {
       zoneName: 'hand',
-      cards: [tableCard(200, 'Mountain')],
+      cards: [makeCard({ id: 200, name: 'Mountain' })],
     }));
     const cards = games.Selectors.getCards(store.getState(), GAME_ID, 1, 'hand');
     expect(cards.map(c => c.name)).toContain('Mountain');
@@ -465,7 +456,7 @@ describe('integration: card events', () => {
     const { store, response } = seedGame();
     // Put a card in hand first.
     response.game.cardsDrawn(GAME_ID, 1, create(Event_DrawCardsSchema, {
-      number: 1, cards: [tableCard(300, 'Llanowar Elves')],
+      number: 1, cards: [makeCard({ id: 300, name: 'Llanowar Elves' })],
     }));
     response.game.cardMoved(GAME_ID, 1, create(Event_MoveCardSchema, {
       cardId: 300, cardName: 'Llanowar Elves',
@@ -519,7 +510,7 @@ describe('integration: card events', () => {
   it('cardFlipped updates faceDown and logs the flip', () => {
     const { store, response } = seedGame();
     response.game.cardsDrawn(GAME_ID, 1, create(Event_DrawCardsSchema, {
-      number: 1, cards: [tableCard(500, 'Secret')],
+      number: 1, cards: [makeCard({ id: 500, name: 'Secret' })],
     }));
     response.game.cardFlipped(GAME_ID, 1, create(Event_FlipCardSchema, {
       zoneName: 'hand', cardId: 500, cardName: 'Secret', faceDown: true, cardProviderId: '',

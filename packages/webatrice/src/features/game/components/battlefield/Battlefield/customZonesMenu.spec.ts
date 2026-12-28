@@ -9,7 +9,7 @@ const t = catalogT(menuText);
 
 describe('buildCustomZonesMenu', () => {
   it('formats the custom-zone placeholder inside literal apostrophes', () => {
-    const message = new IntlMessageFormat(menuText.PlayerMenu.viewCustomZone, 'en');
+    const message = new IntlMessageFormat<{ name: string }>(menuText.PlayerMenu.viewCustomZone, 'en');
     expect(message.format({ name: 'command' })).toBe('View custom zone \'command\'');
   });
 
