@@ -4,9 +4,9 @@ applyTo: "packages/sockatrice/**"
 
 # Sockatrice instructions
 
-Sockatrice is the **WebSocket transport layer** for [Cockatrice](https://github.com/Cockatrice/Cockatrice) — protobuf-over-WebSocket against a Servatrice host, command/response correlation, keep-alive, and reconnect policy. Extracted from the webclient; shipped as a standalone tarball release.
+Sockatrice is the **WebSocket transport layer** for [Cockatrice](https://github.com/Cockatrice/Cockatrice) — protobuf-over-WebSocket against a Servatrice host, command/response correlation, keep-alive, and reconnect policy. It ships independently as `@cockatrice/sockatrice` on GitHub Packages.
 
-Sibling to [Webatrice](https://github.com/seavor/Webatrice) (the React webclient, consumes the singleton via `useWebClient()`) and [Datatrice](https://github.com/seavor/Datatrice) (the Redux store, consumes response callbacks via `attachResponseHandlers(store)`). Sockatrice owns no UI and no Redux.
+Sibling to [Webatrice](../../packages/webatrice/) (the React webclient, consumes the singleton via `useWebClient()`) and [Datatrice](../../packages/datatrice/) (the Redux store, consumes response callbacks via `attachResponseHandlers(store)`). Sockatrice owns no UI and no Redux.
 
 ## Position in the Cockatrice ecosystem
 
@@ -63,7 +63,7 @@ Sockatrice exposes its test scaffolding as two distinct subpaths. `@cockatrice/s
 | `npm run build` | `tsup` ESM bundle + `tsc --emitDeclarationOnly` for `.d.ts`. |
 | `npm run proto:generate` | Re-run `buf generate` after a vendor bump. |
 
-Releases are cut by `.github/workflows/release.yml` (manual dispatch). Tarball is `cockatrice-sockatrice-<version>.tgz`; consumers install directly from the GitHub Release URL, not npmjs.
+The [release workflow](../workflows/release.yml) publishes Sockatrice to GitHub Packages. See the [package README](../../packages/sockatrice/README.md) for installation and the [Changesets guide](../../.changeset/README.md) for versioning.
 
 ## Conventions
 

@@ -5,12 +5,13 @@
   "license": "GPL-2.0-or-later",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/seavor/Sockatrice.git"
+    "url": "git+https://github.com/Cockatrice/Webatrice.git",
+    "directory": "packages/sockatrice"
   },
   "bugs": {
-    "url": "https://github.com/seavor/Sockatrice/issues"
+    "url": "https://github.com/Cockatrice/Webatrice/issues"
   },
-  "homepage": "https://github.com/seavor/Sockatrice#readme",
+  "homepage": "https://github.com/Cockatrice/Webatrice/blob/master/packages/sockatrice/README.md",
   "engines": {
     "node": ">=20.19.0"
   },

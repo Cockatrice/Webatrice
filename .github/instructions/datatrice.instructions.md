@@ -6,7 +6,7 @@ applyTo: "packages/datatrice/**"
 
 Datatrice is the **Redux state package** for the Cockatrice ecosystem — slice definitions (`server`, `rooms`, `games`), the listener middleware, and the protobuf-message-to-action translation layer. Extracted from Webatrice and shipped as the `@cockatrice/datatrice` npm package.
 
-Sibling to [Webatrice](https://github.com/seavor/Webatrice) (the React webclient, consumes the public store API) and [Sockatrice](https://github.com/seavor/Sockatrice) (the WebSocket transport, fires response callbacks into `attachResponseHandlers(store)`). Datatrice owns no UI and no socket — UI lives in Webatrice, transport lives in Sockatrice.
+Sibling to [Webatrice](../../packages/webatrice/) (the React webclient, consumes the public store API) and [Sockatrice](../../packages/sockatrice/) (the WebSocket transport, fires response callbacks into `attachResponseHandlers(store)`). Datatrice owns no UI and no socket — UI lives in Webatrice, transport lives in Sockatrice.
 
 ## Position in the Cockatrice ecosystem
 
