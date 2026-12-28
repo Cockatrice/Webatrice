@@ -19,8 +19,8 @@ export function MoveDeckDialog({ deck, folderPaths, moveTarget, busy, onCancel, 
   const { t } = useTranslation();
   const others = folderPaths.filter((path) => path !== deck.path).map((path) => ({ path, status: moveTarget(path) }));
   const targets = others.filter(({ status }) => status === 'private' || (status === 'public' && deck.visibility !== 'private'));
-  const [target, setTarget] = useState(targets[0]?.path ?? '');
-  const selected = targets.find(({ path }) => path === target);
+  const [choice, setChoice] = useState<(typeof targets)[number] | undefined>(targets[0]);
+  const selected = targets.find(({ path, status }) => path === choice?.path && status === choice?.status);
   const titleId = useId();
   const close = () => {
     if (!busy) {
@@ -34,7 +34,7 @@ export function MoveDeckDialog({ deck, folderPaths, moveTarget, busy, onCancel, 
         onSubmit={(e) => {
           e.preventDefault();
           if (selected && !busy) {
-            onMove(target);
+            onMove(selected.path);
           }
         }}
         className="relative w-full max-w-sm rounded-xl bg-bg-surface border border-border-subtle shadow-glow overflow-hidden"
@@ -46,13 +46,13 @@ export function MoveDeckDialog({ deck, folderPaths, moveTarget, busy, onCancel, 
           <label className="block">
             <span className="text-xs font-medium text-text-secondary uppercase tracking-wider">{t('MoveDeck.target')}</span>
             <select
-              value={target}
+              value={selected?.path ?? '/'}
               disabled={busy || targets.length === 0}
-              onChange={(e) => setTarget(e.target.value)}
+              onChange={(e) => setChoice(targets.find(({ path }) => path === e.target.value))}
               className="mt-1 w-full bg-bg-base border border-border-subtle rounded-md px-3 py-2 text-sm text-text-primary"
             >
               {!selected && (
-                <option disabled value={target}>{t(targets.length ? 'MoveDeck.chooseFolder' : 'MoveDeck.noFolder')}</option>
+                <option disabled value="/">{t(targets.length ? 'MoveDeck.chooseFolder' : 'MoveDeck.noFolder')}</option>
               )}
               {targets.map(({ path }) => (
                 <option key={path} value={path}>{path || t('DeckFolders.root')}</option>
@@ -67,6 +67,9 @@ export function MoveDeckDialog({ deck, folderPaths, moveTarget, busy, onCancel, 
           )}
           {deck.visibility === 'inherited' && selected?.status === 'private' && (
             <p className="text-xs text-text-secondary">{t('MoveDeck.becomesPrivate')}</p>
+          )}
+          {deck.visibility === 'inherited' && selected?.status === 'public' && (
+            <p className="text-xs text-text-secondary">{t('MoveDeck.staysPublic')}</p>
           )}
           <p className="text-xs text-text-muted">{t('MoveDeck.howItWorks')}</p>
           {busy && <p role="status" className="text-xs text-text-secondary">{t('MoveDeck.moving')}</p>}

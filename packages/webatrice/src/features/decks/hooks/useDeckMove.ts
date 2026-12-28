@@ -6,9 +6,9 @@ import { server, type CommandFailedPayload } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import { useActionFeed, useCommandFailureMessage, useDeckListRequest, useReduxEffect, useRequestTracker } from '@app/hooks';
 import { onSessionEnd } from '@app/services/session';
-import type { RootState } from '@app/store';
+import { useAppSelector, type RootState } from '@app/store';
 
-import { deckMoveTarget, decksUnderFolder } from '../deckFolders';
+import { deckMoveTarget, decksUnderFolder, type DeckMoveTarget } from '../deckFolders';
 import { getDeckSaveRegistry, holdsUnsavedWork, type DeckSaveSnapshot } from '../deckSaveRegistry';
 import { exceedsDeckStorageLimit } from '../deckStorageSize';
 import type { FlatDeck } from '../deckTree';
@@ -16,6 +16,7 @@ import type { FlatDeck } from '../deckTree';
 interface Move {
   deck: FlatDeck;
   target: string;
+  reviewedTarget: DeckMoveTarget;
   save: DeckSaveSnapshot;
   stage: 'listing' | 'downloading' | 'uploading';
   onDone?: () => void;
@@ -28,7 +29,8 @@ export function useDeckMove(onCopied: (deck: FlatDeck, copyId: number) => void, 
   const { t } = useTranslation();
   const describeFailure = useCommandFailureMessage();
   const requests = useRequestTracker();
-  const { request: listDecks } = useDeckListRequest();
+  const { request: listDecks, isReady } = useDeckListRequest();
+  const reviewedRoot = useAppSelector(server.Selectors.getBackendDecks)?.root;
   const pending = useRef<Move | null>(null);
   const finish = useCallback(() => {
     const move = pending.current;
@@ -39,21 +41,24 @@ export function useDeckMove(onCopied: (deck: FlatDeck, copyId: number) => void, 
   useEffect(() => onSessionEnd(finish), [finish]);
   useReduxEffect(finish, [server.Types.DISCONNECTED, server.Types.CLEAR_STORE]);
 
-  const check = ({ deck, target, save, stage }: Move, state = store.getState()): FlatDeck | undefined => {
+  const check = ({ deck, target, reviewedTarget, save, stage }: Move, state = store.getState()): FlatDeck | undefined => {
     const root = server.Selectors.getBackendDecks(state)?.root;
     const source = decksUnderFolder(root, '').find((item) => item.id === deck.id);
     const unsaved = holdsUnsavedWork(registry, deck.id);
     const destination = deckMoveTarget(root, target);
     const wouldPublish = deck.visibility === 'private' && destination === 'public';
-    if (server.Selectors.getIsConnected(state) && source && source.path === deck.path && source.name === deck.name
+    const changed = destination !== reviewedTarget;
+    if (server.Selectors.getIsConnected(state) && (stage === 'listing' || isReady())
+      && source && source.path === deck.path && source.name === deck.name
       && source.creationTime === deck.creationTime && source.visibility === deck.visibility
-      && destination !== 'missing' && destination !== 'ambiguous' && !wouldPublish
+      && destination !== 'missing' && destination !== 'ambiguous' && !wouldPublish && !changed
       && !unsaved && registry.getSnapshot(deck.id) === save) {
       return source;
     }
     const key = stage === 'uploading' ? 'MoveDeck.keptOriginal'
       : unsaved ? 'MoveDeck.unsaved' : wouldPublish ? 'MoveDeck.privateOnly'
-        : destination === 'ambiguous' ? 'MoveDeck.ambiguous' : 'Decks.moveFailed';
+        : destination === 'ambiguous' ? 'MoveDeck.ambiguous'
+          : changed && destination !== 'missing' ? 'MoveDeck.visibilityChanged' : 'Decks.moveFailed';
     onError(t(key, { name: deck.name }));
     finish();
     return undefined;
@@ -116,7 +121,8 @@ export function useDeckMove(onCopied: (deck: FlatDeck, copyId: number) => void, 
       onDone?.();
       return;
     }
-    pending.current = { deck, target, save: registry.getSnapshot(deck.id), stage: 'listing', onDone };
+    const reviewedTarget = deckMoveTarget(reviewedRoot, target);
+    pending.current = { deck, target, reviewedTarget, save: registry.getSnapshot(deck.id), stage: 'listing', onDone };
     if (check(pending.current)) {
       listDecks();
     }

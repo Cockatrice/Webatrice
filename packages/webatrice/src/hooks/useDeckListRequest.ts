@@ -84,5 +84,8 @@ export function useDeckListRequest() {
   // updates made between list responses. Recheck it synchronously before sending.
   const isCurrentFolder = (root: ServerInfo_DeckStorage_Folder | undefined) =>
     !!root && isCurrent() && server.Selectors.getBackendDecks(store.getState())?.root === root;
-  return { listing, request, isCurrent, isCurrentFolder };
+  // A move starts a new list request and continues in synchronous response
+  // handlers, where the rendered listing can still be the previous snapshot.
+  const isReady = () => requests.getSnapshot().status === 'ready';
+  return { listing, request, isCurrent, isCurrentFolder, isReady };
 }

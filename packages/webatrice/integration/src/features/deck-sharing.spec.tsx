@@ -78,7 +78,7 @@ const publicDeck = create(ServerInfo_DeckStorage_TreeItemSchema, {
   file: create(ServerInfo_DeckStorage_FileSchema, { creationTime: 1_700_000_000, isPublic: true }),
 });
 
-async function renderDecks() {
+async function renderDecks(cube = deckFolder('Cube', [deckFile(2, 'Elves')])) {
   renderFeatureScreen(
     <Routes>
       <Route path={RouteEnum.DECKS} element={<Decks />} />
@@ -88,7 +88,7 @@ async function renderDecks() {
   );
   await waitFor(() => expect(findAllSessionCommands(Command_DeckList_ext).length).toBeGreaterThan(0));
   act(() => {
-    respondToDeckList([publicDeck, deckFolder('Cube', [deckFile(2, 'Elves')])]);
+    respondToDeckList([publicDeck, cube]);
   });
 }
 
@@ -145,14 +145,22 @@ describe('deck sharing (integration)', () => {
 
   it('reports a share the server refuses, with desktop\'s message', async () => {
     loginTo31();
-    await renderDecks();
+    const elves = deckFile(2, 'Elves');
+    elves.file!.colorIdentity = 'G';
+    const tempo = deckFile(4, 'Tempo');
+    tempo.file!.colorIdentity = 'UR';
+    await renderDecks(deckFolder('Cube', [elves, deckFolder('Nested', [deckFile(3, 'Private')]), tempo]));
     folderAction('Cube', 'DeckGridToolbar.shareFolder');
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText('Elves')).toBeVisible();
+    expect(dialog.getByText('Tempo')).toBeVisible();
+    expect(dialog.queryByText('Private')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /DeckSharing.create/ }));
 
     await waitFor(() => expect(findAllSessionCommands(Command_DeckShareCreate_ext)).toHaveLength(1));
     const { cmdId, value } = findLastSessionCommand(Command_DeckShareCreate_ext);
-    expect(value.folderPath).toBe('Cube');
-    expect(value.items).toEqual([]);
+    expect(value.folderPath).toBe('');
+    expect(value.items.map(({ deckId, colorIdentity }) => [deckId, colorIdentity])).toEqual([[2, 'G'], [4, 'UR']]);
 
     respondOk(cmdId, Response_ResponseCode.RespTooManyRequests);
     expect(await screen.findByRole('alert')).toHaveTextContent('DeckSharing.createFailed');

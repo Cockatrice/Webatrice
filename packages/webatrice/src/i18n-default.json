@@ -1987,6 +1987,9 @@
     "folderPathAmbiguous": "The server may confuse these folder names. Choose a different folder.",
     "checkingFolder": "Checking the folder…",
     "folderChanged": "Your deck list changed. Review the folder again before deleting it.",
+    "shareFolderReview": "Only the decks listed here will be shared. Subfolders aren’t included.",
+    "shareFolderChanged": "This folder changed. Close this dialog and review the decks before sharing again.",
+    "shareFolderEmpty": "There are no decks directly in this folder. Decks in subfolders aren’t included.",
     "publicFolder": "Other players can see and download this deck and any changes you save in this public folder.",
     "confirmPublic": "Make this deck public",
     "folderUnavailable": "This folder is unavailable. Refresh your deck list and select a folder.",
@@ -2623,6 +2626,8 @@
     "ambiguous": "Some folder paths are too long or too similar for the server to tell apart safely.",
     "moving": "Moving deck…",
     "becomesPrivate": "This deck is public through its current folder. Moving it here will make it private.",
+    "staysPublic": "This deck will stay public through the destination folder. Other players will see future changes you save.",
+    "visibilityChanged": "The destination folder’s visibility changed. Review the folder before moving this deck.",
     "unsaved": "Save your changes to {name} before moving it.",
     "keptOriginal": "The copy was saved, but the move couldn’t finish. The original deck is still in its folder."
   },

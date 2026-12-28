@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { Check, Copy, Link2 } from 'lucide-react';
 
 import { formatShareExpiry } from '../deckSharing';
-import { copyShareLink, type DeckShareCreateState } from '../hooks/useDeckSharing';
+import { copyShareLink, type DeckShareCreateState, type FolderShare } from '../hooks/useDeckSharing';
 import type { FolderCheck } from '../hooks/useDeckList';
 import { folderBlocked, FolderCheckNotice } from './DeckUploadNotice';
 import { DeckDialogFrame } from './DeckDialogFrame';
@@ -20,13 +20,16 @@ type ShareDeckValues = z.infer<typeof shareDeckSchema>;
 export interface ShareDeckDialogProps {
   open: boolean;
   check?: FolderCheck;
+  folder?: FolderShare;
   defaultName: string;
   state: DeckShareCreateState;
   onClose: () => void;
   onCreate: (name: string) => void;
 }
 
-export function ShareDeckDialog({ open, check, defaultName, state, onClose, onCreate }: ShareDeckDialogProps) {
+export function ShareDeckDialog({
+  open, check, folder, defaultName, state, onClose, onCreate,
+}: ShareDeckDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const { control, handleSubmit, reset } = useForm<ShareDeckValues>({
@@ -71,12 +74,26 @@ export function ShareDeckDialog({ open, check, defaultName, state, onClose, onCr
     <DeckDialogFrame onClose={onClose} titleId={titleId}>
       <form
         onSubmit={submit}
-        className="relative w-full max-w-md rounded-xl bg-bg-surface border border-border-subtle shadow-glow overflow-hidden"
+        className={[
+          'relative flex max-h-[calc(100vh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-xl',
+          'bg-bg-surface border border-border-subtle shadow-glow',
+        ].join(' ')}
       >
-        <div className="px-5 py-4 border-b border-border-subtle">
+        <div className="shrink-0 px-5 py-4 border-b border-border-subtle">
           <h2 id={titleId} className="font-modern text-lg font-semibold text-text-primary">{t('DeckSharing.title')}</h2>
         </div>
-        <div className="px-5 py-4 space-y-3 text-sm text-text-secondary">
+        <div className="min-h-0 overflow-y-auto px-5 py-4 space-y-3 text-sm text-text-secondary">
+          {!created && folder?.decks && folder.decks.size > 0 && !check?.error && (
+            <div className="space-y-1 break-all">
+              <p className="font-semibold text-text-primary"><bdi>{folder.path}</bdi></p>
+              <p>{t('Decks.shareFolderReview')}</p>
+              <ul tabIndex={0} aria-label={folder.path} className="max-h-32 list-inside list-disc overflow-y-auto">
+                {Array.from(folder.decks, ([id, deck]) => (
+                  <li key={id}><bdi>{deck.name || t('TopBar.tab.deck', { id })}</bdi></li>
+                ))}
+              </ul>
+            </div>
+          )}
           {created ? (
             <>
               <p>{t(created.copied ? 'DeckSharing.createdCopied' : 'DeckSharing.created')}</p>
@@ -138,7 +155,7 @@ export function ShareDeckDialog({ open, check, defaultName, state, onClose, onCr
           <p role="status" className="sr-only">{announcement}</p>
           {state.status === 'failed' && <p role="alert" className="text-danger">{state.message}</p>}
         </div>
-        <div className="px-5 py-3 border-t border-border-subtle flex items-center justify-end gap-2">
+        <div className="shrink-0 px-5 py-3 border-t border-border-subtle flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}

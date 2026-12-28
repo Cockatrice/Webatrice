@@ -31,7 +31,9 @@ function setup(preloadedState = connected31State, endpoint: string | null = 'wss
   return { webClient, store, unmount };
 }
 
-const cube = create(Response_DeckListSchema, { root: { items: [{ name: 'Cube', folder: {} }] } });
+const cube = create(Response_DeckListSchema, { root: { items: [
+  { id: 11, name: 'Cube', folder: { items: [{ id: 2, name: 'Elves', file: { colorIdentity: 'G' } }] } },
+] } });
 const writeText = vi.fn();
 beforeEach(() => {
   writeText.mockResolvedValue(undefined);
@@ -53,7 +55,7 @@ describe('useDeckShareCreate', () => {
     act(() => store.dispatch(server.Actions.backendDecks({ deckList: cube })));
     act(() => {
       store.dispatch(server.Actions.deckListFailed({ responseCode: 3 }));
-      create$.create({ name: 'My folder', folderPath: 'Cube' });
+      create$.create({ name: 'My folder', folder: create$.reviewFolder('Cube') });
       visibility.toggle({ folderPath: 'Cube' }, 'private');
     });
     expect(create$.state).toEqual({ status: 'failed', message: 'Decks.folderUnavailable' });
@@ -68,11 +70,59 @@ describe('useDeckShareCreate', () => {
     expect(webClient.request.session.deckSetVisibility).toHaveBeenCalledExactlyOnceWith({ deckId: 4, isPublic: true });
   });
 
+  it('accepts reordered direct decks after refresh and sends only those IDs with their latest colours', () => {
+    const { webClient, store } = setup();
+    const listing = (refreshed: boolean) => {
+      const items = [
+        { id: 3, name: 'Elves', file: { colorIdentity: 'G' } },
+        { id: 4, name: 'Tempo', file: { colorIdentity: refreshed ? 'UB' : 'U' } },
+      ];
+      return create(Response_DeckListSchema, { root: { items: [{ id: 10, name: 'Cube', folder: { items: [
+        ...(refreshed ? items.reverse() : items),
+        { id: 11, name: 'Nested', folder: { items: [{ id: refreshed ? 6 : 5, name: 'Private', file: {} }] } },
+      ] } }] } });
+    };
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: listing(false) })));
+    const folder = create$.reviewFolder('Cube');
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: listing(true) })));
+    act(() => create$.create({ name: 'My cube', folder }));
+    expect(webClient.request.session.deckShareCreate).toHaveBeenCalledExactlyOnceWith(
+      { name: 'My cube', items: [{ deckId: 4, colorIdentity: 'UB' }, { deckId: 3, colorIdentity: 'G' }] }, expect.any(String),
+    );
+  });
+
+  it('refuses a changed folder at submit and even in the same dispatch before rerender', () => {
+    const { webClient, store } = setup();
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: cube })));
+    const folder = create$.reviewFolder('Cube');
+    const changed = create(Response_DeckListSchema, { root: { items: [
+      { id: 11, name: 'Cube', folder: { items: [{ id: 8, name: 'Elves', file: {} }] } },
+    ] } });
+    act(() => {
+      store.dispatch(server.Actions.backendDecks({ deckList: changed }));
+      create$.create({ name: 'Original', folder });
+    });
+    expect(create$.state).toEqual({ status: 'failed', message: 'Decks.folderUnavailable' });
+    act(() => create$.create({ name: 'Original', folder }));
+    expect(create$.state).toEqual({ status: 'failed', message: 'Decks.shareFolderChanged' });
+    expect(webClient.request.session.deckShareCreate).not.toHaveBeenCalled();
+  });
+
+  it.each([[], [3, 0], [3, 3], [3, -1]].map((ids) => ({ ids })))('rejects an empty or incomplete direct set $ids', ({ ids }) => {
+    const { webClient, store } = setup();
+    const items = ids.map((id) => ({ id, name: 'Deck', file: {} }));
+    const deckList = create(Response_DeckListSchema, { root: { items: [{ id: 12, name: 'Cube', folder: { items } }] } });
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList })));
+    act(() => create$.create({ name: 'My cube', folder: create$.reviewFolder('Cube') }));
+    expect(create$.state).toEqual({ status: 'failed', message: ids.length ? 'Decks.folderUnavailable' : 'Decks.shareFolderEmpty' });
+    expect(webClient.request.session.deckShareCreate).not.toHaveBeenCalled();
+  });
+
   it('blocks lookalike folder operations and still accepts deck IDs in those folders', () => {
     const { webClient, store } = setup();
     act(() => store.dispatch(server.Actions.backendDecks({ deckList: similarDeckFolders() })));
     act(() => {
-      create$.create({ name: 'Private', folderPath: 'wórk' });
+      create$.create({ name: 'Private', folder: create$.reviewFolder('wórk') });
       visibility.toggle({ folderPath: 'wórk' }, 'private');
     });
     expect(create$.state).toEqual({ status: 'failed', message: 'Decks.folderPathAmbiguous' });
@@ -91,7 +141,7 @@ describe('useDeckShareCreate', () => {
     const { webClient, store } = setup();
     act(() => store.dispatch(server.Actions.backendDecks({ deckList: deckPathSiblings() })));
     act(() => {
-      create$.create({ name: 'Private', folderPath: privatePath });
+      create$.create({ name: 'Private', folder: create$.reviewFolder(privatePath) });
       visibility.toggle({ folderPath: privatePath }, 'private');
     });
     expect(create$.state).toEqual({ status: 'failed', message: 'Decks.folderPathTooLong' });
@@ -99,11 +149,11 @@ describe('useDeckShareCreate', () => {
     expect(webClient.request.session.deckShareCreate).not.toHaveBeenCalled();
     expect(webClient.request.session.deckSetVisibility).not.toHaveBeenCalled();
     act(() => {
-      create$.create({ name: 'Public', folderPath: publicPath });
+      create$.create({ name: 'Public', folder: create$.reviewFolder(publicPath) });
       visibility.toggle({ folderPath: publicPath }, 'public');
     });
     expect(webClient.request.session.deckShareCreate).toHaveBeenCalledWith(
-      { name: 'Public', folderPath: publicPath }, expect.any(String),
+      { name: 'Public', items: [{ deckId: 1, colorIdentity: '' }] }, expect.any(String),
     );
     expect(webClient.request.session.deckSetVisibility).toHaveBeenCalledWith({ folderPath: publicPath, isPublic: false });
   });
@@ -120,9 +170,9 @@ describe('useDeckShareCreate', () => {
   it('sends the share, then builds the link to this page and copies it', async () => {
     const { webClient, store } = setup();
     act(() => store.dispatch(server.Actions.backendDecks({ deckList: cube })));
-    act(() => create$.create({ name: 'Shared decks', folderPath: 'Cube' }));
+    act(() => create$.create({ name: 'Shared decks', folder: create$.reviewFolder('Cube') }));
     expect(webClient.request.session.deckShareCreate).toHaveBeenCalledWith(
-      { name: 'Shared decks', folderPath: 'Cube' }, expect.any(String),
+      { name: 'Shared decks', items: [{ deckId: 2, colorIdentity: 'G' }] }, expect.any(String),
     );
     expect(create$.state).toEqual({ status: 'pending' });
 

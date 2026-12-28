@@ -48,6 +48,27 @@ describe('MoveDeckDialog', () => {
     expect(props.onMove).toHaveBeenCalledWith('');
   });
 
+  it('requires a new choice before an inherited deck can stay public instead of becoming private', () => {
+    const props = {
+      deck: { ...deck, visibility: 'inherited' as const }, folderPaths: ['', 'Cube', 'Cube/Old'],
+      onCancel: vi.fn(), onMove: vi.fn(),
+    };
+    const { rerender } = render(<MoveDeckDialog {...props} moveTarget={() => 'private'} />);
+    const select = screen.getByRole('combobox');
+    fireEvent.change(select, { target: { value: 'Cube/Old' } });
+    expect(screen.getByText('MoveDeck.becomesPrivate')).toBeVisible();
+    rerender(<MoveDeckDialog {...props} moveTarget={moveTarget} />);
+    expect(select).toHaveDisplayValue('MoveDeck.chooseFolder');
+    const submit = screen.getByRole('button', { name: 'MoveDeck.move' });
+    expect(submit).toBeDisabled();
+    fireEvent.submit(submit.closest('form')!);
+    expect(props.onMove).not.toHaveBeenCalled();
+    fireEvent.change(select, { target: { value: 'Cube/Old' } });
+    expect(screen.getByText('MoveDeck.staysPublic')).toBeVisible();
+    fireEvent.click(submit);
+    expect(props.onMove).toHaveBeenCalledExactlyOnceWith('Cube/Old');
+  });
+
   it('explains when a deck will lose its inherited visibility', () => {
     const props = { deck: { ...deck, visibility: 'inherited' as const }, folderPaths: ['', 'Cube'], moveTarget };
     render(<MoveDeckDialog {...props} onCancel={vi.fn()} onMove={vi.fn()} />);

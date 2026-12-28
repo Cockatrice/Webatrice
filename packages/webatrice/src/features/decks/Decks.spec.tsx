@@ -271,7 +271,7 @@ describe('Decks sharing (Servatrice 3.1)', () => {
           id: 3, name: 'Burn', file: create(ServerInfo_DeckStorage_FileSchema, { creationTime: 1, isPublic: true }),
         }),
         create(ServerInfo_DeckStorage_TreeItemSchema, {
-          name: 'Cube',
+          id: 11, name: 'Cube',
           folder: create(ServerInfo_DeckStorage_FolderSchema, {
             items: [
               create(ServerInfo_DeckStorage_TreeItemSchema, { id: 4, name: 'Elves', file: create(ServerInfo_DeckStorage_FileSchema, {}) }),
@@ -350,14 +350,17 @@ describe('Decks sharing (Servatrice 3.1)', () => {
     expect(submit).toBeDisabled();
     expect(webClient.request.session.deckShareCreate).not.toHaveBeenCalled();
     expect(webClient.request.session.deckNewDir).not.toHaveBeenCalled();
-    act(() => store.dispatch(server.Actions.backendDecks({ deckList: storage })));
+    const fresh = create(Response_DeckListSchema, { root: { items: [
+      { id: 11, name: 'Cube', folder: { items: [{ id: 4, name: 'Elves', file: {} }, { name: 'Nested', folder: {} }] } },
+    ] } });
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: fresh })));
     expect(input).toHaveValue('My cube');
     fireEvent.click(submit);
     if (creating) {
       await waitFor(() => expect(webClient.request.session.deckNewDir).toHaveBeenCalledExactlyOnceWith('Cube', 'My cube'));
     } else {
       await waitFor(() => expect(webClient.request.session.deckShareCreate).toHaveBeenCalledExactlyOnceWith(
-        { name: 'My cube', folderPath: 'Cube' }, expect.any(String),
+        { name: 'My cube', items: [{ deckId: 4, colorIdentity: '' }] }, expect.any(String),
       ));
     }
   });
@@ -391,14 +394,61 @@ describe('Decks sharing (Servatrice 3.1)', () => {
     expect(writeText).not.toHaveBeenCalled();
   });
 
-  it('shares a folder\'s decks by path', async () => {
-    const { webClient } = renderLoaded();
+  it.each(['folder', 'replacement', 'addition'])('requires a new folder review after a refreshed %s', async (change) => {
+    const user = userEvent.setup();
+    const { webClient, store } = renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Decks.list.refreshLabel' }));
+    folderAction('Cube', 'DeckGridToolbar.shareFolder');
+    const dialog = within(screen.getByRole('dialog'));
+    const submit = dialog.getByRole('button', { name: 'DeckSharing.create' });
+    expect(submit).toBeDisabled();
+    const items = [{ id: change === 'replacement' ? 8 : 4, name: 'Elves', file: {} }];
+    if (change === 'addition') {
+      items.push({ id: 7, name: 'Private', file: {} });
+    }
+    const deckList = create(Response_DeckListSchema, { root: { items: [
+      { id: change === 'folder' ? 12 : 11, name: 'Cube', folder: { items } },
+    ] } });
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList })));
+    expect(submit).toBeDisabled();
+    expect(dialog.getByRole('alert')).toHaveTextContent('Decks.shareFolderChanged');
+    await user.click(dialog.getByRole('textbox'));
+    await user.keyboard('{Enter}');
+    fireEvent.submit(submit.closest('form')!);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(webClient.request.session.deckShareCreate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'DeckGridToolbar.folderActions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'DeckGridToolbar.shareFolder' }));
+    const review = within(screen.getByRole('dialog'));
+    expect(review.getByText('Cube')).toBeVisible();
+    expect(review.getAllByRole('listitem')).toHaveLength(items.length);
+    await user.click(review.getByRole('textbox'));
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(webClient.request.session.deckShareCreate).toHaveBeenCalledExactlyOnceWith({
+      name: 'DeckSharing.defaultDecksName', items: items.map(({ id }) => ({ deckId: id, colorIdentity: '' })),
+    }, expect.any(String)));
+  });
+
+  it('keeps the pending result visible if a folder changes after submitting the reviewed IDs', async () => {
+    const { webClient, store } = renderLoaded();
     folderAction('Cube', 'DeckGridToolbar.shareFolder');
     fireEvent.click(screen.getByRole('button', { name: /DeckSharing.create/ }));
     await waitFor(() => expect(webClient.request.session.deckShareCreate).toHaveBeenCalledWith({
       name: 'DeckSharing.defaultDecksName',
-      folderPath: 'Cube',
+      items: [{ deckId: 4, colorIdentity: '' }],
     }, expect.any(String)));
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: create(Response_DeckListSchema, { root: {} }) })));
+    expect(screen.queryByText('Decks.shareFolderChanged')).toBeNull();
+    expect(screen.getByRole('button', { name: 'DeckSharing.create' })).toBeDisabled();
+    await act(async () => {
+      store.dispatch(server.Actions.deckShareCreated({
+        requestId: vi.mocked(webClient.request.session.deckShareCreate).mock.calls[0][1],
+        share: create(Response_DeckShareCreateSchema, { token: 'mycube', itemCount: 1 }),
+      }));
+    });
+    expect(screen.getByDisplayValue(/#share=mycube&/)).toHaveAccessibleName('DeckSharing.linkLabel');
   });
 
   it('publishes and unpublishes, and reports a rejected change', () => {

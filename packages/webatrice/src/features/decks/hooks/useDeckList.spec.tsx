@@ -595,6 +595,81 @@ describe('useDeckList', () => {
       registry.dispose();
     });
 
+    function inheritedTree(targetPublic = false) {
+      return create(Response_DeckListSchema, { root: { items: [
+        { id: 8, name: 'Shared', folder: { isPublic: true, items: [{ id: 3, name: 'Burn', file: { colorIdentity: 'R' } }] } },
+        { id: 9, name: 'Modern', folder: { isPublic: targetPublic, items: [{ id: 10, name: 'Old', folder: {} }] } },
+      ] } });
+    }
+
+    it.each(['click', 'listing', 'download', 'upload'])('stops an inherited move if a public ancestor appears at %s', (stage) => {
+      const { webClient, store, listForMove } = setup('Shared');
+      act(() => store.dispatch(server.Actions.backendDecks({ deckList: inheritedTree() })));
+      const reviewed = latest;
+      expect(reviewed.decks[0].visibility).toBe('inherited');
+      expect(reviewed.moveTarget('Modern/Old')).toBe('private');
+      const done = vi.fn();
+      const publish = () => store.dispatch(server.Actions.deckVisibilityChanged({ folderPath: 'Modern', isPublic: true }));
+      act(() => {
+        if (stage === 'click') {
+          publish();
+        }
+        reviewed.moveDeck(reviewed.decks[0], 'Modern/Old', done);
+      });
+      if (stage === 'listing') {
+        act(() => store.dispatch(server.Actions.backendDecks({ deckList: inheritedTree(true) })));
+      } else if (stage === 'download' || stage === 'upload') {
+        const requestId = listForMove(inheritedTree());
+        act(() => {
+          if (stage === 'download') {
+            publish();
+          }
+          store.dispatch(server.Actions.deckDownloaded({ deckId: 3, deck: COD('modern'), requestId }));
+          if (stage === 'upload') {
+            publish();
+            store.dispatch(server.Actions.deckUpload({
+              path: 'Modern/Old', requestId, treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, { id: 12, name: 'Burn' }),
+            }));
+          }
+        });
+      }
+      expect(done).toHaveBeenCalledOnce();
+      expect(latest.storageError).toBe(stage === 'upload' ? 'MoveDeck.keptOriginal' : 'MoveDeck.visibilityChanged');
+      expect(webClient.request.session.deckUpload).toHaveBeenCalledTimes(stage === 'upload' ? 1 : 0);
+      expect(webClient.request.session.deckDel).not.toHaveBeenCalled();
+    });
+
+    it.each(['pending', 'failed'])('refuses an upload while another list refresh is %s', (status) => {
+      const { webClient, store, listForMove } = setup('Shared');
+      act(() => store.dispatch(server.Actions.backendDecks({ deckList: inheritedTree() })));
+      act(() => latest.moveDeck(latest.decks[0], 'Modern/Old'));
+      const requestId = listForMove(inheritedTree());
+      act(() => {
+        latest.refresh();
+        if (status === 'failed') {
+          store.dispatch(server.Actions.deckListFailed({ responseCode: 3 }));
+        }
+        store.dispatch(server.Actions.deckDownloaded({ deckId: 3, deck: COD('modern'), requestId }));
+      });
+      expect(latest.storageError).toBe('Decks.moveFailed');
+      expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
+      expect(webClient.request.session.deckDel).not.toHaveBeenCalled();
+    });
+
+    it.each([false, true])('moves an inherited deck when the reviewed public flag stays %s', (isPublic) => {
+      const { webClient, store, downloadForMove } = setup('Shared');
+      act(() => store.dispatch(server.Actions.backendDecks({ deckList: inheritedTree(isPublic) })));
+      act(() => latest.moveDeck(latest.decks[0], 'Modern/Old'));
+      const requestId = downloadForMove(3, inheritedTree(isPublic));
+      expect(webClient.request.session.deckUpload).toHaveBeenCalledExactlyOnceWith(
+        'Modern/Old', 0, COD('modern'), false, 'R', requestId,
+      );
+      act(() => store.dispatch(server.Actions.deckUpload({
+        path: 'Modern/Old', requestId, treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, { id: 12, name: 'Burn' }),
+      })));
+      expect(webClient.request.session.deckDel).toHaveBeenCalledExactlyOnceWith(3);
+    });
+
     it('refuses a previously private destination with a new public ancestor during download', () => {
       const { webClient, store, listForMove } = setup();
       act(() => store.dispatch(server.Actions.backendDecks({ deckList: folderTree() })));

@@ -36,12 +36,14 @@ import { useDeckFileDownloads } from './hooks/useDeckFileDownloads';
 import { useDeckGrid } from './hooks/useDeckGrid';
 import { useDeckList } from './hooks/useDeckList';
 import { useDeckListViewMode } from './hooks/useDeckListViewMode';
-import { useDeckShareCreate, useDeckSharingSupported, useDeckVisibility } from './hooks/useDeckSharing';
+import { type FolderShare, useDeckShareCreate, useDeckSharingSupported, useDeckVisibility } from './hooks/useDeckSharing';
 import { useDeckShareLinks } from './hooks/useDeckShareLinks';
 import { dragHasFiles, fromDataTransfer, type SourceFile } from './migration/fileSources';
 import { MigrationDialog } from './migration/MigrationDialog';
 
 const FOLDER_PARAM = 'folder';
+
+type ShareTarget = { deckId: number } | { folder: FolderShare };
 
 function Decks() {
   const navigate = useNavigate();
@@ -91,7 +93,7 @@ function Decks() {
   const sharingSupported = useDeckSharingSupported();
   const share = useDeckShareCreate();
   const visibility = useDeckVisibility();
-  const [shareTarget, setShareTarget] = useState<{ deckId: number } | { folderPath: string } | null>(null);
+  const [shareTarget, setShareTarget] = useState<ShareTarget | null>(null);
   const [shareLinksOpen, setShareLinksOpen] = useState(false);
   const [openLinkOpen, setOpenLinkOpen] = useState(false);
 
@@ -111,17 +113,30 @@ function Decks() {
   useShortcut('deck.load', () => setImportOpen(true), { scope: ShortcutScope.DECK_EDITOR, enabled: list.isConnected });
   const shareLinks = useDeckShareLinks(shareLinksOpen);
 
-  const startShare = (target: { deckId: number } | { folderPath: string }) => {
+  const startShare = (target: ShareTarget) => {
     share.reset();
     setShareTarget(target);
   };
 
+  const checkShareFolder = () => {
+    if (!shareTarget || !('folder' in shareTarget) || share.state.status === 'pending' || share.state.status === 'created') {
+      return undefined;
+    }
+    if (list.folderCheck.pending || list.folderCheck.error) {
+      return list.folderCheck;
+    }
+    const error = requestedPath === shareTarget.folder.path
+      ? share.folderItems(shareTarget.folder).error : t('Decks.shareFolderChanged');
+    return { ...list.folderCheck, error };
+  };
+  const shareCheck = checkShareFolder();
+
   const createShare = (name: string) => {
-    if (!shareTarget || !list.isConnected) {
+    if (!shareTarget || !list.isConnected || shareCheck?.pending || shareCheck?.error) {
       return;
     }
-    share.create('folderPath' in shareTarget
-      ? { name, folderPath: shareTarget.folderPath }
+    share.create('folder' in shareTarget
+      ? { name, folder: shareTarget.folder }
       : { name, items: [{ deckId: shareTarget.deckId }] });
   };
 
@@ -269,7 +284,7 @@ function Decks() {
               onNewFolder: () => setNewFolderOpen(true),
               onDownload: () => files.download(list.decksUnder(currentFolder.path), currentFolder.path),
               onDelete: () => setPendingFolderDelete({ folder: currentFolder, listing: list.listing }),
-              onShare: sharingSupported ? () => startShare({ folderPath: currentFolder.path }) : undefined,
+              onShare: sharingSupported ? () => startShare({ folder: share.reviewFolder(currentFolder.path) }) : undefined,
               onTogglePublic: sharingSupported
                 ? () => visibility.toggle({ folderPath: currentFolder.path }, currentFolder.visibility)
                 : undefined,
@@ -407,7 +422,8 @@ function Decks() {
 
       <ShareDeckDialog
         open={shareTarget != null}
-        check={shareTarget && 'folderPath' in shareTarget ? list.folderCheck : undefined}
+        check={shareCheck}
+        folder={shareTarget && 'folder' in shareTarget ? shareTarget.folder : undefined}
         defaultName={t('DeckSharing.defaultDecksName')}
         state={share.state}
         onClose={() => {
