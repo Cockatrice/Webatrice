@@ -63,8 +63,11 @@ jobs:
           config="$(jq -anc --arg id "$RR_GA_KEY" '{RR_GA_KEY: $id}')"
           if [ -f build/env.json ]; then
             printf '%s\n' "$config" > build/env.json
-          else
+          elif [ -f build/env.js ]; then
             printf 'window.Cockatrice = window.Cockatrice || {};\nwindow.Cockatrice.env = %s;\n' "$config" > build/env.js
+          else
+            echo "Release predates analytics. Both configs will be disabled." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
           if [ -n "$RR_GA_KEY" ]; then
             echo "RR_GA_KEY set for this environment" >> "$GITHUB_STEP_SUMMARY"

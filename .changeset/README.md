@@ -56,9 +56,15 @@ If the source commits differ, compare the CI head SHA with the Release run SHA. 
 
 1. Run [Deploy](../.github/workflows/deploy.yml) on `master` with `stage` and the exact published app tag. Leave `current_sha` blank. This verifies the archive against the release workflow and tag, then compares the public site with the pinned SSH destination without uploading.
 2. Review the target and preview. To apply, repeat the same selection with the **current live commit** from that environment’s preview. If it changed, preview again. The upload leaves unrelated files in place and disables the unused analytics config format on upgrades and rollbacks.
-3. Check the staging app. Repeat the preview and apply steps for `prod` with the same tag and production’s own current SHA. Production requires staging to serve the selected archive’s index and version. To roll back, follow the same sequence with an earlier verified tag.
+3. Check the staging app. Repeat the preview and apply steps for `prod` with the same tag and production’s own current SHA. Production requires the staging marker and the exact staging index, version and `sw.js` for that release.
 
-If an upload or public verification fails, inspect the site, config caches and SSH destination before another preview. Verify the environment’s `SITE_URL` and the host key for port 4924 independently. A staging site with a verified `webatrice-environment.txt` marker can proceed while production is offline. An unmarked staging site in that situation allows diagnostics only. Restore production visibility or have a host administrator independently verify the staging web root before creating a missing marker containing the exact staging URL and a newline. Never replace a conflicting marker or bypass host verification.
+**First deployment.** Verify each environment’s `SITE_URL`, SSH host key for port 4924 and separate web root. Keep other writers off the root during deployment. Deploy creates `webatrice-environment.txt` once and checks it over HTTPS and SSH before uploading the app. Never replace a conflicting marker or bypass host verification.
+
+If production returns upstream errors during the first staging deployment, both preview and apply check for SSH account restrictions that would block cleanup. If the check fails, have the host administrator independently verify the staging web root and create the missing marker there with the exact staging URL and a newline.
+
+After a successful check, applying creates one random `webatrice-check-*.txt` file. Staging must serve its exact contents over HTTPS without a redirect. Deploy removes only the file it created, using a checksum and a single-file rsync read. If the run stops or cleanup fails, have the host administrator inspect the exact filename in the run summary before retrying. A preview never creates this file.
+
+**Rollback.** Repeat the same steps with an earlier verified tag. For 5.1.0 through 5.3.0, Deploy adds a small `sw.js` that clears Webatrice caches for its scope and unregisters on the next browser update check. It leaves open tabs in place. Version 5.1.0 disables both analytics configs. If public verification fails, check the destination and caches for the app, worker and both configs before another preview.
 
 ## Cross-package coordination
 

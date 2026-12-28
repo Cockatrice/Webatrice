@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import shlex
 import subprocess
 import sys
@@ -18,13 +19,35 @@ SITES = {"stage": "https://webatrice.beta.cockatrice.us", "prod": "https://play.
 SHA = re.compile(r"[0-9a-f]{40}")
 NUMBER = r"(?:0|[1-9][0-9]*)"
 MARKER = "webatrice-environment.txt"
+CREATED = (b"<f+++++++++\n", b">f+++++++++\n")
+# The test body is 64 hex digits and a newline. Check the same options before creating it.
+PROOF_CLEANUP = ("--existing", "--remove-source-files", "--max-size=65")
 AMBIGUOUS = f"Cannot distinguish this unmarked site. Check both sites or seed {MARKER} at a verified web root."
 JS_PREFIX = b"window.Cockatrice = window.Cockatrice || {};\nwindow.Cockatrice.env = "
 DISABLED = b'{"RR_GA_KEY":""}'
+# Pre-worker releases never update an existing registration themselves.
+# Retire it on the browser's next update without reloading any open tab.
+RETIRE_SW = b"""self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    try {
+      const prefix = 'webatrice:' + new URL(self.registration.scope).pathname + ':';
+      const names = await caches.keys();
+      await Promise.all(names.filter(name => name.startsWith(prefix)).map(name => caches.delete(name)));
+    } finally {
+      await self.registration.unregister();
+    }
+  })());
+});
+"""
 
 
 class DeployError(Exception):
     pass
+
+
+class Unavailable(DeployError):
+    """An explicit upstream outage, never a redirect, TLS error or malformed response."""
 
 
 def require(condition, reason):
@@ -81,6 +104,7 @@ def extract(archive, sha):
                     "Expected only unique app files and directories under build/")
             names.add(entry.name)
         require(not {"build/env.js", "build/env.json"} <= names, "Ambiguous runtime config in archive")
+        require(f"build/{MARKER}" not in names, "Release contains an environment marker")
         bundle.extractall(filter="data")
     require(Path("build/version.txt").read_bytes() in (sha.encode(), f"{sha}\n".encode()),
             "Archive commit does not match the release tag")
@@ -109,15 +133,23 @@ def prepare(tag):
             "--signer-workflow", f"{REPO}/.github/workflows/release.yml",
             "--source-ref", "refs/heads/master", "--source-digest", sha)
         extract(archive, sha)
+    worker = Path("build/sw.js")
+    if match[1] in ("5.1.0", "5.2.0", "5.3.0"):
+        require(not worker.exists(), "Unexpected service worker in legacy release")
+        worker.write_bytes(RETIRE_SW)
+    else:
+        require(worker.is_file() and worker.stat().st_size, "Missing service worker in release")
     report(f"Verified {tag} at {sha}")
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
         print(f"sha={sha}", file=output)
 
 
 def get(site, name, optional=False):
-    reply = run("curl", "--silent", "--max-time", "10", "--max-filesize", "1048576",
+    reply = run("curl", "--disable", "--silent", "--max-time", "10", "--max-filesize", "1048576",
                 "--header", "Cache-Control: no-cache", "--write-out", "%{http_code}", f"{site}/{name}")
     status = reply[-3:].decode() if reply[-3:].isdigit() else "invalid status"
+    if status in ("502", "503", "504", "520", "521", "522", "523", "524"):
+        raise Unavailable(f"Unavailable {site}/{name}, HTTP {status}")
     if optional and status == "404":
         return None
     require(status == "200" and reply[:-3], f"Expected nonempty {site}/{name}, got HTTP {status}")
@@ -128,8 +160,9 @@ def marker(site):
     return f"{site}\n".encode()
 
 
-def public_files(site):
-    version = get(site, "version.txt")
+def public_files(site, version=None):
+    if version is None:
+        version = get(site, "version.txt")
     require(re.fullmatch(rb"[0-9a-f]{40}\n?", version), f"Invalid public version at {site}")
     index = get(site, "index.html")
     require(re.search(rb"<html(?:\s|>)", index, re.I), f"Invalid public index at {site}")
@@ -152,26 +185,76 @@ def measurement_id(name, body):
     return match[1]
 
 
+def require_outage(name):
+    try:
+        get(SITES["prod"], name, optional=True)
+    except Unavailable:
+        return
+    raise DeployError("Production responded during the staging check. Verify the web roots and preview again.")
+
+
 def check_peer(site, files, release):
-    if site == SITES["stage"] and MARKER in files:
-        return
-    peer = SITES["stage"] if site == SITES["prod"] else SITES["prod"]
-    other = public_files(peer)
-    if peer == SITES["stage"]:
-        require(all(other[k] == v for k, v in release.items()), "Verify this release on staging first")
-    if MARKER in files or MARKER in other:
-        return
-    if files["version.txt"].strip() != other["version.txt"].strip():
-        return
-    # Equal unmarked builds need independent evidence. Compare the active
-    # setting, then require the same public config bytes at the SSH root.
-    name = "env.js" if b'src="/env.js"' in files["index.html"] else "env.json"
-    body = get(site, name)
-    require(measurement_id(name, body) != measurement_id(name, get(peer, name)), AMBIGUOUS)
-    files[name] = body
+    """Return whether an unmarked staging root still needs a public challenge."""
+    if site == SITES["prod"]:
+        stage = SITES["stage"]
+        require(public_files(stage) == {**release, MARKER: marker(stage)}
+                and get(stage, "sw.js") == Path("build/sw.js").read_bytes(),
+                "Verify this release on staging first")
+        return False
+
+    peer = SITES["prod"]
+    try:
+        version = get(peer, "version.txt")
+    except Unavailable:
+        # Mixed responses or a later failed request are not evidence of an outage.
+        require_outage("index.html")
+        require_outage(MARKER)
+        return MARKER not in files
+
+    other = public_files(peer, version)
+    if MARKER not in files and MARKER not in other and version.strip() == files["version.txt"].strip():
+        # Equal unmarked builds need distinct active settings, also checked over SSH.
+        name = "env.js" if b'src="/env.js"' in files["index.html"] else "env.json"
+        body = get(site, name)
+        require(measurement_id(name, body) != measurement_id(name, get(peer, name)), AMBIGUOUS)
+        files[name] = body
+    return False
 
 
-def prepare_upload(site):
+def prove_staging(root, rsync, destination):
+    name = f"webatrice-check-{secrets.token_hex(16)}.txt"
+    body = secrets.token_hex(32).encode() + b"\n"
+    directory = root / "proof"
+    directory.mkdir()
+    path = directory / name
+    path.write_bytes(body)
+    path.chmod(0o444)
+    # A changed source must never be accepted by the cleanup transfer.
+    directory.chmod(0o500)
+    require(not os.access(directory, os.W_OK), "Staging proof requires an unprivileged runner")
+    report(f"Testing staging with {name}. If interrupted, ask the host administrator to inspect this file.")
+    try:
+        created = run(*rsync, "--ignore-existing", str(path), destination)
+        require(created in CREATED, "No confirmation of a new file")
+    except DeployError as error:
+        raise DeployError(f"Creation uncertain. Have the host administrator inspect {name}. {error}") from error
+    try:
+        require(get(SITES["stage"], name) == body, "Staging did not serve the exact test file")
+        require_outage(name)
+    finally:
+        try:
+            require(not run(*rsync, "--dry-run", str(path), destination), "Test file changed")
+            # Pull exactly our file into its read-only directory. An equal checksum
+            # acknowledges it without writing. A replacement cannot be copied, so
+            # --remove-source-files won't remove it. Confirm absence afterwards.
+            result = run(*rsync, *PROOF_CLEANUP, destination + name, str(directory) + "/")
+            require(not result and run(*rsync, "--dry-run", "--ignore-existing", str(path), destination)
+                    in CREATED, "Test file removal was not confirmed")
+        except DeployError as error:
+            raise DeployError(f"Cleanup uncertain. Have the host administrator inspect {name}. {error}") from error
+
+
+def prepare_upload():
     # The workflow fills the format shipped by the archive. With no deletion
     # pass we must actively disable the other format on upgrade and rollback.
     config = {"env.json": DISABLED + b"\n", "env.js": JS_PREFIX + DISABLED + b";\n"}
@@ -180,8 +263,7 @@ def prepare_upload(site):
         if not path.exists():
             path.write_bytes(disabled)
         config[name] = path.read_bytes()
-    Path("build", MARKER).write_bytes(marker(site))
-    return config
+    return {**config, "sw.js": Path("build/sw.js").read_bytes()}
 
 
 def sync(env):
@@ -195,14 +277,7 @@ def sync(env):
     files = public_files(site)
     live = files["version.txt"].decode().strip()
     require(not current or current == live, "The live commit changed. Preview again.")
-    # A failed peer check must prevent uploads, but still allow a diagnostic
-    # comparison of this site's public files and its pinned SSH destination.
-    blocker = None
-    try:
-        check_peer(site, files, release)
-    except DeployError as error:
-        blocker = str(error)
-    config = prepare_upload(site)
+    config = prepare_upload()
 
     user, host = env["DEPLOY_USER"], env["DEPLOY_HOST"]
     require(re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*", user)
@@ -222,34 +297,57 @@ def sync(env):
                           "-o", "GlobalKnownHostsFile=/dev/null",
                           "-o", f"UserKnownHostsFile={pins}"])
 
-        def rsync(*args):
-            return run("rsync", "-e", ssh, "--checksum", "--out-format=%i", "--timeout=60",
-                       *args, f"{user}@{host}:./")
+        rsync = ("rsync", "-e", ssh, "--checksum", "--out-format=%i", "--timeout=60")
+        destination = f"{user}@{host}:./"
+        identity = root / MARKER
+        identity.write_bytes(marker(site))
+        identity.chmod(0o644)
 
-        # No remote shell or listing. Compare only known public files.
-        for name, body in files.items():
-            (root / name).write_bytes(body)
-        changes = rsync("--dry-run", *(str(root / name) for name in files))
-        require(not changes, "The SSH destination differs from the public site. Check the account and web root.")
-        if MARKER not in files:
-            # --ignore-existing skips *any* existing marker, including an
-            # unexpected link. Only a new regular file is safe to bootstrap.
-            change = rsync("--dry-run", "--ignore-existing", f"build/{MARKER}")
-            require(change in (b"<f+++++++++\n", b">f+++++++++\n"), "Unexpected marker at the SSH destination")
-        if blocker:
-            report("SSH authentication and public file comparison passed. Deployment blocked. No files uploaded.")
-            if target == "stage" and blocker != AMBIGUOUS:
-                report(AMBIGUOUS)
-            raise DeployError(blocker)
+        def check_destination():
+            require(public_files(site) == files, "Public site changed. Preview again.")
+            compare = files.copy()
+            challenge = check_peer(site, compare, release)
+            for name, body in compare.items():
+                (root / name).write_bytes(body)
+            changes = run(*rsync, "--dry-run", *(str(root / name) for name in compare), destination)
+            require(not changes, "The SSH destination differs from the public site. Check the account and web root.")
+            if MARKER not in files:
+                change = run(*rsync, "--dry-run", "--ignore-existing", str(identity), destination)
+                require(change in CREATED, "Unexpected marker at the SSH destination")
+            return challenge
+
+        challenge = check_destination()
         if MARKER not in files:
             report(f"First deployment will add {MARKER} for {site}.")
-        options = ("--recursive", "--delay-updates", "build/")
-        preview = rsync("--dry-run", *options)
+        if challenge:
+            # A non-recursive pull skips the directory. Restricted accounts can
+            # reject readback or removal here, before we create a file.
+            empty = root / "empty"
+            empty.mkdir()
+            try:
+                run(*rsync, "--dry-run", *PROOF_CLEANUP, destination, str(empty) + "/")
+            except DeployError as error:
+                raise DeployError(
+                    f"Cannot confirm staging cleanup permissions. Have the host administrator "
+                    f"verify the staging root and create the missing {MARKER}. {error}"
+                ) from error
+            report("Production is unavailable. Applying will first create, verify and remove one staging test file.")
+        options = ("--recursive", "--delay-updates", f"--exclude=/{MARKER}", "build/", destination)
+        preview = run(*rsync, "--dry-run", *options)
         report(f"Current SHA for {site} is {live}. Previewed changes: {len(preview.splitlines())}.")
         if not current:
             report("Dry run complete. No files uploaded.")
             return
-        rsync(*options)
+        require(check_destination() == challenge, "Peer status changed. Preview again.")
+        if challenge:
+            prove_staging(root, rsync, destination)
+            require(check_destination(), "Peer status changed. Preview again.")
+        if MARKER not in files:
+            created = run(*rsync, "--ignore-existing", str(identity), destination)
+            require(created in CREATED, "Marker creation was not confirmed. Inspect the destination.")
+            files[MARKER] = marker(site)
+            check_destination()
+        run(*rsync, *options)
 
     for attempt in range(10):
         try:
@@ -262,7 +360,7 @@ def sync(env):
             pass
         if attempt < 9:
             time.sleep(5)
-    raise DeployError("Upload completed but public verification failed. Check the site, marker and config caches.")
+    raise DeployError("Upload completed but public verification failed. Check the site, marker, worker and config caches.")
 
 
 if __name__ == "__main__":
