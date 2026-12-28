@@ -8,7 +8,8 @@ export async function checkServiceWorkerBuild(directory, base) {
   const manifest = JSON.parse(await readFile(path.join(directory, 'sw-manifest.json'), 'utf8'));
   const worker = await readFile(path.join(directory, 'sw.js'), 'utf8');
   assert.equal(manifest.base, base);
-  const files = (await listFiles(directory)).filter((file) => !['sw.js', 'sw-manifest.json'].includes(file));
+  const files = (await listFiles(directory))
+    .filter((file) => !['sw.js', 'sw-manifest.json', 'env.json'].includes(file));
   assert.deepEqual(manifest.precache, files.filter(shouldPrecache).map((file) => `${base}${file}`));
   assert.deepEqual(manifest.publicFiles, files.filter((file) => !file.startsWith('assets/') && file !== 'index.html')
     .map((file) => `${base}${file}`));

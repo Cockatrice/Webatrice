@@ -29,7 +29,9 @@ export default function serviceWorkerPlugin() {
     },
     async closeBundle() {
       const directory = path.resolve(config.root, config.build.outDir);
-      const files = (await listFiles(directory)).filter((file) => !['sw.js', 'sw-manifest.json'].includes(file));
+      // env.json is replaced after the build. Never serve it from a worker cache.
+      const files = (await listFiles(directory))
+        .filter((file) => !['sw.js', 'sw-manifest.json', 'env.json'].includes(file));
       const base = new URL(config.base, 'https://build.invalid').pathname;
       const hash = createHash('sha256').update(base);
       const workerEntry = fileURLToPath(new URL('../src/services/serviceWorker/worker.ts', import.meta.url));

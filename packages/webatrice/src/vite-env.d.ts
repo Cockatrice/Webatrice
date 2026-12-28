@@ -13,12 +13,7 @@ interface Window {
   // keeps the surface minimal without pulling in @types/gtag.
   gtag?: (...args: unknown[]) => void;
   dataLayer?: unknown[];
-  // Namespaced runtime config injected per-deploy by public/env.js
-  // (overwritten by .github/workflows/deploy.yml from the RR_GA_KEY variable).
   Cockatrice?: {
-    env?: {
-      RR_GA_KEY?: string;
-    };
     browserSupport?: {
       missingRequired: string[];
       missingOptional: string[];

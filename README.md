@@ -88,6 +88,12 @@ Produced by `prebuild.js` on every `npm start` / `npm run build`. Don't edit the
 | `src/images/countries/*.svg` | Gitignored | Country flag SVGs copied from `vendor/cockatrice/cockatrice/resources/countries/` (sparse-checkout from the Cockatrice submodule). Materialized by `prebuild.js`. |
 | `src/i18n-default.json` | **Committed** | Merged i18n catalog. Regenerate with `npm run translate` and commit whenever it changes. |
 
+## Analytics on custom hosts
+
+Webatrice ships with Google Analytics disabled. To enable it, put your measurement ID in `env.json` beside `index.html`, for example `{"RR_GA_KEY":"G-XXXXXXXXXX"}`. Restore `{"RR_GA_KEY":""}` to disable analytics on the next reload. Serve the file with `Cache-Control: no-store` and check that `env.json?sw-disable` returns the current JSON. The app starts without analytics if it cannot read a valid ID.
+
+If your deployment writes `env.js`, switch to `env.json` for releases that ship it. Clear the unused file on upgrades and rollbacks. The [Deploy workflow](.github/workflows/deploy.yml) handles both formats automatically.
+
 ## Further reading
 
 - [.github/instructions/root.instructions.md](.github/instructions/root.instructions.md) — architecture deep dive, conventions, and domain-knowledge invariants for working in this directory (the canonical AI-tool instruction surface for this package)

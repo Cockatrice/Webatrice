@@ -72,9 +72,8 @@ if (isCardPreviewPopup) {
   followBootColorScheme();
 }
 
-// Bootstrap Google Analytics from the per-deploy runtime config. No-ops when no
-// measurement id was injected for this environment (see services/analytics.ts).
-initAnalytics();
+// A slow or unavailable runtime config must never hold up the app.
+void initAnalytics();
 
 const container = document.getElementById('root');
 const root = createRoot(container!);
