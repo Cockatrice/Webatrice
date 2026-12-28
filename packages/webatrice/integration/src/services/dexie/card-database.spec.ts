@@ -66,7 +66,8 @@ describe('card database sources (real Dexie)', () => {
     ]);
     const [main] = await cardDatabaseService.listSources();
     expect(main).toMatchObject({ id: 'main', kind: 'main', fileName: 'cards.xml', sourceVersion: '5.2.1' });
-    expect(main.xml).toBeUndefined();
+    expect(main).not.toHaveProperty('xml');
+    expect(await cardDatabaseService.hasSourceXml(main.id, cardsXml)).toBe(true);
     expect((await dexieService.info.get('singleton'))?.source).toBe('oracle-local-fs');
   });
 

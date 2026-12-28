@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HostDTO } from '@app/services';
 import { Host } from '@app/types';
@@ -11,6 +11,12 @@ const makeRow = (overrides: Partial<Host> = {}): Host => ({
   editable: false,
   ...overrides,
 });
+
+async function addHost(overrides: Partial<Host>) {
+  const id = await HostDTO.add(makeRow(overrides));
+  assert(typeof id === 'number', 'HostDTO.add should return a numeric ID');
+  return id;
+}
 
 beforeEach(async () => {
   // Shared setup.ts installs fake timers for the websocket suite's
@@ -26,8 +32,7 @@ describe('HostDTO (real Dexie)', () => {
   });
 
   it('add returns an auto-incremented id and makes the row retrievable by get(id)', async () => {
-    const id = (await HostDTO.add(makeRow({ name: 'A' }))) as number;
-    expect(typeof id).toBe('number');
+    const id = await addHost({ name: 'A' });
 
     const loaded = await HostDTO.get(id);
     expect(loaded).toBeDefined();
@@ -48,7 +53,7 @@ describe('HostDTO (real Dexie)', () => {
   });
 
   it('save() on a loaded instance upserts the same row (does not duplicate)', async () => {
-    const id = (await HostDTO.add(makeRow({ name: 'A', remember: false }))) as number;
+    const id = await addHost({ name: 'A', remember: false });
 
     const loaded = await HostDTO.get(id);
     loaded!.remember = true;
@@ -64,17 +69,17 @@ describe('HostDTO (real Dexie)', () => {
   });
 
   it('delete removes the row by id', async () => {
-    const idA = (await HostDTO.add(makeRow({ name: 'A' }))) as number;
+    const idA = await addHost({ name: 'A' });
     await HostDTO.add(makeRow({ name: 'B' }));
 
-    await HostDTO.delete(idA as unknown as string);
+    await HostDTO.delete(idA);
 
     const all = await HostDTO.getAll();
     expect(all.map((h) => h.name)).toEqual(['B']);
   });
 
   it('lastSelected round-trips as a boolean column', async () => {
-    const idA = (await HostDTO.add(makeRow({ name: 'A', lastSelected: true }))) as number;
+    const idA = await addHost({ name: 'A', lastSelected: true });
     await HostDTO.add(makeRow({ name: 'B', lastSelected: false }));
 
     const all = await HostDTO.getAll();

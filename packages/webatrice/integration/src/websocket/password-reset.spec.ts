@@ -9,10 +9,10 @@ import {
   Response_ForgotPasswordRequest_ext,
   Response_ResponseCode,
 } from '@cockatrice/sockatrice/generated';
-import { store } from '../helpers/setup';
+import { server } from '@cockatrice/datatrice';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 
-import { connectAndHandshake } from '../helpers/setup';
+import { connectAndHandshake, store } from '../helpers/setup';
 import {
   buildResponse,
   buildResponseMessage,
@@ -21,7 +21,10 @@ import {
 import { findLastSessionCommand } from '../helpers/command-capture';
 
 describe('password reset', () => {
-  it('forgotPasswordRequest sends command and disconnects on success', () => {
+  it.each([
+    { challengeEmail: true, nextStep: server.Types.RESET_PASSWORD_CHALLENGE },
+    { challengeEmail: false, nextStep: server.Types.RESET_PASSWORD_REQUESTED },
+  ])('forgotPasswordRequest with challengeEmail=$challengeEmail dispatches $nextStep', ({ challengeEmail, nextStep }) => {
     connectAndHandshake({
       reason: WebsocketTypes.WebSocketConnectReason.PASSWORD_RESET_REQUEST as const,
       host: 'localhost',
@@ -36,12 +39,11 @@ describe('password reset', () => {
       cmdId: req.cmdId,
       responseCode: Response_ResponseCode.RespOk,
       ext: Response_ForgotPasswordRequest_ext,
-      value: create(Response_ForgotPasswordRequestSchema, {
-        challengeEmail: 'a@example.com',
-      }),
+      value: create(Response_ForgotPasswordRequestSchema, { challengeEmail }),
     })));
 
     expect(store.getState().server.status.state).toBe(WebsocketTypes.StatusEnum.DISCONNECTED);
+    expect(store.getState().action.type).toBe(nextStep);
   });
 
   it('forgotPasswordChallenge sends command with userName and email', () => {
@@ -63,6 +65,7 @@ describe('password reset', () => {
     })));
 
     expect(store.getState().server.status.state).toBe(WebsocketTypes.StatusEnum.DISCONNECTED);
+    expect(store.getState().action.type).toBe(server.Types.RESET_PASSWORD_REQUESTED);
   });
 
   it('forgotPasswordReset sends command with userName, token, and newPassword', () => {
@@ -86,5 +89,6 @@ describe('password reset', () => {
     })));
 
     expect(store.getState().server.status.state).toBe(WebsocketTypes.StatusEnum.DISCONNECTED);
+    expect(store.getState().action.type).toBe(server.Types.RESET_PASSWORD_SUCCESS);
   });
 });

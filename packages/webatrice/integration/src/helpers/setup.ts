@@ -25,13 +25,13 @@ import { create } from '@bufbuild/protobuf';
 import { combineReducers } from '@reduxjs/toolkit';
 import { afterEach, beforeEach, vi } from 'vitest';
 
-import { rootReducerMap } from '@app/store';
+import { rootReducerMap, type RootState } from '@app/store';
 import { attachResponseHandlers, createStore, games, rooms, server } from '@cockatrice/datatrice';
 
 // Integration tests run in vitest (node) with a mocked WebSocket; they don't
 // mount <DatatriceProvider>, so the harness owns the store directly. Specs
 // import it from here, not from `@app/store`.
-export const store = createStore({ reducer: combineReducers(rootReducerMap) });
+export const store = createStore<RootState>({ reducer: combineReducers(rootReducerMap) });
 import {
   PROTOCOL_VERSION,
   WebClient,
