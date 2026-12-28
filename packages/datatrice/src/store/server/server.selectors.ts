@@ -140,18 +140,19 @@ export const Selectors = {
     const active = server.staff.investigation;
     return active?.userName === userName ? active.results : undefined;
   },
-  getModeratorLastLogins: ({ server }: State) => server.staff.moderatorLastLogins,
-  getCardArtRules: ({ server }: State) => server.staff.cardArtRules,
-  getServerStats: ({ server }: State) => server.staff.serverStats,
-  getBackendDecks: ({ server }: State) => server.backendDecks,
-  getDownloadedDeck: ({ server }: State) => server.downloadedDeck,
-  getDeckSharesMine: ({ server }: State) => server.deckSharesMine,
+  getModeratorLastLogins: ({ server }: State): ServerState['staff']['moderatorLastLogins'] =>
+    server.staff.moderatorLastLogins,
+  getCardArtRules: ({ server }: State): ServerState['staff']['cardArtRules'] => server.staff.cardArtRules,
+  getServerStats: ({ server }: State): ServerState['staff']['serverStats'] => server.staff.serverStats,
+  getBackendDecks: ({ server }: State): ServerState['backendDecks'] => server.backendDecks,
+  getDownloadedDeck: ({ server }: State): ServerState['downloadedDeck'] => server.downloadedDeck,
+  getDeckSharesMine: ({ server }: State): ServerState['deckSharesMine'] => server.deckSharesMine,
   getPublicDecks: ({ server }: State, userName: string): Response_DeckList | undefined => server.publicDecks[userName],
-  getDownloadedReplay: ({ server }: State) => server.downloadedReplay,
+  getDownloadedReplay: ({ server }: State): ServerState['downloadedReplay'] => server.downloadedReplay,
   getRegistrationError: ({ server }: State): string | null => server.registrationError,
   getRegistrationDeniedEndTime: ({ server }: State): number | null => server.registrationDeniedEndTime ?? null,
   getNotifications: ({ server }: State) => server.notifications,
-  getServerShutdown: ({ server }: State) => server.serverShutdown,
+  getServerShutdown: ({ server }: State): ServerState['serverShutdown'] => server.serverShutdown,
   getSortUsersBy: ({ server }: State) => server.sortUsersBy,
 
   // Private-message history with a specific user. Both directions

@@ -2,4 +2,4 @@
 '@cockatrice/datatrice': major
 ---
 
-Correct the return types of Datatrice's server identity, login and registration selectors. In strict TypeScript, handle `null` for missing server details, connection descriptions, users and failure details. `getSupportsPasswordHash` returns `undefined` until the server reports its capability. Runtime values are unchanged.
+Correct the return types of `server.Selectors`. Strict TypeScript consumers must handle `null` for missing server, user, login, registration, staff, deck, replay and report data. `getSupportsPasswordHash` returns `undefined` until the server reports its capability. Runtime values are unchanged.

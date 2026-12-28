@@ -34,6 +34,18 @@ checkInitial(server.Selectors.getUser, null);
 checkInitial(server.Selectors.getRegistrationError, null);
 checkInitial(server.Selectors.getRegistrationDeniedEndTime, null);
 
+checkInitial(server.Selectors.getModeratorLastLogins, null);
+checkInitial(server.Selectors.getCardArtRules, null);
+checkInitial(server.Selectors.getServerStats, null);
+checkInitial(server.Selectors.getBackendDecks, null);
+checkInitial(server.Selectors.getDownloadedDeck, null);
+checkInitial(server.Selectors.getDeckSharesMine, null);
+checkInitial(server.Selectors.getDownloadedReplay, null);
+checkInitial(server.Selectors.getServerShutdown, null);
+checkInitial(server.Selectors.getReportStats, null);
+checkInitial(server.Selectors.getReportReplay, null);
+checkInitial(server.Selectors.getLastReportNotice, null);
+
 const params: App.CreateGameParams = {};
 assert.equal(create(Command_CreateGameSchema, params).$typeName, 'Command_CreateGame');
 const response: WebsocketTypes.IWebClientResponse = attachResponseHandlers(store);
