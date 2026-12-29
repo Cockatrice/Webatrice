@@ -21,7 +21,7 @@ export default function ContextMenuEntries({ items }: { items: readonly ContextM
         const key = itemKey(i);
         if (item.submenu && item.submenu.length > 0) {
           return (
-            <MenuSubmenu key={key} label={item.label} disabled={item.disabled}>
+            <MenuSubmenu key={key} label={item.label} disabled={item.disabled} className="w-max min-w-[200px] max-w-[320px]">
               <ContextMenuEntries items={item.submenu} />
             </MenuSubmenu>
           );

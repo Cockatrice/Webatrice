@@ -41,7 +41,7 @@ function StaffLockCard({ locked, onChange }: { locked: boolean; onChange: (locke
         size="sm"
         variant={locked ? 'secondary' : 'danger'}
         onClick={() => onChange(!locked)}
-        icon={locked ? <LockOpen size={13} aria-hidden /> : <Lock size={13} aria-hidden />}
+        icon={locked ? <LockOpen size={13} className="shrink-0" aria-hidden /> : <Lock size={13} className="shrink-0" aria-hidden />}
       >
         {locked ? t('Staff.lock.unlock') : t('Staff.lock.lock')}
       </Button>
