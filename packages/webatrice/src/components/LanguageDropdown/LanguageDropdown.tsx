@@ -1,56 +1,36 @@
 import { useTranslation } from 'react-i18next';
-import MenuItem from '@mui/material/MenuItem';
-import Select, { type SelectChangeEvent } from '@mui/material/Select';
-import FormControl from '@mui/material/FormControl';
 
 import { useLanguagePreference } from '@app/hooks';
-import { Images } from '@app/images';
 import { Language, LanguageCountry, LanguageNative } from '@app/types';
-import './LanguageDropdown.css';
+
+import { Flag, FlagPicker } from '../FlagPicker/FlagPicker';
 
 const LanguageDropdown = () => {
   const { t } = useTranslation();
   const { current, choose } = useLanguagePreference();
 
-  const onLanguageChange = (event: SelectChangeEvent) => {
-    const next = event.target.value as Language;
-    if (next !== current) {
-      void choose(next);
-    }
-  };
+  const options = Object.values(Language).map((language) => {
+    const country = LanguageCountry[language];
+    const nativeName = LanguageNative[language];
+    const translatedName = t(`Common.languages.${language}`);
+    return {
+      value: language,
+      label: nativeName === translatedName ? nativeName : `${nativeName} (${translatedName})`,
+      // Toki Pona has no country, so its code stands in for the flag.
+      flag: country
+        ? <Flag country={country} />
+        : <span className="w-[2.1em] shrink-0 text-center text-[0.7em] font-semibold uppercase" aria-hidden>{language}</span>,
+    };
+  });
 
   return (
-    <FormControl size="small" variant="outlined" className="LanguageDropdown">
-      <Select
-        id="LanguageDropdown-select"
-        margin="dense"
-        value={current}
-        fullWidth
-        onChange={onLanguageChange}
-        inputProps={{ 'aria-label': t('Common.languagePicker') }}
-      >
-        {Object.values(Language).map((lang) => {
-          const country = LanguageCountry[lang];
-          const nativeName = LanguageNative[lang];
-          const translatedName = t(`Common.languages.${lang}`);
-
-          return (
-            <MenuItem value={lang} key={lang}>
-              <div className="LanguageDropdown-item">
-                {country ? (
-                  <img className="LanguageDropdown-item__image" src={Images.Countries[country]} alt="" />
-                ) : (
-                  <span className="LanguageDropdown-item__code">{lang}</span>
-                )}
-                <span className="LanguageDropdown-item__label">
-                  {nativeName} {nativeName !== translatedName && <>({translatedName})</>}
-                </span>
-              </div>
-            </MenuItem>
-          );
-        })}
-      </Select>
-    </FormControl>
+    <FlagPicker
+      compact
+      label={t('Common.languagePicker')}
+      value={current}
+      options={options}
+      onChange={(language) => void choose(language as Language)}
+    />
   );
 };
 

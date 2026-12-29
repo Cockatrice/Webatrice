@@ -76,7 +76,7 @@ const EditUserForm = ({ profile, supportsPasswordHash, pending, error, submit, h
         name="country"
         control={control}
         render={({ field }) => (
-          <CountryDropdown value={field.value} onChange={field.onChange} onBlur={field.onBlur} name={field.name} />
+          <CountryDropdown value={field.value} onChange={field.onChange} onBlur={field.onBlur} />
         )}
       />
       <Controller

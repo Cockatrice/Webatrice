@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 
 import { cx } from '@app/utils';
+
+import { tabbableElements } from '../../hooks/useDialogFocus';
+import { placePopover, popupLayer } from './placement';
 
 export type PopoverAnchor = RefObject<HTMLElement | null> | HTMLElement | (() => HTMLElement | null) | null;
 
@@ -10,22 +13,16 @@ export interface AnchoredPopoverProps {
   fallback?: HTMLElement | null;
   focusFallback?: HTMLElement | null;
   layoutKey?: unknown;
-  label: string;
+  /** Names a panel that takes focus. A list labels itself and leaves focus on its field. */
+  label?: string;
   onClose: () => void;
+  /** Called when the popover opens or changes size, but not when the player scrolls it. */
+  onResize?: () => void;
   align?: 'start' | 'end';
   className?: string;
   children: ReactNode;
 }
 
-interface Placement {
-  top: number;
-  left: number;
-  maxHeight: number;
-}
-
-const GAP = 8;
-const MARGIN = 8;
-const MIN_HEIGHT = 160;
 const FOCUSABLE = 'input, select, textarea, button, [href], [tabindex]:not([tabindex="-1"])';
 
 export function resolveAnchor(anchor: PopoverAnchor): HTMLElement | null {
@@ -37,25 +34,6 @@ export function resolveAnchor(anchor: PopoverAnchor): HTMLElement | null {
   }
   const element = 'current' in anchor ? anchor.current : anchor;
   return element?.isConnected ? element : null;
-}
-
-export function placePopover(
-  rect: Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>,
-  size: { width: number; height: number },
-  viewport: { width: number; height: number },
-  align: 'start' | 'end',
-): Placement {
-  const preferredLeft = align === 'end' ? rect.right - size.width : rect.left;
-  const left = Math.max(MARGIN, Math.min(preferredLeft, viewport.width - size.width - MARGIN));
-  const below = viewport.height - MARGIN - (rect.bottom + GAP);
-  const above = rect.top - GAP - MARGIN;
-  if (size.height <= below || below >= above || below >= MIN_HEIGHT) {
-    const top = Math.max(MARGIN, Math.min(rect.bottom + GAP, viewport.height - MARGIN - MIN_HEIGHT));
-    return { top, left, maxHeight: Math.max(MIN_HEIGHT, viewport.height - MARGIN - top) };
-  }
-  const maxHeight = Math.max(MIN_HEIGHT, above);
-  const height = Math.min(size.height, maxHeight);
-  return { top: Math.max(MARGIN, rect.top - GAP - height), left, maxHeight };
 }
 
 function focusTarget(
@@ -83,19 +61,22 @@ export function AnchoredPopover({
   layoutKey,
   label,
   onClose,
+  onResize,
   align = 'start',
   className,
   children,
 }: AnchoredPopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [placement, setPlacement] = useState<Placement | null>(null);
-  const latest = useRef({ onClose, anchor, fallback, focusFallback });
+  const [layer] = useState(() => popupLayer(resolveAnchor(anchor)));
+  const inDialog = layer !== document.body;
+  const latest = useRef({ onClose, onResize, anchor, fallback, focusFallback });
   const restoreFocus = useRef(true);
   useEffect(() => {
-    latest.current = { onClose, anchor, fallback, focusFallback };
+    latest.current = { onClose, onResize, anchor, fallback, focusFallback };
   });
 
   useLayoutEffect(() => {
+    let size = '';
     const place = () => {
       const target = resolveAnchor(anchor) ?? fallback ?? null;
       const panel = ref.current;
@@ -103,15 +84,15 @@ export function AnchoredPopover({
         latest.current.onClose();
         return;
       }
-      const next = placePopover(
-        target.getBoundingClientRect(),
-        { width: panel.offsetWidth, height: panel.scrollHeight },
-        { width: window.innerWidth, height: window.innerHeight },
-        align,
-      );
-      setPlacement((prev) => (prev && prev.top === next.top && prev.left === next.left && prev.maxHeight === next.maxHeight
-        ? prev
-        : next));
+      const rect = target.getBoundingClientRect();
+      panel.style.setProperty('--anchor-width', `${rect.width}px`);
+      const { left, top, maxHeight } = placePopover(rect, { width: panel.offsetWidth, height: panel.scrollHeight }, align);
+      Object.assign(panel.style, { left: `${left}px`, top: `${top}px`, maxHeight: `${maxHeight}px` });
+      const nextSize = `${panel.offsetWidth}x${panel.offsetHeight}`;
+      if (size !== nextSize) {
+        size = nextSize;
+        latest.current.onResize?.();
+      }
     };
     place();
     window.addEventListener('resize', place);
@@ -129,6 +110,9 @@ export function AnchoredPopover({
   }, []);
 
   useEffect(() => {
+    if (inDialog) {
+      return;
+    }
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
       if (ref.current?.contains(target) || resolveAnchor(latest.current.anchor)?.contains(target)) {
@@ -139,7 +123,7 @@ export function AnchoredPopover({
     };
     document.addEventListener('pointerdown', onPointerDown, true);
     return () => document.removeEventListener('pointerdown', onPointerDown, true);
-  }, []);
+  }, [inDialog]);
 
   useLayoutEffect(() => {
     const panel = ref.current;
@@ -154,38 +138,44 @@ export function AnchoredPopover({
   }, []);
 
   return createPortal(
-    <div
-      ref={ref}
-      role="dialog"
-      aria-label={label}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.stopPropagation();
-          event.preventDefault();
-          onClose();
-        }
-      }}
-      onBlur={(event) => {
-        const next = event.relatedTarget as Node | null;
-        if (next && !ref.current?.contains(next) && !resolveAnchor(anchor)?.contains(next)) {
-          restoreFocus.current = false;
-          onClose();
-        }
-      }}
-      style={{
-        top: placement?.top ?? 0,
-        left: placement?.left ?? 0,
-        maxHeight: placement?.maxHeight,
-        visibility: placement ? 'visible' : 'hidden',
-      }}
-      className={cx(
-        'fixed z-50 overflow-y-auto overscroll-contain rounded-ui-lg border border-border-subtle bg-bg-surface p-3',
-        'text-text-primary shadow-pop',
-        className,
-      )}
-    >
-      {children}
-    </div>,
-    document.body,
+    <>
+      {/* Takes the outside press, which would otherwise reach the dialog's backdrop and close the dialog too. */}
+      {inDialog && <div className="fixed inset-0 z-50" onMouseDown={(event) => event.preventDefault()} onClick={onClose} />}
+      <div
+        ref={ref}
+        role={label && 'dialog'}
+        aria-label={label}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation();
+            event.preventDefault();
+            onClose();
+          }
+          // The panel sits at the end of the page, so tabbing out of it carries on from the control that opened it.
+          // Closing at once moves focus back there before the browser acts on the key.
+          if (event.key === 'Tab' && document.activeElement === tabbableElements(event.currentTarget).at(event.shiftKey ? 0 : -1)) {
+            if (event.shiftKey) {
+              event.preventDefault();
+            }
+            flushSync(onClose);
+          }
+        }}
+        onBlur={(event) => {
+          const next = event.relatedTarget as Node | null;
+          if (next && !ref.current?.contains(next) && !resolveAnchor(anchor)?.contains(next)) {
+            restoreFocus.current = false;
+            onClose();
+          }
+        }}
+        className={cx(
+          'fixed z-50 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-ui-lg border border-border-subtle',
+          'bg-bg-surface text-text-primary shadow-pop',
+          className,
+        )}
+      >
+        {children}
+      </div>
+    </>,
+    layer,
   );
 }

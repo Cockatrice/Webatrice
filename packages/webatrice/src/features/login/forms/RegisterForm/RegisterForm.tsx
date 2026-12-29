@@ -251,7 +251,6 @@ const RegisterForm = ({ onSubmit }: RegisterFormProps) => {
                   value={field.value ?? ''}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
-                  name={field.name}
                 />
               )}
             />

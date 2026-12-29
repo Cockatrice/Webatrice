@@ -5,19 +5,19 @@ import { server } from '@cockatrice/datatrice';
 import { connectedState, makeUser, renderWithProviders } from '../../../../__test-utils__';
 import EditUserDialog from './EditUserDialog';
 
-function stateWith(options: { supportsPasswordHash?: boolean | undefined }) {
+function stateWith(options: { supportsPasswordHash?: boolean | undefined; country?: string }) {
   const supportsPasswordHash = 'supportsPasswordHash' in options ? options.supportsPasswordHash : false;
   return {
     ...connectedState,
     server: {
       ...(connectedState.server as any),
       info: { ...(connectedState.server as any).info, supportsPasswordHash },
-      user: makeUser({ email: 'old@example.com', country: 'us', realName: 'Alice' }),
+      user: makeUser({ email: 'old@example.com', country: options.country ?? 'us', realName: 'Alice' }),
     },
   };
 }
 
-function setup(options: { supportsPasswordHash?: boolean | undefined } = {}, resolveProfile = true) {
+function setup(options: { supportsPasswordHash?: boolean | undefined; country?: string } = {}, resolveProfile = true) {
   const handleClose = vi.fn();
   const view = renderWithProviders(<EditUserDialog isOpen handleClose={handleClose} />, {
     preloadedState: stateWith(options),
@@ -100,6 +100,22 @@ describe('EditUserDialog', () => {
       expect.any(Function),
       expect.any(Function),
     );
+  });
+
+  it('keeps a country this client does not know until None is chosen', async () => {
+    const { accountEdit } = setup({ country: 'zz' });
+    const field = screen.getByRole('combobox', { name: 'Common.label.country' });
+    expect(field).toHaveTextContent('ZZ');
+    await submit();
+    expect(accountEdit.mock.calls[0][0]).toMatchObject({ country: 'zz' });
+
+    act(() => {
+      accountEdit.mock.calls[0][2]!(Response_ResponseCode.RespWrongPassword);
+    });
+    fireEvent.click(field);
+    fireEvent.click(screen.getByRole('option', { name: 'Common.label.none' }));
+    await submit();
+    expect(accountEdit.mock.calls[1][0]).toMatchObject({ country: '' });
   });
 
   it('leaves an unchanged email out on hash-capable servers', async () => {

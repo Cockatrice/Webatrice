@@ -10,9 +10,8 @@ export {
   isContextMenuKey,
   useContextMenu,
 } from './Menu';
+export type { MenuAnchor, MenuRect } from '../AnchoredPopover/placement';
 export type {
-  MenuAnchor,
-  MenuRect,
   MenuProps,
   MenuItemProps,
   MenuCheckboxItemProps,

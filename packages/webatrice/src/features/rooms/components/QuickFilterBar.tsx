@@ -5,6 +5,7 @@ import { ArrowDownWideNarrow, ChevronDown, SlidersHorizontal, X } from 'lucide-r
 
 import type { GameFilters, GametypeMap } from '@cockatrice/datatrice';
 import {
+  AnchoredPopover,
   Button,
   Divider,
   Menu,
@@ -17,7 +18,6 @@ import {
 } from '@app/components';
 import { cx } from '@app/utils';
 
-import { AnchoredPopover } from './AnchoredPopover';
 import MoreFilters, { maxAgeLabel } from './MoreFilters';
 import {
   PLAYER_PRESETS,
@@ -412,7 +412,7 @@ export default function QuickFilterBar({ roomFilters, gametypeMap, passwordInBar
           anchor={playersButton}
           label={t('QuickFilterBar.players.label')}
           onClose={() => setPanel(null)}
-          className="w-[320px]"
+          className="w-[320px] p-3"
         >
           <PlayersPanel filters={filters} onChange={update} />
         </AnchoredPopover>

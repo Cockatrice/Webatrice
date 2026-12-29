@@ -1,9 +1,7 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@app/components';
-
-import { AnchoredPopover, type PopoverAnchor } from './AnchoredPopover';
+import { AnchoredPopover, Button, type PopoverAnchor } from '@app/components';
 
 export interface PasswordPopoverProps {
   anchor: PopoverAnchor;
@@ -39,7 +37,7 @@ export default function PasswordPopover({
       label={t('PasswordPopover.label', { game: gameName })}
       onClose={onCancel}
       align="end"
-      className="w-[280px]"
+      className="w-[280px] p-3"
     >
       <form
         onSubmit={(event) => {

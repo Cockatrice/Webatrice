@@ -11,12 +11,11 @@ import {
   MenuRadioItem,
   MenuSeparator,
   MenuSubmenu,
-  placeMenu,
   SUBMENU_CLOSE_DELAY,
   SUBMENU_OPEN_DELAY,
-  TYPEAHEAD_TIMEOUT,
   useContextMenu,
 } from './Menu';
+import { TYPEAHEAD_TIMEOUT } from '../../utils/typeahead';
 
 function Example({ onPick = vi.fn() }: { onPick?: (item: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -560,43 +559,6 @@ describe('Menu placement', () => {
     );
 
     expect(screen.getByRole('menu', { name: 'Card' })).toHaveStyle({ left: '100px', top: '400px' });
-  });
-});
-
-describe('placeMenu', () => {
-  const viewport = { width: 1024, height: 768 };
-  const size = { width: 200, height: 300 };
-
-  it('drops below a control, and flips above it near the bottom of the screen', () => {
-    expect(placeMenu({ rect: { left: 100, top: 100, right: 180, bottom: 120 }, placement: 'below' }, size, viewport))
-      .toMatchObject({ left: 100, top: 122 });
-    expect(placeMenu({ rect: { left: 100, top: 700, right: 180, bottom: 720 }, placement: 'below' }, size, viewport))
-      .toMatchObject({ left: 100, top: 398 });
-  });
-
-  it('opens a submenu to the right, flipping left at the right edge and up at the bottom', () => {
-    expect(placeMenu({ rect: { left: 100, top: 100, right: 300, bottom: 124 }, placement: 'right' }, size, viewport))
-      .toMatchObject({ left: 300, top: 96 });
-    expect(placeMenu({ rect: { left: 824, top: 600, right: 1024, bottom: 624 }, placement: 'right' }, size, viewport))
-      .toMatchObject({ left: 624, top: 328 });
-  });
-
-  it('clamps when neither side has room', () => {
-    expect(placeMenu({ rect: { left: 0, top: 300, right: 1024, bottom: 324 }, placement: 'right' }, size, viewport))
-      .toMatchObject({ left: 816, top: 296 });
-    expect(placeMenu({ x: 500, y: 300 }, { width: 200, height: 760 }, viewport)).toMatchObject({ left: 500, top: 8 });
-  });
-
-  it('flips a point anchor like a zero-size control, to the other side of the point', () => {
-    expect(placeMenu({ x: 100, y: 100 }, size, viewport)).toMatchObject({ left: 100, top: 100 });
-    expect(placeMenu({ x: 1000, y: 700 }, size, viewport)).toMatchObject({ left: 800, top: 400 });
-    expect(placeMenu({ x: 150, y: 100, align: 'end' }, size, viewport)).toMatchObject({ left: 150, top: 100 });
-    expect(placeMenu({ x: 1000, y: 100, align: 'end' }, size, viewport)).toMatchObject({ left: 800, top: 100 });
-  });
-
-  it('lines an end-aligned menu up with the right edge of its control', () => {
-    expect(placeMenu({ rect: { left: 900, top: 10, right: 1000, bottom: 40 }, placement: 'below', align: 'end' }, size, viewport))
-      .toMatchObject({ left: 800, top: 42 });
   });
 });
 

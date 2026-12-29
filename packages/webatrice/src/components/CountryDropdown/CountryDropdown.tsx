@@ -1,61 +1,32 @@
-import type { FocusEvent } from 'react';
-import MenuItem from '@mui/material/MenuItem';
-import Select, { type SelectChangeEvent } from '@mui/material/Select';
-import FormControl from '@mui/material/FormControl';
-import InputLabel from '@mui/material/InputLabel';
+import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useLocaleSort } from '@app/hooks';
-import { Images } from '@app/images';
 import { countryCodes } from '@app/types';
 
-import './CountryDropdown.css';
+import { Flag, FlagPicker, type FlagOption } from '../FlagPicker/FlagPicker';
 
 interface CountryDropdownProps {
-  value: string | undefined;
-  onChange: (e: SelectChangeEvent<string>) => void;
-  onBlur?: (e: FocusEvent<HTMLElement>) => void;
-  name?: string;
+  value: string;
+  onChange: (country: string) => void;
+  onBlur?: () => void;
 }
 
-const CountryDropdown = ({ value, onChange, onBlur, name }: CountryDropdownProps) => {
+const CountryDropdown = ({ value, onChange, onBlur }: CountryDropdownProps) => {
   const { t } = useTranslation();
-  const currentValue = value ?? '';
+  const countryName = useCallback((country: string) => t(`Common.countries.${country}`), [t]);
+  const countries = useLocaleSort(countryCodes, countryName);
 
-  const translateCountry = (country: string) => t(`Common.countries.${country}`);
-  const sortedCountries = useLocaleSort(countryCodes, translateCountry);
+  const options: FlagOption[] = [
+    { value: '', label: t('Common.label.none') },
+    ...countries.map((country) => ({ value: country, label: countryName(country), flag: <Flag country={country} /> })),
+  ];
+  // A profile can hold a code this list doesn't have. It stays until the player picks something else.
+  if (value && !countries.includes(value)) {
+    options.splice(1, 0, { value, label: value });
+  }
 
-  return (
-    <FormControl size="small" variant="outlined" className="CountryDropdown">
-      <InputLabel id="CountryDropdown-label">{t('Common.label.country')}</InputLabel>
-      <Select
-        id="CountryDropdown-select"
-        labelId="CountryDropdown-label"
-        label={t('Common.label.country')}
-        margin="dense"
-        fullWidth
-        name={name}
-        value={currentValue}
-        onChange={onChange}
-        onBlur={onBlur}
-      >
-        <MenuItem value="" key="none">
-          <div className="CountryDropdown-item">
-            <span className="CountryDropdown-item__label">{t('Common.label.none')}</span>
-          </div>
-        </MenuItem>
-
-        {sortedCountries.map(country => (
-          <MenuItem value={country} key={country}>
-            <div className="CountryDropdown-item">
-              <img className="CountryDropdown-item__image" src={Images.Countries[country.toLowerCase()]} alt="" />
-              <span className="CountryDropdown-item__label">{translateCountry(country)}</span>
-            </div>
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
-  );
+  return <FlagPicker label={t('Common.label.country')} value={value} options={options} onChange={onChange} onBlur={onBlur} />;
 };
 
 export default CountryDropdown;
