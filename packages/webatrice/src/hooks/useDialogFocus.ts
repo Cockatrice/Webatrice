@@ -83,6 +83,11 @@ function ignoreHeldEnter(): () => void {
     if (event.key !== 'Enter') {
       return;
     }
+    // A new press after the dialog closed: the release of the old one went to another window.
+    if (closed && !event.repeat) {
+      stop();
+      return;
+    }
     held = true;
     if (event.repeat && !(event.target instanceof Element && event.target.closest('textarea,[contenteditable="true"]'))) {
       event.preventDefault();

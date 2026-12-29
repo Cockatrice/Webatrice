@@ -146,6 +146,26 @@ it.each(['confirm', 'prompt'])('answers a %s only once however long Enter is hel
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 });
 
+it('leaves a new held Enter alone when the release of the last one was missed', async () => {
+  function Flow() {
+    const [open, setOpen] = useState(true);
+    return <ConfirmDialog isOpen={open} title="Notice" message="Read" onConfirm={() => setOpen(false)} onCancel={() => {}} />;
+  }
+  const shortcut = vi.fn();
+  window.addEventListener('keydown', shortcut);
+  renderWithProviders(<Flow />);
+  pressEnter(false);
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  shortcut.mockClear();
+
+  fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true });
+  for (let i = 0; i < 3; i++) {
+    fireEvent.keyDown(document.body, { key: 'Enter', ctrlKey: true, repeat: true });
+  }
+  window.removeEventListener('keydown', shortcut);
+  expect(shortcut).toHaveBeenCalledTimes(4);
+});
+
 it('still lets a held Enter add lines to a text area', () => {
   renderWithProviders(<DialogShell isOpen title="Notes"><textarea aria-label="Notes" /></DialogShell>);
   expect(fireEvent.keyDown(screen.getByRole('textbox', { name: 'Notes' }), { key: 'Enter', repeat: true })).toBe(true);
