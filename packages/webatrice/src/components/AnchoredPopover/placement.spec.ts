@@ -55,4 +55,13 @@ describe('placePopover', () => {
     expect(placePopover({ top: 10, bottom: 40, left: 900, right: 1100 }, { width: 300, height: 100 }, 'start', viewport).left)
       .toBe(692);
   });
+
+  it('stays inside the window when its control has scrolled out of it', () => {
+    for (const top of [-900, 900]) {
+      const rect = { top, bottom: top + 30, left: 50, right: 150 };
+      const { top: placedTop, maxHeight } = placePopover(rect, { width: 300, height: 900 }, 'start', viewport);
+      expect(placedTop).toBeGreaterThanOrEqual(8);
+      expect(placedTop + maxHeight).toBeLessThanOrEqual(592);
+    }
+  });
 });

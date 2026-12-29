@@ -38,6 +38,8 @@ export interface ListboxCombobox {
   listboxId: string;
   inputProps: ListboxComboboxInputProps;
   getOptionProps: (index: number) => ListboxComboboxOptionProps;
+  /** Scrolls the active option into view. Call it when the list changes size. */
+  showActive: () => void;
 }
 
 export function useListboxCombobox({
@@ -60,9 +62,12 @@ export function useListboxCombobox({
   const active = expanded && highlight >= 0 && highlight < count ? highlight : -1;
   const optionId = (index: number) => `${listboxId}-option-${index}`;
 
-  useEffect(() => {
+  // Returns nothing on purpose: Chromium's scrollIntoView returns a promise, which an effect can't take as its cleanup.
+  const showActive = () => {
     activeOption.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [active]);
+  };
+
+  useEffect(showActive, [active]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.nativeEvent.isComposing) {
@@ -118,6 +123,7 @@ export function useListboxCombobox({
 
   return {
     listboxId,
+    showActive,
     inputProps: {
       role: 'combobox',
       'aria-autocomplete': 'list',

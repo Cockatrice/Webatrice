@@ -96,7 +96,7 @@ Use [`Menu`](../../packages/webatrice/src/components/Menu/) for commands, and [`
 
 - **Join the dialog's layer.** An open dialog makes the rest of the page inert, so a popup portalled to `body` can't take focus or clicks. `popupLayer` finds the right parent.
 - **Close one layer at a time.** Escape or a press outside closes the popup and leaves the dialog open.
-- **A panel takes focus, a list doesn't.** Give a panel a `label`: it becomes a `role="dialog"`, and focus moves in and returns. For a list, omit it, keep focus on the field and point `aria-activedescendant` at the active option (`useListboxCombobox`).
+- **A panel takes focus, a list doesn't.** Give a panel a `label`: it becomes a `role="dialog"`, and focus moves in and returns. For a list, omit it, keep focus on the field and point `aria-activedescendant` at the active option (`useListboxCombobox`). Pass the hook's `showActive` to `onResize`, or a smaller window can hide the option Enter would choose.
 
 ### Virtualized lists
 

@@ -63,6 +63,7 @@ export function placeMenu(
 }
 
 // A popover can be taller than the window, so it shrinks to the side it opens on and scrolls.
+// If its control scrolls out of the window, it stays behind at the nearest edge.
 export function placePopover(
   rect: MenuRect,
   { width, height }: Size,
@@ -72,7 +73,7 @@ export function placePopover(
   const below = viewport.height - EDGE - (rect.bottom + POPOVER_GAP);
   const above = rect.top - POPOVER_GAP - EDGE;
   const opensUp = height > below && below < Math.min(above, POPOVER_MIN_HEIGHT);
-  const room = Math.max(POPOVER_MIN_HEIGHT, opensUp ? above : below);
+  const room = Math.min(Math.max(POPOVER_MIN_HEIGHT, opensUp ? above : below), viewport.height - 2 * EDGE);
   const anchor: MenuAnchor = { rect, placement: 'below', align, gap: POPOVER_GAP };
   const position = placeMenu(anchor, { width, height: Math.min(height, room) }, viewport);
   return opensUp ? { ...position, maxHeight: room } : position;

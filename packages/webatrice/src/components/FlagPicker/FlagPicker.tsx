@@ -55,7 +55,7 @@ export function FlagPicker({ label, value, options, onChange, onBlur, compact }:
     choose(index);
     close();
   };
-  const { listboxId, inputProps, getOptionProps } = useListboxCombobox({
+  const { listboxId, inputProps, getOptionProps, showActive } = useListboxCombobox({
     count: options.length,
     open,
     highlight: active,
@@ -124,7 +124,7 @@ export function FlagPicker({ label, value, options, onChange, onBlur, compact }:
         <ChevronDown size={14} className="shrink-0 text-text-muted" aria-hidden />
       </button>
       {open && (
-        <AnchoredPopover anchor={field} onClose={close} className="min-w-[var(--anchor-width)]">
+        <AnchoredPopover anchor={field} onClose={close} onResize={showActive} className="min-w-[var(--anchor-width)]">
           <ul id={listboxId} role="listbox" aria-label={label} className="select-none py-1 text-sm">
             {options.map((option, index) => (
               <li

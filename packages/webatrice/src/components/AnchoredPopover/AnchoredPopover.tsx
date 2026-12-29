@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 
 import { cx } from '@app/utils';
 
+import { tabbableElements } from '../../hooks/useDialogFocus';
 import { placePopover, popupLayer } from './placement';
 
 export type PopoverAnchor = RefObject<HTMLElement | null> | HTMLElement | (() => HTMLElement | null) | null;
@@ -15,6 +16,8 @@ export interface AnchoredPopoverProps {
   /** Names a panel that takes focus. A list labels itself and leaves focus on its field. */
   label?: string;
   onClose: () => void;
+  /** Called when the popover opens or changes size, but not when the player scrolls it. */
+  onResize?: () => void;
   align?: 'start' | 'end';
   className?: string;
   children: ReactNode;
@@ -58,6 +61,7 @@ export function AnchoredPopover({
   layoutKey,
   label,
   onClose,
+  onResize,
   align = 'start',
   className,
   children,
@@ -65,13 +69,14 @@ export function AnchoredPopover({
   const ref = useRef<HTMLDivElement>(null);
   const [layer] = useState(() => popupLayer(resolveAnchor(anchor)));
   const inDialog = layer !== document.body;
-  const latest = useRef({ onClose, anchor, fallback, focusFallback });
+  const latest = useRef({ onClose, onResize, anchor, fallback, focusFallback });
   const restoreFocus = useRef(true);
   useEffect(() => {
-    latest.current = { onClose, anchor, fallback, focusFallback };
+    latest.current = { onClose, onResize, anchor, fallback, focusFallback };
   });
 
   useLayoutEffect(() => {
+    let size = '';
     const place = () => {
       const target = resolveAnchor(anchor) ?? fallback ?? null;
       const panel = ref.current;
@@ -83,6 +88,11 @@ export function AnchoredPopover({
       panel.style.setProperty('--anchor-width', `${rect.width}px`);
       const { left, top, maxHeight } = placePopover(rect, { width: panel.offsetWidth, height: panel.scrollHeight }, align);
       Object.assign(panel.style, { left: `${left}px`, top: `${top}px`, maxHeight: `${maxHeight}px` });
+      const nextSize = `${panel.offsetWidth}x${panel.offsetHeight}`;
+      if (size !== nextSize) {
+        size = nextSize;
+        latest.current.onResize?.();
+      }
     };
     place();
     window.addEventListener('resize', place);
@@ -140,6 +150,14 @@ export function AnchoredPopover({
             event.stopPropagation();
             event.preventDefault();
             onClose();
+          }
+          // The panel sits at the end of the page, so tabbing out of it carries on from the control that opened it.
+          // Closing at once moves focus back there before the browser acts on the key.
+          if (event.key === 'Tab' && document.activeElement === tabbableElements(event.currentTarget).at(event.shiftKey ? 0 : -1)) {
+            if (event.shiftKey) {
+              event.preventDefault();
+            }
+            flushSync(onClose);
           }
         }}
         onBlur={(event) => {

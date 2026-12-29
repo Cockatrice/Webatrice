@@ -45,6 +45,23 @@ describe('AnchoredPopover focus', () => {
     expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
   });
 
+  it('closes when Tab leaves either end, carrying on from the trigger', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const open = screen.getByRole('button', { name: 'Open' });
+    await user.click(open);
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Done' })).toHaveFocus();
+    await user.tab();
+    expect(screen.queryByRole('dialog', { name: 'Panel' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
+
+    await user.click(open);
+    await user.tab({ shift: true });
+    expect(screen.queryByRole('dialog', { name: 'Panel' })).not.toBeInTheDocument();
+    expect(open).toHaveFocus();
+  });
+
   it('closes when focus leaves it, without pulling focus back', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Open' }));
