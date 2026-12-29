@@ -84,6 +84,7 @@ test('a Sockatrice minor outside a narrower peer range requires a Datatrice majo
   const [s, d, w] = version(t, 'minor', { peer: '~4.3.0' });
   assert.deepEqual([s.version, d.version, w.version], ['4.4.0', '8.0.0', '5.3.1']);
   assert.equal(d.peerDependencies[sock], '~4.4.0');
+  assert.equal(w.dependencies[data], '^8.0.0');
 });
 
 test('a wider peer accepts a Sockatrice major without a Datatrice release', t => {
@@ -91,4 +92,6 @@ test('a wider peer accepts a Sockatrice major without a Datatrice release', t =>
   const [s, d, w] = version(t, 'major', { peer });
   assert.deepEqual([s.version, d.version, w.version], ['5.0.0', '7.1.0', '5.3.1']);
   assert.equal(d.peerDependencies[sock], peer);
+  assert.equal(d.devDependencies[sock], '^5.0.0');
+  assert.deepEqual(w.dependencies, { [sock]: '^5.0.0', [data]: '^7.1.0' });
 });
