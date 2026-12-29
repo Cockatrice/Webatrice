@@ -11,7 +11,7 @@ export type NewSetsChoice = UnknownSetsAnswer | 'view';
 export interface NewSetsPromptProps {
   codes: readonly string[];
   onAnswer: (choice: NewSetsChoice) => void;
-  /** Takes focus once the prompt has been answered. The button that led to it may be gone or disabled. */
+  /** Takes focus once the prompt has been answered, or the selected tab does if this is disabled. */
   returnFocusTo: RefObject<HTMLElement | null>;
 }
 
@@ -21,8 +21,14 @@ const NewSetsPrompt = ({ codes, onAnswer, returnFocusTo }: NewSetsPromptProps) =
   const isOpen = codes.length > 0;
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (wasOpen.current && !isOpen) {
-      returnFocusTo.current?.focus();
+    const active = document.activeElement;
+    const focusIsLost = active === document.body || active?.getAttribute('role') === 'dialog';
+    if (wasOpen.current && !isOpen && focusIsLost) {
+      const target = returnFocusTo.current;
+      target?.focus();
+      if (target?.matches(':disabled')) {
+        target.closest('[role="dialog"]')?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+      }
     }
     wasOpen.current = isOpen;
   }, [isOpen, returnFocusTo]);

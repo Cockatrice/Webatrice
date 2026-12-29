@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 
 import { cx, tabKeyTarget } from '@app/utils';
 
@@ -24,6 +24,9 @@ interface TabsProps<T extends string> {
 export function Tabs<T extends string>({ label, items, value, onChange, tabsId, manual }: TabsProps<T>) {
   const tabs = tabsId !== undefined;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  // The strip is one Tab stop: the focused tab while focus is in it, otherwise the selected one.
+  const [focused, setFocused] = useState<T | null>(null);
+  const tabStop = focused ?? value;
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const target = tabKeyTarget(event.key, index, items.length);
@@ -37,11 +40,18 @@ export function Tabs<T extends string>({ label, items, value, onChange, tabsId, 
     buttons.current[target]?.focus();
   };
 
+  const onBlur = (event: FocusEvent<HTMLElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      setFocused(null);
+    }
+  };
+
   return (
     <div
       role={tabs ? 'tablist' : 'group'}
       aria-label={label}
       tabIndex={-1} // Firefox makes a strip that scrolls a tab stop of its own.
+      onBlur={onBlur}
       className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border-subtle px-5"
     >
       {items.map((item, index) => (
@@ -56,7 +66,8 @@ export function Tabs<T extends string>({ label, items, value, onChange, tabsId, 
           aria-selected={tabs ? item.value === value : undefined}
           aria-controls={tabs ? tabIds(tabsId, item.value).panel : undefined}
           aria-pressed={tabs ? undefined : item.value === value}
-          tabIndex={tabs ? (item.value === value ? 0 : -1) : undefined}
+          tabIndex={tabs ? (item.value === tabStop ? 0 : -1) : undefined}
+          onFocus={() => setFocused(item.value)}
           onKeyDown={(event) => onKeyDown(event, index)}
           onClick={() => onChange(item.value)}
           className={cx(
