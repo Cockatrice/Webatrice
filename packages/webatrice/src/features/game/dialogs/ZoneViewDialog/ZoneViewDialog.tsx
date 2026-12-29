@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useForkRef } from '@mui/material/utils';
 import { ZoneName, isBuiltinZone } from '@cockatrice/sockatrice';
 
-import { usePreference } from '@app/hooks';
+import { useMergedRefs, usePreference } from '@app/hooks';
 
 import { useCanActFor } from '../../components/ui/CardVisualStateContext';
 import { useGameReadOnly } from '../../components/ui/GameReadOnlyContext';
@@ -129,7 +128,7 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
     { seatPlayerId: playerId, priority: dropPriority(view), resolve: resolveDrop },
     readOnly || seatZone == null,
   );
-  const panelDropRef = useForkRef(panelRef, dropRef);
+  const panelDropRef = useMergedRefs(panelRef, dropRef);
 
   const { selectedIds, setSelectedIds } = useZoneViewSelection(playerId, zoneName, cards);
 

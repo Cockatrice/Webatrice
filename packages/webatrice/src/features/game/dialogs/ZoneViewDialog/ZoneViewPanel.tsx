@@ -1,9 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { setRef } from '@mui/material/utils';
 import { Maximize2, Minimize2, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useDialogFocus, usePreference } from '@app/hooks';
+import { useDialogFocus, useMergedRefs, usePreference } from '@app/hooks';
 import { cardViewRowsHeight, toggledCardViewHeight } from './cardViewHeight';
 import { MARQUEE_BORDER, MARQUEE_FILL } from '../../components/ui/seatColors/seatColors';
 import { useMarquee } from '../../hooks/useMarquee';
@@ -152,6 +151,7 @@ export default function ZoneViewPanel({
     moveFocusIn: showSearchBar,
   });
   const dialogFocusProps = getDialogProps();
+  const ref = useMergedRefs(dialogRef, dropRef, dialogFocusProps.ref);
   const [expanded, setExpanded] = useState(false);
   const toggleExpanded = () => {
     const el = dialogRef.current;
@@ -282,11 +282,7 @@ export default function ZoneViewPanel({
         {...dialogFocusProps}
         role="dialog"
         aria-labelledby={titleId}
-        ref={(el) => {
-          dialogRef.current = el;
-          setRef(dropRef, el);
-          dialogFocusProps.ref(el);
-        }}
+        ref={ref}
         className={[
           'bg-bg-surface border border-border-subtle rounded-lg',
           'shadow-glow w-[min(1100px,95vw)] h-[min(85vh,900px)]',

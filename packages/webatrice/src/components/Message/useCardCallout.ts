@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { CardDTO, TokenDTO } from '@app/services';
 
@@ -32,9 +32,7 @@ export function useCardCallout(name: string): CardCallout {
     setAnchorEl(event.currentTarget);
   };
 
-  const handlePopoverClose = () => {
-    setAnchorEl(null);
-  };
+  const handlePopoverClose = useCallback(() => setAnchorEl(null), []);
 
   const open = Boolean(anchorEl);
 

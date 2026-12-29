@@ -64,5 +64,5 @@ test('the top bar shows the measured server round trip', async ({ page }) => {
   await expect(status.latency).toHaveText(/^\d+ ms$/);
 
   await status.latency.click();
-  await expect(page.getByRole('group', { name: 'Connection latency details' })).toContainText('Median:');
+  await expect(page.getByRole('dialog', { name: 'Connection latency details' })).toContainText('Median:');
 });

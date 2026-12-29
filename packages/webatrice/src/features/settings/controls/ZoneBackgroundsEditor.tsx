@@ -3,12 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Crop, X } from 'lucide-react';
 
 import { games } from '@cockatrice/datatrice';
-import { Button, IconButton } from '@app/components';
+import { Button, IconButton, PlaymatCropEditor } from '@app/components';
 import { usePreference, useSettings } from '@app/hooks';
 import type { ZoneBackground, ZoneBackgroundZone } from '@app/types';
 
 import { ArtPreview, CardNameForm } from '../playmats/ArtParts';
-import CropEditor from '../playmats/CropEditor';
 import type { CustomControlProps } from '../registry';
 
 const ZONES: readonly ZoneBackgroundZone[] = ['hand', 'stack', 'table', 'playerInfo'];
@@ -145,7 +144,7 @@ export default function ZoneBackgroundsEditor({ labelId, disabled }: CustomContr
               {t('PlaymatSettings.collection.done')}
             </Button>
           </span>
-          <CropEditor key={panel.zone} playmat={open} onChange={(params) => setZone(panel.zone, { ...open, params })} />
+          <PlaymatCropEditor key={panel.zone} playmat={open} onChange={(params) => setZone(panel.zone, { ...open, params })} />
         </div>
       )}
     </div>

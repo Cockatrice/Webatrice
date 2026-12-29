@@ -24,6 +24,31 @@ function Harness() {
 }
 
 describe('AnchoredPopover focus', () => {
+  it('focuses a panel with nothing to operate, so Escape still closes it and Tab still leaves it', async () => {
+    const user = userEvent.setup();
+    function Info() {
+      const [open, setOpen] = useState(false);
+      const trigger = useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button ref={trigger} type="button" onClick={() => setOpen(true)}>Open</button>
+          <button type="button">Elsewhere</button>
+          {open && <AnchoredPopover anchor={trigger} label="Panel" onClose={() => setOpen(false)}>Details</AnchoredPopover>}
+        </>
+      );
+    }
+    render(<Info />);
+    const open = screen.getByRole('button', { name: 'Open' });
+    for (const [leave, next] of [['{Escape}', open], ['{Shift>}{Tab}{/Shift}', open],
+      ['{Tab}', screen.getByRole('button', { name: 'Elsewhere' })]] as const) {
+      await user.click(open);
+      expect(screen.getByRole('dialog', { name: 'Panel' })).toHaveFocus();
+      await user.keyboard(leave);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(next).toHaveFocus();
+    }
+  });
+
   it('focuses the panel field, and Escape closes it and returns focus to the trigger', () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Open' }));

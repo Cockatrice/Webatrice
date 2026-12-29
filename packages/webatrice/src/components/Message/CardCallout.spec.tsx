@@ -9,6 +9,18 @@ vi.mock('@app/hooks', async (importOriginal) => ({
   useCardImageUrls: () => [],
 }));
 
+let onIntersect: IntersectionObserverCallback;
+beforeEach(() => {
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(callback: IntersectionObserverCallback) {
+      onIntersect = callback;
+    }
+    observe = vi.fn();
+    disconnect = vi.fn();
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
 const SAPROLING = {
   name: { value: 'Saproling' },
   text: { value: ' Rules ' },
@@ -100,6 +112,20 @@ describe('CardCallout', () => {
 
     fireEvent.keyDown(name, { key: 'Escape' });
 
+    expect(screen.queryByAltText('Saproling')).not.toBeInTheDocument();
+    expect(name).toHaveFocus();
+  });
+
+  it('hides the preview once the name scrolls out of sight', async () => {
+    const name = await renderCallout();
+    act(() => name.focus());
+    const seen = (isIntersecting: boolean) =>
+      act(() => onIntersect([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver));
+
+    seen(false); // Not scrolled into view yet.
+    seen(true);
+    expect(screen.getByAltText('Saproling')).toBeInTheDocument();
+    seen(false);
     expect(screen.queryByAltText('Saproling')).not.toBeInTheDocument();
     expect(name).toHaveFocus();
   });

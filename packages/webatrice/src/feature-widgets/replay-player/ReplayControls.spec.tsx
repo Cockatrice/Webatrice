@@ -1,4 +1,5 @@
 import { fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { BIG_SKIP_MS, SMALL_SKIP_MS } from '@app/services';
 
@@ -75,7 +76,7 @@ describe('ReplayControls', () => {
     renderWithProviders(<ReplayControls playback={playback} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'GameReplay.controls.settings' }));
-    const popover = screen.getByRole('presentation');
+    const popover = screen.getByRole('dialog', { name: 'GameReplay.controls.settings' });
 
     fireEvent.click(within(popover).getByRole('checkbox', { name: 'GameReplay.settings.skipEmptySections' }));
     expect(playback.setSkipEmptySections).toHaveBeenCalledWith(true);
@@ -90,7 +91,7 @@ describe('ReplayControls', () => {
     const playback = makePlayback();
     renderWithProviders(<ReplayControls playback={playback} />);
     fireEvent.click(screen.getByRole('button', { name: 'GameReplay.controls.settings' }));
-    const speed = within(screen.getByRole('presentation')).getByLabelText('GameReplay.settings.fastForwardSpeed');
+    const speed = screen.getByRole('spinbutton', { name: 'GameReplay.settings.fastForwardSpeed' });
 
     fireEvent.change(speed, { target: { value: '25' } });
     expect(playback.setFastForwardSpeed).toHaveBeenLastCalledWith(25);
@@ -99,6 +100,39 @@ describe('ReplayControls', () => {
     expect(playback.setFastForwardSpeed).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(speed, { key: 'Enter' });
     expect(playback.setFastForwardSpeed).toHaveBeenLastCalledWith(1);
+  });
+
+  it('commits a typed speed when Escape or an outside press closes the settings', async () => {
+    const user = userEvent.setup();
+    const playback = makePlayback();
+    renderWithProviders(<ReplayControls playback={playback} />);
+    const settings = screen.getByRole('button', { name: 'GameReplay.controls.settings' });
+    for (const close of [() => user.keyboard('{Escape}'), () => user.click(document.body)]) {
+      vi.mocked(playback.setFastForwardSpeed).mockClear();
+      await user.click(settings);
+      const speed = screen.getByRole('spinbutton', { name: 'GameReplay.settings.fastForwardSpeed' });
+      expect(speed).toHaveFocus();
+      fireEvent.change(speed, { target: { value: '500' } });
+      await close();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(playback.setFastForwardSpeed).toHaveBeenCalledExactlyOnceWith(99.9);
+    }
+  });
+
+  it('presses the focused button or checkbox with Space, keeping it from a replay shortcut', async () => {
+    const user = userEvent.setup();
+    const shortcut = vi.fn();
+    const playback = makePlayback();
+    renderWithProviders(<div onKeyDown={shortcut}><ReplayControls playback={playback} /></div>);
+    screen.getByRole('button', { name: 'GameReplay.controls.skipForward' }).focus();
+    await user.keyboard(' ');
+    expect(playback.skipBy).toHaveBeenCalledExactlyOnceWith(SMALL_SKIP_MS);
+
+    await user.click(screen.getByRole('button', { name: 'GameReplay.controls.settings' }));
+    screen.getByRole('checkbox').focus();
+    await user.keyboard(' ');
+    expect(playback.setSkipEmptySections).toHaveBeenCalledExactlyOnceWith(true);
+    expect(shortcut).not.toHaveBeenCalled();
   });
 
   it('seeks to the clicked point of the timeline', () => {

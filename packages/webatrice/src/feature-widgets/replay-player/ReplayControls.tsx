@@ -1,12 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronsLeft, ChevronsRight, FastForward, Pause, Play, Settings2, StepBack, StepForward } from 'lucide-react';
-import Checkbox from '@mui/material/Checkbox';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import IconButton from '@mui/material/IconButton';
-import Popover from '@mui/material/Popover';
-import TextField from '@mui/material/TextField';
 
+import { AnchoredPopover, CheckboxField, IconButton, TextInput } from '@app/components';
 import { BIG_SKIP_MS, SMALL_SKIP_MS } from '@app/services';
 
 import ReplayTimeline from './ReplayTimeline';
@@ -24,7 +20,8 @@ export interface ReplayControlsProps {
 
 function ReplayControls({ playback }: ReplayControlsProps) {
   const { t } = useTranslation();
-  const [settingsAnchor, setSettingsAnchor] = useState<HTMLElement | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsRef = useRef<HTMLButtonElement>(null);
   const { state, timeline, fastForward, fastForwardSpeed } = playback;
   const [speedDraft, setSpeedDraft] = useState<string | null>(null);
 
@@ -48,45 +45,54 @@ function ReplayControls({ playback }: ReplayControlsProps) {
     setSpeedDraft(null);
   };
 
+  const closeSettings = () => {
+    commitSpeed();
+    setSettingsOpen(false);
+  };
+
   return (
-    <div className="replay-controls" data-testid="replay-controls">
+    <div
+      className="replay-controls"
+      data-testid="replay-controls"
+      onKeyDown={(event) => {
+        // Space presses the focused button or checkbox, even if a player has bound it to a replay shortcut.
+        if (event.key === ' ' && event.target instanceof Element && event.target.matches('button, input')) {
+          event.stopPropagation();
+        }
+      }}
+    >
       <IconButton
-        size="small"
-        aria-label={t('GameReplay.controls.skipBackwardBig')}
-        title={t('GameReplay.controls.skipBackwardBig')}
+        size="sm"
+        label={t('GameReplay.controls.skipBackwardBig')}
         onClick={() => playback.skipBy(-BIG_SKIP_MS)}
       >
         <ChevronsLeft size={18} />
       </IconButton>
       <IconButton
-        size="small"
-        aria-label={t('GameReplay.controls.skipBackward')}
-        title={t('GameReplay.controls.skipBackward')}
+        size="sm"
+        label={t('GameReplay.controls.skipBackward')}
         onClick={() => playback.skipBy(-SMALL_SKIP_MS)}
       >
         <StepBack size={18} />
       </IconButton>
       <IconButton
-        size="small"
-        aria-label={state.playing ? t('GameReplay.controls.pause') : t('GameReplay.controls.play')}
-        title={state.playing ? t('GameReplay.controls.pause') : t('GameReplay.controls.play')}
-        aria-pressed={state.playing}
+        size="sm"
+        label={state.playing ? t('GameReplay.controls.pause') : t('GameReplay.controls.play')}
+        active={state.playing}
         onClick={playback.togglePlay}
       >
         {state.playing ? <Pause size={20} /> : <Play size={20} />}
       </IconButton>
       <IconButton
-        size="small"
-        aria-label={t('GameReplay.controls.skipForward')}
-        title={t('GameReplay.controls.skipForward')}
+        size="sm"
+        label={t('GameReplay.controls.skipForward')}
         onClick={() => playback.skipBy(SMALL_SKIP_MS)}
       >
         <StepForward size={18} />
       </IconButton>
       <IconButton
-        size="small"
-        aria-label={t('GameReplay.controls.skipForwardBig')}
-        title={t('GameReplay.controls.skipForwardBig')}
+        size="sm"
+        label={t('GameReplay.controls.skipForwardBig')}
         onClick={() => playback.skipBy(BIG_SKIP_MS)}
       >
         <ChevronsRight size={18} />
@@ -104,64 +110,59 @@ function ReplayControls({ playback }: ReplayControlsProps) {
       </span>
 
       <IconButton
-        size="small"
-        aria-label={t('GameReplay.controls.fastForward', { speed: fastForwardSpeed })}
-        title={t('GameReplay.controls.fastForward', { speed: fastForwardSpeed })}
-        aria-pressed={fastForward}
-        color={fastForward ? 'primary' : 'default'}
+        size="sm"
+        label={t('GameReplay.controls.fastForward', { speed: fastForwardSpeed })}
+        active={fastForward}
         onClick={playback.toggleFastForward}
       >
         <FastForward size={18} />
       </IconButton>
       <IconButton
-        size="small"
-        aria-label={t('GameReplay.controls.settings')}
-        title={t('GameReplay.controls.settings')}
-        onClick={(event) => setSettingsAnchor(event.currentTarget)}
+        size="sm"
+        label={t('GameReplay.controls.settings')}
+        ref={settingsRef}
+        aria-haspopup="dialog"
+        aria-expanded={settingsOpen}
+        onClick={() => (settingsOpen ? closeSettings() : setSettingsOpen(true))}
       >
         <Settings2 size={18} />
       </IconButton>
 
-      <Popover
-        open={settingsAnchor != null}
-        anchorEl={settingsAnchor}
-        onClose={() => {
-          commitSpeed();
-          setSettingsAnchor(null);
-        }}
-        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      >
-        <div className="replay-controls__settings">
-          <TextField
-            size="small"
-            type="number"
-            label={t('GameReplay.settings.fastForwardSpeed')}
-            value={speedDraft ?? String(fastForwardSpeed)}
-            onChange={(event) => editSpeed(event.target.value)}
-            onBlur={commitSpeed}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                commitSpeed();
-              }
-            }}
-            slotProps={{
-              htmlInput: { min: MIN_FAST_FORWARD_SPEED, max: MAX_FAST_FORWARD_SPEED, step: 0.1 },
-              input: { endAdornment: <span>x</span> },
-            }}
-          />
-          <FormControlLabel
-            control={(
-              <Checkbox
-                size="small"
-                checked={state.skipEmptySections}
-                onChange={(event) => playback.setSkipEmptySections(event.target.checked)}
-              />
-            )}
+      {settingsOpen && (
+        <AnchoredPopover
+          anchor={settingsRef}
+          align="end"
+          label={t('GameReplay.controls.settings')}
+          onClose={closeSettings}
+          className="flex w-64 flex-col gap-3 p-3"
+        >
+          <div className="flex items-end gap-2">
+            <TextInput
+              icon={null}
+              wrapperClassName="flex-1"
+              type="number"
+              label={t('GameReplay.settings.fastForwardSpeed')}
+              min={MIN_FAST_FORWARD_SPEED}
+              max={MAX_FAST_FORWARD_SPEED}
+              step={0.1}
+              value={speedDraft ?? String(fastForwardSpeed)}
+              onChange={(event) => editSpeed(event.target.value)}
+              onBlur={commitSpeed}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  commitSpeed();
+                }
+              }}
+            />
+            <span aria-hidden className="leading-9">×</span>
+          </div>
+          <CheckboxField
+            value={state.skipEmptySections}
+            onChange={(event) => playback.setSkipEmptySections(event.target.checked)}
             label={t('GameReplay.settings.skipEmptySections')}
           />
-        </div>
-      </Popover>
+        </AnchoredPopover>
+      )}
     </div>
   );
 }

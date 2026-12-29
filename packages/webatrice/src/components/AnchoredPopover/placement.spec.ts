@@ -18,6 +18,13 @@ describe('placeMenu', () => {
       .toMatchObject({ left: 624, top: 328 });
   });
 
+  it('opens above a control on request, dropping below it near the top of the screen', () => {
+    const rect = { left: 300, top: 500, right: 300, bottom: 520 };
+    expect(placeMenu({ rect, placement: 'above' }, size, viewport)).toMatchObject({ left: 300, top: 198 });
+    expect(placeMenu({ rect: { ...rect, top: 100, bottom: 120 }, placement: 'above' }, size, viewport))
+      .toMatchObject({ left: 300, top: 122 });
+  });
+
   it('clamps when neither side has room', () => {
     expect(placeMenu({ rect: { left: 0, top: 300, right: 1024, bottom: 324 }, placement: 'right' }, size, viewport))
       .toMatchObject({ left: 816, top: 296 });

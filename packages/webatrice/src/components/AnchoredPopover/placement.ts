@@ -17,7 +17,7 @@ export type MenuAnchor =
   }
   | {
     rect: MenuRect;
-    placement: 'below' | 'right';
+    placement: 'below' | 'above' | 'right';
     align?: 'start' | 'end';
     gap?: number;
   };
@@ -45,8 +45,11 @@ export function placeMenu(
       top = fitsBelow(rect.top - 4) || rect.bottom + 4 - height < EDGE ? rect.top - 4 : rect.bottom + 4 - height;
     } else {
       const gap = anchor.gap ?? 2;
+      const below = rect.bottom + gap;
+      const above = rect.top - gap - height;
+      const goesAbove = placement === 'above' ? above >= EDGE || !fitsBelow(below) : above >= EDGE && !fitsBelow(below);
       left = anchor.align === 'end' ? rect.right - width : rect.left;
-      top = fitsBelow(rect.bottom + gap) || rect.top - gap - height < EDGE ? rect.bottom + gap : rect.top - gap - height;
+      top = goesAbove ? above : below;
     }
   } else {
     const { x, y } = anchor;
@@ -77,6 +80,17 @@ export function placePopover(
   const anchor: MenuAnchor = { rect, placement: 'below', align, gap: POPOVER_GAP };
   const position = placeMenu(anchor, { width, height: Math.min(height, room) }, viewport);
   return opensUp ? { ...position, maxHeight: room } : position;
+}
+
+// Places a popup now and whenever the page scrolls or the window changes size, until the returned function is called.
+export function keepPlaced(place: () => void): () => void {
+  place();
+  window.addEventListener('resize', place);
+  window.addEventListener('scroll', place, true);
+  return () => {
+    window.removeEventListener('resize', place);
+    window.removeEventListener('scroll', place, true);
+  };
 }
 
 // Everything outside an open dialog is inert, so a popup opened from one must join its layer.

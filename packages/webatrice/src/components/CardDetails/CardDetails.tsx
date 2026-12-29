@@ -23,7 +23,7 @@ const CardDetails = ({ card }: CardProps) => {
 
       {
         card && (
-          <div>
+          <>
             <div className='cardDetails-attributes'>
               <div className='cardDetails-attribute'>
                 <span className='cardDetails-attribute__label'>{t('CardDetails.label.name')}</span>
@@ -101,7 +101,7 @@ const CardDetails = ({ card }: CardProps) => {
                 </div>
               </div>
             )}
-          </div>
+          </>
         )
       }
     </div>
