@@ -4,6 +4,7 @@ class FakeAudio {
   static instances: FakeAudio[] = [];
   volume = 1;
   currentTime = 5;
+  error: { code: number } | null = null;
   preload = '';
   play = vi.fn(() => Promise.resolve());
   pause = vi.fn();
@@ -89,6 +90,17 @@ describe('SoundEngine', () => {
 
     expect(() => engine.play('shuffle', on)).not.toThrow();
     await Promise.resolve();
+    expect(FakeAudio.instances).toHaveLength(1);
+  });
+
+  it('retries a failed mention recording when the next private message uses it', () => {
+    const engine = new SoundEngine();
+    engine.play('chat_mention', on);
+    FakeAudio.instances[0].error = { code: 4 };
+    engine.play('private_message', on);
+    expect(FakeAudio.instances).toHaveLength(2);
+    expect(FakeAudio.instances[1].src).toBe(FakeAudio.instances[0].src);
+    expect(FakeAudio.instances[1].play).toHaveBeenCalledOnce();
   });
 
   it('clamps the volume into range', () => {
@@ -103,6 +115,13 @@ describe('SoundEngine', () => {
 });
 
 describe('sound themes', () => {
+  it('shares identical recordings only after checking that the theme supports the event', () => {
+    expect(soundUrl('Legacy', 'chat_mention')).toBe('/sounds/Legacy/all_mention.wav');
+    expect(soundUrl('Default', 'chat_mention')).toBeNull();
+    expect(soundUrl('Default', 'start_combat')).toBe('/sounds/Default/attack_step.wav');
+    expect(soundUrl('Legacy', 'start_combat')).toBeNull();
+  });
+
   it('falls back to the default theme for an unknown name', () => {
     expect(resolveSoundTheme('Missing')).toBe('Default');
     expect(resolveSoundTheme('toString')).toBe('Default');

@@ -3,6 +3,7 @@ export interface WorkerManifest {
   hash: string;
   precache: string[];
   publicFiles: string[];
+  soundAliases: Record<string, string>;
   bytes: number;
 }
 

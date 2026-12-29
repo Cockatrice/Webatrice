@@ -196,6 +196,39 @@ describe('Game seat shortcuts', () => {
       ],
     };
 
+    it('keeps the card selection and returns focus when Escape dismisses Roll Dice', async () => {
+      const user = userEvent.setup();
+      const { game } = await renderGame(handSeats);
+      const first = cardEl(60, 'hand');
+      const second = cardEl(61, 'hand');
+      act(() => first.focus());
+      await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+      expect(second).toHaveFocus();
+      expect(first).toHaveAttribute('aria-selected', 'true');
+      expect(second).toHaveAttribute('aria-selected', 'true');
+
+      await user.keyboard('{Control>}i{/Control}');
+      const dialog = screen.getByRole('dialog', { name: 'Roll Dice' });
+      expect(within(dialog).getByLabelText('Number of sides')).toHaveFocus();
+      await user.tab();
+      expect(within(dialog).getByLabelText('Number of dice')).toHaveFocus();
+      await user.tab();
+      expect(within(dialog).getByRole('button', { name: /cancel/i })).toHaveFocus();
+      await user.keyboard('{Control>}d{/Control}{Escape}');
+
+      expect(dialog).not.toBeInTheDocument();
+      expect(game.drawCards).not.toHaveBeenCalled();
+      expect(game.setActivePhase).not.toHaveBeenCalled();
+      expect(game.rollDie).not.toHaveBeenCalled();
+      expect(second).toHaveFocus();
+      expect(first).toHaveAttribute('aria-selected', 'true');
+      expect(second).toHaveAttribute('aria-selected', 'true');
+
+      await user.keyboard('{Escape}');
+      expect(first).toHaveAttribute('aria-selected', 'false');
+      expect(second).toHaveAttribute('aria-selected', 'false');
+    });
+
     it('Move selected card: Ctrl+Delete moves the hand selection to the graveyard in one command', async () => {
       const { game } = await renderGame(handSeats);
       openContextMenu(cardEl(60, 'hand'));

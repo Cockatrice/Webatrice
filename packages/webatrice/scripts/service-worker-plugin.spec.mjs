@@ -5,7 +5,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { shouldPrecache } from './service-worker-plugin.mjs';
+import { shouldPrecache, soundAliases } from './service-worker-plugin.mjs';
 import { checkServiceWorkerBuild } from './check-service-worker-build.mjs';
 
 describe('service worker build', () => {
@@ -26,11 +26,16 @@ describe('service worker build', () => {
       await writeFile(path.join(root, 'index.html'), '<script type="module" src="/main.js"></script>');
       await writeFile(path.join(root, 'main.js'), 'document.body.textContent = "app";');
       await writeFile(path.join(root, 'public/locales/en.json'), '{"hello":"Hello"}');
+      await mkdir(path.join(root, 'public/sounds'));
+      for (const name of ['b', 'a', 'c']) {
+        await writeFile(path.join(root, `public/sounds/${name}.wav`), name === 'c' ? 'different' : 'identical');
+      }
       const config = await readFile(new URL('../public/env.json', import.meta.url));
       await writeFile(path.join(root, 'public/env.json'), config);
       const options = {
         root, configFile: false, base: '/Webatrice/', logLevel: 'silent',
         build: { outDir: 'build' },
+        define: { __SOUND_ALIASES__: JSON.stringify(soundAliases(path.join(root, 'public'))) },
       };
       const buildFixture = () => promisify(execFile)(process.execPath, ['--input-type=module', '-e', `
         import { build } from 'vite';
@@ -39,6 +44,11 @@ describe('service worker build', () => {
       `]);
       await buildFixture();
       const first = await checkServiceWorkerBuild(path.join(root, 'build'), '/Webatrice/');
+      expect(first.soundAliases).toEqual({ 'sounds/b.wav': 'sounds/a.wav' });
+      expect(first.publicFiles).toContain('/Webatrice/sounds/b.wav');
+      expect(first.precache.filter((file) => file.endsWith('.wav'))).toEqual([
+        '/Webatrice/sounds/a.wav', '/Webatrice/sounds/c.wav',
+      ]);
       expect(first.precache).toContain('/Webatrice/locales/en.json');
       expect(JSON.parse(await readFile(path.join(root, 'build/env.json'), 'utf8'))).toEqual({ RR_GA_KEY: '' });
       expect(first.precache).not.toContain('/Webatrice/env.json');
@@ -53,6 +63,10 @@ describe('service worker build', () => {
       broken.precache.pop();
       await writeFile(manifestPath, JSON.stringify(broken));
       await expect(checkServiceWorkerBuild(path.join(root, 'build'), '/Webatrice/')).rejects.toThrow();
+
+      await writeFile(path.join(root, 'public/sounds/b.wav'), 'no longer identical');
+      expect(soundAliases(path.join(root, 'public'))).toEqual({});
+      await expect(buildFixture()).rejects.toThrow(/Built sounds do not match/);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

@@ -128,7 +128,16 @@ async function imageResponse(cache: Cache, event: WorkerFetchEvent) {
 async function cachedResponse(event: WorkerFetchEvent, route: 'asset' | 'public' | 'image') {
   const request = event.request;
   const cache = await caches.open(route === 'image' ? imageCacheName : cacheName);
-  const cached = await cache.match(request);
+  let cached = await cache.match(request);
+  if (!cached && route === 'public') {
+    // An older client may still use a duplicate URL. Refresh only that URL, since
+    // its recording could differ from the shared one in the next release.
+    const url = new URL(request.url);
+    const original = manifest.soundAliases[url.pathname.slice(manifest.base.length)];
+    if (original && !url.search) {
+      cached = await cache.match(manifest.base + original);
+    }
+  }
   if (cached && route !== 'public') {
     return cached;
   }

@@ -47,7 +47,8 @@ export function soundUrl(theme: string, name: SoundName): string | null {
   if (!SOUND_THEMES[resolved].includes(name)) {
     return null;
   }
-  return `${import.meta.env.BASE_URL}sounds/${resolved}/${name}.wav`;
+  const file = `sounds/${resolved}/${name}.wav`;
+  return import.meta.env.BASE_URL + (__SOUND_ALIASES__[file] ?? file);
 }
 
 export class SoundEngine {
@@ -66,7 +67,8 @@ export class SoundEngine {
 
     this.stop();
     let audio = this.elements.get(url);
-    if (!audio) {
+    // A failed element cannot play again, including for another event sharing its URL.
+    if (!audio || audio.error) {
       audio = new Audio(url);
       audio.preload = 'auto';
       this.elements.set(url, audio);
