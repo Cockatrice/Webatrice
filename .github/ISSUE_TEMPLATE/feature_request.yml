@@ -1,0 +1,33 @@
+name: "💡 Feature request"
+description: Ask for something specific that Webatrice should do
+type: Feature
+labels: ["needs triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the situation and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should Webatrice do?
+    validations:
+      required: true
+  - type: dropdown
+    id: desktop
+    attributes:
+      label: Does desktop Cockatrice already do this?
+      options:
+        - "Yes"
+        - "No"
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
+      description: Optional. Screenshots, examples or related issues.

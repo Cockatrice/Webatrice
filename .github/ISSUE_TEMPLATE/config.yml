@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 Discord community (help with servers and signing in)
+    url: https://discord.com/invite/3Z9yzmA
+    about: Can't sign in, looking for a game or need help using the client? Ask here.
+  - name: 🖥️ Desktop Cockatrice or Servatrice
+    url: https://github.com/Cockatrice/Cockatrice/issues/new/choose
+    about: Report problems with the desktop app or the game server in their own tracker.
