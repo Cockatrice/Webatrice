@@ -100,7 +100,9 @@ export function AnchoredPopover({
   useEffect(() => {
     const panel = ref.current;
     const first = panel?.querySelector<HTMLElement>('[data-autofocus]') ?? panel?.querySelector<HTMLElement>(FOCUSABLE);
-    (first ?? panel)?.focus();
+    // Only a labelled panel has a tabindex. Focusing a list would close it, because its field would lose focus.
+    const target = first ?? (panel?.hasAttribute('tabindex') ? panel : null);
+    target?.focus();
   }, []);
 
   useEffect(() => {
