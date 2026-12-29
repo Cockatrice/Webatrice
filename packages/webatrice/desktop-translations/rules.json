@@ -10,7 +10,8 @@
       "SettingsAppearance.zoneBackgrounds.set", "Notifications.action.buddy", "People.action.message", "DeckFormat.commander",
       "Developer.column.count", "ModerationPage.sessions.end", "ReplayPreview.hintPlay", "GameReplay.controls.play",
       "ChatDock.profile.ignore", "People.add.ignore", "CreateGameDialog.section.table", "CardImportForm.button.done",
-      "DeckMigration.summary.done", "Reports.queue.done", "MoreFilters.done", "PlaymatSettings.collection.done"
+      "DeckMigration.summary.done", "Reports.queue.done", "MoreFilters.done", "PlaymatSettings.collection.done",
+      "LogSearchForm.group.locations"
     ],
     "One English word with several meanings or endings": [
       "BoardTray.action.draw", "ZoneMenu.actionDraw", "GamePrompt.view.action", "ZoneView.position.*", "DeckPlaymat.printing",
@@ -32,6 +33,10 @@
       "Says settings menu, not menu settings": ["SettingsAppearance.group.menus"],
       "Says you lack access to sharing, not that access could not be granted": [
         "Administration.result.replayAccessInternalError", "Administration.result.replayIdInvalid"
+      ],
+      "Says error log, not debug log": [
+        "Login.footer.debugLog", "DebugLogDialog.title", "UserMenu.debugLog", "SettingsGeneral.debugLog.label",
+        "SettingsGeneral.debugLog.button"
       ]
     },
     "es": {
@@ -52,11 +57,20 @@
       ],
       "Says filter, not sort order": ["ManageSets.button.useSorting"],
       "Says counters on all cards, not all counters on the card": ["ShortcutsTab.action.game.incrementAllCardCounters"],
-      "Leaves out what is written on the token": ["SettingsUserInterface.annotateTokens.label"]
+      "Leaves out what is written on the token": ["SettingsUserInterface.annotateTokens.label"],
+      "Says no user can see your messages, not just this one": ["PrivateChat.notice.ignoredByRecipient"],
+      "Says all arrows, not only your own": ["ShortcutsTab.action.game.removeLocalArrows"]
     },
     "fi": {
       "Says shape, not type": [
         "CardDetails.label.type", "UserGamesDialog.column.type", "HandMenu.sortType", "ModerationPage.sessions.type"
+      ],
+      "Says at shutdown, not on closing": ["DebugLogDialog.clearOnClose"],
+      "Says fill in the field before ticking the box": [
+        "Moderation.ban.errorBlankName", "Moderation.ban.errorBlankIp", "Moderation.ban.errorBlankClientId"
+      ],
+      "Says add a counter, not set its value": [
+        "PlayerMenu.setCounter", "GamePrompt.playerCounter.title"
       ]
     },
     "fr": {
@@ -77,7 +91,8 @@
       "Says promoted to moderator, but it can be judge": ["ServerNotices.promoted.message"],
       "Says a server for storing decks, not decks stored on the server": ["DeckFolders.root"],
       "Says the timer is inactive, not that the player was": ["ServerNotices.idle.title"],
-      "A status or a thing where Webatrice has a command, or the reverse": ["PlayerMenu.setCounter"]
+      "A status or a thing where Webatrice has a command, or the reverse": ["PlayerMenu.setCounter"],
+      "Says turn on, not turn on or off": ["ShortcutsTab.action.replays.toggleFastForward"]
     },
     "it": {
       "Says group by type": ["ZoneView.pileView"],
@@ -86,7 +101,11 @@
       "Says on restart, not on closing": ["DebugLogDialog.clearOnClose"],
       "Says ban history, not message history": ["Logs.notice.failed"],
       "Says room, not game": ["JoinGameError.buddiesOnly"],
-      "Says mana cost, not mana value": ["ZoneView.groupBy.cmc"]
+      "Says mana cost, not mana value": ["ZoneView.groupBy.cmc"],
+      "Says remove, not detach": [
+        "ShortcutsTab.action.game.unattachCard", "CardMenu.unattach"
+      ],
+      "Says a wait after the key press, not time to press it again": ["SettingsUserInterface.replayRewindBufferingMs.label"]
     },
     "nl": {
       "Same words as moving one place up or down": [
@@ -94,10 +113,11 @@
       ],
       "Says user ID, customer ID or account ID, not client ID": [
         "Moderation.ban.byClientId", "Moderation.ban.errorBlankClientId", "Moderation.ban.errorNoType"
-      ]
+      ],
+      "Leaves out that it orders card sets": ["ManageSets.button.useSorting"],
+      "Says counters, not player counters": ["ShortcutsTab.group.gamePlayerCounters"]
     },
     "pl": {
-      "Says log the locations, not where to look": ["LogSearchForm.group.locations"],
       "Says user ID, customer ID or account ID, not client ID": ["Moderation.ban.byClientId"],
       "Says edit or write the messages, not hide them": [
         "Moderation.warn.redact", "Moderation.ban.redact"
@@ -108,7 +128,9 @@
         "CardSourcesSettings.button.reset", "CardSourcesSettings.message.reset"
       ],
       "Says mana value, not mana cost": ["ZoneView.sortBy.cmc"],
-      "Says end the game, not leave it": ["Game.confirm.leave.message"]
+      "Says end the game, not leave it": ["Game.confirm.leave.message"],
+      "Leaves out that the replay is on the server": ["Replays.server.deleteTitle"],
+      "Garbled": ["SettingsUserInterface.replayRewindBufferingMs.label"]
     },
     "pt_BR": {
       "A status or a thing where Webatrice has a command, or the reverse": [
@@ -118,13 +140,16 @@
       "Reads \"set\" as a command, not a card set": [
         "ManageSets.column.code", "ManageSets.column.setType"
       ],
-      "Says location logs, not where to look": ["LogSearchForm.group.locations"],
       "Says play back, not play a card": [
         "MoveTopUntilDialog.autoPlay", "SettingsUserInterface.clickPlaysAllSelected.label"
       ],
       "Says in-game message, not macros": ["SettingsChat.group.macros"],
       "Says show this user, not their games": ["UserGamesDialog.menu.showGames"],
-      "Says promoted to moderator, but it can be judge": ["ServerNotices.promoted.message"]
+      "Says promoted to moderator, but it can be judge": ["ServerNotices.promoted.message"],
+      "Says moderator rights, but it can be judge": [
+        "Moderation.adjustMod.demoted", "Moderation.adjustMod.demoteFailed"
+      ],
+      "Says banned women, not bans": ["Moderation.banHistory.failed"]
     },
     "ru": {
       "Reads \"set\" as a command, not a card set": [
@@ -140,7 +165,8 @@
       ],
       "Says clear downloaded addresses, not reset the list": ["CardSourcesSettings.button.reset"],
       "Says one card, not several": [
-        "ShortcutsTab.action.game.viewTopCards", "ZoneMenu.viewTop", "GamePrompt.view.topLibrary"
+        "ShortcutsTab.action.game.viewTopCards", "ZoneMenu.viewTop", "GamePrompt.view.topLibrary",
+        "ShortcutsTab.action.game.moveTopUntil", "MoveTopUntilDialog.title"
       ],
       "Says scattered, not in piles": ["ZoneView.pileView"],
       "Says don't notify, not hide the messages": [
@@ -149,7 +175,15 @@
       ],
       "Says already disconnected, not about to be": ["ServerNotices.idle.message"],
       "Says change the card text, not note it on the token": ["SettingsUserInterface.annotateTokens.label"],
-      "Says custom warnings, not words to watch for": ["SettingsChat.group.highlight"]
+      "Says custom warnings, not words to watch for": ["SettingsChat.group.highlight"],
+      "Leaves out that the replay is on the server": ["Replays.server.deleteTitle"],
+      "Names the wrong button": ["ChangeAvatarDialog.instructions"],
+      "Says save, not send": ["DeckTools.sendTo"],
+      "Says days to place, not days to search": ["LogSearchForm.error.noDays"],
+      "Says how far back it skips, not time to press it again": ["SettingsUserInterface.replayRewindBufferingMs.label"],
+      "Hard to tell from moving one place up": ["ManageSets.move.top"],
+      "Says quantity, not matches found": ["MoveTopUntilDialog.hits"],
+      "Says selected card, not clicked card": ["SettingsUserInterface.clickPlaysAllSelected.label"]
     },
     "yue": {
       "Uses the word for an access token, not a game piece": [
@@ -183,7 +217,8 @@
       "Unrelated or garbled text": [
         "MoveTopUntilDialog.hits", "MoveTopUntilDialog.autoPlay", "GameLobby.action.sideboardLocked",
         "Moderation.menu.promoteMod", "SettingsAppearance.displayCardNames.label", "ServerNotices.custom.message",
-        "Settings.restoreDefaults", "ManageSets.tooltip.defaultOrder", "RoomsList.joinError.contextError"
+        "Settings.restoreDefaults", "ManageSets.tooltip.defaultOrder", "RoomsList.joinError.contextError",
+        "PlayerListContextMenu.copyHash", "ZoneView.pileView", "SettingsAppearance.cardViewInitialRowsMax.label"
       ],
       "Unclear name for the stack": [
         "ReplayPreview.stack", "ShortcutsTab.action.game.moveTopUntil", "TurnBar.stack", "MoveCardsDialog.zone.stack",
@@ -206,7 +241,15 @@
         "SettingsAppearance.horizontalHand.label", "SettingsAppearance.minPlayersForMultiColumnLayout.label",
         "Replays.detail.keep"
       ],
-      "Says programming interface": ["SettingsUserInterface.group.general"]
+      "Says programming interface": ["SettingsUserInterface.group.general"],
+      "Says usual, not default": ["ManageSets.button.defaultOrder"],
+      "Says the machine hosting an event, not a server": ["KnownHosts.label"],
+      "Says an hour ago, not the past hour": ["LogSearchForm.label.lastHour"],
+      "Says nomination, not mention": [
+        "SettingsChat.chatMentionCompleter.label", "SettingsChat.showMentionPopups.label"
+      ],
+      "Says reminders that mention private messages": ["SettingsChat.showMessagePopups.label"],
+      "Says days for positioning, not days to search": ["LogSearchForm.error.noDays"]
     }
   },
   "context": {

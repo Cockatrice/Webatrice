@@ -739,7 +739,6 @@
     "RegisterForm.label.register": "Register",
     "ResetPasswordForm.label.reset": "Reset Password",
     "LogSearchForm.group.filters": "Filters",
-    "LogSearchForm.group.locations": "Log locations",
     "LogSearchForm.group.dateRange": "Date range",
     "LogSearchForm.label.ipAddress": "IP address",
     "LogSearchForm.label.gameName": "Game name",
