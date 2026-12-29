@@ -4,7 +4,7 @@ These texts were translated by AI, not by a person. They fill gaps so that playe
 
 **How they are made.** One AI translates from our English, using a guide to the wording and Magic terms of that language. A second AI checks the result. A text goes in only when both are confident it is right. Anything doubtful stays in English. Nobody who speaks the language has checked them unless a line below says so.
 
-- French (`fr.json`): started December 2026.
+- French (`fr.json`): December 2026. Reviewed in full by a second AI, with a last pass by a third for consistent terms. It also corrects mistakes in the French from Transifex and desktop.
 
 **When they are used.** For each text the app takes the first of these that exists:
 
@@ -28,7 +28,7 @@ Then run this in `packages/webatrice`:
 node scripts/add-ai-translations.mjs fr batch.json
 ```
 
-It refuses the whole batch if any key is unknown, any text isn't valid ICU, or its variables, `select` options or tags differ from the English. It lists every problem, so fix those and run it again. It replaces earlier entries for the same keys and drops entries whose English has changed. Don't edit the language files by hand.
+It refuses the whole batch if any key is unknown, any text isn't valid ICU, its variables or tags differ from the English, or it changes the options of a `select`. It lists every problem, so fix those and run it again. It replaces earlier entries for the same keys and drops entries whose English has changed. Don't edit the language files by hand.
 
 ## Correct a wrong translation
 
@@ -44,4 +44,4 @@ For a wrong desktop text, list its key under `wrongOnDesktop` in [rules.json](..
 
 ## Notes for translators
 
-A translation can use `plural` on a variable where the English doesn't, but only if the code passes a number.
+A translation can use `plural` or `select` on a variable where the English doesn't. `plural` needs the code to pass a number, and `select` needs the exact words the code passes, plus `other`.
