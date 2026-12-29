@@ -10,10 +10,7 @@
 
 .Initialize img {
   width: 60px;
-}
-
-h6.subtitle {
-  margin: 20px 0 10px;
+  margin: 0 auto;
 }
 
 .Initialize-graphics {
@@ -21,6 +18,7 @@ h6.subtitle {
   height: 100%;
   width: 100%;
   overflow: hidden;
+  color: rgb(var(--text-on-accent));
 }
 
 .Initialize-graphics__square {
@@ -31,6 +29,7 @@ h6.subtitle {
 
 .Initialize-graphics__bar {
   position: absolute;
+  background-color: currentColor;
   opacity: .05;
   border-radius: 8px;
 }

@@ -3,10 +3,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 
-import Button from '@mui/material/Button';
-import Typography from '@mui/material/Typography';
-
-import { InputField } from '@app/components';
+import { Button, InputField } from '@app/components';
 import { DialogShell } from '@app/dialogs';
 
 import { buildChangePasswordFormSchema, type ChangePasswordFormValues } from './changePasswordFormSchema';
@@ -52,10 +49,10 @@ const ChangePasswordForm = ({ handleClose }: { handleClose: () => void }) => {
           )}
         />
       ))}
-      {error && <Typography color="error" role="alert">{error}</Typography>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex justify-end gap-2">
-        <Button onClick={handleClose}>{t('AccountDialogs.label.cancel')}</Button>
-        <Button type="submit" variant="contained" color="primary" disabled={pending}>
+        <Button variant="quiet" onClick={handleClose}>{t('AccountDialogs.label.cancel')}</Button>
+        <Button type="submit" variant="primary" disabled={pending}>
           {t('AccountDialogs.label.ok')}
         </Button>
       </div>

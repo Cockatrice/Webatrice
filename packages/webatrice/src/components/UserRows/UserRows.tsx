@@ -3,7 +3,7 @@ import type { ServerInfo_User } from '@cockatrice/sockatrice/generated';
 import UserDisplay from '../UserDisplay/UserDisplay';
 import { VirtualRows } from '../VirtualList/VirtualList';
 
-const USER_ROW_HEIGHT = 28;
+const USER_ROW_HEIGHT = 30;
 
 const renderUserRow = (user: ServerInfo_User) => (
   <div

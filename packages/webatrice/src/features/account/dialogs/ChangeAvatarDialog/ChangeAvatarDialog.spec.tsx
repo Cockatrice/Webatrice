@@ -113,6 +113,16 @@ describe('ChangeAvatarDialog', () => {
     vi.restoreAllMocks();
   });
 
+  it('opens the file picker from Browse without submitting the form', () => {
+    const { accountImage } = setup();
+    const openPicker = vi.spyOn(HTMLInputElement.prototype, 'click');
+
+    fireEvent.click(screen.getByRole('button', { name: 'ChangeAvatarDialog.browse' }));
+
+    expect(openPicker.mock.contexts).toEqual([screen.getByLabelText('ChangeAvatarDialog.browse')]);
+    expect(accountImage).not.toHaveBeenCalled();
+  });
+
   it('removes the avatar when confirmed without choosing an image', async () => {
     const { accountImage } = setup();
 

@@ -23,6 +23,10 @@ test('edit profile and change password, then log in with the new password', asyn
 
   await page.getByRole('button', { name: /^edit$/i }).click();
   const edit = page.getByRole('dialog', { name: /edit user profile/i });
+  await expect(edit.getByLabel(/^email$/i)).toBeFocused();
+  // Sent together: focus used to drop to the dialog when Tab was pressed faster than a button could draw.
+  await Promise.all(Array.from({ length: 4 }, () => page.keyboard.press('Tab')));
+  await expect(edit.getByRole('button', { name: /^ok$/i })).toBeFocused();
   await edit.getByLabel(/real name/i).fill('E2E Tester');
   await edit.getByLabel(/^email$/i).fill(`${user.username}@example.com`);
   await edit.getByLabel(/current password/i).fill(user.password);

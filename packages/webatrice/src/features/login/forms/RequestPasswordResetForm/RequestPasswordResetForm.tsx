@@ -3,10 +3,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 
-import Button from '@mui/material/Button';
-import Typography from '@mui/material/Typography';
-
-import { InputField } from '@app/components';
+import { Button, InputField } from '@app/components';
 import { KnownHosts } from '@app/feature-widgets/known-hosts';
 import { sameAccount, sameLoginHost } from '../credentialTarget';
 import { useRequestPasswordResetForm } from './useRequestPasswordResetForm';
@@ -119,26 +116,21 @@ const RequestPasswordResetForm = ({ onSubmit, skipTokenRequest }: RequestPasswor
         </div>
 
         {errorMessage && (
-          <div className="RequestPasswordResetForm-item">
-            <Typography color="error">{t('RequestPasswordResetForm.error')}</Typography>
-          </div>
+          <p role="alert" className="RequestPasswordResetForm-item text-danger">{t('RequestPasswordResetForm.error')}</p>
         )}
       </div>
 
-      <Button
-        className="RequestPasswordResetForm-submit rounded tall"
-        color="primary"
-        variant="contained"
-        type="submit"
-      >
+      <Button type="submit" variant="primary" className="w-full">
         {t('RequestPasswordResetForm.request')}
       </Button>
 
-      <div>
-        <Button color="primary" onClick={() => skipTokenRequest(getValues('userName'))}>
-          {t('RequestPasswordResetForm.skipRequest')}
-        </Button>
-      </div>
+      <Button
+        variant="quiet"
+        className="mt-1 min-h-9 !h-auto text-left !whitespace-normal"
+        onClick={() => skipTokenRequest(getValues('userName'))}
+      >
+        {t('RequestPasswordResetForm.skipRequest')}
+      </Button>
     </form>
   );
 };

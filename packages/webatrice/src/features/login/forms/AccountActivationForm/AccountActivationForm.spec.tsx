@@ -55,7 +55,7 @@ describe('AccountActivationForm', () => {
     act(() => {
       store.dispatch({ type: server.Types.ACCOUNT_ACTIVATION_FAILED, payload: {} });
     });
-    expect(screen.getByText('AccountActivationForm.error.failed')).toBeTruthy();
+    expect(screen.getByRole('alert')).toHaveTextContent('AccountActivationForm.error.failed');
   });
 
   test('explains an activation the server never answered with the transport reason', () => {
@@ -76,7 +76,7 @@ describe('AccountActivationForm', () => {
     act(() => {
       store.dispatch({ type: server.Types.ACCOUNT_ACTIVATION_FAILED, payload: {} });
     });
-    expect(screen.getByText('AccountActivationForm.error.failed')).toBeTruthy();
+    expect(screen.getByRole('alert')).toHaveTextContent('AccountActivationForm.error.failed');
 
     fireEvent.change(screen.getByLabelText('Common.label.token'), {
       target: { value: 'mytoken' },
