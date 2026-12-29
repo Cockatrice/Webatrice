@@ -128,7 +128,7 @@ The root `prepare` script and the app’s `predev` and `prebuild` scripts run [p
 
 `src/i18n-default.json` is generated. **Never edit it directly.** Edit the co-located `*.i18n.json` files and run `npm run -w @cockatrice/webatrice translate` from the repository root to regenerate the catalog. Namespace your keys to avoid collisions at build time.
 
-The language picker marks a language "Partly in English" while its `public/locales` file lacks any text in the catalog. [incomplete-languages.mjs](../../packages/webatrice/scripts/incomplete-languages.mjs) works this out when Vite starts, so there is no list to update. Restart the dev server to see a change.
+The language picker and Settings mark a language "Partly in English" while its `public/locales` file lacks any text in the catalog. [incomplete-languages.mjs](../../packages/webatrice/scripts/incomplete-languages.mjs) works this out when Vite starts, so there is no list to update. Restart the dev server to see a change.
 
 ## Initialization order
 

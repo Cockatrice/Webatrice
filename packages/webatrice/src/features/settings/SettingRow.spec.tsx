@@ -36,6 +36,21 @@ describe('SettingRow', () => {
     await getSettings();
   });
 
+  it('adds a note to the select options that have one', () => {
+    const entry: SettingEntry = {
+      id: 'language',
+      labelKey: 'language.label',
+      control: {
+        kind: 'select',
+        key: 'language',
+        options: [{ value: 'de', label: 'Deutsch', note: 'languageIncomplete' }, { value: 'pl', label: 'Polski' }],
+      },
+    };
+    render(<SettingRow entry={entry} />);
+
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Deutsch (Common.languageIncomplete)', 'Polski']);
+  });
+
   describe('number control', () => {
     it('saves a whole number and names its unit', async () => {
       render(<SettingRow entry={bufferEntry} />);

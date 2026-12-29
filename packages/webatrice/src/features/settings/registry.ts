@@ -33,10 +33,14 @@ export const SECTION_ORDER: readonly SettingsSectionId[] = [
   SettingsSectionId.Shortcuts,
 ];
 
+export const OPTION_NOTE_KEYS = { languageIncomplete: 'Common.languageIncomplete' } as const;
+
 export interface SelectOption {
   value: string;
   labelKey?: string;
   label?: string;
+  /** Shown in brackets after the label. */
+  note?: keyof typeof OPTION_NOTE_KEYS;
 }
 
 export type SettingControl =
