@@ -61,6 +61,7 @@ test('a context menu stays in view and off its anchor at every edge and corner',
   }
 });
 
+// The ratios allow for browsers rounding a scroll position by a fraction of a pixel.
 test('a picker keeps its active option in view when the page scrolls or the window shrinks', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const login = new LoginPage(page);
@@ -71,14 +72,14 @@ test('a picker keeps its active option in view when the page scrolls or the wind
   await page.keyboard.press('Enter');
   await page.keyboard.press('End');
   const cantonese = page.getByRole('option', { name: /Cantonese/ });
-  await expect(cantonese).toBeInViewport({ ratio: 1 });
+  await expect(cantonese).toBeInViewport({ ratio: 0.99 });
   await page.mouse.move(630, 20);
   await page.mouse.wheel(0, -2000);
   await expect(language).not.toBeInViewport();
   await page.evaluate(() => new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(resolve));
   }));
-  await expect(cantonese).toBeInViewport({ ratio: 1 });
+  await expect(cantonese).toBeInViewport({ ratio: 0.99 });
   await page.keyboard.press('Escape');
 
   await page.setViewportSize({ width: 1920, height: 1080 });
@@ -87,7 +88,7 @@ test('a picker keeps its active option in view when the page scrolls or the wind
   await page.keyboard.press('Enter');
   await page.keyboard.press('End');
   const zimbabwe = page.getByRole('option', { name: 'Zimbabwe' });
-  await expect(zimbabwe).toBeInViewport({ ratio: 1 });
+  await expect(zimbabwe).toBeInViewport({ ratio: 0.99 });
   await page.setViewportSize({ width: 1280, height: 720 });
-  await expect(zimbabwe).toBeInViewport({ ratio: 1 });
+  await expect(zimbabwe).toBeInViewport({ ratio: 0.99 });
 });
