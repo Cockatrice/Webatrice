@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
-import serviceWorkerPlugin from './scripts/service-worker-plugin.mjs';
+import serviceWorkerPlugin, { soundAliases } from './scripts/service-worker-plugin.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const srcPath = (...segments: string[]) => path.resolve(__dirname, 'src', ...segments);
@@ -46,6 +46,7 @@ export default defineConfig({
     },
   ],
   define: {
+    __SOUND_ALIASES__: JSON.stringify(soundAliases(path.join(__dirname, 'public'))),
     __WEBATRICE_VERSION__: JSON.stringify(packageVersion),
     __WEBATRICE_BUILD_DATE__: JSON.stringify(lastCommitDate()),
   },

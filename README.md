@@ -93,6 +93,8 @@ The app runs [prebuild.js](packages/webatrice/prebuild.js) before starting the d
 | `public/version.txt` | Gitignored | Current Git commit SHA. Vite copies it to `build/version.txt` for production. |
 | `src/i18n-default.json` | **Committed** | Merged i18n catalog. Run `npm run -w @cockatrice/webatrice translate` from the root and commit any changes. |
 
+Vite compares the WAV files in `public/sounds/` byte for byte. The app and service worker share one URL for identical recordings. Once the worker controls the page, all original sound URLs also work offline. The build checks the emitted files against the app's mapping and counts each recording once in `sw-manifest.json`.
+
 ## Analytics on custom hosts
 
 Webatrice ships with Google Analytics disabled. To enable it, put your measurement ID in `env.json` beside `index.html`, for example `{"RR_GA_KEY":"G-XXXXXXXXXX"}`. Restore `{"RR_GA_KEY":""}` to disable analytics on the next reload. Serve the file with `Cache-Control: no-store` and check that `env.json?sw-disable` returns the current JSON. The app starts without analytics if it cannot read a valid ID.

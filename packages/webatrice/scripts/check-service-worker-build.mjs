@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { listFiles, shouldPrecache } from './service-worker-plugin.mjs';
+import { listFiles, shouldPrecache, soundAliases } from './service-worker-plugin.mjs';
 
 export async function checkServiceWorkerBuild(directory, base) {
   const manifest = JSON.parse(await readFile(path.join(directory, 'sw-manifest.json'), 'utf8'));
@@ -10,7 +10,9 @@ export async function checkServiceWorkerBuild(directory, base) {
   assert.equal(manifest.base, base);
   const files = (await listFiles(directory))
     .filter((file) => !['sw.js', 'sw-manifest.json', 'env.json'].includes(file));
-  assert.deepEqual(manifest.precache, files.filter(shouldPrecache).map((file) => `${base}${file}`));
+  const aliases = soundAliases(directory);
+  assert.deepEqual(manifest.soundAliases, aliases);
+  assert.deepEqual(manifest.precache, files.filter((file) => shouldPrecache(file, aliases)).map((file) => `${base}${file}`));
   assert.deepEqual(manifest.publicFiles, files.filter((file) => !file.startsWith('assets/') && file !== 'index.html')
     .map((file) => `${base}${file}`));
   let bytes = 0;

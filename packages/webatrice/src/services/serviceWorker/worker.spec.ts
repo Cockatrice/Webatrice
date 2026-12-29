@@ -86,8 +86,9 @@ async function loadWorker(hash = 'current') {
   vi.resetModules();
   vi.stubGlobal('__SW_MANIFEST__', {
     base: '/Webatrice/', hash, bytes: 0,
-    precache: [`${origin}/Webatrice/assets/app-12345678.js`],
-    publicFiles: ['/Webatrice/locales/en.json'],
+    precache: [`${origin}/Webatrice/assets/app-12345678.js`, `${origin}/Webatrice/sounds/a.wav`],
+    publicFiles: ['/Webatrice/locales/en.json', '/Webatrice/sounds/a.wav', '/Webatrice/sounds/b.wav'],
+    soundAliases: { 'sounds/b.wav': 'sounds/a.wav' },
   });
   await import('./worker');
 }
@@ -145,6 +146,29 @@ it('serves a cached locale immediately and refreshes it, preserving it when offl
   expect(await (await cache().match('/Webatrice/locales/en.json'))?.text()).toBe('fresh');
   network.mockRejectedValueOnce(new Error('offline'));
   expect(await (await get('/Webatrice/locales/en.json'))?.text()).toBe('fresh');
+});
+
+it('serves both sound URLs offline from a single precached recording', async () => {
+  await dispatch('install');
+  expect(network.mock.calls).toMatchObject([
+    [{ url: `${origin}/Webatrice/assets/app-12345678.js` }],
+    [{ url: `${origin}/Webatrice/sounds/a.wav` }],
+  ]);
+  network.mockRejectedValue(new Error('offline'));
+  for (const name of ['a', 'b']) {
+    expect(await (await get(`/Webatrice/sounds/${name}.wav`, { destination: 'audio' }))?.text()).toBe('fresh');
+  }
+  expect(await cache().match('/Webatrice/sounds/b.wav')).toBeUndefined();
+});
+
+it('refreshes an old sound URL without overwriting the shared recording or ignoring query strings', async () => {
+  await cache().put('/Webatrice/sounds/a.wav', new Response('original'));
+  expect(await (await get('/Webatrice/sounds/b.wav?preview'))?.text()).toBe('fresh');
+  network.mockResolvedValueOnce(new Response('replacement'));
+  expect(await (await get('/Webatrice/sounds/b.wav'))?.text()).toBe('original');
+  network.mockRejectedValue(new Error('offline'));
+  expect(await (await get('/Webatrice/sounds/b.wav'))?.text()).toBe('replacement');
+  expect(await (await get('/Webatrice/sounds/a.wav'))?.text()).toBe('original');
 });
 
 it('fetches no-cors images using credential-free CORS and caches their readable responses', async () => {
