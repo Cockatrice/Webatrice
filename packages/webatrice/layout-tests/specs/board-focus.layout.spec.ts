@@ -124,3 +124,9 @@ test('a spectator lands on the battlefield nearest them and sends nothing', asyn
   await expect(ownBattlefield(page).locator('[role="option"]:focus')).toHaveCount(1);
   expect(await gameCommands(page)).toEqual([]);
 });
+
+test('the People page has its own title and no extra tab', async ({ page }) => {
+  await openHarness(page, { route: 'people' });
+  await expect(page).toHaveTitle('People · Webatrice');
+  await expect(page.getByRole('navigation', { name: 'Open tabs' }).getByRole('link', { name: 'People' })).toHaveCount(0);
+});
