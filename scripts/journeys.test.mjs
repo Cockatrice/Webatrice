@@ -22,6 +22,13 @@ test('changed app code maps to its journeys', () => {
     [`${src}services/scryfall/client.ts`, ['decks']],
     [`${src}features/reports/ReportQueue.tsx`, ['moderation']],
     [`${src}components/Modal.tsx`, ['smoke']],
+    ...[
+      'components/AnchoredPopover/placement.ts', 'components/Menu/Menu.tsx', 'components/FlagPicker/FlagPicker.tsx',
+      'dialogs/DialogShell/DialogShell.tsx', 'dialogs/AlertDialog/AlertDialog.tsx', 'dialogs/ConfirmDialog/ConfirmDialog.tsx',
+      'dialogs/PromptDialog/usePromptDialog.ts', 'hooks/useDialogFocus.ts', 'hooks/modalStack.ts',
+    ].map((path) => [`${src}${path}`, ['smoke', 'account', 'connection', 'rooms']]),
+    [`${src}dialogs/DialogShell/DialogShell.spec.tsx`, []],
+    [`${src}dialogs/DebugLogDialog/DebugLogDialog.tsx`, ['smoke']],
     ['packages/sockatrice/src/index.ts', ['smoke']],
     ['packages/sockatrice/src/services/WebSocketService.ts', ['smoke', 'connection']],
     ['packages/sockatrice/src/services/WebSocketService.spec.ts', []],
