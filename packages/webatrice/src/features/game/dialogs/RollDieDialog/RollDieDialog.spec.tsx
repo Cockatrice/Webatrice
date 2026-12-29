@@ -46,7 +46,7 @@ describe('RollDieDialog', () => {
     expect(handleRollDieSubmit).toHaveBeenCalledWith({ sides: 6, count: 4 });
   });
 
-  it('accepts sides = 1 (matches desktop)', () => {
+  it('accepts a single side under the current web validation rules', () => {
     const handleRollDieSubmit = vi.fn();
     render({ handleRollDieSubmit });
 
@@ -64,7 +64,14 @@ describe('RollDieDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: /^roll$/i }));
 
     expect(handleRollDieSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText(/integer/i)).toBeInTheDocument();
+    const sides = screen.getByRole('textbox', { name: 'Number of sides' });
+    expect(sides).toBeInvalid();
+    expect(sides).toHaveAccessibleDescription(/integer/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/integer/i);
+
+    fireEvent.change(sides, { target: { value: '8' } });
+    expect(sides).toBeValid();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('rejects count < 1', () => {
@@ -75,6 +82,7 @@ describe('RollDieDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: /^roll$/i }));
 
     expect(handleRollDieSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Number of dice' })).toHaveAccessibleDescription(/integer/i);
   });
 
   it('dispatches the close handler on Cancel', () => {
