@@ -2,7 +2,7 @@ import { type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Crop, Plus, X } from 'lucide-react';
 
-import { Button, IconButton } from '@app/components';
+import { Button, IconButton, PlaymatCropEditor } from '@app/components';
 import { PlaymatFallbackBehavior, PlaymatMode, PlaymatVisibility } from '@app/hooks';
 import { PLAYMAT_NAME_MAX_LENGTH } from '@app/types';
 import { cx } from '@app/utils';
@@ -10,7 +10,6 @@ import { cx } from '@app/utils';
 import { FieldError, SelectBox, focusRing } from '../controls/fields';
 import type { CustomControlProps } from '../registry';
 import { ArtPreview, CardNameForm } from './ArtParts';
-import CropEditor from './CropEditor';
 import { usePlaymatCollection, usePlaymatSave } from './usePlaymatCollection';
 
 const TILE = { width: 132, height: 96 };
@@ -175,7 +174,7 @@ export function PlaymatCollection({ labelId, describedBy, disabled }: CustomCont
               {t('PlaymatSettings.collection.done')}
             </Button>
           </span>
-          <CropEditor
+          <PlaymatCropEditor
             key={editing}
             playmat={editingPlaymat}
             onChange={setCrop}

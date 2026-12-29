@@ -1,9 +1,9 @@
-import { useId } from 'react';
-import Paper from '@mui/material/Paper';
-import Popper from '@mui/material/Popper';
+import { useId, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 import { xmlText } from '@app/services';
 
+import { keepPlaced, placeMenu } from '../AnchoredPopover/placement';
 import CardDetails from '../CardDetails/CardDetails';
 import TokenDetails from '../TokenDetails/TokenDetails';
 
@@ -15,18 +15,40 @@ interface CardCalloutProps {
   name: string;
 }
 
-const POPPER_MODIFIERS = [
-  { name: 'offset', options: { offset: ({ reference }: { reference: { width: number } }) => [reference.width, 0] } },
-];
-
 const CardCallout = ({ name }: CardCalloutProps) => {
   const { card, token, anchorEl, open, handlePopoverOpen, handlePopoverClose } =
     useCardCallout(name);
-  const previewId = useId();
+  const previewRef = useRef<HTMLDivElement>(null);
   const summaryId = useId();
   const showPreview = open && Boolean(card || token);
   const props = (card ?? token)?.prop?.value;
   const summary = [xmlText(props?.type) || xmlText(props?.maintype), xmlText(props?.pt)].filter(Boolean).join(', ');
+
+  // The preview starts where the name ends, above it if there is room, and goes when the name scrolls out of sight.
+  useLayoutEffect(() => {
+    const preview = previewRef.current;
+    if (!anchorEl || !preview) {
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) {
+        handlePopoverClose();
+      }
+    });
+    observer.observe(anchorEl);
+    const stopPlacing = keepPlaced(() => {
+      const { right, top, bottom } = anchorEl.getBoundingClientRect();
+      const size = { width: preview.offsetWidth, height: preview.scrollHeight };
+      const position = placeMenu({ rect: { left: right, right, top, bottom }, placement: 'above' }, size);
+      Object.assign(preview.style, {
+        left: `${position.left}px`, top: `${position.top}px`, maxHeight: `${position.maxHeight}px`,
+      });
+    });
+    return () => {
+      observer.disconnect();
+      stopPlacing();
+    };
+  }, [anchorEl, showPreview, handlePopoverClose]);
 
   return (
     <span className='callout'>
@@ -46,20 +68,17 @@ const CardCallout = ({ name }: CardCalloutProps) => {
         }}
       >{card?.name?.value || token?.name?.value || name}</button>
 
-      <Popper
-        id={previewId}
-        open={showPreview}
-        anchorEl={anchorEl}
-        placement="top-start"
-        modifiers={POPPER_MODIFIERS}
-        sx={{ pointerEvents: 'none', zIndex: (theme) => theme.zIndex.tooltip }}
-      >
-        <Paper className="callout-card">
+      {showPreview && createPortal(
+        <div
+          ref={previewRef}
+          className="pointer-events-none fixed z-[1500] overflow-hidden rounded bg-bg-surface text-text-primary shadow-pop"
+        >
           {summary && <span id={summaryId} className="sr-only">{summary}</span>}
           {card && (<CardDetails card={card} />)}
           {token && (<TokenDetails token={token} />)}
-        </Paper>
-      </Popper>
+        </div>,
+        document.body,
+      )}
     </span>
   );
 };

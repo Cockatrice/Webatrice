@@ -8,14 +8,6 @@
   color: rgb(var(--text-primary));
 }
 
-.replay-controls .MuiIconButton-root {
-  color: inherit;
-}
-
-.replay-controls .MuiIconButton-root[aria-pressed='true'] {
-  color: rgb(var(--accent-primary));
-}
-
 .replay-controls__time {
   flex-shrink: 0;
   min-width: 96px;
@@ -23,14 +15,6 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
   color: rgb(var(--text-secondary));
-}
-
-.replay-controls__settings {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  min-width: 220px;
 }
 
 /* Timeline: event-density silhouette with the played portion tinted, as on

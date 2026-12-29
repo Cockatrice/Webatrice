@@ -50,9 +50,12 @@ describe('LatencyStatus', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'LatencyStatus.ping' }));
 
-    const details = screen.getByRole('group', { name: 'LatencyStatus.detailsName' });
+    const details = screen.getByRole('dialog', { name: 'LatencyStatus.detailsName' });
     expect(details).toHaveTextContent('LatencyStatus.median');
     expect(screen.getByTestId('latency-graph').querySelectorAll('rect')).toHaveLength(2);
+
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(details).not.toBeInTheDocument();
   });
 });
 

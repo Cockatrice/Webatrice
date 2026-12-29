@@ -4,7 +4,7 @@ import { createPortal, flushSync } from 'react-dom';
 import { cx } from '@app/utils';
 
 import { tabbableElements } from '../../hooks/useDialogFocus';
-import { placePopover, popupLayer } from './placement';
+import { keepPlaced, placePopover, popupLayer } from './placement';
 
 export type PopoverAnchor = RefObject<HTMLElement | null> | HTMLElement | (() => HTMLElement | null) | null;
 
@@ -94,19 +94,13 @@ export function AnchoredPopover({
         latest.current.onResize?.();
       }
     };
-    place();
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    return () => {
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-    };
+    return keepPlaced(place);
   }, [anchor, fallback, align, layoutKey]);
 
   useEffect(() => {
     const panel = ref.current;
     const first = panel?.querySelector<HTMLElement>('[data-autofocus]') ?? panel?.querySelector<HTMLElement>(FOCUSABLE);
-    first?.focus();
+    (first ?? panel)?.focus();
   }, []);
 
   useEffect(() => {
@@ -140,11 +134,12 @@ export function AnchoredPopover({
   return createPortal(
     <>
       {/* Takes the outside press, which would otherwise reach the dialog's backdrop and close the dialog too. */}
-      {inDialog && <div className="fixed inset-0 z-50" onMouseDown={(event) => event.preventDefault()} onClick={onClose} />}
+      {inDialog && <div className="fixed inset-0 z-[1200]" onMouseDown={(event) => event.preventDefault()} onClick={onClose} />}
       <div
         ref={ref}
         role={label && 'dialog'}
         aria-label={label}
+        tabIndex={label ? -1 : undefined}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.stopPropagation();
@@ -153,11 +148,16 @@ export function AnchoredPopover({
           }
           // The panel sits at the end of the page, so tabbing out of it carries on from the control that opened it.
           // Closing at once moves focus back there before the browser acts on the key.
-          if (event.key === 'Tab' && document.activeElement === tabbableElements(event.currentTarget).at(event.shiftKey ? 0 : -1)) {
-            if (event.shiftKey) {
+          if (event.key === 'Tab') {
+            const panel = event.currentTarget;
+            const stops = tabbableElements(panel);
+            const active = document.activeElement;
+            if (event.shiftKey && (active === panel || active === stops[0])) {
               event.preventDefault();
+              flushSync(onClose);
+            } else if (!event.shiftKey && active === (stops.at(-1) ?? panel)) {
+              flushSync(onClose);
             }
-            flushSync(onClose);
           }
         }}
         onBlur={(event) => {
@@ -168,8 +168,8 @@ export function AnchoredPopover({
           }
         }}
         className={cx(
-          'fixed z-50 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-ui-lg border border-border-subtle',
-          'bg-bg-surface text-text-primary shadow-pop',
+          'fixed z-[1200] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-ui-lg border border-border-subtle',
+          'bg-bg-surface text-text-primary shadow-pop focus:outline-none',
           className,
         )}
       >

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { CommittedInput } from '@app/components';
 import { LoadingState, usePreferences, useSettings } from '@app/hooks';
 import type { Preferences } from '@app/types';
 import { cx } from '@app/utils';
 
-import CommittedInput from './controls/CommittedInput';
 import { SelectBox, Switch, fieldBox, focusRing, textField } from './controls/fields';
 import Highlight from './Highlight';
 import type { SettingControl, SettingEntry } from './registry';

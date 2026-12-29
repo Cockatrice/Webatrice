@@ -121,7 +121,14 @@ test('a finished game can be found, managed and watched from the replays tab', a
   await expect(replays.time).toHaveText(/^0:00 /);
   await expect(replays.log).not.toContainText('has joined the game.');
 
-  await hostPage.getByRole('button', { name: /^Fast forward/ }).click();
+  await hostPage.getByRole('button', { name: 'Replay settings' }).focus();
+  await hostPage.keyboard.press('Space');
+  const speed = hostPage.getByRole('spinbutton', { name: 'Fast forward speed' });
+  await expect(speed).toBeFocused();
+  await speed.fill('500');
+  await hostPage.keyboard.press('Escape');
+  await expect(speed).toBeHidden();
+  await hostPage.getByRole('button', { name: 'Fast forward (99.9x)' }).click();
   await hostPage.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(replays.log).toContainText('The game has been closed.', { timeout: 60_000 });
   await expect(hostPage.getByRole('button', { name: 'Play', exact: true })).toBeVisible();

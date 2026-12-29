@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import Slider from '@mui/material/Slider';
 
 import { type games } from '@cockatrice/datatrice';
+import { CROP_LABEL_KEYS, CROP_SLIDERS, cx, type Size } from '@app/utils';
+
+import CommittedInput from '../CommittedInput/CommittedInput';
 import PlaymatImage from '../PlaymatImage/PlaymatImage';
-import { CROP_LABEL_KEYS, CROP_SLIDERS, type Size } from '@app/utils';
 
 const PREVIEW: Size = { width: 320, height: 120 };
 
@@ -15,38 +16,51 @@ interface PlaymatCropEditorProps {
 
 export default function PlaymatCropEditor({ playmat, onChange }: PlaymatCropEditorProps) {
   const { t } = useTranslation();
+  const baseId = useId();
   const [draft, setDraft] = useState<games.PlaymatParams | null>(null);
   const params = draft ?? playmat.params;
 
-  const sliders = CROP_SLIDERS.map((slider) => ({ ...slider, label: t(CROP_LABEL_KEYS[slider.key]) }));
-
   return (
-    <div className="flex flex-col gap-1 py-2 pl-4" role="group" aria-label={t('PlaymatSettings.crop.title')}>
-      <div className="relative overflow-hidden rounded bg-bg-base" style={PREVIEW}
-        aria-label={t('PlaymatSettings.crop.preview')} role="img">
+    <div className="flex flex-wrap items-start gap-x-6 gap-y-3" role="group" aria-label={t('PlaymatSettings.crop.title')}>
+      <div
+        className="relative shrink-0 overflow-hidden rounded-ui bg-bg-base"
+        style={PREVIEW}
+        role="img"
+        aria-label={t('PlaymatSettings.crop.preview')}
+      >
         <PlaymatImage playmat={{ ...playmat, params }} area={PREVIEW} />
       </div>
-      {sliders.map(({ key, label, min, max, step, format }) => (
-        <label key={key} className="grid grid-cols-[160px_1fr] items-center gap-3 max-w-[480px]">
-          <span>{label}</span>
-          <Slider
-            size="small"
-            min={min}
-            max={max}
-            step={step}
-            value={params[key]}
-            valueLabelDisplay="auto"
-            valueLabelFormat={format}
-            getAriaValueText={format}
-            onChange={(_, value) => setDraft({ ...params, [key]: value as number })}
-            onChangeCommitted={(_, value) => {
-              setDraft(null);
-              onChange({ ...params, [key]: value as number });
-            }}
-            slotProps={{ input: { 'aria-label': label } }}
-          />
-        </label>
-      ))}
+      <div className="grid min-w-[18rem] flex-1 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 text-[12px]">
+        {CROP_SLIDERS.map(({ key, min, max, step, format }) => {
+          const id = `${baseId}-${key}`;
+          return (
+            <div key={key} className="contents">
+              <label htmlFor={id} className="text-text-secondary">{t(CROP_LABEL_KEYS[key])}</label>
+              <CommittedInput
+                id={id}
+                type="range"
+                min={min}
+                max={max}
+                step={step}
+                value={String(params[key])}
+                aria-valuetext={format(params[key])}
+                className={cx(
+                  'h-1.5 w-full cursor-pointer accent-accent',
+                  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                )}
+                onDraft={(raw) => setDraft({ ...params, [key]: Number(raw) })}
+                onCommit={(raw) => {
+                  setDraft(null);
+                  onChange({ ...params, [key]: Number(raw) });
+                }}
+              />
+              <output htmlFor={id} className="w-10 text-right font-mono tabular-nums text-text-secondary">
+                {format(params[key])}
+              </output>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
