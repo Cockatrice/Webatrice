@@ -1,5 +1,4 @@
-import createDOMPurify from 'dompurify';
-import type DOMPurifyType from 'dompurify';
+import createDOMPurify, { type DOMPurify } from 'dompurify';
 
 // DOMPurify's default export is initialized once at module load using
 // `globalThis.window`. If the module is imported before a window exists
@@ -8,16 +7,15 @@ import type DOMPurifyType from 'dompurify';
 // create + memoize a real instance the first time we're called, so the
 // import order stops mattering. When a factory-shaped default is not
 // available, we fall back to whatever the default export was.
-let instance: typeof DOMPurifyType | null = null;
-function getPurify(): typeof DOMPurifyType {
+let instance: DOMPurify | null = null;
+function getPurify(): DOMPurify {
   if (instance && typeof instance.sanitize === 'function') {
     return instance;
   }
-  const win = (globalThis as { window?: Window }).window;
-  const asFactory = createDOMPurify as unknown as ((w?: Window) => typeof DOMPurifyType);
-  instance = (win && typeof asFactory === 'function')
-    ? asFactory(win)
-    : (createDOMPurify as unknown as typeof DOMPurifyType);
+  const win = globalThis.window;
+  instance = (win && typeof createDOMPurify === 'function')
+    ? createDOMPurify(win)
+    : createDOMPurify;
   if (typeof instance.addHook === 'function') {
     instance.addHook('afterSanitizeAttributes', (node) => {
       if (node.tagName === 'A') {
