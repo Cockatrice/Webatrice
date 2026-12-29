@@ -360,12 +360,18 @@ jobs:
           retention-days: 7
 
   # Pull requests can only read caches saved on master. When master reuses a
-  # pull request's run, save the new library build and npm packages here.
+  # pull request's run, save new library builds, npm packages and browsers here.
+  # A cache is only a speedup, so a failure here must not hold up a release.
   warm-caches:
-    name: Warm caches
+    name: Warm caches (${{ matrix.browser }})
     needs: [changes]
     if: needs.changes.outputs.tested == 'true' && needs.changes.outputs.datatriceGate == 'true'
     runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -384,6 +390,21 @@ jobs:
 
       - name: Build libraries
         uses: ./.github/actions/build-libraries
+
+      - name: Read the Playwright version
+        id: playwright
+        run: node -p "'version=' + require('@playwright/test/package.json').version" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ steps.playwright.outputs.version }}
+
+      - name: Download the browser
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install ${{ matrix.browser }}
 
   ci-success:
     name: CI Success

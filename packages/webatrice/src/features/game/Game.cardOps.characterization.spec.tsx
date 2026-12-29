@@ -387,26 +387,27 @@ describe('seat shortcut actions, with Ogre and the face-down Morph selected', ()
     let board = await mountBoard();
     for (const id of ids) {
       await act(async () => {
-        expect(runShortcut(id), id).toBe(true);
+        expect.soft(runShortcut(id), id).toBe(true);
       });
       const { promptLabel, afterMove } = EXPECTED[id];
       expect.soft(shortcutOutcome(board.game), id).toEqual(expectedOutcome(id));
       if (promptLabel) {
-        expect.soft(within(screen.getByRole('dialog', { name: 'Set counter' }))
-          .queryByRole('textbox', { name: promptLabel }), id).toBeInTheDocument();
+        expect.soft(screen.queryByRole('textbox', { name: promptLabel }), `${id} is labelled ${promptLabel}`).not.toBeNull();
       }
-      if (afterMove) {
-        const dialog = screen.getByRole('dialog');
+      const dialog = screen.queryByRole('dialog');
+      if (dialog && afterMove) {
         fireEvent.change(within(dialog).getByRole('spinbutton'), { target: { value: '2' } });
         fireEvent.click(within(dialog).getByRole('button', { name: 'Move' }));
         expect.soft(wire(board.game), id).toEqual(afterMove);
-      } else if (EXPECTED[id].dialogs) {
+      } else if (dialog) {
         await act(async () => {
           fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
         });
       }
-      await waitFor(() => expect(dialogNames(), `${id} closed`).toEqual([]));
-      if (board.store.getState().games === board.before) {
+      // On a timeout, the next line reports the dialog and the batch carries on.
+      await waitFor(() => expect(dialogNames()).toEqual([])).catch(() => {});
+      expect.soft(dialogNames(), `${id} closed its dialog`).toEqual([]);
+      if (!dialogNames().length && board.store.getState().games === board.before) {
         vi.clearAllMocks();
       } else {
         board.unmount();

@@ -4,16 +4,18 @@
 //
 //   node scripts/check.mjs [base]   compare with another base than origin/master
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { routeChanges } from './ci-changes.mjs';
 import { journeysFor } from './journeys.mjs';
 
-// Files no import graph reaches, so a change to one runs the whole suite.
-const RUNS_EVERY_SPEC = /(^|\/)(package(-lock)?\.json|tsconfig[^/]*\.json|vite(st)?\.[^/]*config\.m?ts|setupTests\.ts)$|(^|\/)__(mocks|test-utils)__\/|^packages\/webatrice\/(public|scripts)\//;
+// Vitest finds affected specs by following imports, which works for app code and
+// its translations. A change to any other app file (styles, config, fixtures,
+// shared test setup) runs every spec, because nothing may import it.
+const FOLLOWS_IMPORTS = /^packages\/webatrice\/((src|integration)\/.*\.(tsx?|i18n\.json)$|(e2e|layout-tests)\/|playwright\.config\.ts$)/;
+const TEST_SETUP = /(^|\/)(setupTests\.ts$|__(mocks|test-utils)__\/|integration\/src\/helpers\/)/;
 
 // Turns the changed paths into the commands to run, in stages.
-export function planChecks(changes, { base, built, workers }) {
+export function planChecks(changes, { base, workers, diskSpecs }) {
   const gates = routeChanges(changes.map(({ status, path }) => `${status}\0${path}\0`).join(''));
   const paths = changes.map(({ path }) => path);
   const packages = [
@@ -30,18 +32,19 @@ export function planChecks(changes, { base, built, workers }) {
   if (!packages.length) {
     return { setup: [], checks: first, specs: [] };
   }
-  const setup = [workspace('webatrice', 'prebuild')];
-  if (gates.datatriceGate || !built) {
-    setup.push(['npx', 'turbo', 'run', 'build', '--filter', '@cockatrice/datatrice']);
-  }
-  // A deleted file has no importers left to follow, so run everything.
-  const everySpec = gates.datatriceGate || changes.some(({ status, path }) => status === 'D' || RUNS_EVERY_SPEC.test(path));
+  // A deleted file has no importers left to follow, so it also runs everything.
+  const everySpec = gates.datatriceGate || changes.some(({ status, path }) => routeChanges(`${status}\0${path}\0`).appGate
+    && (status === 'D' || !FOLLOWS_IMPORTS.test(path) || TEST_SETUP.test(path)));
   const related = [`--maxWorkers=${workers}`, ...(everySpec ? [] : ['--changed', base, '--passWithNoTests'])];
   return {
-    setup,
+    setup: [
+      workspace('webatrice', 'prebuild'),
+      ['npx', 'turbo', 'run', 'build', '--filter', '@cockatrice/datatrice'],
+    ],
     checks: [
       ...first,
-      ['npx', 'turbo', 'run', 'lint', 'typecheck', '--only', '--continue', ...filters],
+      // Not --only: that would replay an app typecheck cached before a library changed.
+      ['npx', 'turbo', 'run', 'lint', 'typecheck', '--continue', ...filters],
       workspace('webatrice', 'i18n:check'),
     ],
     specs: [
@@ -49,6 +52,7 @@ export function planChecks(changes, { base, built, workers }) {
         .flatMap((name) => [workspace(name, 'test:coverage'), workspace(name, 'test:integration:coverage')]),
       workspace('webatrice', 'test:integration', ...related),
       workspace('webatrice', 'test', ...related),
+      ...(everySpec || !diskSpecs.length ? [] : [workspace('webatrice', 'test', `--maxWorkers=${workers}`, ...diskSpecs)]),
     ],
   };
 }
@@ -60,6 +64,13 @@ export function parseChanges(diff, untracked) {
     changes.push({ status: fields[i], path: fields[i + 1] });
   }
   return changes.concat(untracked.split('\0').filter(Boolean).map((path) => ({ status: 'A', path })));
+}
+
+// Some unit specs read other files directly, such as the guard that scans the
+// source for unsafe animations, so imports can't show what affects them.
+export function findDiskSpecs(git) {
+  return git('grep', '--untracked', '-lE', 'node:fs|import\\.meta\\.glob|\\?raw', '--', 'packages/webatrice/src/*.spec.ts', 'packages/webatrice/src/*.spec.tsx')
+    .split('\n').filter(Boolean).map((path) => path.slice('packages/webatrice/'.length));
 }
 
 function run([command, ...args]) {
@@ -108,8 +119,8 @@ async function main() {
   }
   const { setup, checks, specs } = planChecks(changes, {
     base,
-    built: ['sockatrice', 'datatrice'].every((name) => existsSync(`packages/${name}/dist/index.d.ts`)),
     workers: Math.max(1, Math.floor(availableParallelism() / 2)),
+    diskSpecs: findDiskSpecs(git),
   });
   if (!await inTurn(setup)) {
     return false;
