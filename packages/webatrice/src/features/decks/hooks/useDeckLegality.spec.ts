@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { getFormatRules, lookupCardsCached, type LookupResult } from '@app/services';
 
@@ -71,14 +71,14 @@ describe('useDeckLegality', () => {
     expect(result.current.status).toBe('unavailable');
   });
 
-  it('aborts the abandoned lookup when the deck changes', () => {
+  it('aborts the abandoned lookup when the deck changes', async () => {
     vi.mocked(lookupCardsCached).mockImplementation(() => new Promise(() => {}));
     const { rerender } = renderHook(({ d }) => useDeckLegality(d), {
       initialProps: { d: deck('modern', [['Lightning Bolt', 1]]) },
     });
     const firstSignal = vi.mocked(lookupCardsCached).mock.calls[0]?.[1];
 
-    rerender({ d: deck('modern', [['Opt', 1]]) });
+    await act(async () => rerender({ d: deck('modern', [['Opt', 1]]) }));
 
     expect(firstSignal).toBeInstanceOf(AbortSignal);
     expect(firstSignal?.aborted).toBe(true);

@@ -43,8 +43,10 @@ describe('useCardDetail', () => {
     expect(result.current.detail?.name).toBe('Gisela');
     expect(result.current.pending).toBeNull();
 
+    vi.mocked(fetchScryfallDetail).mockResolvedValue(detail('Brisela'));
     act(() => result.current.back());
     expect(result.current.browsed).toBeNull();
+    await waitFor(() => expect(result.current.detail?.name).toBe('Brisela'));
   });
 
   it('drops a browse superseded by a newer click', async () => {
@@ -94,8 +96,10 @@ describe('useCardDetail', () => {
     act(() => result.current.browse({ name: 'Gisela', kind: 'meld_part' }));
     await waitFor(() => expect(result.current.browsed).not.toBeNull());
 
+    vi.mocked(fetchScryfallDetail).mockResolvedValue(detail('Other'));
     rerender({ snapshot: { ...row, name: 'Other' } });
     expect(result.current.browsed).toBeNull();
+    await waitFor(() => expect(result.current.detail?.name).toBe('Other'));
 
     rerender({ snapshot: null });
     expect(result.current.detail).toBeNull();

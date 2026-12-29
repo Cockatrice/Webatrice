@@ -114,7 +114,7 @@ describe('useReplayPreview', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
 
     act(() => view.state.reset());
-    endSession();
+    act(() => endSession());
     act(() => view.state.load(source));
     await waitFor(() => expect(view.state.status).toBe('ready'));
     expect(fetch).toHaveBeenCalledTimes(3);

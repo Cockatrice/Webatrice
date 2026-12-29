@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 
+import { getKnownHosts } from '@app/feature-widgets/known-hosts';
 import { server } from '@cockatrice/datatrice';
 import { Response_DeckListSchema, Response_DeckShareCreateSchema } from '@cockatrice/sockatrice/generated';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
@@ -35,7 +36,8 @@ const cube = create(Response_DeckListSchema, { root: { items: [
   { id: 11, name: 'Cube', folder: { items: [{ id: 2, name: 'Elves', file: { colorIdentity: 'G' } }] } },
 ] } });
 const writeText = vi.fn();
-beforeEach(() => {
+beforeEach(async () => {
+  await getKnownHosts();
   writeText.mockResolvedValue(undefined);
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 });

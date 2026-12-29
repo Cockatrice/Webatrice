@@ -107,7 +107,7 @@ describe('DeckEditor inspector preview', () => {
       act(() => current().incQuantity(0, 1));
       expect(group).toHaveBeenCalledTimes(1);
       group.mockClear();
-      act(() => current().setFormat('commander'));
+      await act(async () => current().setFormat('commander'));
       expect(group).toHaveBeenCalledTimes(1);
     } finally {
       group.mockRestore();

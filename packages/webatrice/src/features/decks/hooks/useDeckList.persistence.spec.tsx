@@ -6,7 +6,7 @@ import { Response_DeckListSchema, ServerInfo_DeckStorage_TreeItemSchema } from '
 import { connectedState, createMockWebClient, renderWithProviders } from '../../../__test-utils__';
 import { dexieService } from '../../../services/dexie/DexieService';
 import { endSession } from '../../../services/session';
-import { deckSummaryScope } from '../deckSummaryCache';
+import * as summaryCache from '../deckSummaryCache';
 import { useDeckList, clearDecksListCache, type UseDeckList } from './useDeckList';
 import { useDeckSummaryInvalidation } from './useDeckSummaryInvalidation';
 
@@ -87,7 +87,7 @@ it.each([
 
 it('prunes deleted decks, including an empty listing, without deleting another account', async () => {
   const seeded = await seed();
-  const scope = deckSummaryScope(seeded.store.getState(), seeded.webClient)!;
+  const scope = summaryCache.deckSummaryScope(seeded.store.getState(), seeded.webClient)!;
   await dexieService.deckSummaries.put({ scope: 'other', deckId: 1, creationTime: 10 });
   const tree = create(Response_DeckListSchema, { root: { items: [] } });
   setup(tree);
@@ -122,6 +122,7 @@ it('falls back to downloads when IndexedDB reads fail', async () => {
 });
 
 it.each(['success', 'failure'])('does not refill a saved deck with a pending old download: %s', async (outcome) => {
+  const reads = vi.spyOn(summaryCache, 'readDeckSummaries');
   const view = setup();
   await waitFor(() => expect(view.webClient.request.session.deckDownload).toHaveBeenCalledTimes(2));
   act(() => view.store.dispatch(server.Actions.deckUpdated({
@@ -131,6 +132,7 @@ it.each(['success', 'failure'])('does not refill a saved deck with a pending old
     view.store.dispatch(outcome === 'success'
       ? server.Actions.deckDownloaded({ deckId: 1, deck: xml('old') })
       : server.Actions.deckDownloadFailed({ deckId: 1, responseCode: 17 }));
+    await reads.mock.results.at(-1)!.value;
   });
   await waitFor(() => expect(view.webClient.request.session.deckDownload).toHaveBeenCalledTimes(3));
   expect(latest.summaries.has(1)).toBe(false);
@@ -190,6 +192,7 @@ it('refresh downloads persisted decks even when their listing timestamps are unc
 });
 
 it.each(['success', 'failure'])('refresh discards a pending pre-refresh download: %s', async (outcome) => {
+  const reads = vi.spyOn(summaryCache, 'readDeckSummaries');
   const view = setup();
   await waitFor(() => expect(vi.mocked(view.webClient.request.session.deckDownload).mock.calls).toEqual([[2], [1]]));
   act(() => latest.refresh());
@@ -198,6 +201,7 @@ it.each(['success', 'failure'])('refresh discards a pending pre-refresh download
     view.store.dispatch(outcome === 'success'
       ? server.Actions.deckDownloaded({ deckId: 1, deck: xml('old') })
       : server.Actions.deckDownloadFailed({ deckId: 1, responseCode: 17 }));
+    await reads.mock.results.at(-1)!.value;
   });
   await waitFor(() => expect(vi.mocked(view.webClient.request.session.deckDownload).mock.calls).toEqual([[2], [1], [1]]));
   expect(latest.summaries.has(1)).toBe(false);

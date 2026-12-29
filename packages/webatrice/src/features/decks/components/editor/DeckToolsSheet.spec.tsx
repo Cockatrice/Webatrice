@@ -84,9 +84,10 @@ describe('DeckToolsSheet', () => {
     await getSettings();
     await act(() => writeBracketLookupsMode(CommanderSpellbookIntegration.Disabled));
 
-    render(<DeckToolsSheet cards={cards} format="commander" isMtg />);
+    const { unmount } = render(<DeckToolsSheet cards={cards} format="commander" isMtg />);
 
     expect(screen.queryByRole('tab', { name: 'DeckBreakdown.bracketEstimate' })).toBeNull();
+    unmount();
     settingsStore.reset();
   });
 

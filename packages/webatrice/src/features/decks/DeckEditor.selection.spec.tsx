@@ -57,7 +57,10 @@ async function renderEditor(cards: DeckCard[]) {
   renderWithProviders(<Routes><Route path="/deck/:deckId" element={<DeckEditor />} /></Routes>, {
     route: '/deck/5', preloadedState: connected31State, webClient: createMockWebClient(),
   });
-  fireEvent.click(await screen.findByRole('button', { name: 'DeckEditor.inspector.toggle' }));
+  const toggle = await screen.findByRole('button', { name: 'DeckEditor.inspector.toggle' });
+  await act(async () => {
+    fireEvent.click(toggle);
+  });
   return within(screen.getByRole('complementary', { name: 'DeckEditor.inspector.label' }));
 }
 

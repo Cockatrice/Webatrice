@@ -39,10 +39,11 @@ it('supports picking a card and printing with desktop defaults', async () => {
   }));
 });
 
-it('cancels without saving and removes explicitly', () => {
+it('cancels without saving and removes explicitly', async () => {
   const onSave = vi.fn();
   const onClose = vi.fn();
   render(<DeckPlaymatDialog playmat={playmat} onClose={onClose} onSave={onSave} />);
+  await screen.findByRole('option', { name: 'ABC 12' });
   fireEvent.click(screen.getByRole('button', { name: 'Common.action.cancel' }));
   expect(onClose).toHaveBeenCalledOnce();
   expect(onSave).not.toHaveBeenCalled();

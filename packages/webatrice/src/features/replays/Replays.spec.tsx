@@ -242,17 +242,29 @@ describe('Replays page', () => {
 
 
 
-  it('searches players and game names', () => {
+  it('searches players and game names', async () => {
 
     renderReplays(stateWith({ matches: [match(7, { players: ['alice', 'bob'] }), match(9, { players: ['carol', 'dave'] })] }));
 
 
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Replays.list.search' }), { target: { value: 'carol' } });
+    const search = screen.getByRole('textbox', { name: 'Replays.list.search' });
+
+    fireEvent.change(search, { target: { value: 'carol' } });
 
     expect(list().queryByTestId('replay-item-match:7')).not.toBeInTheDocument();
 
     expect(list().getByTestId('replay-item-match:9')).toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: 'Game 7' } });
+
+    expect(list().getByTestId('replay-item-match:7')).toBeInTheDocument();
+
+    expect(list().queryByTestId('replay-item-match:9')).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: 'Game 8' } });
+
+    expect(await list().findByText('Replays.list.noMatches')).toBeInTheDocument();
 
   });
 
@@ -516,9 +528,15 @@ describe('Replays page', () => {
 
   it('keeps the match actions: keep, share code, download, save to library and delete', async () => {
 
+    vi.spyOn(ReplayFileDTO, 'getAll').mockResolvedValue([entry(3, 'draft.cor')]);
+
     const { webClient } = renderReplays(stateWith({ matches: [match(7, { replayIds: [70, 71] })] }));
 
+    expect(await list().findByTestId('replay-item-file:3')).toBeInTheDocument();
+
     fireEvent.click(list().getByTestId('replay-item-match:7'));
+
+    expect(screen.getByRole('button', { name: 'Replays.detail.saveToLibrary' })).toBeEnabled();
 
 
 
@@ -586,13 +604,23 @@ describe('Replays page', () => {
 
     vi.spyOn(ReplayFileDTO, 'getAll').mockResolvedValue([entry(3, 'draft.cor')]);
 
-    vi.spyOn(ReplayFileDTO, 'readData').mockResolvedValue(replayBytes());
+    const bytes = replayBytes();
+
+    vi.spyOn(ReplayFileDTO, 'readData').mockResolvedValue(bytes);
 
     const remove = vi.spyOn(ReplayFileDTO, 'delete').mockResolvedValue(undefined);
 
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:replay');
 
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
+    const downloads: { name: string; href: string; attached: boolean }[] = [];
+
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function recordDownload(this: HTMLAnchorElement) {
+
+      downloads.push({ name: this.download, href: this.href, attached: this.isConnected });
+
+    });
 
     renderReplays(stateWith({ matches: [] }));
 
@@ -608,7 +636,15 @@ describe('Replays page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Replays.detail.saveAsFile' }));
 
-    await waitFor(() => expect(ReplayFileDTO.readData).toHaveBeenCalledWith(3));
+    await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:replay'));
+
+    expect(ReplayFileDTO.readData).toHaveBeenCalledWith(3);
+
+    expect(URL.createObjectURL).toHaveBeenCalledWith(expect.objectContaining({ size: bytes.byteLength, type: 'application/octet-stream' }));
+
+    expect(downloads).toEqual([{ name: 'draft.cor', href: 'blob:replay', attached: true }]);
+
+    expect(document.querySelector('a[download]')).toBeNull();
 
 
 

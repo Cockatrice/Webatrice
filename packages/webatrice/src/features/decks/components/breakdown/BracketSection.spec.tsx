@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { getSettings, settingsStore } from '@app/hooks';
 import { CommanderSpellbookIntegration } from '@app/types';
@@ -26,6 +26,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  cleanup();
   settingsStore.reset();
 });
 

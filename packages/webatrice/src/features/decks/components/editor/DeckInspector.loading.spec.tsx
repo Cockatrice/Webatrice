@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { fetchAllPrintings, fetchScryfallDetail, type ScryfallDetail } from '@app/services';
 
@@ -32,7 +32,7 @@ it('fetches printings only after the disclosure opens and stops fetching while c
   fireEvent.click(screen.getByRole('button', { name: /DeckInspector.changePrinting/ }));
   await waitFor(() => expect(fetchAllPrintings).toHaveBeenCalledTimes(1));
   fireEvent.click(screen.getByRole('button', { name: /DeckInspector.changePrinting/ }));
-  rerender(inspector(false, { ...card, name: 'Another bear' }));
+  await act(async () => rerender(inspector(false, { ...card, name: 'Another bear' })));
   expect(fetchAllPrintings).toHaveBeenCalledTimes(1);
 });
 

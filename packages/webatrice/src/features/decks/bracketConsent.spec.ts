@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 
 import { getSettings, settingsStore } from '@app/hooks';
 import { dexieService } from '@app/services';
@@ -16,6 +16,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  cleanup();
   settingsStore.reset();
 });
 
