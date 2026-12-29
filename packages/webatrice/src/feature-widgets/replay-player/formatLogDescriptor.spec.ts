@@ -147,6 +147,21 @@ describe('translated game-log descriptors', () => {
     expect(from(other)).toBe(`Alice exiles Bolt ${others}.`);
   });
 
+  it.each(['constructor', 'toString', '__proto__'])('shows a counter or zone called %s by that name', async (name) => {
+    const instance = await translator();
+    const text = (descriptor: LogDescriptor) => formatLogDescriptor(descriptor, instance.t).text;
+    expect(text({ kind: 'counterSet', params: { actor, counterId: 9, counterName: name, value: 2, previousValue: 1 } }))
+      .toBe(`Alice sets counter ${name} to 2 (+1).`);
+    expect(text({ kind: 'zoneDumped', params: { actor, owner: actor, zoneName: name, count: -1 } }))
+      .toBe(`Alice is looking at custom zone '${name}'.`);
+    expect(text({ kind: 'zoneDumped', params: { actor, owner: other, zoneName: name, count: -1 } }))
+      .toBe(`Alice is looking at Bob's custom zone '${name}'.`);
+    expect(text({ kind: 'cardMoved', params: {
+      ...card, sourceOwner: actor, targetOwner: actor, startZone: name, targetZone: 'hand',
+      position: 0, targetPosition: 0, sourceCount: 2, targetCount: 1, faceDown: false,
+    } })).toBe(`Alice moves Bolt from custom zone '${name}' to their hand.`);
+  });
+
   it('localizes counter and fallback labels while keeping real card names hoverable', async () => {
     const instance = await translator();
     instance.addResourceBundle('fr', 'translation', { GameLog: {

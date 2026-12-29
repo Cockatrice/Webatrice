@@ -171,7 +171,9 @@ function displayCounterName(name: string | undefined): string {
   if (!name) {
     return 'counter';
   }
-  return COUNTER_DISPLAY_NAME[name.toLowerCase()] ?? name;
+  const key = name.toLowerCase();
+  // Not a plain lookup, because a counter can be called "constructor".
+  return Object.hasOwn(COUNTER_DISPLAY_NAME, key) ? COUNTER_DISPLAY_NAME[key] : name;
 }
 
 const LEAVE_REASON_MESSAGES: Record<number, string> = {

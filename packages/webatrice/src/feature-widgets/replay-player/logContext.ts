@@ -4,6 +4,9 @@ import { ZoneName, type ZoneNameValue } from '@cockatrice/sockatrice';
 import { phaseLabel } from '@app/utils';
 import { translatedLog, type LogValue } from './logTranslation';
 
+// Players and servers choose these names, so one can match something every object has, such as "constructor".
+const lookUp = (names: Record<string, string>, name: string) => Object.hasOwn(names, name) ? names[name] : undefined;
+
 export function createLogContext(t: TFunction) {
   const playerName = (player: LogPlayer) => player.name ?? (
     player.id === undefined ? t('GameLog.player.unknown')
@@ -20,17 +23,21 @@ export function createLogContext(t: TFunction) {
     [ZoneName.SIDEBOARD]: 'sideboard',
     [ZoneName.STACK]: 'stack',
   } satisfies Record<ZoneNameValue, string>;
-  const zoneLabelReveal = (zone: string, owner: boolean) => zones[zone]
-    ? t(`GameLog.zone.${zones[zone]}.${owner ? 'own' : 'other'}`) : t('GameLog.zone.custom', { zone });
-  const zoneLabelBare = (zone: string) => zones[zone]
-    ? t(`GameLog.zone.${zones[zone]}.bare`) : t('GameLog.zone.custom', { zone });
+  const zoneLabel = (zone: string, form: 'own' | 'other' | 'bare') => {
+    const key = lookUp(zones, zone);
+    return key ? t(`GameLog.zone.${key}.${form}`) : t('GameLog.zone.custom', { zone });
+  };
+  const zoneLabelReveal = (zone: string, owner: boolean) => zoneLabel(zone, owner ? 'own' : 'other');
+  const zoneLabelBare = (zone: string) => zoneLabel(zone, 'bare');
   // The zones whose line says whose they are. The library has its own texts, for its top and bottom.
   const ownedSources = ['hand', 'graveyard', 'sideboard'];
   const counterKeys: Record<string, string> = {
     life: 'life', w: 'white', u: 'blue', b: 'black', r: 'red', g: 'green', x: 'colorless', storm: 'other',
   };
-  const displayCounterName = (name: string) => !name ? t('GameLog.counter.unknown')
-    : counterKeys[name.toLowerCase()] ? t(`GameLog.counter.${counterKeys[name.toLowerCase()]}`) : name;
+  const displayCounterName = (name: string) => {
+    const key = lookUp(counterKeys, name.toLowerCase());
+    return !name ? t('GameLog.counter.unknown') : key ? t(`GameLog.counter.${key}`) : name;
+  };
 
   const fromContext = (data: LogParamsByKind['cardMoved'], own: boolean, hasCardName: boolean) => {
     const ownership = own ? 'own' : 'other';
@@ -43,8 +50,8 @@ export function createLogContext(t: TFunction) {
       }
       return { from: t(`GameLog.source.library.${position}.${ownership}`, { owner }) };
     }
-    const key = zones[data.startZone];
-    const source = ownedSources.includes(key) ? `${key}.${ownership}` : key;
+    const key = lookUp(zones, data.startZone);
+    const source = key && ownedSources.includes(key) ? `${key}.${ownership}` : key;
     return { from: source ? t(`GameLog.source.${source}`, { owner }) : t('GameLog.source.custom', { zone: data.startZone }) };
   };
   return {

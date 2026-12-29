@@ -537,6 +537,11 @@ describe('formatCounterSet', () => {
       .toBe('Alice sets counter counter to 5 (+5).');
   });
 
+  it('shows a counter called "constructor" by that name', () => {
+    expect(formatCounterSet(game, 1, create(Event_SetCounterSchema, { counterId: 7, value: 5 }), 'constructor', 0).text)
+      .toBe('Alice sets counter constructor to 5 (+5).');
+  });
+
   it('translates mana counter letters to display names (r → Red)', () => {
     expect(formatCounterSet(game, 1, create(Event_SetCounterSchema, { counterId: 2, value: 3 }), 'r', 1).text)
       .toBe('Alice sets counter Red to 3 (+2).');
