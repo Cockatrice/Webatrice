@@ -66,6 +66,8 @@ against those proto sources into `src/generated/`.
 
 ## Public API
 
+In Node.js without a window, `ISessionResponse.serverMessage` receives the original HTML. Treat it as untrusted text. Once a browser window is available, Sockatrice sanitizes subsequent messages before calling the handler.
+
 ```ts
 import {
   WebClient,
