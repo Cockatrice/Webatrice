@@ -1,0 +1,113 @@
+// Runs a few existing browser specs in Chromium against a local Servatrice, for
+// quick feedback before pushing. The server stays up between runs. CI still
+// runs every spec in all three browsers, so nothing here replaces it.
+//
+//   node scripts/journeys.mjs smoke            can someone sign in, join a room and play?
+//   node scripts/journeys.mjs game decks       the journeys for the areas you changed
+//   node scripts/journeys.mjs stop             remove the server and its data
+//
+//   --browser=webkit    use another browser
+//   --server-running    use servers you started yourself
+//
+// E2E_WORKERS sets how many specs run at once (default 2, at most 4).
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+export const JOURNEYS = {
+  smoke: ['app-boots', 'login-join-room', 'game-create-and-play', 'decks'],
+  account: ['login-join-room', 'login-credentials', 'account-self-service', 'startup-tab', 'keyboard-only'],
+  // Includes a check that holds an idle connection for a minute.
+  connection: ['app-boots', 'browser-support', 'connection-drop', 'connection-stability'],
+  rooms: ['login-join-room', 'chat-mention-completer', 'user-games-and-private-chat', 'menu-placement', 'keyboard-only'],
+  game: [
+    'game-create-and-play', 'game-keyboard', 'game-keyboard-cards', 'game-menu', 'card-menus', 'bulk-card-actions',
+    'lobby-sideboard-force-start', 'spectator',
+  ],
+  decks: ['decks', 'deck-keyboard', 'deck-sharing'],
+  replays: ['replays', 'reports'],
+  moderation: ['staff-tools', 'moderation-room-user', 'keyboard-moderation', 'reports'],
+};
+
+const AREAS = [
+  [/^(features|feature-widgets)\/(login|account|known-hosts)\//, 'account'],
+  [/^services\/session\//, 'account'],
+  [/^(features|feature-widgets)\/(rooms|server|people|player|chat-dock|user-games|game-invite)\//, 'rooms'],
+  [/^features\/game\//, 'game'],
+  [/^(features|services)\/(decks|cards|scryfall|cardDatabase)\//, 'decks'],
+  [/^(features|feature-widgets|services)\/(replays|replay-player|replay)\//, 'replays'],
+  [/^features\/game\/replay\//, 'replays'],
+  [/^(features|feature-widgets|feature-wrappers)\/(moderation|administration|reports|logs|staff)\//, 'moderation'],
+];
+
+// The journeys worth running for these changed paths. App code outside a known
+// area is shared, so it gets the smoke set.
+export function journeysFor(paths) {
+  const chosen = new Set();
+  for (const path of paths) {
+    const spec = /^packages\/webatrice\/e2e\/specs\/(.+)\.spec\.ts$/.exec(path)?.[1];
+    const source = /^packages\/webatrice\/src\/(.+)$/.exec(path)?.[1];
+    if (spec) {
+      const area = Object.keys(JOURNEYS).find((name) => name !== 'smoke' && JOURNEYS[name].includes(spec));
+      chosen.add(area ?? 'smoke');
+    } else if (source && !/\.spec\.tsx?$|(^|\/)__(mocks|test-utils)__\//.test(source)) {
+      const areas = AREAS.filter(([pattern]) => pattern.test(source)).map(([, name]) => name);
+      (areas.length ? areas : ['smoke']).forEach((name) => chosen.add(name));
+    } else if (/^packages\/((sockatrice|datatrice)\/src|webatrice\/(e2e|public)|webatrice\/index\.html)(\/|$)/.test(path)) {
+      chosen.add('smoke');
+    }
+  }
+  return Object.keys(JOURNEYS).filter((name) => chosen.has(name));
+}
+
+export function parseArgs(args) {
+  const names = args.filter((arg) => !arg.startsWith('--'));
+  const browser = args.find((arg) => arg.startsWith('--browser='))?.slice('--browser='.length) ?? 'chromium';
+  const unknown = [
+    ...names.filter((name) => name !== 'stop' && !Object.hasOwn(JOURNEYS, name)),
+    ...args.filter((arg) => arg.startsWith('--') && arg !== '--server-running' && !arg.startsWith('--browser=')),
+    ...(['chromium', 'firefox', 'webkit'].includes(browser) ? [] : [browser]),
+  ];
+  if (unknown.length || !names.length || (names.includes('stop') && names.length > 1)) {
+    return null;
+  }
+  return {
+    stop: names[0] === 'stop',
+    browser,
+    serverRunning: args.includes('--server-running'),
+    specs: [...new Set(names.flatMap((name) => JOURNEYS[name] ?? []))],
+  };
+}
+
+function run(label, command, args, env = {}) {
+  const started = Date.now();
+  const { status } = spawnSync(command, args, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...env } });
+  console.log(`${status === 0 ? 'PASS' : 'FAIL'} ${((Date.now() - started) / 1000).toFixed(1)}s  ${label}`);
+  return status === 0;
+}
+
+function main() {
+  const options = parseArgs(process.argv.slice(2));
+  if (!options) {
+    console.error(`Usage: node scripts/journeys.mjs <${Object.keys(JOURNEYS).join('|')}>... [--browser=<name>] [--server-running]\n`
+      + '       node scripts/journeys.mjs stop');
+    return false;
+  }
+  const app = ['run', '-w', '@cockatrice/webatrice'];
+  if (options.stop) {
+    return run('stop the server', 'npm', [...app, 'test:e2e:down']);
+  }
+  // Starting a running server again takes a moment and changes nothing.
+  return (options.serverRunning || run('start the server', 'npm', [...app, 'test:e2e:up']))
+    && run('build', 'npx', ['turbo', 'run', 'build', '--filter', '@cockatrice/webatrice', '--output-logs=errors-only'])
+    // Full file names, so "decks" doesn't match anything else.
+    && run(`${options.specs.length} specs in ${options.browser}`, 'npm', [
+      ...app, 'test:e2e:run', '--', `--project=${options.browser}`,
+      ...options.specs.map((name) => `/specs/${name}\\.spec\\.ts$`),
+    ], { E2E_WORKERS: process.env.E2E_WORKERS ?? '2' });
+}
+
+if (import.meta.main) {
+  process.exitCode = main() ? 0 : 1;
+}

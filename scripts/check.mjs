@@ -7,6 +7,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { routeChanges } from './ci-changes.mjs';
+import { journeysFor } from './journeys.mjs';
 
 // Files no import graph reaches, so a change to one runs the whole suite.
 const RUNS_EVERY_SPEC = /(^|\/)(package(-lock)?\.json|tsconfig[^/]*\.json|vite(st)?\.[^/]*config\.m?ts|setupTests\.ts)$|(^|\/)__(mocks|test-utils)__\/|^packages\/webatrice\/(public|scripts)\//;
@@ -23,8 +24,8 @@ export function planChecks(changes, { base, built, workers }) {
     ['npm', 'run', '-w', `@cockatrice/${name}`, script, ...(args.length ? ['--', ...args] : [])];
 
   const first = [['node', 'scripts/check-path-case.mjs']];
-  if (paths.some((path) => /^(scripts|\.github)\//.test(path))) {
-    first.push(['node', '--test', 'scripts/check*.test.mjs', 'scripts/ci-*.test.mjs', 'scripts/release-checks.test.mjs', 'scripts/workspace-lock.test.mjs']);
+  if (paths.some((path) => /^(scripts|\.github|packages\/webatrice\/e2e\/specs)\//.test(path))) {
+    first.push(['node', '--test', 'scripts/check*.test.mjs', 'scripts/ci-*.test.mjs', 'scripts/journeys.test.mjs', 'scripts/release-checks.test.mjs', 'scripts/workspace-lock.test.mjs']);
   }
   if (!packages.length) {
     return { setup: [], checks: first, specs: [] };
@@ -114,6 +115,10 @@ async function main() {
     return false;
   }
   const results = await Promise.all([inTurn(checks), inTurn(specs)]);
+  const journeys = journeysFor(changes.map(({ path }) => path));
+  if (journeys.length) {
+    console.log(`\nBrowser journeys that fit this change: node scripts/journeys.mjs ${journeys.join(' ')}`);
+  }
   return results.every(Boolean);
 }
 

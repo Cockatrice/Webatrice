@@ -73,9 +73,10 @@ jobs:
       - name: Check path case
         run: npm run check:path-case
 
-      - name: Test path case, CI routing and release checks
+      - name: Test path case, CI routing, local check and release scripts
         run: >-
           node --test scripts/check-path-case.test.mjs scripts/ci-changes.test.mjs scripts/ci-reuse.test.mjs
+          scripts/check.test.mjs scripts/journeys.test.mjs
           scripts/release-checks.test.mjs scripts/workspace-lock.test.mjs
 
       - name: Test deployment offline

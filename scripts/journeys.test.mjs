@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
+import test from 'node:test';
+import { JOURNEYS, journeysFor, parseArgs } from './journeys.mjs';
+
+const files = readdirSync(new URL('../packages/webatrice/e2e/specs', import.meta.url))
+  .filter((name) => name.endsWith('.spec.ts')).map((name) => name.slice(0, -'.spec.ts'.length));
+
+test('every browser spec belongs to an area, and every listed spec exists', () => {
+  const { smoke, ...areas } = JOURNEYS;
+  assert.deepEqual([...new Set(Object.values(areas).flat())].sort(), files.sort());
+  assert.deepEqual(smoke.filter((name) => !files.includes(name)), []);
+});
+
+test('changed app code maps to its journeys', () => {
+  const src = 'packages/webatrice/src/';
+  for (const [path, expected] of [
+    [`${src}features/login/Login.tsx`, ['account']],
+    [`${src}features/rooms/Room.tsx`, ['rooms']],
+    [`${src}features/game/Game.tsx`, ['game']],
+    [`${src}features/game/replay/GameReplay.tsx`, ['game', 'replays']],
+    [`${src}services/scryfall/client.ts`, ['decks']],
+    [`${src}features/reports/ReportQueue.tsx`, ['moderation']],
+    [`${src}components/Modal.tsx`, ['smoke']],
+    ['packages/sockatrice/src/index.ts', ['smoke']],
+    ['packages/webatrice/e2e/specs/spectator.spec.ts', ['game']],
+    ['packages/webatrice/e2e/fixtures/flows.ts', ['smoke']],
+    [`${src}features/game/Game.spec.tsx`, []],
+    ['README.md', []],
+  ]) {
+    assert.deepEqual(journeysFor([path]), expected, path);
+  }
+});
+
+test('arguments pick each spec once and reject unknown names', () => {
+  assert.deepEqual(parseArgs(['smoke']), { stop: false, browser: 'chromium', serverRunning: false, specs: JOURNEYS.smoke });
+  const both = parseArgs(['smoke', 'decks', '--browser=webkit', '--server-running']);
+  assert.equal(both.specs.filter((name) => name === 'decks').length, 1);
+  assert.equal(both.browser, 'webkit');
+  assert.equal(both.serverRunning, true);
+  assert.equal(parseArgs(['stop']).stop, true);
+  for (const bad of [[], ['nope'], ['toString'], ['smoke', '--browser=ie'], ['smoke', '--wat'], ['stop', 'smoke']]) {
+    assert.equal(parseArgs(bad), null, bad.join(' '));
+  }
+});

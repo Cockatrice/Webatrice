@@ -70,6 +70,7 @@ From the repository root, `npm test` runs unit tests across all workspaces and `
 
 - `npm run lint` checks all workspaces. Use `npm run -w @cockatrice/webatrice lint:fix` for automatic fixes in the app.
 - `node scripts/check.mjs` is the quick check to run before pushing. It lints and typechecks the affected workspaces and runs the unit and integration specs that can reach your change. CI runs everything else.
+- `node scripts/journeys.mjs smoke` checks in Chromium that you can still sign in, join a room, play a game and save a deck. Name areas such as `game` or `decks` to run their journeys instead. It needs Docker and keeps Servatrice running between runs. `node scripts/journeys.mjs stop` removes it.
 - `npm run golden` runs lint, unit tests and integration tests across the workspaces, plus the app’s translation checks. Run `npm run typecheck` separately.
 
 The required **CI Success** check summarizes the [workflow](.github/workflows/ci.yml). CI always checks path casing and tests the [routing rules](scripts/ci-changes.mjs). After a merge, master [reuses the pull request's pass](scripts/ci-reuse.mjs) when it holds exactly the files that run tested.
