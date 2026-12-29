@@ -16,6 +16,7 @@ import { currentMaxExpandedChats, dispatchChatDock } from '@app/hooks';
 import { CLIENT_CONFIG, CLIENT_OPTIONS } from '../../src/clientConfig';
 import AppShell from '../../src/AppShell';
 import { connected31State, connectedWithRoomsState } from '../../src/__test-utils__/storeFixtures';
+import type { LayoutWindow } from '../fixtures/harness';
 import { buildLayoutGame } from './fixture';
 import { DASHBOARD_ENDPOINT, DASHBOARD_SERVER_NAME, buildDashboard, seedRecentDecks } from './dashboard';
 import { setCachedDraft } from '../../src/features/decks/deckEditorCache';
@@ -86,12 +87,8 @@ const state = {
 const keepSession: Middleware = () => next => action =>
   (server.Actions.initialized.match(action) ? action : next(action));
 
-declare global {
-  interface Window {
-    layoutHarness: { openChats: (open: number, minimised?: number) => void; closeChats: () => void; say: (message: string) => void };
-  }
-}
-window.layoutHarness = {
+const layoutWindow = window as LayoutWindow;
+layoutWindow.layoutHarness = {
   openChats: (open, minimised = 0) => {
     const names = chatPeers.slice(0, open + minimised);
     names.forEach((name) => dispatchChatDock({ type: 'open', name, max: currentMaxExpandedChats(name) }));
@@ -110,7 +107,7 @@ function DashboardEndpoint() {
 function RoomActions() {
   const dispatch = useAppDispatch();
   useEffect(() => {
-    window.layoutHarness.say = (message) => dispatch(rooms.Actions.roomSayReceived({
+    layoutWindow.layoutHarness.say = (message) => dispatch(rooms.Actions.roomSayReceived({
       roomId: 1, message: { ...create(Event_RoomSaySchema, { name: 'arrival', message }), timeReceived: Date.now() },
     }));
   }, [dispatch]);

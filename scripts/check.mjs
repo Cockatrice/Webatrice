@@ -6,7 +6,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { routeChanges } from './ci-changes.mjs';
-import { journeysFor } from './journeys.mjs';
+import { journeysFor, SERVER_STACK } from './journeys.mjs';
 
 // Vitest finds affected specs by following imports, which works for app code and
 // its translations. A change to any other app file (styles, config, fixtures,
@@ -69,7 +69,7 @@ export function parseChanges(diff, untracked) {
 // Some unit specs read other files directly, such as the guard that scans the
 // source for unsafe animations and the one that builds the service worker, so imports can't show what affects them.
 export function findDiskSpecs(git) {
-  return git('grep', '--untracked', '-lE', 'node:fs|import\\.meta\\.glob|\\?raw', '--', 
+  return git('grep', '--untracked', '-lE', 'node:fs|import\\.meta\\.glob|\\?raw', '--',
     'packages/webatrice/src/*.spec.ts', 'packages/webatrice/src/*.spec.tsx', 'packages/webatrice/scripts/*.spec.mjs')
     .split('\n').filter(Boolean).map((path) => path.slice('packages/webatrice/'.length));
 }
@@ -127,9 +127,13 @@ async function main() {
     return false;
   }
   const results = await Promise.all([inTurn(checks), inTurn(specs)]);
-  const journeys = journeysFor(changes.map(({ path }) => path));
+  const paths = changes.map(({ path }) => path);
+  const journeys = journeysFor(paths);
   if (journeys.length) {
     console.log(`\nBrowser journeys that fit this change: node scripts/journeys.mjs ${journeys.join(' ')}`);
+    if (paths.some((path) => SERVER_STACK.test(path))) {
+      console.log('Run node scripts/journeys.mjs stop first. This changes the test server, and an existing database keeps its old contents.');
+    }
   }
   return results.every(Boolean);
 }
