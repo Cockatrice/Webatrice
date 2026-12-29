@@ -26,10 +26,19 @@ test('edit profile and change password, then log in with the new password', asyn
   await edit.getByLabel(/real name/i).fill('E2E Tester');
   await edit.getByLabel(/^email$/i).fill(`${user.username}@example.com`);
   await edit.getByLabel(/current password/i).fill(user.password);
+  const country = edit.getByRole('combobox', { name: 'Country' });
+  await country.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('listbox', { name: 'Country' })).toBeVisible();
+  await page.keyboard.type('can');
+  await page.keyboard.press('Enter');
+  await expect(country).toHaveText('Canada');
+  await expect(country).toBeFocused();
   await edit.getByRole('button', { name: /^ok$/i }).click();
   await expect(page.getByText('User information updated.')).toBeVisible();
   await expect(edit).toBeHidden();
   await expect(page.getByText('Real Name: E2E Tester')).toBeVisible();
+  await expect(page.getByText('Location: (CA)')).toBeVisible();
 
   const newPassword = 'password456';
   await page.getByRole('button', { name: /change password/i }).click();

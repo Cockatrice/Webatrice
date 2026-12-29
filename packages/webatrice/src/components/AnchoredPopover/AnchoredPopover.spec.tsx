@@ -1,27 +1,10 @@
 import { useRef, useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
-import { AnchoredPopover, placePopover } from './AnchoredPopover';
+import { DialogShell } from '@app/dialogs';
 
-const viewport = { width: 1000, height: 600 };
-
-describe('placePopover', () => {
-  it('opens below the anchor and caps its height at the viewport bottom', () => {
-    expect(placePopover({ top: 100, bottom: 130, left: 50, right: 150 }, { width: 300, height: 900 }, viewport, 'start'))
-      .toEqual({ top: 138, left: 50, maxHeight: 454 });
-  });
-
-  it('flips above when there is more room above a low anchor', () => {
-    expect(placePopover({ top: 500, bottom: 530, left: 50, right: 150 }, { width: 300, height: 300 }, viewport, 'start'))
-      .toEqual({ top: 192, left: 50, maxHeight: 484 });
-  });
-
-  it('keeps an end-aligned panel inside the left and right edges', () => {
-    expect(placePopover({ top: 10, bottom: 40, left: 0, right: 100 }, { width: 300, height: 100 }, viewport, 'end').left).toBe(8);
-    expect(placePopover({ top: 10, bottom: 40, left: 900, right: 1100 }, { width: 300, height: 100 }, viewport, 'start').left)
-      .toBe(692);
-  });
-});
+import { AnchoredPopover } from './AnchoredPopover';
 
 function Harness() {
   const [open, setOpen] = useState(false);
@@ -71,5 +54,22 @@ describe('AnchoredPopover focus', () => {
 
     expect(screen.queryByRole('dialog', { name: 'Panel' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open' })).not.toHaveFocus();
+  });
+});
+
+describe('AnchoredPopover inside a dialog', () => {
+  it('stays usable while the dialog is modal, and an outside press closes only the popover', async () => {
+    const user = userEvent.setup();
+    const closeDialog = vi.fn();
+    render(<DialogShell isOpen title="Form" handleClose={closeDialog}><Harness /></DialogShell>);
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    const panel = screen.getByRole('dialog', { name: 'Panel' });
+    expect(panel.closest('[inert]')).toBeNull();
+
+    await user.click(panel.previousElementSibling!);
+
+    expect(panel).not.toBeInTheDocument();
+    expect(closeDialog).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
   });
 });

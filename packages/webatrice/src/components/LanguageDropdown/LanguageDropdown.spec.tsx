@@ -5,7 +5,8 @@ import LanguageDropdown from './LanguageDropdown';
 
 const mockChoose = vi.fn();
 
-vi.mock('@app/hooks', () => ({
+vi.mock('@app/hooks', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@app/hooks')>(),
   useLanguagePreference: () => ({ current: Language.en_US, choose: mockChoose }),
 }));
 
@@ -14,7 +15,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 describe('LanguageDropdown', () => {
-  const open = () => fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Common.languagePicker' }));
+  const open = () => fireEvent.click(screen.getByRole('combobox', { name: 'Common.languagePicker' }));
 
   test('offers every shipped catalogue under its native name', () => {
     render(<LanguageDropdown />);

@@ -21,7 +21,7 @@ export interface ListboxComboboxInputProps {
   'aria-expanded': boolean;
   'aria-controls': string;
   'aria-activedescendant': string | undefined;
-  onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
 export interface ListboxComboboxOptionProps {
@@ -64,7 +64,7 @@ export function useListboxCombobox({
     activeOption.current?.scrollIntoView?.({ block: 'nearest' });
   }, [active]);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.nativeEvent.isComposing) {
       return;
     }

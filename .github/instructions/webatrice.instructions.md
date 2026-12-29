@@ -90,6 +90,14 @@ A replay is played into a **local game** in the Datatrice games slice, never a s
 
 Route-level UI in `src/features/<slice>/` (one per route — account, decks, game, login, logs, player, rooms, server, settings, shell). Page chrome (Layout, TopBar and its data-driven user menu, `userMenuEntries.ts`) in `src/feature-wrappers/layout/`. Root orchestration at [src/AppShell.tsx](../../packages/webatrice/src/AppShell.tsx) with route registration in [src/AppShellRoutes.tsx](../../packages/webatrice/src/AppShellRoutes.tsx). Load-bearing hooks: **`useWebClient`** (the only way UI reaches the server; see the layering invariant) and **`useAutoLogin`** (owns the once-per-session gate). Datatrice's `WebClientContext` is consumed directly from `@cockatrice/datatrice/react` so integration tests and per-test `renderHook` wrappers can inject a pre-built `WebClient`. **Don't double-portal MUI components.** MUI's Snackbar/Tooltip/Popover already portal themselves; wrapping them in our own `createPortal` leaks DOM nodes under React 18 StrictMode (effects fire twice; the inner portal's mount runs before the outer's cleanup). UI kit: MUI v9 + `@emotion`; i18n via `react-i18next` + ICU (Transifex).
 
+### Popups
+
+Use [`Menu`](../../packages/webatrice/src/components/Menu/) for commands, and [`AnchoredPopover`](../../packages/webatrice/src/components/AnchoredPopover/) for a panel or list tied to a control. `FlagPicker` is the worked example of a list. Both take their position from `placement.ts`; don't write new positioning math. Three rules keep them working inside dialogs:
+
+- **Join the dialog's layer.** An open dialog makes the rest of the page inert, so a popup portalled to `body` can't take focus or clicks. `popupLayer` finds the right parent.
+- **Close one layer at a time.** Escape or a press outside closes the popup and leaves the dialog open.
+- **A panel takes focus, a list doesn't.** Give a panel a `label`: it becomes a `role="dialog"`, and focus moves in and returns. For a list, omit it, keep focus on the field and point `aria-activedescendant` at the active option (`useListboxCombobox`).
+
 ### Virtualized lists
 
 Large live collections (a busy server's thousands of games/users) render through `VirtualList` / `VirtualRows` ([src/components/VirtualList/](../../packages/webatrice/src/components/VirtualList/)), which wrap `react-window`. Rows are built lazily for the visible window only, so each delta frame costs O(viewport) instead of O(collection) — prefer this over prebuilding an `items: ReactNode[]` array (itself O(N)) for large live collections. Two hard rules:

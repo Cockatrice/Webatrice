@@ -15,26 +15,9 @@ import {
 import { createPortal } from 'react-dom';
 import { ChevronRight } from 'lucide-react';
 
+import { placeMenu, popupLayer, type MenuAnchor } from '../AnchoredPopover/placement';
+import { findTyped, isTyping } from '../../utils/typeahead';
 import { closestList, focusFallback, tabbableElements, useDialogReturnFocus } from '../../hooks/useDialogFocus';
-
-export interface MenuRect {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-export type MenuAnchor =
-  | {
-    x: number;
-    y: number;
-    align?: 'start' | 'end';
-  }
-  | {
-    rect: MenuRect;
-    placement: 'below' | 'right';
-    align?: 'start' | 'end';
-  };
 
 export interface MenuProps {
   anchor: MenuAnchor;
@@ -50,10 +33,8 @@ export interface MenuProps {
 }
 
 const ITEM_SELECTOR = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
-const EDGE = 8;
 export const SUBMENU_OPEN_DELAY = 200;
 export const SUBMENU_CLOSE_DELAY = 300;
-export const TYPEAHEAD_TIMEOUT = 500;
 
 export const MENU_ITEM_CLASS =
   'w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left text-text-secondary '
@@ -76,38 +57,6 @@ function menuItems(menu: HTMLElement): HTMLElement[] {
     .filter((item) => item.closest('[role="menu"]') === menu && !item.matches(':disabled'));
 }
 
-export function placeMenu(
-  anchor: MenuAnchor,
-  { width, height }: { width: number; height: number },
-  viewport: { width: number; height: number } = { width: window.innerWidth, height: window.innerHeight },
-): { left: number; top: number; maxHeight: number } {
-  let left: number;
-  let top: number;
-  const fitsRight = (x: number) => x + width <= viewport.width - EDGE;
-  const fitsBelow = (y: number) => y + height <= viewport.height - EDGE;
-  if ('rect' in anchor) {
-    const { rect, placement } = anchor;
-    if (placement === 'right') {
-      left = fitsRight(rect.right) || rect.left - width < EDGE ? rect.right : rect.left - width;
-      top = fitsBelow(rect.top - 4) || rect.bottom + 4 - height < EDGE ? rect.top - 4 : rect.bottom + 4 - height;
-    } else {
-      left = anchor.align === 'end' ? rect.right - width : rect.left;
-      top = fitsBelow(rect.bottom + 2) || rect.top - 2 - height < EDGE ? rect.bottom + 2 : rect.top - 2 - height;
-    }
-  } else {
-    const { x, y } = anchor;
-    if (anchor.align === 'end') {
-      left = x - width >= EDGE || !fitsRight(x) ? x - width : x;
-    } else {
-      left = fitsRight(x) || x - width < EDGE ? x : x - width;
-    }
-    top = fitsBelow(y) || y - height < EDGE ? y : y - height;
-  }
-  left = Math.max(EDGE, Math.min(left, viewport.width - width - EDGE));
-  top = Math.max(EDGE, Math.min(top, viewport.height - height - EDGE));
-  return { left, top, maxHeight: viewport.height - top - EDGE };
-}
-
 function anchorKey(anchor: MenuAnchor): string {
   return 'rect' in anchor
     ? `${anchor.placement}:${anchor.align}:${anchor.rect.left},${anchor.rect.top},${anchor.rect.right},${anchor.rect.bottom}`
@@ -119,9 +68,7 @@ export function Menu({
 }: MenuProps) {
   const parent = useContext(MenuLevelContext);
   const menuIdentity = useId();
-  const [portalTarget] = useState(() => parent?.portalTarget
-    ?? (triggerRef?.current ?? document.activeElement)?.closest<HTMLElement>('[data-modal-layer],.MuiModal-root')
-    ?? document.body);
+  const [portalTarget] = useState(() => parent?.portalTarget ?? popupLayer(triggerRef?.current ?? document.activeElement));
   const ancestors = [...(parent?.ancestors ?? []), menuIdentity];
   const returnFocusTo = useDialogReturnFocus();
   const tabDirection = useRef<number | null>(null);
@@ -259,20 +206,10 @@ export function Menu({
         if (event.key.length !== 1 || event.altKey || event.ctrlKey || event.metaKey) {
           return;
         }
-        const key = event.key.toLocaleLowerCase();
-        const now = Date.now();
-        const searching = typed.current.text !== '' && now - typed.current.at <= TYPEAHEAD_TIMEOUT;
-        if (key === ' ' && !searching) {
+        if (event.key === ' ' && !isTyping(typed.current)) {
           return;
         }
-        const text = searching ? typed.current.text + key : key;
-        typed.current = { text, at: now };
-        const cycling = [...text].every((letter) => letter === key);
-        const prefix = cycling ? key : text;
-        const start = cycling ? index + 1 : Math.max(index, 0);
-        const next = [...items.slice(start), ...items.slice(0, start)]
-          .find((item) => item.textContent?.trim().toLocaleLowerCase().startsWith(prefix));
-        next?.focus();
+        items[findTyped(typed.current, event.key, items.map((item) => item.textContent?.trim() ?? ''), index)]?.focus();
       }
     }
     event.preventDefault();
