@@ -1,6 +1,7 @@
 
 import { fireEvent, screen, within } from '@testing-library/react';
-import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
+import { createMockWebClient } from '../../__test-utils__';
+import { renderGameView } from './__test-utils__/renderGameView';
 import { buildSeatGameState } from './__test-utils__/seatFixtures';
 import Game from './Game';
 
@@ -20,9 +21,9 @@ vi.mock('../../services/cards/catalog/lookup', () => {
   };
 });
 
-function renderGame() {
+async function renderGame() {
   const webClient = createMockWebClient();
-  const { container } = renderWithProviders(<Game />, {
+  const { container } = await renderGameView(<Game />, {
     preloadedState: buildSeatGameState({
       localPlayerId: 1,
       seats: [
@@ -47,8 +48,8 @@ function renderGame() {
 }
 
 describe('Game view rotation', () => {
-  it('moves the seats around the table and back, sending nothing', () => {
-    const { webClient, seatsTopToBottom, rotate } = renderGame();
+  it('moves the seats around the table and back, sending nothing', async () => {
+    const { webClient, seatsTopToBottom, rotate } = await renderGame();
     expect(seatsTopToBottom()).toEqual([3, 2, 1]);
 
     rotate('rotateViewCW');

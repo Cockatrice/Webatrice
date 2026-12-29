@@ -7,7 +7,8 @@ import { ServerInfo_Zone_ZoneType } from '@cockatrice/sockatrice/generated';
 
 import { ShortcutProvider } from '@app/feature-widgets/shortcuts';
 
-import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
+import { createMockWebClient } from '../../__test-utils__';
+import { renderGameView } from './__test-utils__/renderGameView';
 import {
   battlefieldEl,
   buildSeatGameState,
@@ -40,7 +41,7 @@ const PATH = makeCard({ id: 50, name: 'Path' });
 const SHOCK = makeCard({ id: 30, name: 'Shock' });
 const THEIR_GRAVE = makeCard({ id: 60, name: 'Thoughtseize' });
 
-function renderSeats(mutate?: (state: ReturnType<typeof buildSeatGameState>) => void) {
+async function renderSeats(mutate?: (state: ReturnType<typeof buildSeatGameState>) => void) {
   const webClient = createMockWebClient();
   const preloadedState = buildSeatGameState({
     localPlayerId: 1,
@@ -50,7 +51,7 @@ function renderSeats(mutate?: (state: ReturnType<typeof buildSeatGameState>) => 
     ],
   });
   mutate?.(preloadedState);
-  const { store } = renderWithProviders(<ShortcutProvider><Game /></ShortcutProvider>, {
+  const { store } = await renderGameView(<ShortcutProvider><Game /></ShortcutProvider>, {
     preloadedState,
     webClient,
     route: '/game/1',
@@ -58,10 +59,10 @@ function renderSeats(mutate?: (state: ReturnType<typeof buildSeatGameState>) => 
   return { game: webClient.request.game, store };
 }
 
-type Store = ReturnType<typeof renderSeats>['store'];
+type Store = Awaited<ReturnType<typeof renderSeats>>['store'];
 
-function dumpArrives(store: Store, zoneName: string, names: string[], isReversed = false) {
-  act(() => {
+async function dumpArrives(store: Store, zoneName: string, names: string[], isReversed = false) {
+  await act(async () => {
     store.dispatch(games.Actions.zoneViewRevealed({
       gameId: 1,
       playerId: 1,
@@ -84,14 +85,16 @@ function zoneView(title: string): HTMLElement {
   return screen.getByRole('heading', { name: titled(title) }).closest<HTMLElement>('.pointer-events-auto.resize')!;
 }
 
-function closeView(view: HTMLElement) {
-  fireEvent.click(within(view).getAllByRole('button', { name: /^(Common\.action\.close|ZoneViewPanel\.close)$/ })[0]);
+async function closeView(view: HTMLElement) {
+  await act(async () => {
+    fireEvent.click(within(view).getAllByRole('button', { name: /^(Common\.action\.close|ZoneViewPanel\.close)$/ })[0]);
+  });
 }
 
-function answerCountPrompt(title: RegExp, value: string) {
+async function answerCountPrompt(title: RegExp, value: string) {
   const dialog = screen.getByRole('dialog', { name: title });
   fireEvent.change(within(dialog).getByRole('spinbutton'), { target: { value } });
-  act(() => {
+  await act(async () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'View' }));
   });
 }
@@ -107,7 +110,7 @@ afterEach(() => {
 
 describe('seat zone views', () => {
   it('moves a custom-zone card through the keyboard move plan', async () => {
-    const { game } = renderSeats((state) => {
+    const { game } = await renderSeats((state) => {
       state.games!.games![1]!.players[1].zones.command = makeZoneEntry({ name: 'command', cards: [OPT], cardCount: 1 });
     });
     openContextMenu(battlefieldEl(1));
@@ -128,13 +131,12 @@ describe('seat zone views', () => {
     vi.mocked(lookupCard).mockImplementation(async (name) => ({
       ...unknownCard(name), ...(name === 'Custom instant' && { found: true, source: 'scryfall', typeLine: 'Instant' }),
     }) as Awaited<ReturnType<typeof lookupCard>>);
-    const { game } = renderSeats((state) => {
+    const { game } = await renderSeats((state) => {
       state.games!.games![1]!.players[1].zones.command = makeZoneEntry({
         name: 'command', type: ServerInfo_Zone_ZoneType.PublicZone, cardCount: 1,
         cards: [makeCard({ id: 80, name: 'Custom instant' })],
       });
     });
-    await act(async () => {});
     expect(lookupCard).toHaveBeenCalledWith('Custom instant');
     openContextMenu(battlefieldEl(1));
     chooseMenuPath('Custom Zones', 'View custom zone \'command\'');
@@ -146,7 +148,7 @@ describe('seat zone views', () => {
 
   it.each([ServerInfo_Zone_ZoneType.PublicZone, ServerInfo_Zone_ZoneType.HiddenZone])(
     'moves and reveals cards from a custom zone of type %s', async (type) => {
-      const { game, store } = renderSeats((state) => {
+      const { game, store } = await renderSeats((state) => {
       state.games!.games![1]!.players[1].zones.command = makeZoneEntry({
         name: 'command', type, cardCount: 1,
         cards: type === ServerInfo_Zone_ZoneType.HiddenZone ? [] : [OPT],
@@ -156,7 +158,7 @@ describe('seat zone views', () => {
       chooseMenuPath('Custom Zones', 'View custom zone \'command\'');
       if (type === ServerInfo_Zone_ZoneType.HiddenZone) {
         expect(game.dumpZone).toHaveBeenCalledWith(1, { playerId: 1, zoneName: 'command', numberCards: -1, isReversed: false });
-        dumpArrives(store, 'command', ['Opt']);
+        await dumpArrives(store, 'command', ['Opt']);
       } else {
         expect(game.dumpZone).not.toHaveBeenCalled();
       }
@@ -171,7 +173,7 @@ describe('seat zone views', () => {
         startPlayerId: 1, startZone: 'command', targetZone: ZoneName.HAND,
         cardsToMove: { card: [{ cardId: id }] },
       })]);
-      closeView(view);
+      await closeView(view);
       expect(game.shuffle).not.toHaveBeenCalled();
       if (type === ServerInfo_Zone_ZoneType.HiddenZone) {
         expect(revealedIn(store, 'command')).toBeUndefined();
@@ -180,8 +182,8 @@ describe('seat zone views', () => {
     },
   );
 
-  it('View library dumps the whole library and lists the snapshot', () => {
-    const { game, store } = renderSeats();
+  it('View library dumps the whole library and lists the snapshot', async () => {
+    const { game, store } = await renderSeats();
 
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath('View library');
@@ -193,16 +195,16 @@ describe('seat zone views', () => {
       numberCards: -1,
       isReversed: false,
     });
-    dumpArrives(store, ZoneName.DECK, ['Island', 'Ponder']);
+    await dumpArrives(store, ZoneName.DECK, ['Island', 'Ponder']);
     const view = zoneView('P1\'s library');
     expect(view.querySelectorAll('[data-card][data-card-id]')).toHaveLength(2);
   });
 
-  it('a library view card reveals to a player by its id', () => {
-    const { game, store } = renderSeats();
+  it('a library view card reveals to a player by its id', async () => {
+    const { game, store } = await renderSeats();
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath('View library');
-    dumpArrives(store, ZoneName.DECK, ['Island', 'Ponder']);
+    await dumpArrives(store, ZoneName.DECK, ['Island', 'Ponder']);
 
     const card = zoneView('P1\'s library').querySelector('[data-card][data-card-id="1"]')!;
     openContextMenu(card);
@@ -212,13 +214,13 @@ describe('seat zone views', () => {
     expect(game.revealCards).toHaveBeenCalledWith(1, { zoneName: ZoneName.DECK, cardId: [1], playerId: 2 });
   });
 
-  it('closing the library view shuffles (on by default) and clears the snapshot', () => {
-    const { game, store } = renderSeats();
+  it('closing the library view shuffles (on by default) and clears the snapshot', async () => {
+    const { game, store } = await renderSeats();
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath('View library');
-    dumpArrives(store, ZoneName.DECK, ['Island']);
+    await dumpArrives(store, ZoneName.DECK, ['Island']);
 
-    closeView(zoneView('P1\'s library'));
+    await closeView(zoneView('P1\'s library'));
 
     expect(game.shuffle).toHaveBeenCalledTimes(1);
     expect(game.shuffle).toHaveBeenCalledWith(1, { zoneName: ZoneName.DECK, start: 0, end: -1 });
@@ -226,27 +228,27 @@ describe('seat zone views', () => {
     expect(screen.queryByRole('heading', { name: /^P1's library/ })).not.toBeInTheDocument();
   });
 
-  it('does not shuffle on close when "shuffle when closing" is unticked', () => {
-    const { game, store } = renderSeats();
+  it('does not shuffle on close when "shuffle when closing" is unticked', async () => {
+    const { game, store } = await renderSeats();
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath('View library');
-    dumpArrives(store, ZoneName.DECK, ['Island']);
+    await dumpArrives(store, ZoneName.DECK, ['Island']);
     const view = zoneView('P1\'s library');
 
     fireEvent.click(within(view).getByRole('checkbox', { name: 'ZoneViewPanel.shuffleOnClose' }));
-    closeView(view);
+    await closeView(view);
 
     expect(game.shuffle).not.toHaveBeenCalled();
     expect(revealedIn(store, ZoneName.DECK)).toBeUndefined();
   });
 
-  it('Escape in the search box closes the library view with exactly one shuffle', () => {
-    const { game, store } = renderSeats();
+  it('Escape in the search box closes the library view with exactly one shuffle', async () => {
+    const { game, store } = await renderSeats();
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath('View library');
-    dumpArrives(store, ZoneName.DECK, ['Island']);
+    await dumpArrives(store, ZoneName.DECK, ['Island']);
 
-    act(() => {
+    await act(async () => {
       fireEvent.keyDown(within(zoneView('P1\'s library')).getByRole('textbox'), { key: 'Escape' });
     });
 
@@ -254,13 +256,13 @@ describe('seat zone views', () => {
     expect(game.shuffle).toHaveBeenCalledTimes(1);
   });
 
-  it('Escape closes the library view with exactly one shuffle', () => {
-    const { game, store } = renderSeats();
+  it('Escape closes the library view with exactly one shuffle', async () => {
+    const { game, store } = await renderSeats();
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath('View library');
-    dumpArrives(store, ZoneName.DECK, ['Island']);
+    await dumpArrives(store, ZoneName.DECK, ['Island']);
 
-    act(() => {
+    await act(async () => {
       fireEvent.keyDown(document.body, { key: 'Escape', code: 'Escape' });
     });
 
@@ -271,11 +273,11 @@ describe('seat zone views', () => {
   it.each([
     ['View top cards of library...', /^view top cards of library$/i, false, 'Top'],
     ['View bottom cards of library...', /^view bottom cards of library$/i, true, 'Bottom'],
-  ] as const)('%s dumps N cards and lists them in server order', (item, prompt, isReversed, label) => {
-    const { game, store } = renderSeats();
+  ] as const)('%s dumps N cards and lists them in server order', async (item, prompt, isReversed, label) => {
+    const { game, store } = await renderSeats();
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath(item);
-    answerCountPrompt(prompt, '3');
+    await answerCountPrompt(prompt, '3');
 
     expect(game.dumpZone).toHaveBeenCalledWith(1, {
       playerId: 1,
@@ -283,24 +285,24 @@ describe('seat zone views', () => {
       numberCards: 3,
       isReversed,
     });
-    dumpArrives(store, ZoneName.DECK, ['A', 'B', 'C'], isReversed);
+    await dumpArrives(store, ZoneName.DECK, ['A', 'B', 'C'], isReversed);
     const view = zoneView(`${label} 3 cards — P1`);
     expect(view.querySelectorAll('[data-card][data-card-id]')).toHaveLength(3);
 
-    closeView(view);
+    await closeView(view);
     expect(game.shuffle).not.toHaveBeenCalled();
     expect(revealedIn(store, ZoneName.DECK)).toBeUndefined();
   });
 
-  it('View top cards over an open library view closes it with its shuffle first', () => {
-    const { game, store } = renderSeats();
+  it('View top cards over an open library view closes it with its shuffle first', async () => {
+    const { game, store } = await renderSeats();
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath('View library');
-    dumpArrives(store, ZoneName.DECK, ['Island', 'Ponder']);
+    await dumpArrives(store, ZoneName.DECK, ['Island', 'Ponder']);
 
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath('View top cards of library...');
-    answerCountPrompt(/^view top cards of library$/i, '3');
+    await answerCountPrompt(/^view top cards of library$/i, '3');
 
     expect(game.shuffle).toHaveBeenCalledTimes(1);
     expect(game.shuffle).toHaveBeenCalledWith(1, { zoneName: ZoneName.DECK, start: 0, end: -1 });
@@ -308,20 +310,20 @@ describe('seat zone views', () => {
       .toBeLessThan(vi.mocked(game.dumpZone).mock.invocationCallOrder[1]);
     expect(screen.queryByRole('heading', { name: titled('P1\'s library') })).not.toBeInTheDocument();
     expect(revealedIn(store, ZoneName.DECK)).toBeUndefined();
-    dumpArrives(store, ZoneName.DECK, ['A', 'B', 'C']);
+    await dumpArrives(store, ZoneName.DECK, ['A', 'B', 'C']);
     expect(zoneView('Top 3 cards — P1')).toBeInTheDocument();
   });
 
-  it('View top cards over a library view without "shuffle when closing" does not shuffle', () => {
-    const { game, store } = renderSeats();
+  it('View top cards over a library view without "shuffle when closing" does not shuffle', async () => {
+    const { game, store } = await renderSeats();
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath('View library');
-    dumpArrives(store, ZoneName.DECK, ['Island']);
+    await dumpArrives(store, ZoneName.DECK, ['Island']);
     fireEvent.click(within(zoneView('P1\'s library')).getByRole('checkbox', { name: 'ZoneViewPanel.shuffleOnClose' }));
 
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath('View top cards of library...');
-    answerCountPrompt(/^view top cards of library$/i, '3');
+    await answerCountPrompt(/^view top cards of library$/i, '3');
 
     expect(game.shuffle).not.toHaveBeenCalled();
     expect(game.dumpZone).toHaveBeenCalledTimes(2);
@@ -331,8 +333,8 @@ describe('seat zone views', () => {
     ['Graveyard', 'View graveyard', 'Graveyard — P1', 2],
     ['Exile', 'View exile', 'Exile — P1', 1],
     ['Hand', 'View hand', 'Hand — P1', 1],
-  ] as const)('%s view lists the public zone and sends nothing', (pile, item, title, count) => {
-    const { game } = renderSeats();
+  ] as const)('%s view lists the public zone and sends nothing', async (pile, item, title, count) => {
+    const { game } = await renderSeats();
     openContextMenu(pileEl(pile, 0));
     chooseMenuPath(item);
 
@@ -340,28 +342,28 @@ describe('seat zone views', () => {
     expect(view.querySelectorAll('[data-card][data-card-id]')).toHaveLength(count);
     expect(within(view).queryByRole('checkbox', { name: 'ZoneViewPanel.shuffleOnClose' })).not.toBeInTheDocument();
 
-    closeView(view);
+    await closeView(view);
     expect(screen.queryByRole('heading', { name: titled(title) })).not.toBeInTheDocument();
     expect(game.dumpZone).not.toHaveBeenCalled();
     expect(game.shuffle).not.toHaveBeenCalled();
   });
 
-  it('opens an opponent\'s graveyard under their name', () => {
-    renderSeats();
+  it('opens an opponent\'s graveyard under their name', async () => {
+    await renderSeats();
     openContextMenu(pileEl('Graveyard', 1));
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
 
     expect(zoneView('Graveyard — P2').querySelectorAll('[data-card][data-card-id]')).toHaveLength(1);
   });
 
-  it('closes a player\'s views when that player leaves, and keeps the others', () => {
-    const { game, store } = renderSeats((state) => {
+  it('closes a player\'s views when that player leaves, and keeps the others', async () => {
+    const { game, store } = await renderSeats((state) => {
       state.games!.pings = { 1: { 1: 0, 2: 0 } };
     });
     openContextMenu(pileEl('Graveyard', 1));
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
     openContextMenu(pileEl('Graveyard', 0));
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
     expect(zoneView('Graveyard — P2')).toBeInTheDocument();
 
     act(() => {
@@ -374,21 +376,21 @@ describe('seat zone views', () => {
     expect(game.shuffle).not.toHaveBeenCalled();
   });
 
-  it('keeps the graveyard and exile views open side by side', () => {
-    renderSeats();
+  it('keeps the graveyard and exile views open side by side', async () => {
+    await renderSeats();
     openContextMenu(pileEl('Graveyard', 0));
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
     openContextMenu(pileEl('Exile', 0));
-    chooseMenuPath('View exile');
+    await act(async () => chooseMenuPath('View exile'));
 
     expect(zoneView('Graveyard — P1')).toBeInTheDocument();
     expect(zoneView('Exile — P1')).toBeInTheDocument();
   });
 
-  it('Tab on a card in a zone view moves focus, while Tab on a board card advances the phase', () => {
-    const { game } = renderSeats();
+  it('Tab on a card in a zone view moves focus, while Tab on a board card advances the phase', async () => {
+    const { game } = await renderSeats();
     openContextMenu(pileEl('Graveyard', 0));
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
 
     const view = screen.getByRole('dialog', { name: 'Graveyard — P1' });
     const viewCard = view.querySelector<HTMLElement>(`[data-card-id="${DURESS.id}"]`)!;
@@ -403,8 +405,8 @@ describe('seat zone views', () => {
     expect(game.setActivePhase).toHaveBeenCalledTimes(1);
   });
 
-  it('the sideboard view dumps the sideboard and clears the snapshot on close', () => {
-    const { game, store } = renderSeats();
+  it('the sideboard view dumps the sideboard and clears the snapshot on close', async () => {
+    const { game, store } = await renderSeats();
     openContextMenu(battlefieldEl(1));
     chooseMenuPath('Sideboard', 'View sideboard');
 
@@ -414,11 +416,11 @@ describe('seat zone views', () => {
       numberCards: -1,
       isReversed: false,
     });
-    dumpArrives(store, ZoneName.SIDEBOARD, ['Duress', 'Negate']);
+    await dumpArrives(store, ZoneName.SIDEBOARD, ['Duress', 'Negate']);
     const view = zoneView('Sideboard — P1');
     expect(view.querySelectorAll('[data-card][data-card-id]')).toHaveLength(2);
 
-    closeView(view);
+    await closeView(view);
     expect(revealedIn(store, ZoneName.SIDEBOARD)).toBeUndefined();
     expect(game.shuffle).not.toHaveBeenCalled();
   });
@@ -433,10 +435,10 @@ function isHighlighted(el: HTMLElement): boolean {
 }
 
 describe('zone view card menu', () => {
-  it('Clone sends one token copy of the right-clicked card', () => {
-    const { game } = renderSeats();
+  it('Clone sends one token copy of the right-clicked card', async () => {
+    const { game } = await renderSeats();
     openContextMenu(pileEl('Graveyard', 0));
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
 
     openContextMenu(viewCard(zoneView('Graveyard — P1'), DURESS.id));
     chooseMenuPath('Clone');
@@ -455,10 +457,10 @@ describe('zone view card menu', () => {
     });
   });
 
-  it('Select All selects every card the view shows; Clone then clones each', () => {
-    const { game } = renderSeats();
+  it('Select All selects every card the view shows; Clone then clones each', async () => {
+    const { game } = await renderSeats();
     openContextMenu(pileEl('Graveyard', 0));
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
     const view = zoneView('Graveyard — P1');
 
     openContextMenu(viewCard(view, DURESS.id));
@@ -481,9 +483,9 @@ describe('zone view card menu', () => {
         typeLine: name === 'Opt' ? 'Instant' : 'Sorcery',
         printings: [],
       }])) as Awaited<ReturnType<typeof lookupCardsCached>>);
-    renderSeats();
+    await renderSeats();
     openContextMenu(pileEl('Graveyard', 0));
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
     const view = zoneView('Graveyard — P1');
     await within(view).findByText(/^Sorcery/);
 

@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 
 import { PREFERENCE_DEFAULTS } from '@app/types';
 import {
@@ -89,6 +89,7 @@ describe('useAnimationPreference', () => {
   let media: ReturnType<typeof mockReducedMotion>;
 
   afterEach(() => {
+    cleanup();
     media.restore();
     settingsStore.reset();
   });
@@ -119,6 +120,7 @@ describe('useApplyAnimationPolicy', () => {
   let media: ReturnType<typeof mockReducedMotion>;
 
   afterEach(() => {
+    cleanup();
     media.restore();
     settingsStore.reset();
     delete document.documentElement.dataset.animations;

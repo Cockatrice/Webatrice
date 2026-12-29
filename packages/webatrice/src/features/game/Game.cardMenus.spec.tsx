@@ -2,7 +2,8 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
-import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
+import { createMockWebClient } from '../../__test-utils__';
+import { renderGameView } from './__test-utils__/renderGameView';
 import { usePreference } from '../../hooks/useSettings';
 import { PREFERENCE_DEFAULTS, type PreferenceKey } from '../../types';
 import {
@@ -52,7 +53,7 @@ const SPEC: SeatGameSpec = {
 };
 
 function renderSeats() {
-  return renderWithProviders(<Game />, { preloadedState: buildSeatGameState(SPEC), webClient: createMockWebClient() });
+  return renderGameView(<Game />, { preloadedState: buildSeatGameState(SPEC), webClient: createMockWebClient() });
 }
 
 function menuRows(menu: HTMLElement): HTMLElement[] {
@@ -119,7 +120,7 @@ afterEach(() => {
 
 describe('seat card menu trees', () => {
   it('own battlefield card, face up', async () => {
-    renderSeats();
+    await renderSeats();
     expect(menuTree(cardEl(BOLT.id, 'battlefield'))).toMatchInlineSnapshot(`
       "
       Tap / Untap
@@ -186,8 +187,8 @@ describe('seat card menu trees', () => {
     expect(openMenus()).toHaveLength(0);
   });
 
-  it('own battlefield card, face down and not untapping', () => {
-    renderSeats();
+  it('own battlefield card, face down and not untapping', async () => {
+    await renderSeats();
     expect(menuTree(cardEl(MORPH.id, 'battlefield'))).toMatchInlineSnapshot(`
       "
       Tap / Untap
@@ -253,8 +254,8 @@ describe('seat card menu trees', () => {
     `);
   });
 
-  it('opponent battlefield card', () => {
-    renderSeats();
+  it('opponent battlefield card', async () => {
+    await renderSeats();
     expect(menuTree(cardEl(BEAR.id, 'battlefield'))).toMatchInlineSnapshot(`
       "
       Draw arrow...  ⟨Alt+A⟩
@@ -268,8 +269,8 @@ describe('seat card menu trees', () => {
     `);
   });
 
-  it('own stack card', () => {
-    renderSeats();
+  it('own stack card', async () => {
+    await renderSeats();
     expect(menuTree(cardEl(OWN_SPELL.id, 'stack'))).toMatchInlineSnapshot(`
       "
       Play
@@ -293,8 +294,8 @@ describe('seat card menu trees', () => {
     `);
   });
 
-  it('opponent stack card', () => {
-    renderSeats();
+  it('opponent stack card', async () => {
+    await renderSeats();
     expect(menuTree(cardEl(THEIR_SPELL.id, 'stack'))).toMatchInlineSnapshot(`
       "
       Draw arrow...  ⟨Alt+A⟩
@@ -307,9 +308,9 @@ describe('seat card menu trees', () => {
   });
 
   it('own graveyard pile-view card', async () => {
-    renderSeats();
+    await renderSeats();
     openContextMenu(pileEl('Graveyard', 0));
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
     expect(screen.getByText(/^Graveyard — P1/)).toBeInTheDocument();
 
     expect(menuTree(pileViewCard(OWN_GRAVE.id))).toMatchInlineSnapshot(`
@@ -322,10 +323,10 @@ describe('seat card menu trees', () => {
     `);
   });
 
-  it('own exile pile-view card', () => {
-    renderSeats();
+  it('own exile pile-view card', async () => {
+    await renderSeats();
     openContextMenu(pileEl('Exile', 0));
-    chooseMenuPath('View exile');
+    await act(async () => chooseMenuPath('View exile'));
 
     expect(menuTree(pileViewCard(OWN_EXILE.id))).toMatchInlineSnapshot(`
       "
@@ -337,10 +338,10 @@ describe('seat card menu trees', () => {
     `);
   });
 
-  it('opponent graveyard pile-view card', () => {
-    renderSeats();
+  it('opponent graveyard pile-view card', async () => {
+    await renderSeats();
     openContextMenu(pileEl('Graveyard', 1));
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
 
     expect(menuTree(pileViewCard(THEIR_GRAVE.id))).toMatchInlineSnapshot(`
       "
@@ -360,8 +361,8 @@ function zLayer(el: Element): number {
 }
 
 describe('seat card menu ownership', () => {
-  it('keeps one card menu open across seats: opening another closes the first', () => {
-    renderSeats();
+  it('keeps one card menu open across seats: opening another closes the first', async () => {
+    await renderSeats();
 
     openContextMenu(cardEl(BOLT.id, 'battlefield'));
     act(() => {
@@ -374,8 +375,8 @@ describe('seat card menu ownership', () => {
     expect(menus[0]).not.toHaveTextContent('Tap / Untap');
   });
 
-  it('closes when one of its items fires', () => {
-    renderSeats();
+  it('closes when one of its items fires', async () => {
+    await renderSeats();
 
     openContextMenu(cardEl(OWN_SPELL.id, 'stack'));
     chooseMenuPath('Select All');
@@ -383,10 +384,10 @@ describe('seat card menu ownership', () => {
     expect(openMenus()).toHaveLength(0);
   });
 
-  it('draws a pile-view card menu above the pile view', () => {
-    renderSeats();
+  it('draws a pile-view card menu above the pile view', async () => {
+    await renderSeats();
     openContextMenu(pileEl('Graveyard', 0));
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
     const card = pileViewCard(OWN_GRAVE.id);
 
     const menu = openContextMenu(card);
@@ -395,10 +396,10 @@ describe('seat card menu ownership', () => {
     expect(menu.parentElement).toBe(document.body);
   });
 
-  it('leaves the shortcut hints out with "Show keyboard shortcuts in right-click menus" off', () => {
+  it('leaves the shortcut hints out with "Show keyboard shortcuts in right-click menus" off', async () => {
     vi.mocked(usePreference).mockImplementation(((key: PreferenceKey) =>
       key === 'showShortcutsInMenus' ? false : PREFERENCE_DEFAULTS[key]) as typeof usePreference);
-    renderSeats();
+    await renderSeats();
 
     const tree = menuTree(cardEl(BOLT.id, 'battlefield'));
 
@@ -412,9 +413,9 @@ describe('hand card menu', () => {
   const OPT = makeCard({ id: 60, name: 'Opt' });
   const PONDER = makeCard({ id: 61, name: 'Ponder' });
 
-  function renderHand() {
+  async function renderHand() {
     const webClient = createMockWebClient();
-    renderWithProviders(<Game />, {
+    await renderGameView(<Game />, {
       preloadedState: buildSeatGameState({
         localPlayerId: 1,
         seats: [
@@ -427,8 +428,8 @@ describe('hand card menu', () => {
     return webClient.request.game;
   }
 
-  it('Reveal to... a player sends one revealCards for the clicked card', () => {
-    const game = renderHand();
+  it('Reveal to... a player sends one revealCards for the clicked card', async () => {
+    const game = await renderHand();
     openContextMenu(cardEl(OPT.id, 'hand'));
     chooseMenuPath('Reveal to...', 'Bob');
 
@@ -437,8 +438,8 @@ describe('hand card menu', () => {
     expect(openMenus()).toHaveLength(0);
   });
 
-  it('reveals the whole selection to all players without a player id', () => {
-    const game = renderHand();
+  it('reveals the whole selection to all players without a player id', async () => {
+    const game = await renderHand();
     openContextMenu(cardEl(OPT.id, 'hand'));
     chooseMenuPath('Select All');
     openContextMenu(cardEl(PONDER.id, 'hand'));
@@ -448,10 +449,10 @@ describe('hand card menu', () => {
     expect(game.revealCards).toHaveBeenCalledWith(1, { zoneName: 'hand', cardId: [60, 61] });
   });
 
-  it('plays a card face down onto the battlefield', () => {
-    const game = renderHand();
+  it('plays a card face down onto the battlefield', async () => {
+    const game = await renderHand();
     openContextMenu(cardEl(PONDER.id, 'hand'));
-    chooseMenuPath('Play Face Down');
+    await act(async () => chooseMenuPath('Play Face Down'));
 
     expect(game.moveCard).toHaveBeenCalledTimes(1);
     expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({

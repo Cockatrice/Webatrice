@@ -1,14 +1,12 @@
 import { act, render, waitFor } from '@testing-library/react';
 
+import { deferCardImageLookup } from '../../../__test-utils__/cardImageLookup';
 import { CardPreviewProvider, createCardPreviewStore } from '../CardPreviewContext';
 import { BigCardPreview } from './BigCardPreview';
 
 vi.mock('../../../services/cardImages', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../services/cardImages')>()),
-  lookupGameCard: async (name: string) => ({ card: {
-    found: true, source: 'scryfall', name, typeLine: name.endsWith('Token') ? 'Token Creature' : 'Creature',
-    printings: [{ scryfallId: 'resolved-id' }],
-  } }),
+  lookupGameCard: (await import('../../../__test-utils__/cardImageLookup')).lookupGameCard,
 }));
 
 const ID = '0f1a2b3c-4d5e-4f60-8a7b-9c0d1e2f3a4b';
@@ -33,9 +31,14 @@ describe('BigCardPreview image', () => {
     vi.unstubAllGlobals();
   });
 
-  it('zooms the chosen printing by Scryfall id', () => {
-    expect(renderOpenOn({ name: 'Rhino, Warrior Token', scryfallId: ID }))
-      .toBe(`https://cards.scryfall.io/large/front/0/f/${ID}.jpg`);
+  it('zooms the chosen printing by Scryfall id', async () => {
+    const lookup = deferCardImageLookup();
+    const expected = `https://cards.scryfall.io/large/front/0/f/${ID}.jpg`;
+    const initial = renderOpenOn({ name: 'Rhino, Warrior Token', scryfallId: ID });
+    expect(initial).toBe(expected);
+    expect(lookup.request).toHaveBeenCalledWith('Rhino, Warrior Token');
+    await lookup.finish();
+    expect(document.querySelector('img[src*="scryfall"]')?.getAttribute('src')).toBe(expected);
   });
 
   it('waits for a name-only card, then zooms the shared CDN image', async () => {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 
 import { Server } from '@app/features/server';
@@ -63,10 +63,10 @@ describe('Server (integration)', () => {
 
     const join = findLastSessionCommand(Command_JoinRoom_ext);
     expect(join.value.roomId).toBe(4);
-    deliverMessage(buildResponseMessage(buildResponse({
+    act(() => deliverMessage(buildResponseMessage(buildResponse({
       cmdId: join.cmdId,
       responseCode: Response_ResponseCode.RespNameNotFound,
-    })));
+    }))));
 
     expect(store.getState().rooms.joinRoomError)
       .toEqual({ roomId: 4, responseCode: Response_ResponseCode.RespNameNotFound, failure: undefined });

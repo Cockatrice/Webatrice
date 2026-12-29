@@ -1,10 +1,15 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
+import { getKnownHosts } from '@app/feature-widgets/known-hosts';
 import { server } from '@cockatrice/datatrice';
 import { ServerInfo_DeckShareSummarySchema } from '@cockatrice/sockatrice/generated';
 import { WebsocketTypes } from '@cockatrice/sockatrice/types';
 import { connected31State, createMockWebClient, renderWithProviders } from '../../__test-utils__';
 import Decks from './Decks';
+
+beforeEach(async () => {
+  await getKnownHosts();
+});
 
 describe('pending share revocation', () => {
   it.each([

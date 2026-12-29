@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
+import { getKnownHosts } from '@app/feature-widgets/known-hosts';
 import { server } from '@cockatrice/datatrice';
 import {
   Response_DeckListSchema,
@@ -34,6 +35,10 @@ vi.mock('@app/services', async (importOriginal) => ({
 vi.mock('../../RoutePrefetch', () => ({
   useDeckEditorRoutePrefetch: prefetchMocks.hook,
 }));
+
+beforeEach(async () => {
+  await getKnownHosts();
+});
 
 // Piece 2 coverage: smoke-test the new MyDecks list. Full RTL
 // coverage (create/delete flows, useReduxEffect navigation) lives in

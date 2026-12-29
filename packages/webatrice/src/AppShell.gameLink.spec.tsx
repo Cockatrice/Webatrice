@@ -9,6 +9,11 @@ import { rootReducerMap, type RootState } from './store';
 import { connectedState, disconnectedState, createMockWebClient } from './__test-utils__';
 import { requestGameLinkJoin } from './components/GameLink/gameLinkRequests';
 import AppShell from './AppShell';
+import { prepareBootSession } from './BootSession';
+
+beforeAll(async () => {
+  await prepareBootSession();
+});
 
 vi.mock('react-i18next', async (importOriginal) => ({
   ...await importOriginal<typeof import('react-i18next')>(),

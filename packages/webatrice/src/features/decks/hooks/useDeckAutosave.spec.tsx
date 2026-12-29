@@ -775,7 +775,9 @@ describe('useDeckAutosave save prompt support (desktop confirmOpen)', () => {
     current = deck;
     const { webClient } = setup();
 
-    await expect(latest.saveNow()).resolves.toBe(true);
+    await act(async () => {
+      await expect(latest.saveNow()).resolves.toBe(true);
+    });
     expect(webClient.request.session.deckUpdate).not.toHaveBeenCalled();
   });
 

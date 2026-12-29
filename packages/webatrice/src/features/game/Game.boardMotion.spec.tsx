@@ -20,8 +20,8 @@ vi.mock('../../services/cards/cardCatalog', () => {
 });
 
 let styles: HTMLStyleElement;
-beforeEach(async () => {
-  styles = await mountBoardStyles();
+beforeEach(() => {
+  styles = mountBoardStyles();
 });
 afterEach(() => {
   cleanup();

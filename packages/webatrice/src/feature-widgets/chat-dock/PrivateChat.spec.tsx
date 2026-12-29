@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 import { server, type PrivateConversationEntry } from '@cockatrice/datatrice';
 import { Event_UserMessageSchema, Response_ResponseCode } from '@cockatrice/sockatrice/generated';
@@ -22,6 +22,7 @@ import { getSettings, settingsStore } from '../../hooks/useSettings';
 import { dispatchChatDock } from '../../hooks/useChatDock';
 
 afterEach(() => {
+  cleanup();
   dispatchChatDock({ type: 'reset' });
 });
 

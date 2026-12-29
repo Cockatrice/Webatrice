@@ -1,6 +1,7 @@
 import { ZoneName } from '@cockatrice/sockatrice';
-import { screen } from '@testing-library/react';
-import { makeStoreState, renderWithProviders, connectedState, makeUser } from '../../__test-utils__';
+import { act, screen } from '@testing-library/react';
+import { makeStoreState, connectedState, makeUser } from '../../__test-utils__';
+import { renderGameView } from './__test-utils__/renderGameView';
 import {
   makeCard,
   makeGameEntry,
@@ -102,8 +103,8 @@ function buildGame({
 }
 
 describe('Game container', () => {
-  it('shows the empty-game placeholder when no game is active', () => {
-    renderWithProviders(<Game />, {
+  it('shows the empty-game placeholder when no game is active', async () => {
+    await renderGameView(<Game />, {
       preloadedState: makeStoreState({
         ...connectedState,
         games: { games: {} },
@@ -115,8 +116,8 @@ describe('Game container', () => {
     expect(screen.getByTestId('right-panel')).toBeInTheDocument();
   });
 
-  it('renders one battlefield per seat and mirrors every board above the local one', () => {
-    renderWithProviders(<Game />, {
+  it('renders one battlefield per seat and mirrors every board above the local one', async () => {
+    await renderGameView(<Game />, {
       preloadedState: buildGame({
         localId: 1,
         opponentIds: [2],
@@ -130,8 +131,8 @@ describe('Game container', () => {
     expect(battlefieldEl(2).querySelector('[data-card]')).toBeNull();
   });
 
-  it('keeps the phase bar and right panel visible when no game is joined', () => {
-    renderWithProviders(<Game />, {
+  it('keeps the phase bar and right panel visible when no game is joined', async () => {
+    await renderGameView(<Game />, {
       preloadedState: makeStoreState({
         ...connectedState,
         games: { games: {} },
@@ -143,8 +144,8 @@ describe('Game container', () => {
   });
 
   describe('DeckSelectDialog auto-open', () => {
-    it('opens automatically when game is not started and local player is not ready', () => {
-      renderWithProviders(<Game />, {
+    it('opens automatically when game is not started and local player is not ready', async () => {
+      await renderGameView(<Game />, {
         preloadedState: buildGame({
           localId: 1,
           opponentIds: [2],
@@ -157,8 +158,8 @@ describe('Game container', () => {
       expect(screen.getByLabelText('Deck list')).toBeInTheDocument();
     });
 
-    it('stays closed when the game has already started', () => {
-      renderWithProviders(<Game />, {
+    it('stays closed when the game has already started', async () => {
+      await renderGameView(<Game />, {
         preloadedState: buildGame({
           localId: 1,
           opponentIds: [2],
@@ -170,8 +171,8 @@ describe('Game container', () => {
       expect(screen.queryByLabelText('deck list')).not.toBeInTheDocument();
     });
 
-    it('stays closed once the local player is ready', () => {
-      renderWithProviders(<Game />, {
+    it('stays closed once the local player is ready', async () => {
+      await renderGameView(<Game />, {
         preloadedState: buildGame({
           localId: 1,
           opponentIds: [2],
@@ -183,8 +184,8 @@ describe('Game container', () => {
       expect(screen.queryByLabelText('deck list')).not.toBeInTheDocument();
     });
 
-    it('stays closed for spectators', () => {
-      renderWithProviders(<Game />, {
+    it('stays closed for spectators', async () => {
+      await renderGameView(<Game />, {
         preloadedState: buildGame({
           localId: 1,
           opponentIds: [2],
@@ -196,8 +197,8 @@ describe('Game container', () => {
       expect(screen.queryByLabelText('deck list')).not.toBeInTheDocument();
     });
 
-    it('stays closed for judges', () => {
-      renderWithProviders(<Game />, {
+    it('stays closed for judges', async () => {
+      await renderGameView(<Game />, {
         preloadedState: buildGame({
           localId: 1,
           opponentIds: [2],
@@ -212,8 +213,8 @@ describe('Game container', () => {
     // Judges on Servatrice are flagged spectator on the wire. Both gates
     // independently suppress the deck-select dialog; this pins that either
     // one alone is sufficient.
-    it('stays closed for judges who are also flagged as spectators', () => {
-      renderWithProviders(<Game />, {
+    it('stays closed for judges who are also flagged as spectators', async () => {
+      await renderGameView(<Game />, {
         preloadedState: buildGame({
           localId: 1,
           opponentIds: [2],
@@ -228,16 +229,16 @@ describe('Game container', () => {
   });
 
   describe('ZoneViewDialog', () => {
-    it('is closed by default', () => {
-      renderWithProviders(<Game />, {
+    it('is closed by default', async () => {
+      await renderGameView(<Game />, {
         preloadedState: buildGame({ localId: 1, opponentIds: [2] }),
       });
 
       expect(screen.queryByRole('heading', { name: /^Graveyard — |'s library/ })).not.toBeInTheDocument();
     });
 
-    it('opens one game-level zone view from "View graveyard"', () => {
-      renderWithProviders(<Game />, {
+    it('opens one game-level zone view from "View graveyard"', async () => {
+      await renderGameView(<Game />, {
         preloadedState: buildGame({
           localId: 1,
           opponentIds: [2],
@@ -246,7 +247,7 @@ describe('Game container', () => {
       });
 
       openContextMenu(pileEl('Graveyard', 0));
-      chooseMenuPath('View graveyard');
+      await act(async () => chooseMenuPath('View graveyard'));
 
       expect(screen.getAllByRole('heading', { name: /^Graveyard — P1/ })).toHaveLength(1);
     });

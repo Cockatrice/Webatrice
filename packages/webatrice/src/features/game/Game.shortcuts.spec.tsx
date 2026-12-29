@@ -8,7 +8,8 @@ import { ShortcutProvider, type ActionId } from '@app/feature-widgets/shortcuts'
 import { usePreferences } from '@app/hooks';
 import { PREFERENCE_DEFAULTS } from '@app/types';
 import { shortcuts } from '@app/store';
-import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
+import { createMockWebClient } from '../../__test-utils__';
+import { renderGameView } from './__test-utils__/renderGameView';
 import {
   buildSeatGameState,
   cardEl,
@@ -50,9 +51,9 @@ function seatState(spec: Partial<SeatGameSpec> = {}) {
   return state;
 }
 
-function renderGame(spec: Partial<SeatGameSpec> = {}) {
+async function renderGame(spec: Partial<SeatGameSpec> = {}) {
   const webClient = createMockWebClient();
-  const utils = renderWithProviders(
+  const utils = await renderGameView(
     <ShortcutProvider>
       <Game />
     </ShortcutProvider>,
@@ -61,7 +62,7 @@ function renderGame(spec: Partial<SeatGameSpec> = {}) {
   return { ...utils, game: webClient.request.game };
 }
 
-function bindKey(store: ReturnType<typeof renderGame>['store'], actionId: ActionId, sequence: string) {
+function bindKey(store: Awaited<ReturnType<typeof renderGame>>['store'], actionId: ActionId, sequence: string) {
   act(() => {
     store.dispatch(shortcuts.Actions.setOverride({ actionId, sequences: [sequence] }));
   });
@@ -80,8 +81,8 @@ describe('Game seat shortcuts', () => {
     vi.restoreAllMocks();
   });
 
-  it('Ctrl+R deletes each of the local player\'s arrows once and keeps the page from reloading', () => {
-    const { game } = renderGame();
+  it('Ctrl+R deletes each of the local player\'s arrows once and keeps the page from reloading', async () => {
+    const { game } = await renderGame();
 
     const event = press('KeyR', { ctrlKey: true });
 
@@ -92,8 +93,8 @@ describe('Game seat shortcuts', () => {
     ]);
   });
 
-  it('Ctrl+L opens the set-life prompt and Ctrl+M the choose-mulligan prompt', () => {
-    renderGame();
+  it('Ctrl+L opens the set-life prompt and Ctrl+M the choose-mulligan prompt', async () => {
+    await renderGame();
 
     press('KeyL', { ctrlKey: true });
     expect(screen.getByRole('dialog', { name: 'Set life total' })).toBeInTheDocument();
@@ -108,7 +109,7 @@ describe('Game seat shortcuts', () => {
 
   it('blocks the chat shortcut in the life prompt and restores it after Escape', async () => {
     const user = userEvent.setup();
-    const { game, store } = renderGame();
+    const { game, store } = await renderGame();
     expect(screen.getByRole('button', { name: 'NavRail.toggle.hide' })).toBeInTheDocument();
     const dock = screen.getByRole('complementary', { name: 'Game dock' });
     const chat = within(dock).getByLabelText('ChatLog.inputLabel');
@@ -131,9 +132,9 @@ describe('Game seat shortcuts', () => {
     }
   });
 
-  it('on macOS Cmd answers the Ctrl bindings, as Qt maps Ctrl to Cmd', () => {
+  it('on macOS Cmd answers the Ctrl bindings, as Qt maps Ctrl to Cmd', async () => {
     vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
-    const { game } = renderGame();
+    const { game } = await renderGame();
 
     const event = press('KeyR', { metaKey: true });
     expect(event.defaultPrevented).toBe(true);
@@ -146,9 +147,9 @@ describe('Game seat shortcuts', () => {
     expect(screen.getByRole('dialog', { name: 'Draw hand' })).toBeInTheDocument();
   });
 
-  it('off macOS Cmd+R is left to the browser', () => {
+  it('off macOS Cmd+R is left to the browser', async () => {
     vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Win32');
-    const { game } = renderGame();
+    const { game } = await renderGame();
 
     const event = press('KeyR', { metaKey: true });
 
@@ -156,8 +157,8 @@ describe('Game seat shortcuts', () => {
     expect(game.deleteArrow).not.toHaveBeenCalled();
   });
 
-  it('a spectator has no seat to act on, so Ctrl+R stays with the browser', () => {
-    const { game } = renderGame({ spectator: true, localPlayerId: 3 });
+  it('a spectator has no seat to act on, so Ctrl+R stays with the browser', async () => {
+    const { game } = await renderGame({ spectator: true, localPlayerId: 3 });
 
     const event = press('KeyR', { ctrlKey: true });
 
@@ -165,8 +166,8 @@ describe('Game seat shortcuts', () => {
     expect(game.deleteArrow).not.toHaveBeenCalled();
   });
 
-  it('a bound "Reveal selected cards to all players" reveals the hand selection in one command', () => {
-    const { game, store } = renderGame({
+  it('a bound "Reveal selected cards to all players" reveals the hand selection in one command', async () => {
+    const { game, store } = await renderGame({
       seats: [
         { playerId: 1, deckCount: 40, hand: [makeCard({ id: 60, name: 'Opt' }), makeCard({ id: 61, name: 'Ponder' })] },
         { playerId: 2, deckCount: 40 },
@@ -195,8 +196,8 @@ describe('Game seat shortcuts', () => {
       ],
     };
 
-    it('Move selected card: Ctrl+Delete moves the hand selection to the graveyard in one command', () => {
-      const { game } = renderGame(handSeats);
+    it('Move selected card: Ctrl+Delete moves the hand selection to the graveyard in one command', async () => {
+      const { game } = await renderGame(handSeats);
       openContextMenu(cardEl(60, 'hand'));
       chooseMenuPath('Select All');
 
@@ -210,8 +211,8 @@ describe('Game seat shortcuts', () => {
       })]]);
     });
 
-    it('Move top card: Ctrl+Shift+E plays the top card face down once', () => {
-      const { game } = renderGame();
+    it('Move top card: Ctrl+Shift+E plays the top card face down once', async () => {
+      const { game } = await renderGame();
       const event = press('KeyE', { ctrlKey: true, shiftKey: true });
       expect(event.defaultPrevented).toBe(true);
       expect(vi.mocked(game.moveCard).mock.calls).toEqual([[1, expect.objectContaining({
@@ -221,8 +222,8 @@ describe('Game seat shortcuts', () => {
       })]]);
     });
 
-    it('Move bottom card: a bound "Draw bottom card" draws the bottom card once', () => {
-      const { game, store } = renderGame();
+    it('Move bottom card: a bound "Draw bottom card" draws the bottom card once', async () => {
+      const { game, store } = await renderGame();
       act(() => {
         store.dispatch(shortcuts.Actions.setOverride({ actionId: 'game.drawBottomCard', sequences: ['Alt+KeyB'] }));
       });
@@ -234,8 +235,8 @@ describe('Game seat shortcuts', () => {
       })]]);
     });
 
-    it('Gameplay: a bound "Shuffle top cards" asks how many, then shuffles that many once', () => {
-      const { game, store } = renderGame();
+    it('Gameplay: a bound "Shuffle top cards" asks how many, then shuffles that many once', async () => {
+      const { game, store } = await renderGame();
       bindKey(store, 'game.shuffleTopCards', 'Alt+KeyJ');
       press('KeyJ', { altKey: true });
       const dialog = screen.getByRole('dialog', { name: 'Shuffle top cards of library' });
@@ -259,12 +260,12 @@ describe('Game seat shortcuts', () => {
       openContextMenu(cardEl(70, 'battlefield'));
       chooseMenuPath('Select All');
     };
-    const cardAttrs = (game: ReturnType<typeof renderGame>['game'], attribute: CardAttribute) =>
+    const cardAttrs = (game: Awaited<ReturnType<typeof renderGame>>['game'], attribute: CardAttribute) =>
       vi.mocked(game.setCardAttr).mock.calls.map(([, p]) => p).filter((p) => p.attribute === attribute)
         .map((p) => [p.cardId, p.attrValue]);
 
-    it('Card counters: a bound "Add counter (D)" adds one cyan counter to each selected card in one command', () => {
-      const { game, store } = renderGame(tableSeats);
+    it('Card counters: a bound "Add counter (D)" adds one cyan counter to each selected card in one command', async () => {
+      const { game, store } = await renderGame(tableSeats);
       bindKey(store, 'game.addCounterD', 'Alt+KeyD');
       selectBattlefield();
       press('KeyD', { altKey: true });
@@ -274,32 +275,32 @@ describe('Game seat shortcuts', () => {
       ]]);
     });
 
-    it('Power and toughness: a bound "Move toughness to power" sets each selected card\'s P/T once', () => {
-      const { game, store } = renderGame(tableSeats);
+    it('Power and toughness: a bound "Move toughness to power" sets each selected card\'s P/T once', async () => {
+      const { game, store } = await renderGame(tableSeats);
       bindKey(store, 'game.flowP', 'Alt+KeyF');
       selectBattlefield();
-      press('KeyF', { altKey: true });
+      await act(async () => press('KeyF', { altKey: true }));
       expect(cardAttrs(game, CardAttribute.AttrPT)).toEqual([[70, '3/1'], [71, '1/3']]);
     });
 
-    it('Playing area: a bound "Tap / Untap" flips each selected card once', () => {
-      const { game, store } = renderGame(tableSeats);
+    it('Playing area: a bound "Tap / Untap" flips each selected card once', async () => {
+      const { game, store } = await renderGame(tableSeats);
       bindKey(store, 'game.tapCard', 'Alt+KeyT');
       selectBattlefield();
-      press('KeyT', { altKey: true });
+      await act(async () => press('KeyT', { altKey: true }));
       expect(cardAttrs(game, CardAttribute.AttrTapped)).toEqual([[70, '1'], [71, '0']]);
     });
 
-    it('View: a bound "View exile" opens the exile view and sends nothing', () => {
-      const { game, store } = renderGame();
+    it('View: a bound "View exile" opens the exile view and sends nothing', async () => {
+      const { game, store } = await renderGame();
       bindKey(store, 'game.viewExile', 'Alt+KeyX');
       press('KeyX', { altKey: true });
       expect(screen.getByRole('dialog', { name: 'Exile — P1' })).toBeInTheDocument();
       expect(game.moveCard).not.toHaveBeenCalled();
     });
 
-    it('Player counters: Shift+F12 / Shift+F11 add and remove one life; F12 itself stays with the browser', () => {
-      const { game } = renderGame();
+    it('Player counters: Shift+F12 / Shift+F11 add and remove one life; F12 itself stays with the browser', async () => {
+      const { game } = await renderGame();
       const devtools = press('F12');
       press('F12', { shiftKey: true });
       press('F11', { shiftKey: true });
@@ -310,8 +311,8 @@ describe('Game seat shortcuts', () => {
       ]);
     });
 
-    it('Game phases: a bound phase key sets that phase once', () => {
-      const { game, store } = renderGame();
+    it('Game phases: a bound phase key sets that phase once', async () => {
+      const { game, store } = await renderGame();
       act(() => {
         store.dispatch(shortcuts.Actions.setOverride({ actionId: 'game.setPhase3', sequences: ['Alt+KeyP'] }));
       });
@@ -319,17 +320,17 @@ describe('Game seat shortcuts', () => {
       expect(vi.mocked(game.setActivePhase).mock.calls.map(([, params]) => params)).toEqual([{ phase: 3 }]);
     });
 
-    it('Hand: a bound "Reveal hand to all players" reveals the whole hand once; a spectator reveals nothing', () => {
-      const bind = (store: ReturnType<typeof renderGame>['store']) => act(() => {
+    it('Hand: a bound "Reveal hand to all players" reveals the whole hand once; a spectator reveals nothing', async () => {
+      const bind = (store: Awaited<ReturnType<typeof renderGame>>['store']) => act(() => {
         store.dispatch(shortcuts.Actions.setOverride({ actionId: 'game.revealHandToAll', sequences: ['Alt+KeyV'] }));
       });
-      const seated = renderGame(handSeats);
+      const seated = await renderGame(handSeats);
       bind(seated.store);
       press('KeyV', { altKey: true });
       expect(vi.mocked(seated.game.revealCards).mock.calls).toEqual([[1, { zoneName: 'hand' }]]);
       seated.unmount();
 
-      const spectator = renderGame({ ...handSeats, localPlayerId: 3, spectator: true });
+      const spectator = await renderGame({ ...handSeats, localPlayerId: 3, spectator: true });
       bind(spectator.store);
       const event = press('KeyV', { altKey: true });
       expect(event.defaultPrevented).toBe(false);
@@ -343,9 +344,9 @@ describe('Game seat shortcuts', () => {
     vi.mocked(usePreferences).mockImplementation(() => PREFERENCE_DEFAULTS);
   });
 
-  it('Alt+digit sends the matching message macro verbatim, and nothing without one', () => {
+  it('Alt+digit sends the matching message macro verbatim, and nothing without one', async () => {
     withMacros(['gg', 'Respond?']);
-    const { game } = renderGame();
+    const { game } = await renderGame();
 
     press('Digit2', { altKey: true });
     press('Digit3', { altKey: true });
@@ -353,17 +354,17 @@ describe('Game seat shortcuts', () => {
     expect(vi.mocked(game.gameSay).mock.calls).toEqual([[1, { message: 'Respond?' }]]);
   });
 
-  it('a spectator has no Say macros', () => {
+  it('a spectator has no Say macros', async () => {
     withMacros(['gg']);
-    const { game } = renderGame({ localPlayerId: 3, spectator: true });
+    const { game } = await renderGame({ localPlayerId: 3, spectator: true });
     press('Digit1', { altKey: true });
     expect(game.gameSay).not.toHaveBeenCalled();
   });
 
-  it('seats install no keydown listener of their own', () => {
+  it('seats install no keydown listener of their own', async () => {
     const add = vi.spyOn(window, 'addEventListener');
     const remove = vi.spyOn(window, 'removeEventListener');
-    const { unmount } = renderGame();
+    const { unmount } = await renderGame();
 
     const keydownAdds = add.mock.calls.filter(([type]) => type === 'keydown');
     expect(keydownAdds).toHaveLength(2);

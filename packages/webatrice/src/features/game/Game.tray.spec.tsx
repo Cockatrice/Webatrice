@@ -2,7 +2,8 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
 import { PREFERENCE_DEFAULTS } from '@app/types';
-import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
+import { createMockWebClient } from '../../__test-utils__';
+import { renderGameView } from './__test-utils__/renderGameView';
 import { usePreferences } from '../../hooks/useSettings';
 import Game from './Game';
 import { buildSeatGameState, cardEl, layoutBoxes, pointerDrag, type SeatGameSpec } from './__test-utils__/seatFixtures';
@@ -31,15 +32,15 @@ const SPEC: SeatGameSpec = {
 
 const setProperty = vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty');
 
-function renderBoard(spec: SeatGameSpec = SPEC) {
+async function renderBoard(spec: SeatGameSpec = SPEC) {
   const webClient = createMockWebClient();
-  const utils = renderWithProviders(<Game />, { preloadedState: buildSeatGameState(spec), webClient, route: '/game/1' });
+  const utils = await renderGameView(<Game />, { preloadedState: buildSeatGameState(spec), webClient, route: '/game/1' });
   return { ...utils, game: webClient.request.game };
 }
 
 describe('Game board arrangement', () => {
-  it('moves the local hand into the tray and keeps opponents to a hand count', () => {
-    renderBoard();
+  it('moves the local hand into the tray and keeps opponents to a hand count', async () => {
+    await renderBoard();
     const tray = screen.getByTestId('board-tray');
     const hand = within(tray).getByTestId('hand-zone-1');
     expect(within(hand).getAllByTitle(/^(Forest|Shock)$/)).toHaveLength(2);
@@ -50,8 +51,8 @@ describe('Game board arrangement', () => {
     expect(setProperty).toHaveBeenCalledWith('--tray-card-height', expect.stringMatching(/px$/));
   });
 
-  it('runs the labelled tray actions through the seat commands and prints their bindings', () => {
-    const { game } = renderBoard();
+  it('runs the labelled tray actions through the seat commands and prints their bindings', async () => {
+    const { game } = await renderBoard();
     const tray = screen.getByTestId('board-tray');
     const draw = within(tray).getByRole('button', { name: /^Draw.*Ctrl\+D$/ });
     fireEvent.click(draw);
@@ -62,8 +63,8 @@ describe('Game board arrangement', () => {
     expect(game.shuffle).toHaveBeenCalled();
   });
 
-  it('keeps the library, graveyard and exile piles in the tray as menu buttons', () => {
-    renderBoard();
+  it('keeps the library, graveyard and exile piles in the tray as menu buttons', async () => {
+    await renderBoard();
     const tray = screen.getByTestId('board-tray');
     const library = within(tray).getByRole('button', { name: /^Library, 12 cards/ });
     fireEvent.contextMenu(library);
@@ -71,8 +72,8 @@ describe('Game board arrangement', () => {
     expect(within(tray).getByRole('button', { name: 'Sideboard, 0 cards' })).toBeInTheDocument();
   });
 
-  it('puts the active player, the phases, a shared stack and Pass turn in the turn bar', () => {
-    renderBoard();
+  it('puts the active player, the phases, a shared stack and Pass turn in the turn bar', async () => {
+    await renderBoard();
     const bar = screen.getByTestId('turn-bar');
     expect(within(bar).getByTestId('turn-bar-active')).toHaveTextContent('Bob\'s turn');
     expect(within(bar).getByRole('navigation', { name: 'PhaseTrack.label' })).toBeInTheDocument();
@@ -81,11 +82,11 @@ describe('Game board arrangement', () => {
     expect(within(bar).getByRole('button', { name: /^Pass turn/ })).toBeEnabled();
   });
 
-  it('drops into the tray hand by pointer x even when the vertical-hand preference is on', () => {
+  it('drops into the tray hand by pointer x even when the vertical-hand preference is on', async () => {
     vi.mocked(usePreferences).mockReturnValue({ ...PREFERENCE_DEFAULTS, horizontalHand: false });
     let boxes: ReturnType<typeof layoutBoxes> | undefined;
     try {
-      const { game } = renderBoard();
+      const { game } = await renderBoard();
       const hand = within(screen.getByTestId('board-tray')).getByTestId('hand-zone-1');
       expect(hand).toHaveAttribute('aria-orientation', 'horizontal');
       const forest = cardEl(30, 'hand');
@@ -95,7 +96,7 @@ describe('Game board arrangement', () => {
         [(el) => el === forest, { left: 0, top: 500, width: 72, height: 100 }],
         [(el) => el === shock, { left: 80, top: 500, width: 72, height: 100 }],
       ]);
-      pointerDrag(forest, { x: 10, y: 505 }, { x: 200, y: 505 });
+      await pointerDrag(forest, { x: 10, y: 505 }, { x: 200, y: 505 });
       expect(game.moveCard).toHaveBeenCalledTimes(1);
       expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({ x: 1, cardsToMove: { card: [{ cardId: 30 }] } });
     } finally {
@@ -104,8 +105,8 @@ describe('Game board arrangement', () => {
     }
   });
 
-  it('shows the hand inline again when every hand is visible', () => {
-    renderBoard({
+  it('shows the hand inline again when every hand is visible', async () => {
+    await renderBoard({
       ...SPEC,
       spectator: true,
       omniscient: true,

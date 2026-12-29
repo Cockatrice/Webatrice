@@ -24,6 +24,10 @@ Vitest + Testing Library + jsdom. [src/setupTests.ts](../../packages/webatrice/s
 
 [src/__test-utils__/](../../packages/webatrice/src/__test-utils__/) provides render helpers, a mock-client builder, and global guards. Prefer these over hand-rolling providers — the integration suite depends on injecting pre-built `WebClient` instances through them.
 
+Importing `renderWithProviders` (including through the `__test-utils__` barrel) waits for the unit Dexie fixture's initial settings read. The pending-target provider subscribes even outside a game. For a loading-state test, call `settingsStore.reset()` before rendering and await the ready UI. If a test must never load settings, import individual helpers such as `__test-utils__/globalGuards` directly. Specs using real Dexie or a settings mock without a store control their own initial state.
+
+Vitest runs a spec's `afterEach` before Testing Library's automatic cleanup. Call `cleanup()` before resetting stores with mounted subscribers. Use Testing Library's `waitFor` for async UI assertions and `act` for updates issued directly through callbacks or stores.
+
 Store slices have co-located `__mocks__/fixtures.ts` files exposing `make*` factories that build protobuf messages via `create(Schema, overrides)`. Reuse them instead of hand-rolling proto objects.
 
 Only the `Game.cardOps.characterization`, `Game.menuMoves`, and `Game.seatPrompts` specs import `./__test-utils__/mockGameNavigationAndDock` before `Game`. Keep navigation and chat mounted for keyboard and focus tests. Leave this mock out of global setup.

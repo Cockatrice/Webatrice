@@ -2,7 +2,8 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
-import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
+import { createMockWebClient } from '../../__test-utils__';
+import { renderGameView } from './__test-utils__/renderGameView';
 import { buildSeatGameState, cardEl, chooseMenuPath, openContextMenu, type SeatGameSpec } from './__test-utils__/seatFixtures';
 import Game from './Game';
 
@@ -49,8 +50,8 @@ const SPEC: SeatGameSpec = {
 };
 
 describe('a pending target pick\'s pointer', () => {
-  it('redraws the live arrow on a mouse move without re-rendering any seat', () => {
-    renderWithProviders(<Game />, { preloadedState: buildSeatGameState(SPEC), webClient: createMockWebClient() });
+  it('redraws the live arrow on a mouse move without re-rendering any seat', async () => {
+    await renderGameView(<Game />, { preloadedState: buildSeatGameState(SPEC), webClient: createMockWebClient() });
     openContextMenu(cardEl(OGRE.id, 'battlefield'));
     chooseMenuPath('Draw arrow...');
 
@@ -71,8 +72,8 @@ describe('a pending target pick\'s pointer', () => {
     expect([...seatRenders.keys()].sort()).toEqual([1, 2]);
   });
 
-  it('draws an attach from a stack card from that card', () => {
-    renderWithProviders(<Game />, { preloadedState: buildSeatGameState(SPEC), webClient: createMockWebClient() });
+  it('draws an attach from a stack card from that card', async () => {
+    await renderGameView(<Game />, { preloadedState: buildSeatGameState(SPEC), webClient: createMockWebClient() });
     openContextMenu(cardEl(AURA.id, 'stack'));
     chooseMenuPath('Attach to card...');
     act(() => {

@@ -1,7 +1,7 @@
 import { ZoneName } from '@cockatrice/sockatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
-import { chooseMenuPath, menuLabels, openMenus, renderSeatCell, type SeatGameSpec } from '../../../__test-utils__/seatFixtures';
+import { chooseMenuPath, menuLabels, openMenus, renderReadySeatCell, type SeatGameSpec } from '../../../__test-utils__/seatFixtures';
 
 vi.mock('../../../../../services/cards/catalog/lookup', async () =>
   (await import('../../../__test-utils__/unknownCardCatalog')).unknownCardCatalog());
@@ -12,7 +12,7 @@ const SPEC: SeatGameSpec = {
 };
 
 function renderMenu() {
-  return renderSeatCell(SPEC, 1, {
+  return renderReadySeatCell(SPEC, 1, {
     gameDialogs: {
       seatCardMenu: {
         kind: 'pile',
@@ -30,13 +30,13 @@ function renderMenu() {
 }
 
 describe('PileCardMenu', () => {
-  it('offers the zone-view card menu: arrow, clone, select all / column', () => {
-    renderMenu();
+  it('offers the zone-view card menu: arrow, clone, select all / column', async () => {
+    await renderMenu();
     expect(menuLabels(openMenus()[0])).toEqual(['Draw arrow...', 'Clone', 'Select All', 'Select Column']);
   });
 
-  it('clones the clicked card onto the own battlefield', () => {
-    const { game } = renderMenu();
+  it('clones the clicked card onto the own battlefield', async () => {
+    const { game } = await renderMenu();
     chooseMenuPath('Clone');
     expect(vi.mocked(game.createToken).mock.calls.map(([, params]) => params.cardName)).toEqual(['Opt']);
   });

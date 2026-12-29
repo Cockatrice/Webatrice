@@ -4,7 +4,8 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import { Phase } from '@cockatrice/datatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
 import { ArrowColor } from '@app/types';
-import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
+import { createMockWebClient } from '../../__test-utils__';
+import { renderGameView } from './__test-utils__/renderGameView';
 import {
   battlefieldEl,
   buildSeatGameState,
@@ -35,9 +36,9 @@ vi.mock('../../services/cards/catalog/lookup', () => {
 const BOLT = makeCard({ id: 10, name: 'Bolt', x: 0, y: 0 });
 const SHOCK = makeCard({ id: 30, name: 'Shock' });
 
-function renderGame() {
+async function renderGame() {
   const webClient = createMockWebClient();
-  renderWithProviders(<Game />, {
+  await renderGameView(<Game />, {
     preloadedState: buildSeatGameState({
       localPlayerId: 1,
       seats: [
@@ -51,22 +52,22 @@ function renderGame() {
 }
 
 describe('Game seat composition', () => {
-  it('a right-click on the battlefield opens the seat player menu, never the game-level one', () => {
-    renderGame();
+  it('a right-click on the battlefield opens the seat player menu, never the game-level one', async () => {
+    await renderGame();
     const labels = menuLabels(openContextMenu(battlefieldEl(1)));
     expect(labels).toEqual(expect.arrayContaining(['Create token...', 'Sideboard']));
     expect(screen.queryByTestId('player-context-menu')).not.toBeInTheDocument();
   });
 
-  it('a right-click on the hand opens the seat hand menu, never the game-level one', () => {
-    renderGame();
+  it('a right-click on the hand opens the seat hand menu, never the game-level one', async () => {
+    await renderGame();
     const labels = menuLabels(openContextMenu(pileEl('Hand', 0)));
     expect(labels).toEqual(expect.arrayContaining(['View hand', 'Sort hand by...', 'Take mulligan (Choose hand size)']));
     expect(screen.queryByTestId('hand-context-menu')).not.toBeInTheDocument();
   });
 
-  it('a pending arrow resolves against a player through the seat, with exactly one command', () => {
-    const game = renderGame();
+  it('a pending arrow resolves against a player through the seat, with exactly one command', async () => {
+    const game = await renderGame();
     openContextMenu(cardEl(BOLT.id, 'battlefield'));
     chooseMenuPath('Draw arrow...');
     act(() => {

@@ -12,6 +12,7 @@ import {
   buildSeatGameState,
   cardEl,
   chooseMenuPath,
+  expectBeforeAndAfterCardLookups,
   openContextMenu,
   openMenus,
   pileEl,
@@ -45,8 +46,8 @@ function renderGameWithStore(spec: SeatGameSpec = SPEC) {
   return { game: webClient.request.game, store };
 }
 
-function renderGame() {
-  return renderGameWithStore().game;
+function renderReadyGame(spec: SeatGameSpec = SPEC) {
+  return act(async () => renderGameWithStore(spec));
 }
 
 const key = (el: Element, init: { key: string; code?: string; shiftKey?: boolean }) => {
@@ -57,15 +58,15 @@ const key = (el: Element, init: { key: string; code?: string; shiftKey?: boolean
 const focus = (el: HTMLElement) => act(() => el.focus());
 
 describe('the board from the keyboard', () => {
-  it('makes each zone\'s cards named options, one tab stop per zone', () => {
-    renderGame();
+  it('makes each zone\'s cards named options, one tab stop per zone', async () => {
+    await renderReadyGame();
     expect(screen.getByRole('listbox', { name: 'Alice\'s hand, 2 cards' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Ogre, power and toughness 3/3' })).toBe(cardEl(OGRE.id, 'battlefield'));
     expect([FOREST, ISLAND].map((c) => cardEl(c.id, 'hand').tabIndex)).toEqual([0, -1]);
   });
 
   it('selects with the arrows and plays a hand card on Enter', async () => {
-    const game = renderGame();
+    const { game } = renderGameWithStore();
     const forest = cardEl(FOREST.id, 'hand');
     focus(forest);
     key(forest, { key: 'ArrowRight' });
@@ -86,7 +87,7 @@ describe('the board from the keyboard', () => {
   });
 
   it('taps a battlefield card on Enter, the selection when the card is in it', async () => {
-    const game = renderGame();
+    const { game } = renderGameWithStore();
     const ogre = cardEl(OGRE.id, 'battlefield');
     focus(ogre);
     key(ogre, { key: 'ArrowRight', shiftKey: true });
@@ -104,28 +105,28 @@ describe('the board from the keyboard', () => {
         });
       }
     };
-    expectBothTaps();
-    // Keep the immediate check and catch duplicate sends as the mock card lookups settle.
-    await act(async () => {});
-    expectBothTaps();
+    await expectBeforeAndAfterCardLookups(expectBothTaps);
   });
 
-  it('moves a card to the graveyard through the menu Shift+F10 opens on it', () => {
-    const game = renderGame();
+  it('moves a card to the graveyard through the menu Shift+F10 opens on it', async () => {
+    const { game } = await renderReadyGame();
     const forest = cardEl(FOREST.id, 'hand');
     focus(forest);
     key(forest, { key: 'F10', shiftKey: true });
     expect(openMenus()).toHaveLength(1);
     chooseMenuPath('Move to', 'Graveyard');
-    expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
-      startZone: ZoneName.HAND,
-      targetZone: ZoneName.GRAVE,
-      cardsToMove: { card: [expect.objectContaining({ cardId: FOREST.id })] },
+    await expectBeforeAndAfterCardLookups(() => {
+      expect(game.moveCard).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
+        startZone: ZoneName.HAND,
+        targetZone: ZoneName.GRAVE,
+        cardsToMove: { card: [expect.objectContaining({ cardId: FOREST.id })] },
+      });
     });
   });
 
-  it('leaves a zone with F6, where Tab would advance the phase', () => {
-    renderGame();
+  it('leaves a zone with F6, where Tab would advance the phase', async () => {
+    await renderReadyGame();
     const ogre = cardEl(OGRE.id, 'battlefield');
     focus(ogre);
     key(ogre, { key: 'F6' });
@@ -143,8 +144,8 @@ describe('attach targets (desktop ArrowAttachItem::attachCards)', () => {
     targetCardId: target.cardId,
   });
 
-  it('attaches to an opponent\'s card by pointer', () => {
-    const game = renderGame();
+  it('attaches to an opponent\'s card by pointer', async () => {
+    const { game } = await renderReadyGame();
     openContextMenu(cardEl(OGRE.id, 'battlefield'));
     chooseMenuPath('Attach to card...');
     act(() => {
@@ -157,29 +158,29 @@ describe('attach targets (desktop ArrowAttachItem::attachCards)', () => {
     expect(vi.mocked(game.attachCard).mock.calls[0][1]).toMatchObject(attach({ playerId: 2, cardId: BEAR.id }));
   });
 
-  it('picks the target from the keyboard: focus a card, Enter', () => {
-    const game = renderGame();
+  it('picks the target from the keyboard: focus a card, Enter', async () => {
+    const { game } = await renderReadyGame();
     const ogre = cardEl(OGRE.id, 'battlefield');
     focus(ogre);
     key(ogre, { key: 'F10', shiftKey: true });
     chooseMenuPath('Attach to card...');
     const bear = cardEl(BEAR.id, 'battlefield');
     focus(bear);
-    key(bear, { key: 'Enter' });
+    await act(async () => key(bear, { key: 'Enter' }));
     expect(vi.mocked(game.attachCard).mock.calls[0][1]).toMatchObject(attach({ playerId: 2, cardId: BEAR.id }));
   });
 
-  it('refuses a card that is attached itself, cancelling the pick', () => {
-    const game = renderGame();
+  it('refuses a card that is attached itself, cancelling the pick', async () => {
+    const { game } = await renderReadyGame();
     openContextMenu(cardEl(OGRE.id, 'battlefield'));
     chooseMenuPath('Attach to card...');
     const aura = cardEl(AURA.id, 'battlefield');
     focus(aura);
-    key(aura, { key: 'Enter' });
+    await act(async () => key(aura, { key: 'Enter' }));
     expect(game.attachCard).not.toHaveBeenCalled();
     const bear = cardEl(BEAR.id, 'battlefield');
     focus(bear);
-    key(bear, { key: 'Enter' });
+    await act(async () => key(bear, { key: 'Enter' }));
     expect(game.attachCard).not.toHaveBeenCalled();
   });
 });
@@ -194,19 +195,19 @@ describe('arrow targets from the keyboard', () => {
     targetCardId: target.cardId,
   });
 
-  it('draws an arrow to the card Enter is pressed on, by the rule a click uses', () => {
-    const game = renderGame();
+  it('draws an arrow to the card Enter is pressed on, by the rule a click uses', async () => {
+    const { game } = await renderReadyGame();
     openContextMenu(cardEl(OGRE.id, 'battlefield'));
     chooseMenuPath('Draw arrow...');
     const bear = cardEl(BEAR.id, 'battlefield');
     focus(bear);
-    key(bear, { key: 'Enter' });
+    await act(async () => key(bear, { key: 'Enter' }));
     expect(game.createArrow).toHaveBeenCalledTimes(1);
     expect(vi.mocked(game.createArrow).mock.calls[0][1]).toMatchObject(arrowTo({ playerId: 2, zone: ZoneName.TABLE, cardId: BEAR.id }));
   });
 
-  it('announces the pick, and that Escape cancels it', () => {
-    renderGame();
+  it('announces the pick, and that Escape cancels it', async () => {
+    await renderReadyGame();
     openContextMenu(cardEl(OGRE.id, 'battlefield'));
     chooseMenuPath('Draw arrow...');
     const prompt = 'Choose a target for the arrow from Ogre: press Enter on a card, or on a player\'s life. Escape cancels.';
@@ -217,31 +218,31 @@ describe('arrow targets from the keyboard', () => {
     expect(screen.queryByText(prompt)).not.toBeInTheDocument();
   });
 
-  it('draws an arrow to a player: their life takes focus and Enter while the pick is pending', () => {
-    const game = renderGame();
+  it('draws an arrow to a player: their life takes focus and Enter while the pick is pending', async () => {
+    const { game } = await renderReadyGame();
     expect(screen.getByRole('group', { name: 'Bob\'s life' })).not.toHaveAttribute('tabindex');
     openContextMenu(cardEl(OGRE.id, 'battlefield'));
     chooseMenuPath('Draw arrow...');
     const bob = screen.getByRole('button', { name: 'Bob\'s life' });
     focus(bob);
-    key(bob, { key: 'Enter' });
+    await act(async () => key(bob, { key: 'Enter' }));
     expect(game.createArrow).toHaveBeenCalledTimes(1);
     expect(vi.mocked(game.createArrow).mock.calls[0][1]).toMatchObject({ startCardId: OGRE.id, targetPlayerId: 2 });
     expect(screen.getByRole('group', { name: 'Bob\'s life' })).toBeInTheDocument();
     expect(cardEl(OGRE.id, 'battlefield')).toHaveFocus();
   });
 
-  it('draws an arrow to a card picked in a graveyard view', () => {
-    const game = renderGame();
+  it('draws an arrow to a card picked in a graveyard view', async () => {
+    const { game } = await renderReadyGame();
     const grave = pileEl('Graveyard');
     focus(grave);
     key(grave, { key: 'Enter' });
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
     openContextMenu(cardEl(OGRE.id, 'battlefield'));
     chooseMenuPath('Draw arrow...');
     const duress = screen.getByRole('option', { name: 'Duress' });
     focus(duress);
-    key(duress, { key: 'Enter' });
+    await act(async () => key(duress, { key: 'Enter' }));
     expect(vi.mocked(game.createArrow).mock.calls[0][1]).toMatchObject(arrowTo({ playerId: 1, zone: ZoneName.GRAVE, cardId: DURESS.id }));
   });
 });
@@ -254,12 +255,12 @@ describe('Escape during a target pick', () => {
     expect(screen.getByText(PROMPT)).toBeInTheDocument();
   };
 
-  it('cancels from another player\'s life and hands focus back to the arrow\'s card', () => {
-    const game = renderGame();
+  it('cancels from another player\'s life and hands focus back to the arrow\'s card', async () => {
+    const { game } = await renderReadyGame();
     startArrow();
     const bob = screen.getByRole('button', { name: 'Bob\'s life' });
     focus(bob);
-    act(() => {
+    await act(async () => {
       fireEvent.keyDown(bob, { key: 'Escape' });
     });
     expect(screen.queryByText(PROMPT)).not.toBeInTheDocument();
@@ -268,12 +269,12 @@ describe('Escape during a target pick', () => {
     expect(game.createArrow).not.toHaveBeenCalled();
   });
 
-  it('falls back to that player\'s menu button when the arrow\'s card is gone', () => {
-    const { store } = renderGameWithStore();
+  it('falls back to that player\'s menu button when the arrow\'s card is gone', async () => {
+    const { store } = await renderReadyGame();
     startArrow();
     const bob = screen.getByRole('button', { name: 'Bob\'s life' });
     focus(bob);
-    act(() => {
+    await act(async () => {
       store.dispatch(games.Actions.cardMoved({
         gameId: 1,
         playerId: 1,
@@ -290,29 +291,29 @@ describe('Escape during a target pick', () => {
       }));
     });
     expect(document.querySelector(`[data-zone="battlefield"][data-card-id="${OGRE.id}"]`)).toBeNull();
-    act(() => {
+    await act(async () => {
       fireEvent.keyDown(bob, { key: 'Escape' });
     });
     expect(screen.getByRole('button', { name: 'Bob\'s player menu' })).toHaveFocus();
   });
 
-  it('cancels the pick inside a card view and keeps the view open', () => {
-    const game = renderGame();
+  it('cancels the pick inside a card view and keeps the view open', async () => {
+    const { game } = await renderReadyGame();
     const grave = pileEl('Graveyard');
     focus(grave);
     key(grave, { key: 'Enter' });
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
     startArrow();
     const duress = screen.getByRole('option', { name: 'Duress' });
     focus(duress);
-    act(() => {
+    await act(async () => {
       fireEvent.keyDown(duress, { key: 'Escape' });
     });
     expect(screen.queryByText(PROMPT)).not.toBeInTheDocument();
     expect(duress).toBeInTheDocument();
-    key(duress, { key: 'Enter' });
+    await act(async () => key(duress, { key: 'Enter' }));
     expect(game.createArrow).not.toHaveBeenCalled();
-    act(() => {
+    await act(async () => {
       fireEvent.keyDown(duress, { key: 'Escape' });
     });
     expect(screen.queryByRole('option', { name: 'Duress' })).not.toBeInTheDocument();
@@ -320,8 +321,8 @@ describe('Escape during a target pick', () => {
 });
 
 describe('the player menu from the keyboard', () => {
-  it('opens the menu a battlefield right-click opens from the player\'s menu button', () => {
-    renderGame();
+  it('opens the menu a battlefield right-click opens from the player\'s menu button', async () => {
+    await renderReadyGame();
     const button = screen.getByRole('button', { name: 'Alice\'s player menu' });
     act(() => {
       fireEvent.click(button);
@@ -333,17 +334,17 @@ describe('the player menu from the keyboard', () => {
 });
 
 describe('piles from the keyboard (G5)', () => {
-  it('opens a pile view from the pile\'s menu, and closing the view returns focus to the pile', () => {
-    renderGame();
+  it('opens a pile view from the pile\'s menu, and closing the view returns focus to the pile', async () => {
+    await renderReadyGame();
     const grave = pileEl('Graveyard');
     expect(grave).toHaveAccessibleName('Graveyard, 1 card, top: Duress');
     focus(grave);
     key(grave, { key: 'Enter' });
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
     expect(grave).not.toHaveFocus();
     const duress = screen.getByRole('option', { name: 'Duress' });
     focus(duress);
-    key(duress, { key: 'Escape' });
+    await act(async () => key(duress, { key: 'Escape' }));
     expect(screen.queryByRole('option', { name: 'Duress' })).not.toBeInTheDocument();
     expect(grave).toHaveFocus();
   });
@@ -360,14 +361,12 @@ describe('moving cards from the keyboard (M, aud.md G3)', () => {
     const select = within(moveDialog()).getByLabelText(label) as HTMLSelectElement;
     return [...select.options].find((o) => o.textContent === option)!.value;
   };
-  const submit = () => {
-    act(() => {
-      fireEvent.click(within(moveDialog()).getByRole('button', { name: 'Move' }));
-    });
-  };
+  const submit = () => act(async () => {
+    fireEvent.click(within(moveDialog()).getByRole('button', { name: 'Move' }));
+  });
 
-  it('puts a hand card on another player\'s battlefield, at the row and column chosen', () => {
-    const game = renderGame();
+  it('puts a hand card on another player\'s battlefield, at the row and column chosen', async () => {
+    const { game } = await renderReadyGame();
     const forest = cardEl(FOREST.id, 'hand');
     focus(forest);
     key(forest, { key: 'm', code: 'KeyM' });
@@ -376,7 +375,7 @@ describe('moving cards from the keyboard (M, aud.md G3)', () => {
     choose('To', optionValue('To', 'Bob\'s battlefield'));
     choose('Row', optionValue('Row', 'Creatures row'));
     choose(/^Column \(1 to /, '1');
-    submit();
+    await submit();
     expect(game.moveCard).toHaveBeenCalledTimes(1);
     expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
       startPlayerId: 1, startZone: ZoneName.HAND, cardsToMove: { card: [{ cardId: FOREST.id }] },
@@ -386,7 +385,7 @@ describe('moving cards from the keyboard (M, aud.md G3)', () => {
   });
 
   it.each([1, 2])('offers the shared board width on an empty row of seat %s', async (playerId) => {
-    const { game } = renderGameWithStore({
+    const { game } = await renderReadyGame({
       ...SPEC,
       seats: SPEC.seats.map((seat) => seat.playerId === playerId
         ? { ...seat, table: [makeCard({ id: 90, name: 'Wide row', x: 18, y: 0 })] }
@@ -401,7 +400,7 @@ describe('moving cards from the keyboard (M, aud.md G3)', () => {
     choose('To', `battlefield:${playerId}`);
     choose('Row', '2');
     choose('Column (1 to 8)', '8');
-    await act(async () => submit());
+    await submit();
     expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
       targetPlayerId: playerId, targetZone: ZoneName.TABLE, x: 21, y: 2,
     });
@@ -414,26 +413,26 @@ describe('moving cards from the keyboard (M, aud.md G3)', () => {
     }
   });
 
-  it('inserts a battlefield card into the hand at the position chosen, and keeps focus on the board', () => {
-    const game = renderGame();
+  it('inserts a battlefield card into the hand at the position chosen, and keeps focus on the board', async () => {
+    const { game } = await renderReadyGame();
     const ogre = cardEl(OGRE.id, 'battlefield');
     focus(ogre);
     key(ogre, { key: 'm', code: 'KeyM' });
     choose('To', 'hand');
     choose('Position (1 to 3; 3 is the end)', '1');
-    submit();
+    await submit();
     expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
       startZone: ZoneName.TABLE, cardsToMove: { card: [{ cardId: OGRE.id }] }, targetZone: ZoneName.HAND, x: 0,
     });
     expect(document.activeElement?.getAttribute('role')).toBe('option');
   });
 
-  it('cancels on Escape, sends nothing and hands focus back to the card', () => {
-    const game = renderGame();
+  it('cancels on Escape, sends nothing and hands focus back to the card', async () => {
+    const { game } = await renderReadyGame();
     const ogre = cardEl(OGRE.id, 'battlefield');
     focus(ogre);
     key(ogre, { key: 'm', code: 'KeyM' });
-    act(() => {
+    await act(async () => {
       fireEvent.keyDown(within(moveDialog()).getByLabelText('To'), { key: 'Escape' });
     });
     expect(screen.queryByRole('dialog', { name: /^Move / })).not.toBeInTheDocument();
@@ -452,32 +451,32 @@ describe('moving cards from the keyboard (M, aud.md G3)', () => {
     return z;
   };
 
-  it('opens over the card view it was opened from, and moves a view card from the keyboard', () => {
-    const game = renderGame();
+  it('opens over the card view it was opened from, and moves a view card from the keyboard', async () => {
+    const { game } = await renderReadyGame();
     const grave = pileEl('Graveyard');
     focus(grave);
     key(grave, { key: 'Enter' });
-    chooseMenuPath('View graveyard');
+    await act(async () => chooseMenuPath('View graveyard'));
     const duress = screen.getByRole('option', { name: 'Duress' });
     focus(duress);
-    key(duress, { key: 'm', code: 'KeyM' });
+    await act(async () => key(duress, { key: 'm', code: 'KeyM' }));
     expect(layer(moveDialog())).toBeGreaterThan(layer(duress));
     choose('To', 'exile');
-    submit();
+    await submit();
     expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
       startZone: ZoneName.GRAVE, cardsToMove: { card: [{ cardId: DURESS.id }] }, targetZone: ZoneName.EXILE,
     });
   });
 
-  it('reorders two cards picked in the hand view by the hand order a drag on the strip uses', () => {
+  it('reorders two cards picked in the hand view by the hand order a drag on the strip uses', async () => {
     const SWAMP = makeCard({ id: 32, name: 'Swamp' });
     const PLAINS = makeCard({ id: 33, name: 'Plains' });
-    const { game } = renderGameWithStore({
+    const { game } = await renderReadyGame({
       ...SPEC,
       seats: [{ ...SPEC.seats[0], hand: [FOREST, ISLAND, SWAMP, PLAINS] }, SPEC.seats[1]],
     });
     openContextMenu(pileEl('Hand'));
-    chooseMenuPath('View hand');
+    await act(async () => chooseMenuPath('View hand'));
     const view = screen.getByRole('heading', { name: /hand/i }).closest<HTMLElement>('.pointer-events-auto.resize')!;
     const forest = within(view).getByRole('option', { name: 'Forest' });
     const island = within(view).getByRole('option', { name: 'Island' });
@@ -489,7 +488,7 @@ describe('moving cards from the keyboard (M, aud.md G3)', () => {
     expect(moveDialog()).toHaveAccessibleName('Move 2 cards');
     choose('To', 'hand');
     choose('Position (1 to 3; 3 is the end)', '3');
-    submit();
+    await submit();
     expect(vi.mocked(game.moveCard).mock.calls.map(([, params]) => [params.cardsToMove!.card![0].cardId, params.x]))
       .toEqual([[FOREST.id, 3], [ISLAND.id, 3]]);
   });
@@ -497,8 +496,8 @@ describe('moving cards from the keyboard (M, aud.md G3)', () => {
   it.each([
     ['View top cards of library...', /^view top cards of library$/i, false, [0, 1, 2]],
     ['View bottom cards of library...', /^view bottom cards of library$/i, true, [37, 38, 39]],
-  ] as const)('moves a card of a %s view from the keyboard, by its deck position', (item, prompt, isReversed, positions) => {
-    const { game, store } = renderGameWithStore();
+  ] as const)('moves a card of a %s view from the keyboard, by its deck position', async (item, prompt, isReversed, positions) => {
+    const { game, store } = await renderReadyGame();
     openContextMenu(pileEl('Library'));
     chooseMenuPath(item);
     const countPrompt = screen.getByRole('dialog', { name: prompt });
@@ -506,7 +505,7 @@ describe('moving cards from the keyboard (M, aud.md G3)', () => {
     act(() => {
       fireEvent.click(within(countPrompt).getByRole('button', { name: 'View' }));
     });
-    act(() => {
+    await act(async () => {
       store.dispatch(games.Actions.zoneViewRevealed({
         gameId: 1,
         playerId: 1,
@@ -520,18 +519,18 @@ describe('moving cards from the keyboard (M, aud.md G3)', () => {
     key(beta, { key: 'm', code: 'KeyM' });
     expect(layer(moveDialog())).toBeGreaterThan(layer(beta));
     choose('To', 'graveyard');
-    submit();
+    await submit();
     expect(game.moveCard).toHaveBeenCalledTimes(1);
     expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
       startPlayerId: 1, startZone: ZoneName.DECK, cardsToMove: { card: [{ cardId: positions[1] }] }, targetZone: ZoneName.GRAVE,
     });
   });
 
-  it('opens nothing on a card the player may not move', () => {
-    renderGame();
+  it('opens nothing on a card the player may not move', async () => {
+    await renderReadyGame();
     const bear = cardEl(BEAR.id, 'battlefield');
     focus(bear);
-    key(bear, { key: 'm', code: 'KeyM' });
+    await act(async () => key(bear, { key: 'm', code: 'KeyM' }));
     expect(screen.queryByRole('dialog', { name: /^Move / })).not.toBeInTheDocument();
   });
 });

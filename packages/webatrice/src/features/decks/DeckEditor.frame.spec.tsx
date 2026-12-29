@@ -79,16 +79,20 @@ it('keeps the real frame and disabled header mounted from click through provisio
   expect(screen.queryByRole('list', { name: 'DeckEditor.shell.loadingDeck' })).not.toBeInTheDocument();
 });
 
-it('shows an unknown deck in a sensible read-only frame', () => {
-  setup(true, false);
+it('shows an unknown deck in a sensible read-only frame', async () => {
+  await act(async () => {
+    setup(true, false);
+  });
   expect(screen.getByRole('textbox', { name: 'DeckHeader.name' })).toBeDisabled();
   expect(screen.getByRole('textbox', { name: 'DeckHeader.name' })).toHaveValue('SharedDeck.untitled');
   expect(screen.getByText('DeckEditor.hydrating')).toBeVisible();
   expect(screen.getByRole('list', { name: 'DeckEditor.shell.loadingDeck' }).children).toHaveLength(6);
 });
 
-it('shows reconnect messaging while the editor remains mounted without a connection', () => {
-  setup(false, false, false);
+it('shows reconnect messaging while the editor remains mounted without a connection', async () => {
+  await act(async () => {
+    setup(false, false, false);
+  });
   expect(screen.getByRole('textbox', { name: 'DeckHeader.name' })).toBeDisabled();
   expect(screen.getAllByText('Decks.grid.disconnected')[0]).toBeVisible();
   expect(screen.queryByRole('list', { name: 'DeckEditor.shell.loadingDeck' })).not.toBeInTheDocument();
@@ -103,7 +107,9 @@ it('preserves the authentication redirect when the route guard navigates first',
 it.each([[3, 3], [100, 12]])('shows known format and caps placeholders for %s cards at %s rows', async (count, rows) => {
   await recordRecentDeck({ scope: 'wss://server.example:4748', owner: 'testUser', deckId: 5,
     name: 'Recent deck', format: 'modern', colors: 'UR', cardCount: count, openedAt: 1 });
-  setup();
+  await act(async () => {
+    setup();
+  });
   expect(screen.getByRole('combobox')).toHaveValue('modern');
   expect(screen.getByRole('list', { name: 'DeckEditor.shell.loadingDeck' }).children).toHaveLength(rows);
 });

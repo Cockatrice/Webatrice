@@ -60,6 +60,10 @@ function renderReveal({
   return { ...utils, reveal, game: webClient.request.game };
 }
 
+function renderReadyReveal(options?: Parameters<typeof renderReveal>[0]) {
+  return act(async () => renderReveal(options));
+}
+
 const TITLE = /reveals their/;
 
 function popup() {
@@ -99,8 +103,8 @@ describe('IncomingRevealDialog', () => {
     }
   });
 
-  it('names the sender and the zone and shows every revealed card', () => {
-    renderReveal();
+  it('names the sender and the zone and shows every revealed card', async () => {
+    await renderReadyReveal();
 
     expect(screen.getByRole('heading', { name: 'P2 reveals their library' })).toBeInTheDocument();
     expect(within(popup()).getByText(/^2 cards/)).toBeInTheDocument();
@@ -134,7 +138,7 @@ describe('IncomingRevealDialog', () => {
       fireEvent.click(within(popup()).getByRole('button', { name: 'Forest' }), { ctrlKey: true });
       await act(async () => {});
       expect(within(screen.getByRole('status', { name: 'Tally' })).getByText('4')).toBeInTheDocument();
-      act(() => store.dispatch(games.Actions.incomingRevealShown({
+      await act(async () => store.dispatch(games.Actions.incomingRevealShown({
         gameId: 1, sourceOwnerId: 2, zoneName: ZoneName.DECK, cards: REVEALED, grantWriteAccess: false,
       })));
       expect(screen.queryByRole('status', { name: 'Tally' })).not.toBeInTheDocument();
@@ -144,13 +148,13 @@ describe('IncomingRevealDialog', () => {
     }
   });
 
-  it('says when the sender lent the zone', () => {
-    renderReveal({ grantWriteAccess: true });
+  it('says when the sender lent the zone', async () => {
+    await renderReadyReveal({ grantWriteAccess: true });
     expect(within(popup()).getByText(/write access granted/)).toBeInTheDocument();
   });
 
-  it('dismisses the reveal and clears the sender’s snapshot on close', () => {
-    const { reveal } = renderReveal();
+  it('dismisses the reveal and clears the sender’s snapshot on close', async () => {
+    const { reveal } = await renderReadyReveal();
 
     fireEvent.click(within(popup()).getAllByRole('button', { name: 'Common.action.close' })[0]);
 
@@ -159,8 +163,8 @@ describe('IncomingRevealDialog', () => {
     expect(screen.queryByRole('heading', { name: TITLE })).not.toBeInTheDocument();
   });
 
-  it('closes on Escape', () => {
-    const { reveal } = renderReveal({ zoneName: ZoneName.HAND });
+  it('closes on Escape', async () => {
+    const { reveal } = await renderReadyReveal({ zoneName: ZoneName.HAND });
     expect(screen.getByRole('heading', { name: 'P2 reveals their hand' })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -175,8 +179,8 @@ describe('IncomingRevealDialog', () => {
       });
     }
 
-    it('Hide removes the card from this window only and sends nothing', () => {
-      const { reveal, game } = renderReveal();
+    it('Hide removes the card from this window only and sends nothing', async () => {
+      const { reveal, game } = await renderReadyReveal();
       rightClick('Island');
       chooseMenuPath('Hide');
 
@@ -189,8 +193,8 @@ describe('IncomingRevealDialog', () => {
       }
     });
 
-    it('Select All then Alt+H hides every card and keeps the window open', () => {
-      renderReveal();
+    it('Select All then Alt+H hides every card and keeps the window open', async () => {
+      await renderReadyReveal();
       rightClick('Forest');
       chooseMenuPath('Select All');
       act(() => {
@@ -206,10 +210,10 @@ describe('IncomingRevealDialog', () => {
       { key: 'Enter', code: 'Enter', ctrlKey: true, action: 'turn' },
       { key: ' ', code: 'Space', ctrlKey: true, action: 'phase' },
       { key: 'Enter', code: 'Enter', shiftKey: true, action: 'chat' },
-    ])('passes $action chords through without selecting the tile', ({ action, ...chord }) => {
-      const { game } = renderReveal();
+    ])('passes $action chords through without selecting the tile', async ({ action, ...chord }) => {
+      const { game } = await renderReadyReveal();
       const island = within(popup()).getByRole('button', { name: 'Island' });
-      island.focus();
+      act(() => island.focus());
 
       fireEvent.keyDown(island, chord);
 
@@ -223,8 +227,8 @@ describe('IncomingRevealDialog', () => {
       expect(island).toHaveAttribute('aria-pressed', 'false');
     });
 
-    it.each(['ctrlKey', 'altKey', 'metaKey', 'shiftKey'])('does not select tiles with %s held', (modifier) => {
-      renderReveal();
+    it.each(['ctrlKey', 'altKey', 'metaKey', 'shiftKey'])('does not select tiles with %s held', async (modifier) => {
+      await renderReadyReveal();
       const island = within(popup()).getByRole('button', { name: 'Island' });
       for (const key of ['Enter', ' ']) {
         fireEvent.keyDown(island, { key, [modifier]: true });
@@ -232,8 +236,8 @@ describe('IncomingRevealDialog', () => {
       }
     });
 
-    it('selects cards from the keyboard, so Alt+H can hide them', () => {
-      renderReveal();
+    it('selects cards from the keyboard, so Alt+H can hide them', async () => {
+      await renderReadyReveal();
       const island = within(popup()).getByRole('button', { name: 'Island' });
       expect(island).toHaveAttribute('tabindex', '0');
       expect(island).toHaveAttribute('aria-pressed', 'false');
@@ -255,12 +259,12 @@ describe('IncomingRevealDialog', () => {
       expect(within(popup()).queryByTitle('Forest')).not.toBeInTheDocument();
     });
 
-    it('a new reveal shows its cards again', () => {
-      const { store } = renderReveal();
+    it('a new reveal shows its cards again', async () => {
+      const { store } = await renderReadyReveal();
       rightClick('Island');
       chooseMenuPath('Hide');
 
-      act(() => {
+      await act(async () => {
         store.dispatch(games.Actions.incomingRevealShown({
           gameId: 1,
           sourceOwnerId: 2,
@@ -273,25 +277,25 @@ describe('IncomingRevealDialog', () => {
       expect(within(popup()).getByTitle('Island')).toBeInTheDocument();
     });
 
-    it('a lent reveal has no card menu', () => {
-      renderReveal({ grantWriteAccess: true });
+    it('a lent reveal has no card menu', async () => {
+      await renderReadyReveal({ grantWriteAccess: true });
       rightClick('Island');
       expect(openMenus()).toHaveLength(0);
     });
   });
 
-  it('lists the sender’s live snapshot rather than the first payload', () => {
-    renderReveal({ snapshot: [REVEALED[0]] });
+  it('lists the sender’s live snapshot rather than the first payload', async () => {
+    await renderReadyReveal({ snapshot: [REVEALED[0]] });
     expect(within(popup()).getByTitle('Island')).toBeInTheDocument();
     expect(within(popup()).queryByTitle('Forest')).not.toBeInTheDocument();
   });
 
-  it('shows no cards when the snapshot was emptied or never seeded', () => {
-    const { unmount } = renderReveal({ snapshot: [] });
+  it('shows no cards when the snapshot was emptied or never seeded', async () => {
+    const { unmount } = await renderReadyReveal({ snapshot: [] });
     expect(within(popup()).getByText('No cards to show.')).toBeInTheDocument();
     unmount();
 
-    renderReveal({ snapshot: null });
+    await renderReadyReveal({ snapshot: null });
     expect(within(popup()).getByText('No cards to show.')).toBeInTheDocument();
   });
 
@@ -310,7 +314,7 @@ describe('IncomingRevealDialog', () => {
     it('restores and stores the group, sort and pile choices under their own keys', async () => {
       window.localStorage.setItem('webatrice.incomingRevealGroupBy', 'none');
       window.localStorage.setItem('webatrice.searchLibraryGroupBy', 'cmc');
-      renderReveal();
+      await renderReadyReveal();
       await within(popup()).findAllByTitle('Island');
       expect(within(popup()).getByTitle('Group by')).toHaveValue('none');
       expect(within(popup()).getByRole('checkbox', { name: /pile view/ })).toBeDisabled();
@@ -320,29 +324,29 @@ describe('IncomingRevealDialog', () => {
       expect(window.localStorage.getItem('webatrice.searchLibrarySortBy')).toBeNull();
     });
 
-    it('opens at 900×520 unless a size is stored', () => {
-      const { unmount } = renderReveal();
+    it('opens at 900×520 unless a size is stored', async () => {
+      const { unmount } = await renderReadyReveal();
       expect(popup().style.width).toBe('900px');
       expect(popup().style.height).toBe('520px');
       unmount();
 
       window.localStorage.setItem('webatrice.incomingRevealSize', JSON.stringify({ w: 640, h: 480 }));
-      renderReveal();
+      await renderReadyReveal();
       expect(popup().style.width).toBe('640px');
       expect(popup().style.height).toBe('480px');
     });
 
-    it('restores a stored size, clamped between its minimum and the viewport', () => {
+    it('restores a stored size, clamped between its minimum and the viewport', async () => {
       window.localStorage.setItem('webatrice.incomingRevealSize', JSON.stringify({ w: 5000, h: 100 }));
-      renderReveal();
+      await renderReadyReveal();
       expect(popup().style.width).toBe(`${window.innerWidth}px`);
       expect(popup().style.height).toBe('300px');
     });
 
-    it('opens again, at its opening size and centred, when another reveal arrives', () => {
+    it('opens again, at its opening size and centred, when another reveal arrives', async () => {
       vi.useFakeTimers();
       try {
-        const { store } = renderReveal();
+        const { store } = await renderReadyReveal();
         popup().style.width = '640px';
         const header = screen.getByRole('heading', { name: TITLE }).parentElement!;
         popup().getBoundingClientRect = () => new DOMRect(100, 100, 400, 300);
@@ -356,7 +360,7 @@ describe('IncomingRevealDialog', () => {
         expect(popup().style.left).toBe('200px');
 
         const hand = [makeCard({ id: 0, name: 'Swamp' })];
-        act(() => {
+        await act(async () => {
           store.dispatch(games.Actions.zoneViewRevealed({
             gameId: 1, playerId: 2, zoneName: ZoneName.HAND, cards: hand, isReversed: false,
           }));
@@ -378,9 +382,9 @@ describe('IncomingRevealDialog', () => {
       }
     });
 
-    it('restores a stored position, keeping 60px of its header on screen', () => {
+    it('restores a stored position, keeping 60px of its header on screen', async () => {
       window.localStorage.setItem('webatrice.incomingRevealPosition', JSON.stringify({ x: 5000, y: -40 }));
-      renderReveal();
+      await renderReadyReveal();
       expect(popup().style.left).toBe(`${window.innerWidth - 60}px`);
       expect(popup().style.top).toBe('0px');
     });
@@ -408,8 +412,8 @@ describe('incomingRevealTitle', () => {
 });
 
 describe('a lent zone from the keyboard', () => {
-  it('is a non-modal dialog named by its title, where Tab moves focus', () => {
-    const { game } = renderReveal({ grantWriteAccess: true });
+  it('is a non-modal dialog named by its title, where Tab moves focus', async () => {
+    const { game } = await renderReadyReveal({ grantWriteAccess: true });
     const panel = screen.getByRole('dialog', { name: TITLE });
     const island = within(panel).getByRole('button', { name: 'Move Island to a battlefield' });
     const tab = fireEvent.keyDown(island.closest('.overflow-auto')!, { key: 'Tab', code: 'Tab' });
@@ -417,8 +421,8 @@ describe('a lent zone from the keyboard', () => {
     expect(game.setActivePhase).not.toHaveBeenCalled();
   });
 
-  it('moves a lent card onto the borrower\'s battlefield through the keyboard move, as its drag does', () => {
-    const { game } = renderReveal({ grantWriteAccess: true });
+  it('moves a lent card onto the borrower\'s battlefield through the keyboard move, as its drag does', async () => {
+    const { game } = await renderReadyReveal({ grantWriteAccess: true });
     const island = screen.getByRole('button', { name: 'Move Island to a battlefield' });
     act(() => island.focus());
     act(() => {

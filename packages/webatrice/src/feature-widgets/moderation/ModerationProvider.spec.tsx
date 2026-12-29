@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
 import { create } from '@bufbuild/protobuf';
 
@@ -138,7 +138,7 @@ describe('ModerationProvider', () => {
       fireEvent.click(screen.getByRole('checkbox'));
       fireEvent.click(screen.getByRole('button', { name: 'Moderation.common.ok' }));
 
-      await vi.waitFor(() => {
+      await waitFor(() => {
         expect(webClient.request.moderator.warnUser).toHaveBeenCalledWith('alice', 'Spamming', 'cid-alice', REDACT_ALL_MESSAGES);
       });
       expect(screen.queryByRole('dialog', { name: 'Moderation.warn.title' })).not.toBeInTheDocument();
@@ -204,7 +204,7 @@ describe('ModerationProvider', () => {
       expect(within(dialog).getByRole('textbox', { name: 'Moderation.ban.byIp' })).toHaveValue('10.0.0.7');
 
       fireEvent.click(within(dialog).getByRole('button', { name: 'Moderation.common.ok' }));
-      await vi.waitFor(() => {
+      await waitFor(() => {
         expect(webClient.request.moderator.banFromServer).toHaveBeenCalledWith(
           5, 'alice', '10.0.0.7', '', '', 'cid-alice', undefined,
         );
@@ -294,7 +294,7 @@ describe('ModerationProvider', () => {
       fireEvent.change(editor, { target: { value: 'watch closely' } });
       expect(update).toBeEnabled();
       fireEvent.click(update);
-      return vi.waitFor(() => {
+      return waitFor(() => {
         expect(webClient.request.moderator.updateAdminNotes).toHaveBeenCalledWith('alice', 'watch closely');
       });
     });

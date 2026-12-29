@@ -29,7 +29,9 @@ const third: GameMessage = {
 
 describe('GameLogRows render stability', () => {
   afterEach(async () => {
-    await testI18n.changeLanguage('en-US');
+    await act(async () => {
+      await testI18n.changeLanguage('en-US');
+    });
   });
 
   it('renders only a new row when a message is appended and keeps striping tied to row order', () => {

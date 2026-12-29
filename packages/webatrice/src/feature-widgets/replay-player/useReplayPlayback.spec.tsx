@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { act, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 
@@ -37,11 +37,13 @@ function open() {
   return { opened, webClient };
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await getSettings();
   vi.useFakeTimers();
 });
 
 afterEach(() => {
+  cleanup();
   getOpenedReplays().forEach(({ key }) => closeReplay(key));
   settingsStore.reset();
   vi.useRealTimers();
@@ -56,7 +58,7 @@ describe('useReplayPlayback', () => {
     const { opened } = open();
     setup(opened, bind);
     expect(bind).toHaveBeenLastCalledWith(expect.any(Object), true);
-    bind.mock.lastCall![0].togglePlay();
+    act(() => bind.mock.lastCall![0].togglePlay());
     expect(opened.engine.getState().playing).toBe(true);
   });
 

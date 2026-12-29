@@ -1,36 +1,21 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import postcss from 'postcss';
-import tailwindcss from 'tailwindcss';
-import tailwindConfig from '../../tailwind.config';
+import appStyles from '../index.css?inline';
 
-function readStyles(file: string): string {
-  const root = postcss.parse(fs.readFileSync(file, 'utf8'));
-  root.walkAtRules('import', (rule) => {
-    const local = rule.params.match(/^['"](\.[^'"]+)['"]$/);
-    if (local) {
-      rule.replaceWith(postcss.parse(readStyles(path.resolve(path.dirname(file), local[1]))));
-    } else {
-      rule.remove();
+function motionStyles(): string {
+  const root = postcss.parse(appStyles);
+  root.walkDecls((decl) => {
+    if (!/^(animation|transition|transform|--tw-(scale|translate|rotate|skew))/.test(decl.prop)) {
+      decl.remove();
     }
   });
-  return root.toString();
+  return root.toString().replace(/(?<!\\):hover/g, '[data-test-hover]');
 }
 
-let compiled: Promise<string> | undefined;
-export async function mountBoardStyles(): Promise<HTMLStyleElement> {
-  compiled ??= postcss([tailwindcss(tailwindConfig)])
-    .process(readStyles(path.resolve(__dirname, '../index.css')), { from: undefined })
-    .then(({ root }) => {
-      root.walkDecls((decl) => {
-        if (!/^(animation|transition|transform|--tw-(scale|translate|rotate|skew))/.test(decl.prop)) {
-          decl.remove();
-        }
-      });
-      return root.toString();
-    });
+const css = motionStyles();
+
+export function mountBoardStyles(): HTMLStyleElement {
   const style = document.createElement('style');
-  style.textContent = (await compiled).replace(/(?<!\\):hover/g, '[data-test-hover]');
+  style.textContent = css;
   document.head.appendChild(style);
   return style;
 }

@@ -2,7 +2,7 @@ import i18next from 'i18next';
 import ICU from 'i18next-icu';
 import { I18nextProvider } from 'react-i18next';
 import translations from './UserGamesDialog.i18n.json';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
 import { games, rooms, server, type Game } from '@cockatrice/datatrice';
 import {
@@ -22,7 +22,10 @@ import type { RootState } from '../../store';
 import UserGamesDialog from './UserGamesDialog';
 import { setAdminLocked } from '../../hooks/useAdminLock';
 
-afterEach(() => setAdminLocked(false));
+afterEach(() => {
+  cleanup();
+  setAdminLocked(false);
+});
 
 const mockWebClient = createMockWebClient();
 

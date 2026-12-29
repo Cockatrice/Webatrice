@@ -18,6 +18,7 @@ import {
   makePlayerProperties,
   makeZoneEntry,
 } from '@cockatrice/datatrice/testing';
+import { cardDataPreferencesStore } from '@app/hooks';
 import { closeReplay, getOpenedReplay, getOpenedReplays, openReplay, parseReplay } from '@app/services';
 import { rootReducerMap, type RootState } from '@app/store';
 import { ShortcutProvider } from '@app/feature-widgets/shortcuts';
@@ -67,8 +68,14 @@ function openTestReplay(replay = buildReplay([sayContainer(0)])) {
   return { key, store, webClient, render: () => renderReplayRoute(key, webClient, store) };
 }
 
+beforeAll(async () => {
+  await cardDataPreferencesStore.whenReady();
+});
+
 afterEach(() => {
-  getOpenedReplays().forEach(({ key }) => closeReplay(key));
+  act(() => {
+    getOpenedReplays().forEach(({ key }) => closeReplay(key));
+  });
 });
 
 function allRequestSpies(webClient: WebClient) {
@@ -121,7 +128,7 @@ describe('GameReplay route', () => {
       expect(seats.map((seat) => seat.getAttribute('aria-label'))).toEqual(['e2e_838e22f2\'s seat', 'e2e_32acb986\'s seat']);
       expect(screen.getByTestId('game-container')).toHaveAttribute('data-readonly', 'true');
     } finally {
-      WebClient.dispose();
+      act(() => WebClient.dispose());
     }
   });
 

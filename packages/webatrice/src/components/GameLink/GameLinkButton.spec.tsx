@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 
 import { renderWithProviders } from '../../__test-utils__';
 import { GameLinkButton, renderGameLinks } from './GameLinkButton';
@@ -25,7 +25,10 @@ describe('renderGameLinks', () => {
 });
 
 describe('GameLinkButton', () => {
-  afterEach(() => clearGameLinkRequest());
+  afterEach(() => {
+    cleanup();
+    clearGameLinkRequest();
+  });
 
   it('labels the link like desktop and hands it to the join host on click', () => {
     renderWithProviders(

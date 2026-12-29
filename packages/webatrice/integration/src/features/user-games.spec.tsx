@@ -92,6 +92,20 @@ function openShowGames() {
   return findLastSessionCommand(Command_GetGamesOfUser_ext);
 }
 
+function respondWithGame(cmdId: number, game = bobsGame) {
+  act(() => deliverMessage(buildResponseMessage(buildResponse({
+    cmdId,
+    ext: Response_GetGamesOfUser_ext,
+    value: create(Response_GetGamesOfUserSchema, { roomList: [room], gameList: [game] }),
+  }))));
+}
+
+function deliverGameJoined() {
+  act(() => deliverMessage(buildSessionEventMessage(Event_GameJoined_ext, create(Event_GameJoinedSchema, {
+    gameInfo: bobsGame, playerId: 1, hostId: 1,
+  }))));
+}
+
 beforeEach(() => {
   vi.useRealTimers();
 });
@@ -102,11 +116,7 @@ describe('Show games of a user (integration)', () => {
     const request = openShowGames();
     expect(request.value.userName).toBe('bob');
 
-    deliverMessage(buildResponseMessage(buildResponse({
-      cmdId: request.cmdId,
-      ext: Response_GetGamesOfUser_ext,
-      value: create(Response_GetGamesOfUserSchema, { roomList: [room], gameList: [bobsGame] }),
-    })));
+    respondWithGame(request.cmdId);
 
     const dialog = screen.getByRole('dialog', { name: 'UserGamesDialog.title' });
     const row = (await within(dialog).findByText('Friday casual')).closest('tr')!;
@@ -123,10 +133,8 @@ describe('Show games of a user (integration)', () => {
     expect(joinGame.roomId).toBe(2);
     expect(joinGame.value).toMatchObject({ gameId: 7, password: 'hunter2', spectator: false });
 
-    deliverMessage(buildResponseMessage(buildResponse({ cmdId: joinGame.cmdId })));
-    deliverMessage(buildSessionEventMessage(Event_GameJoined_ext, create(Event_GameJoinedSchema, {
-      gameInfo: bobsGame, playerId: 1, hostId: 1,
-    })));
+    act(() => deliverMessage(buildResponseMessage(buildResponse({ cmdId: joinGame.cmdId }))));
+    deliverGameJoined();
 
     expect(await screen.findByText('/game/7')).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'UserGamesDialog.title' })).not.toBeInTheDocument();
@@ -134,15 +142,9 @@ describe('Show games of a user (integration)', () => {
 
   it('switches to an already-open protected game and closes the selector', async () => {
     setupLobby();
-    deliverMessage(buildSessionEventMessage(Event_GameJoined_ext, create(Event_GameJoinedSchema, {
-      gameInfo: bobsGame, playerId: 1, hostId: 1,
-    })));
+    deliverGameJoined();
     const request = openShowGames();
-    deliverMessage(buildResponseMessage(buildResponse({
-      cmdId: request.cmdId,
-      ext: Response_GetGamesOfUser_ext,
-      value: create(Response_GetGamesOfUserSchema, { roomList: [room], gameList: [bobsGame] }),
-    })));
+    respondWithGame(request.cmdId);
     fireEvent.doubleClick(await screen.findByText('Friday casual'));
     expect(await screen.findByText('/game/7')).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'UserGamesDialog.title' })).not.toBeInTheDocument();
@@ -152,10 +154,10 @@ describe('Show games of a user (integration)', () => {
   it('explains why the games of a user who ignores you cannot be shown', async () => {
     setupLobby();
     const request = openShowGames();
-    deliverMessage(buildResponseMessage(buildResponse({
+    act(() => deliverMessage(buildResponseMessage(buildResponse({
       cmdId: request.cmdId,
       responseCode: Response_ResponseCode.RespInIgnoreList,
-    })));
+    }))));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('UserGamesDialog.error.ignored');
   });
@@ -163,12 +165,7 @@ describe('Show games of a user (integration)', () => {
 
 async function openUnprotectedGame() {
   const request = openShowGames();
-  act(() => deliverMessage(buildResponseMessage(buildResponse({
-    cmdId: request.cmdId, ext: Response_GetGamesOfUser_ext,
-    value: create(Response_GetGamesOfUserSchema, {
-      roomList: [room], gameList: [create(ServerInfo_GameSchema, { ...bobsGame, withPassword: false })],
-    }),
-  }))));
+  respondWithGame(request.cmdId, create(ServerInfo_GameSchema, { ...bobsGame, withPassword: false }));
   return screen.findByText('Friday casual');
 }
 
@@ -226,12 +223,9 @@ it('opens user games entirely by keyboard, traps focus, and restores the user li
   await user.keyboard('{Enter}');
   const request = findLastSessionCommand(Command_GetGamesOfUser_ext);
   expect(request.value.userName).toBe('bob');
-  deliverMessage(buildResponseMessage(buildResponse({
-    cmdId: request.cmdId,
-    ext: Response_GetGamesOfUser_ext,
-    value: create(Response_GetGamesOfUserSchema, { roomList: [room], gameList: [bobsGame] }),
-  })));
+  respondWithGame(request.cmdId);
   const dialog = screen.getByRole('dialog', { name: 'UserGamesDialog.title' });
+  expect(within(dialog).getByRole('gridcell', { name: 'Friday casual' })).toBeInTheDocument();
   expect(dialog.contains(document.activeElement)).toBe(true);
   const stops = within(dialog).getAllByRole('button').filter((button) => !(button as HTMLButtonElement).disabled);
   for (let i = 0; i <= stops.length + 2; i += 1) {

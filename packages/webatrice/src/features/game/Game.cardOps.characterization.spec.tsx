@@ -23,6 +23,7 @@ import {
   buildSeatGameState,
   cardEl,
   chooseMenuPath,
+  expectBeforeAndAfterCardLookups,
   LIFE_COUNTER_ID,
   MANA_COUNTER_IDS,
   openContextMenu,
@@ -100,6 +101,12 @@ function renderGame(spec: SeatGameSpec = SPEC) {
   return { ...utils, game: webClient.request.game };
 }
 
+// The shortcut and menu cases that check commands before lookups complete
+// use renderGame directly and settle those lookups after the interaction.
+function renderReadyGame(spec: SeatGameSpec = SPEC) {
+  return act(async () => renderGame(spec));
+}
+
 type GameRequests = ReturnType<typeof createMockWebClient>['request']['game'];
 
 function wire(game: GameRequests) {
@@ -117,6 +124,10 @@ function wire(game: GameRequests) {
       })
       : [],
   ).sort((a, b) => a.order - b.order).map(({ call }) => call);
+}
+
+function expectStableWire(game: GameRequests, expected: unknown[]) {
+  return expectBeforeAndAfterCardLookups(() => expect(wire(game)).toEqual(expected));
 }
 
 const TO_LIBRARY_TOP = [
@@ -420,10 +431,9 @@ describe('seat shortcut actions, with Ogre and the face-down Morph selected', ()
       name === 'Goblin' ? { found: true, source: 'dexie', name, power: '1', toughness: '1', colors: ['R'], printings: [] } : r,
     ])));
     try {
-      const { game } = renderGame();
+      const { game } = await renderReadyGame();
       selectOgreAndMorph();
-      await vi.waitFor(() => expect(vi.mocked(lookupCards).mock.calls.flat(2)).toContain('Goblin'));
-      await act(async () => {});
+      expect(vi.mocked(lookupCards).mock.calls.flat(2)).toContain('Goblin');
 
       expect(runShortcut('game.createRelatedTokens')).toBe(true);
 
@@ -438,16 +448,16 @@ describe('seat shortcut actions, with Ogre and the face-down Morph selected', ()
     }
   });
 
-  it('does nothing selection-scoped without a battlefield selection', () => {
-    const { game } = renderGame();
+  it('does nothing selection-scoped without a battlefield selection', async () => {
+    const { game } = await renderReadyGame();
     for (const id of ['game.flipCard', 'game.resetPT', 'game.incPT', 'game.cloneCard', 'game.addCounterA', 'game.attachCard'] as const) {
       runShortcut(id);
     }
     expect(wire(game)).toEqual([]);
   });
 
-  it('increments every existing counter on the whole battlefield without a selection', () => {
-    const { game } = renderGame();
+  it('increments every existing counter on the whole battlefield without a selection', async () => {
+    const { game } = await renderReadyGame();
     runShortcut('game.incrementAllCardCounters');
     expect(wire(game)).toEqual([['bulkSetCardCounterEntries', counters([10, 0, 3], [10, 1, 2])]]);
   });
@@ -464,18 +474,18 @@ describe('a hand card moved onto the battlefield', () => {
     y: 1,
   }];
 
-  it('sends x = -1 from the move-selected shortcut', () => {
+  it('sends x = -1 from the move-selected shortcut', async () => {
     const { game } = renderGame();
     click(cardEl(SHOCK.id, 'hand'));
     runShortcut('game.moveSelectedToBattlefield');
-    expect(wire(game)).toEqual([[...SHOCK_TO_TABLE, 'options']]);
+    await expectStableWire(game, [[...SHOCK_TO_TABLE, 'options']]);
   });
 
-  it('sends x = -1 from the hand card menu', () => {
+  it('sends x = -1 from the hand card menu', async () => {
     const { game } = renderGame();
     openContextMenu(cardEl(SHOCK.id, 'hand'));
     chooseMenuPath('Move to', 'Table');
-    expect(wire(game)).toEqual([[...SHOCK_TO_TABLE, 'options']]);
+    await expectStableWire(game, [[...SHOCK_TO_TABLE, 'options']]);
   });
 });
 
@@ -561,11 +571,7 @@ describe('battlefield card menu actions', () => {
 
   async function expectMenuOutcome(game: GameRequests, expected: { wire: unknown[]; dialogs: unknown[]; selected: string[] }) {
     const outcome = () => ({ wire: wire(game), dialogs: dialogNames(), selected: selectedCards() });
-    expect(outcome()).toEqual(expected);
-    // The mock card lookups resolve immediately. Their pending React updates
-    // must not send extra commands or change the dialog or selection.
-    await act(async () => {});
-    expect(outcome()).toEqual(expected);
+    await expectBeforeAndAfterCardLookups(() => expect(outcome()).toEqual(expected));
   }
 
   it.each(OWN)('%j', async (path, expected) => {
@@ -581,46 +587,46 @@ describe('battlefield card menu actions', () => {
     });
   });
 
-  it('turns the selection face up from a face-down clicked card', () => {
-    const { game } = renderGame();
+  it('turns the selection face up from a face-down clicked card', async () => {
+    const { game } = await renderReadyGame();
     selectOgreAndMorph();
     openContextMenu(cardEl(MORPH.id, 'battlefield'));
     chooseMenuPath('Turn Over (face up)');
     expect(wire(game)).toEqual([['flipCard', { ...table(10), faceDown: false }], ['flipCard', { ...table(11), faceDown: false }]]);
   });
 
-  it('clones a back-row card onto its own row', () => {
-    const { game } = renderGame();
+  it('clones a back-row card onto its own row', async () => {
+    const { game } = await renderReadyGame();
     openContextMenu(cardEl(WALL.id, 'battlefield'));
     chooseMenuPath('Clone');
     expect(wire(game)).toEqual([['createToken', { ...clone('Wall', '0/4', 2), annotation: 'note' }]]);
   });
 
-  it('flips each selected card\'s tapped state', () => {
+  it('flips each selected card\'s tapped state', async () => {
     const tapped = makeCard({ ...OGRE, tapped: true });
     const { game } = renderGame({ ...SPEC, seats: [{ ...SPEC.seats[0], table: [tapped, MORPH, WALL] }, SPEC.seats[1]] });
     selectOgreAndMorph();
     openContextMenu(cardEl(OGRE.id, 'battlefield'));
     chooseMenuPath('Tap / Untap');
-    expect(wire(game)).toEqual([
+    await expectStableWire(game, [
       [...attr(11, CardAttribute.AttrTapped, '1'), 'options'],
       [...attr(10, CardAttribute.AttrTapped, '0'), 'options'],
     ]);
   });
 
-  it('acts on the clicked card alone when it is outside the selection', () => {
+  it('acts on the clicked card alone when it is outside the selection', async () => {
     const { game } = renderGame();
     selectOgreAndMorph();
     openContextMenu(cardEl(WALL.id, 'battlefield'));
     chooseMenuPath('Skip untapping');
     openContextMenu(cardEl(WALL.id, 'battlefield'));
     chooseMenuPath('Power / toughness', 'Increase power');
-    expect(wire(game)).toEqual([attr(12, CardAttribute.AttrDoesntUntap, '0'), setPT(12, '1/4')]);
+    await expectStableWire(game, [attr(12, CardAttribute.AttrDoesntUntap, '0'), setPT(12, '1/4')]);
   });
 
-  it('unattaches every selected card from an attached card\'s menu', () => {
+  it('unattaches every selected card from an attached card\'s menu', async () => {
     const attached = makeCard({ ...WALL, attachPlayerId: 1, attachZone: ZoneName.TABLE, attachCardId: 10 });
-    const { game } = renderGame({
+    const { game } = await renderReadyGame({
       ...SPEC,
       seats: [{ ...SPEC.seats[0], table: [OGRE, MORPH, attached] }, SPEC.seats[1]],
     });
@@ -663,8 +669,8 @@ describe('arrows and attachments', () => {
     ['createArrow', { startPlayerId: 1, startZone, startCardId, ...target, arrowColor, ...ARROW_LIFETIME }];
 
   describe('the menu\'s "Draw arrow..." pick', () => {
-    it('draws a red arrow to the next card clicked, on any seat', () => {
-      const { game } = renderGame();
+    it('draws a red arrow to the next card clicked, on any seat', async () => {
+      const { game } = await renderReadyGame();
       openContextMenu(cardEl(OGRE.id, 'battlefield'));
       chooseMenuPath('Draw arrow...');
       act(() => {
@@ -673,8 +679,8 @@ describe('arrows and attachments', () => {
       expect(wire(game)).toEqual([arrowTo(10, { targetPlayerId: 2, targetZone: ZoneName.TABLE, targetCardId: 20 })]);
     });
 
-    it('sends the target card\'s own zone, as the right-button drag does', () => {
-      const { game } = renderGame(WITH_STACK);
+    it('sends the target card\'s own zone, as the right-button drag does', async () => {
+      const { game } = await renderReadyGame(WITH_STACK);
       openContextMenu(cardEl(OGRE.id, 'battlefield'));
       chooseMenuPath('Draw arrow...');
       act(() => {
@@ -683,8 +689,8 @@ describe('arrows and attachments', () => {
       expect(wire(game)).toEqual([arrowTo(10, { targetPlayerId: 2, targetZone: ZoneName.STACK, targetCardId: 21 })]);
     });
 
-    it('draws an arrow to a player, omitting the target card fields', () => {
-      const { game } = renderGame();
+    it('draws an arrow to a player, omitting the target card fields', async () => {
+      const { game } = await renderReadyGame();
       openContextMenu(cardEl(BEAR.id, 'battlefield'));
       chooseMenuPath('Draw arrow...');
       act(() => {
@@ -696,10 +702,10 @@ describe('arrows and attachments', () => {
     });
 
     it('from a hand card plays the card, then draws the arrow from where it landed', async () => {
-      const { game } = renderGame();
+      const { game } = await renderReadyGame();
       openContextMenu(cardEl(SHOCK.id, 'hand'));
       chooseMenuPath('Draw arrow...');
-      act(() => {
+      await act(async () => {
         fireEvent.click(cardEl(BEAR.id, 'battlefield'));
       });
       await vi.waitFor(() => {
@@ -721,8 +727,8 @@ describe('arrows and attachments', () => {
       ]);
     });
 
-    it('holds one pick for the whole game: a pick from another seat replaces it', () => {
-      const { game } = renderGame();
+    it('holds one pick for the whole game: a pick from another seat replaces it', async () => {
+      const { game } = await renderReadyGame();
       openContextMenu(cardEl(OGRE.id, 'battlefield'));
       chooseMenuPath('Attach to card...');
       openContextMenu(cardEl(BEAR.id, 'battlefield'));
@@ -737,22 +743,22 @@ describe('arrows and attachments', () => {
       }]]);
     });
 
-    it('is cancelled by a card drag', () => {
-      const { game } = renderGame();
+    it('is cancelled by a card drag', async () => {
+      const { game } = await renderReadyGame();
       openContextMenu(cardEl(OGRE.id, 'battlefield'));
       chooseMenuPath('Draw arrow...');
-      pointerDrag(cardEl(WALL.id, 'battlefield'), { x: 50, y: 50 }, { x: 90, y: 90 });
+      await pointerDrag(cardEl(WALL.id, 'battlefield'), { x: 50, y: 50 }, { x: 90, y: 90 });
       act(() => {
         fireEvent.click(cardEl(BEAR.id, 'battlefield'));
       });
       expect(game.createArrow).not.toHaveBeenCalled();
     });
 
-    it('targets a card with the source\'s id in another zone instead of cancelling', () => {
+    it('targets a card with the source\'s id in another zone instead of cancelling', async () => {
       const ECHO = makeCard({ id: OGRE.id, name: 'Echo' });
-      const { game } = renderGame({ ...SPEC, seats: [{ ...SPEC.seats[0], grave: [ECHO] }, SPEC.seats[1]] });
+      const { game } = await renderReadyGame({ ...SPEC, seats: [{ ...SPEC.seats[0], grave: [ECHO] }, SPEC.seats[1]] });
       openContextMenu(pileEl('Graveyard', 0));
-      chooseMenuPath('View graveyard');
+      await act(async () => chooseMenuPath('View graveyard'));
       openContextMenu(cardEl(OGRE.id, 'battlefield'));
       chooseMenuPath('Draw arrow...');
       act(() => {
@@ -765,10 +771,10 @@ describe('arrows and attachments', () => {
       vi.mocked(usePreference).mockImplementation(
         ((key: keyof typeof PREFERENCE_DEFAULTS) => (key === 'playToStack' ? false : PREFERENCE_DEFAULTS[key])) as typeof usePreference,
       );
-      const { game } = renderGame();
+      const { game } = await renderReadyGame();
       openContextMenu(cardEl(SHOCK.id, 'hand'));
       chooseMenuPath('Draw arrow...');
-      act(() => {
+      await act(async () => {
         fireEvent.click(cardEl(BEAR.id, 'battlefield'));
       });
       await vi.waitFor(() => {
@@ -790,11 +796,11 @@ describe('arrows and attachments', () => {
       ]);
     });
 
-    it('targets a card in an open graveyard view', () => {
+    it('targets a card in an open graveyard view', async () => {
       const DURESS = makeCard({ id: 50, name: 'Duress' });
-      const { game } = renderGame({ ...SPEC, seats: [{ ...SPEC.seats[0], grave: [DURESS] }, SPEC.seats[1]] });
+      const { game } = await renderReadyGame({ ...SPEC, seats: [{ ...SPEC.seats[0], grave: [DURESS] }, SPEC.seats[1]] });
       openContextMenu(pileEl('Graveyard', 0));
-      chooseMenuPath('View graveyard');
+      await act(async () => chooseMenuPath('View graveyard'));
       openContextMenu(cardEl(OGRE.id, 'battlefield'));
       chooseMenuPath('Draw arrow...');
       act(() => {
@@ -803,8 +809,8 @@ describe('arrows and attachments', () => {
       expect(wire(game)).toEqual([arrowTo(10, { targetPlayerId: 1, targetZone: ZoneName.GRAVE, targetCardId: 50 })]);
     });
 
-    it('is cancelled by the source card, by empty space and by Escape', () => {
-      const { game } = renderGame();
+    it('is cancelled by the source card, by empty space and by Escape', async () => {
+      const { game } = await renderReadyGame();
       for (const cancel of [
         () => fireEvent.click(cardEl(OGRE.id, 'battlefield')),
         () => fireEvent.click(document.body),
@@ -820,8 +826,8 @@ describe('arrows and attachments', () => {
       expect(wire(game)).toEqual([]);
     });
 
-    it('the shortcut starts the same pick from the first selected card', () => {
-      const { game } = renderGame();
+    it('the shortcut starts the same pick from the first selected card', async () => {
+      const { game } = await renderReadyGame();
       selectOgreAndMorph();
       runShortcut('game.drawArrow');
       act(() => {
@@ -835,8 +841,8 @@ describe('arrows and attachments', () => {
     const attachTo = (cardId: number, targetCardId: number) =>
       ['attachCard', { startZone: ZoneName.TABLE, cardId, targetPlayerId: 1, targetZone: ZoneName.TABLE, targetCardId }];
 
-    it('attaches every selected card to the next own battlefield card clicked', () => {
-      const { game } = renderGame();
+    it('attaches every selected card to the next own battlefield card clicked', async () => {
+      const { game } = await renderReadyGame();
       selectOgreAndMorph();
       openContextMenu(cardEl(OGRE.id, 'battlefield'));
       chooseMenuPath('Attach to card...');
@@ -844,16 +850,16 @@ describe('arrows and attachments', () => {
       expect(wire(game)).toEqual([attachTo(10, 12), attachTo(11, 12)]);
     });
 
-    it('the shortcut starts the same pick from the selection', () => {
-      const { game } = renderGame();
+    it('the shortcut starts the same pick from the selection', async () => {
+      const { game } = await renderReadyGame();
       selectOgreAndMorph();
       runShortcut('game.attachCard');
       click(cardEl(WALL.id, 'battlefield'));
       expect(wire(game)).toEqual([attachTo(10, 12), attachTo(11, 12)]);
     });
 
-    it('is cancelled by clicking its source card or Escape', () => {
-      const { game } = renderGame();
+    it('is cancelled by clicking its source card or Escape', async () => {
+      const { game } = await renderReadyGame();
       openContextMenu(cardEl(WALL.id, 'battlefield'));
       chooseMenuPath('Attach to card...');
       click(cardEl(WALL.id, 'battlefield'));
@@ -867,8 +873,8 @@ describe('arrows and attachments', () => {
       expect(wire(game)).toEqual([]);
     });
 
-    it('is not cancelled by a selected source card: a press on the selection starts a group drag', () => {
-      const { game } = renderGame();
+    it('is not cancelled by a selected source card: a press on the selection starts a group drag', async () => {
+      const { game } = await renderReadyGame();
       selectOgreAndMorph();
       runShortcut('game.attachCard');
       click(cardEl(MORPH.id, 'battlefield'));
@@ -897,8 +903,8 @@ describe('arrows and attachments', () => {
       });
     }
 
-    it('draws an arrow to the card under the pointer, coloured by the held modifier', () => {
-      const { game } = renderGame(WITH_STACK);
+    it('draws an arrow to the card under the pointer, coloured by the held modifier', async () => {
+      const { game } = await renderReadyGame(WITH_STACK);
       rightDrag(cardEl(OGRE.id, 'battlefield'), cardEl(BEAR.id, 'battlefield'));
       rightDrag(cardEl(OGRE.id, 'battlefield'), cardEl(COUNTERSPELL.id, 'stack'), { ctrlKey: true });
       rightDrag(cardEl(OGRE.id, 'battlefield'), cardEl(BEAR.id, 'battlefield'), { altKey: true });
@@ -911,8 +917,8 @@ describe('arrows and attachments', () => {
       ]);
     });
 
-    it('draws an arrow to a player, and from an opponent\'s card', () => {
-      const { game } = renderGame();
+    it('draws an arrow to a player, and from an opponent\'s card', async () => {
+      const { game } = await renderReadyGame();
       rightDrag(cardEl(OGRE.id, 'battlefield'), playerTarget(2));
       rightDrag(cardEl(BEAR.id, 'battlefield'), cardEl(OGRE.id, 'battlefield'));
       expect(wire(game)).toEqual([
@@ -925,7 +931,7 @@ describe('arrows and attachments', () => {
     });
 
     it('plays a hand card dragged out of the hand, then draws the arrow from where it landed', async () => {
-      const { game } = renderGame();
+      const { game } = await renderReadyGame();
       rightDrag(cardEl(SHOCK.id, 'hand'), cardEl(BEAR.id, 'battlefield'));
       await vi.waitFor(() => {
         expect(game.moveCard).toHaveBeenCalled();
@@ -937,8 +943,8 @@ describe('arrows and attachments', () => {
       ]);
     });
 
-    it('sends nothing for a drop on the source card or on nothing', () => {
-      const { game } = renderGame();
+    it('sends nothing for a drop on the source card or on nothing', async () => {
+      const { game } = await renderReadyGame();
       rightDrag(cardEl(OGRE.id, 'battlefield'), cardEl(OGRE.id, 'battlefield'));
       rightDrag(cardEl(OGRE.id, 'battlefield'), document.body);
       expect(wire(game)).toEqual([]);

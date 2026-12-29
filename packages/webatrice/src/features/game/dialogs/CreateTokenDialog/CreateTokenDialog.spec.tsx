@@ -1,21 +1,21 @@
 import { screen, fireEvent } from '@testing-library/react';
 
-import { renderWithProviders } from '../../../../__test-utils__';
+import { renderGameView } from '../../__test-utils__/renderGameView';
 import type { GameDialogs } from '../../hooks/useGameDialogs';
 import CreateTokenDialog from './CreateTokenDialog';
 
 // Self-sources its open state + submit/cancel handlers from GameDialogsContext.
 // createTokenOpen=true = open.
 function render(dialogs: Partial<GameDialogs> = {}) {
-  return renderWithProviders(<CreateTokenDialog />, {
+  return renderGameView(<CreateTokenDialog />, {
     gameDialogs: { createTokenOpen: true, ...dialogs },
   });
 }
 
 describe('CreateTokenDialog', () => {
-  it('submits the trimmed name, selected color, P/T, annotation, and flags', () => {
+  it('submits the trimmed name, selected color, P/T, annotation, and flags', async () => {
     const handleCreateTokenSubmit = vi.fn();
-    render({ handleCreateTokenSubmit });
+    await render({ handleCreateTokenSubmit });
 
     fireEvent.change(screen.getByLabelText('Name'), {
       target: { value: '  Goblin  ' },
@@ -40,9 +40,9 @@ describe('CreateTokenDialog', () => {
     });
   });
 
-  it('requires a non-empty name', () => {
+  it('requires a non-empty name', async () => {
     const handleCreateTokenSubmit = vi.fn();
-    render({ handleCreateTokenSubmit });
+    await render({ handleCreateTokenSubmit });
 
     fireEvent.click(screen.getByRole('button', { name: /create/i }));
 
@@ -50,8 +50,8 @@ describe('CreateTokenDialog', () => {
     expect(screen.getByText(/name is required/i)).toBeInTheDocument();
   });
 
-  it('caps the name input at the desktop max (255 chars)', () => {
-    render();
+  it('caps the name input at the desktop max (255 chars)', async () => {
+    await render();
 
     const input = screen.getByLabelText('Name') as HTMLInputElement;
     const longInput = 'x'.repeat(300);
@@ -60,9 +60,9 @@ describe('CreateTokenDialog', () => {
     expect(input.value.length).toBeLessThanOrEqual(255);
   });
 
-  it('toggles the destroyOnZoneChange checkbox off when unchecked', () => {
+  it('toggles the destroyOnZoneChange checkbox off when unchecked', async () => {
     const handleCreateTokenSubmit = vi.fn();
-    render({ handleCreateTokenSubmit });
+    await render({ handleCreateTokenSubmit });
 
     fireEvent.change(screen.getByLabelText('Name'), {
       target: { value: 'Persistent' },
@@ -77,9 +77,9 @@ describe('CreateTokenDialog', () => {
     );
   });
 
-  it('fires the close handler when Cancel is clicked', () => {
+  it('fires the close handler when Cancel is clicked', async () => {
     const closeCreateToken = vi.fn();
-    render({ closeCreateToken });
+    await render({ closeCreateToken });
 
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
 

@@ -1,5 +1,6 @@
 import { ReactElement } from 'react';
 import { render, RenderOptions } from '@testing-library/react';
+import Dexie from 'dexie';
 import { combineReducers, type EnhancedStore } from '@reduxjs/toolkit';
 import { MemoryRouter, type InitialEntry } from 'react-router-dom';
 import { I18nextProvider } from 'react-i18next';
@@ -32,6 +33,7 @@ const testTheme = createTheme({
 });
 
 import { rootReducerMap, type RootState } from '../store';
+import * as settings from '../hooks/useSettings';
 import { ToastProvider } from '../components/Toast/ToastContext';
 import { CardVisualStateProvider, type CanActFor } from '../features/game/components/ui/CardVisualStateContext';
 import { GameDialogActionsProvider, type GameDialogActions } from '../features/game/components/ui/GameDialogActionsContext';
@@ -70,6 +72,13 @@ import editTokensText from '../feature-widgets/card-import/EditTokens.i18n.json'
 import deckSharingText from '../features/decks/DeckSharing.i18n.json';
 import gamePhaseText from '../utils/phaseLabels.i18n.json';
 import tallyText from '../features/game/components/TallyOverlay/TallyOverlay.i18n.json';
+
+// GamePendingTarget subscribes to settings for every render, even outside games.
+// Resolve the unit fixture's initial read before mounting any subscribers. Real
+// Dexie and specs that supply their own settings hook own their loading state.
+if ('isUnitTestDatabase' in Dexie && 'settingsStore' in settings) {
+  await settings.settingsStore.whenReady();
+}
 
 function GamePendingTarget({ children }: { children: React.ReactNode }) {
   return <PendingTargetProvider value={usePendingTarget(useGameId())}>{children}</PendingTargetProvider>;

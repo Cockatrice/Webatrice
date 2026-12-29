@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 
 import { getSettings, settingsStore } from '../../../../../hooks/useSettings';
 import { lookupCardsCached } from '../../../../../services/cards/catalog/lookup';
@@ -17,6 +17,7 @@ describe('PreviewCardImage', () => {
   });
 
   afterEach(() => {
+    cleanup();
     settingsStore.reset();
   });
 

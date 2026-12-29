@@ -77,7 +77,7 @@ describe('DebugLogDialog', () => {
     expect(log().value).toBe('Client: webatrice test\n---');
   });
 
-  test('keeps the log on close unless "Clear log when closing" is on', () => {
+  test('keeps the log on close unless "Clear log when closing" is on', async () => {
     const onClose = vi.fn();
     const { rerender } = render(<DebugLogDialog isOpen onClose={onClose} />);
 
@@ -87,7 +87,9 @@ describe('DebugLogDialog', () => {
 
     clearOnClose(true);
     rerender(<DebugLogDialog isOpen onClose={onClose} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Common.action.close' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Common.action.close' }));
+    });
 
     expect(debugLog.getEntries()).toHaveLength(0);
   });

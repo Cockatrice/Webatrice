@@ -12,7 +12,8 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
-import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
+import { createMockWebClient } from '../../__test-utils__';
+import { renderGameView } from './__test-utils__/renderGameView';
 import {
   battlefieldEl,
   buildSeatGameState,
@@ -49,7 +50,7 @@ const OPP_BF = { left: 0, top: 0, width: 800, height: 400 };
 const OWN_GRAVE = { left: 900, top: 500, width: 80, height: 110 };
 const OPP_GRAVE = { left: 900, top: 0, width: 80, height: 110 };
 
-function renderGame(
+async function renderGame(
   incomingReveal?: object,
   { spectator = false, judge = false, attachments = false } = {},
 ) {
@@ -72,7 +73,7 @@ function renderGame(
     preloadedState.games!.games![1]!.players![2]!.zones![ZoneName.DECK]!.revealedCards = LENT_CARDS;
   }
   const webClient = createMockWebClient();
-  renderWithProviders(<Game />, { preloadedState, webClient });
+  await renderGameView(<Game />, { preloadedState, webClient });
 
   const own = battlefieldEl(1);
   const opp = battlefieldEl(2);
@@ -92,8 +93,8 @@ afterEach(() => {
 });
 
 describe('Game drag-drop across seats', () => {
-  it('disposes an active drag when the board unmounts before release', () => {
-    const game = renderGame();
+  it('disposes an active drag when the board unmounts before release', async () => {
+    const game = await renderGame();
     fireEvent.pointerDown(cardEl(BOLT.id, 'battlefield'), { button: 0, clientX: 10, clientY: 510 });
     fireEvent.pointerMove(window, { clientX: 920, clientY: 520 });
     cleanup();
@@ -101,8 +102,8 @@ describe('Game drag-drop across seats', () => {
     expect(game.moveCard).not.toHaveBeenCalled();
   });
 
-  it('removes pending pointer listeners on board unmount without waiting for release', () => {
-    renderGame();
+  it('removes pending pointer listeners on board unmount without waiting for release', async () => {
+    await renderGame();
     const add = vi.spyOn(window, 'addEventListener');
     const remove = vi.spyOn(window, 'removeEventListener');
     fireEvent.pointerDown(cardEl(BOLT.id, 'battlefield'), { button: 0, clientX: 10, clientY: 510 });
@@ -115,10 +116,10 @@ describe('Game drag-drop across seats', () => {
     fireEvent.pointerUp(window, { button: 0, clientX: 10, clientY: 510 });
   });
 
-  it('gifts a battlefield card onto an opponent battlefield, resolved against their board', () => {
-    const game = renderGame();
+  it('gifts a battlefield card onto an opponent battlefield, resolved against their board', async () => {
+    const game = await renderGame();
 
-    pointerDrag(cardEl(BOLT.id, 'battlefield'), { x: 10, y: 510 }, { x: 15, y: 20 });
+    await pointerDrag(cardEl(BOLT.id, 'battlefield'), { x: 10, y: 510 }, { x: 15, y: 20 });
 
     expect(game.moveCard).toHaveBeenCalledTimes(1);
     expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
@@ -132,27 +133,27 @@ describe('Game drag-drop across seats', () => {
     });
   });
 
-  it('drops outside every zone without sending a command', () => {
-    const game = renderGame();
+  it('drops outside every zone without sending a command', async () => {
+    const game = await renderGame();
 
-    pointerDrag(cardEl(BOLT.id, 'battlefield'), { x: 10, y: 510 }, { x: 2000, y: 2000 });
+    await pointerDrag(cardEl(BOLT.id, 'battlefield'), { x: 10, y: 510 }, { x: 2000, y: 2000 });
 
     expect(game.moveCard).not.toHaveBeenCalled();
   });
 
-  it('does not drag an opponent card: the press only selects it', () => {
-    const game = renderGame();
+  it('does not drag an opponent card: the press only selects it', async () => {
+    const game = await renderGame();
 
-    pointerDrag(cardEl(BEAR.id, 'battlefield'), { x: 10, y: 10 }, { x: 920, y: 20 });
+    await pointerDrag(cardEl(BEAR.id, 'battlefield'), { x: 10, y: 10 }, { x: 920, y: 20 });
 
     expect(game.moveCard).not.toHaveBeenCalled();
     expect(document.querySelector('[data-card][data-selected]')?.getAttribute('data-card-id')).toBe(String(BEAR.id));
   });
 
-  it('lets a judge drag an opponent card, sent as that player through Command_Judge', () => {
-    const game = renderGame(undefined, { judge: true });
+  it('lets a judge drag an opponent card, sent as that player through Command_Judge', async () => {
+    const game = await renderGame(undefined, { judge: true });
 
-    pointerDrag(cardEl(BEAR.id, 'battlefield'), { x: 10, y: 10 }, { x: 920, y: 20 });
+    await pointerDrag(cardEl(BEAR.id, 'battlefield'), { x: 10, y: 10 }, { x: 920, y: 20 });
 
     expect(vi.mocked(game.moveCard).mock.calls.map(([, params, judgeTargetId]) => [params, judgeTargetId])).toEqual([
       [
@@ -180,10 +181,10 @@ describe('Game drag-drop across seats', () => {
       return el;
     }
 
-    it('drags the local player\'s card off an opponent\'s board, from the owner\'s table', () => {
-      const game = renderGame(undefined, { attachments: true });
+    it('drags the local player\'s card off an opponent\'s board, from the owner\'s table', async () => {
+      const game = await renderGame(undefined, { attachments: true });
 
-      pointerDrag(inBoard(OWN_AURA.id, 2), { x: 10, y: 10 }, { x: 920, y: 520 });
+      await pointerDrag(inBoard(OWN_AURA.id, 2), { x: 10, y: 10 }, { x: 920, y: 520 });
 
       expect(vi.mocked(game.moveCard).mock.calls.map(([, params, judgeTargetId]) => [params, judgeTargetId])).toEqual([
         [
@@ -202,19 +203,19 @@ describe('Game drag-drop across seats', () => {
       ]);
     });
 
-    it('does not drag an opponent\'s card shown on the local board: the press only selects it', () => {
-      const game = renderGame(undefined, { attachments: true });
+    it('does not drag an opponent\'s card shown on the local board: the press only selects it', async () => {
+      const game = await renderGame(undefined, { attachments: true });
 
-      pointerDrag(inBoard(OPP_AURA.id, 1), { x: 10, y: 510 }, { x: 920, y: 520 });
+      await pointerDrag(inBoard(OPP_AURA.id, 1), { x: 10, y: 510 }, { x: 920, y: 520 });
 
       expect(game.moveCard).not.toHaveBeenCalled();
       expect(document.querySelector('[data-card][data-selected]')?.getAttribute('data-card-id')).toBe(String(OPP_AURA.id));
     });
 
-    it('lets a judge drag it, sent as its owner through Command_Judge', () => {
-      const game = renderGame(undefined, { judge: true, attachments: true });
+    it('lets a judge drag it, sent as its owner through Command_Judge', async () => {
+      const game = await renderGame(undefined, { judge: true, attachments: true });
 
-      pointerDrag(inBoard(OPP_AURA.id, 1), { x: 10, y: 510 }, { x: 920, y: 20 });
+      await pointerDrag(inBoard(OPP_AURA.id, 1), { x: 10, y: 510 }, { x: 920, y: 20 });
 
       expect(vi.mocked(game.moveCard).mock.calls.map(([, params, judgeTargetId]) => [params, judgeTargetId])).toEqual([
         [
@@ -243,10 +244,10 @@ describe('Game drag-drop across seats', () => {
       grantWriteAccess: true,
     };
 
-    it('drags onto the own battlefield with the lender as the start player and the deck position as card id', () => {
-      const game = renderGame(LEND);
+    it('drags onto the own battlefield with the lender as the start player and the deck position as card id', async () => {
+      const game = await renderGame(LEND);
 
-      pointerDrag(screen.getByTitle('Lent Card'), { x: 1000, y: 1000 }, { x: 15, y: 520 });
+      await pointerDrag(screen.getByTitle('Lent Card'), { x: 1000, y: 1000 }, { x: 15, y: 520 });
 
       expect(game.moveCard).toHaveBeenCalledTimes(1);
       expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
@@ -258,26 +259,26 @@ describe('Game drag-drop across seats', () => {
       });
     });
 
-    it('only lands on a battlefield: a drop on the own graveyard is ignored', () => {
-      const game = renderGame(LEND);
+    it('only lands on a battlefield: a drop on the own graveyard is ignored', async () => {
+      const game = await renderGame(LEND);
 
-      pointerDrag(screen.getByTitle('Lent Card'), { x: 1000, y: 1000 }, { x: 920, y: 520 });
-
-      expect(game.moveCard).not.toHaveBeenCalled();
-    });
-
-    it('is not draggable for a spectator', () => {
-      const game = renderGame(LEND, { spectator: true });
-
-      pointerDrag(screen.getByTitle('Lent Card'), { x: 1000, y: 1000 }, { x: 15, y: 520 });
+      await pointerDrag(screen.getByTitle('Lent Card'), { x: 1000, y: 1000 }, { x: 920, y: 520 });
 
       expect(game.moveCard).not.toHaveBeenCalled();
     });
 
-    it('is not draggable without write access', () => {
-      const game = renderGame({ ...LEND, grantWriteAccess: false });
+    it('is not draggable for a spectator', async () => {
+      const game = await renderGame(LEND, { spectator: true });
 
-      pointerDrag(screen.getByTitle('Lent Card'), { x: 1000, y: 1000 }, { x: 15, y: 520 });
+      await pointerDrag(screen.getByTitle('Lent Card'), { x: 1000, y: 1000 }, { x: 15, y: 520 });
+
+      expect(game.moveCard).not.toHaveBeenCalled();
+    });
+
+    it('is not draggable without write access', async () => {
+      const game = await renderGame({ ...LEND, grantWriteAccess: false });
+
+      await pointerDrag(screen.getByTitle('Lent Card'), { x: 1000, y: 1000 }, { x: 15, y: 520 });
 
       expect(game.moveCard).not.toHaveBeenCalled();
     });

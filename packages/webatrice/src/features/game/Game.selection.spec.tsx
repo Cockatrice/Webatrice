@@ -2,10 +2,18 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
-import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
+import { createMockWebClient } from '../../__test-utils__';
+import { renderGameView } from './__test-utils__/renderGameView';
 import { usePreference } from '../../hooks/useSettings';
 import { PREFERENCE_DEFAULTS, type PreferenceKey } from '../../types';
-import { buildSeatGameState, cardEl, openContextMenu, pointerDrag, type SeatGameSpec } from './__test-utils__/seatFixtures';
+import {
+  buildSeatGameState,
+  cardEl,
+  expectBeforeAndAfterCardLookups,
+  openContextMenu,
+  pointerDrag,
+  type SeatGameSpec,
+} from './__test-utils__/seatFixtures';
 import Game from './Game';
 
 vi.mock('../../hooks/useSettings');
@@ -38,7 +46,7 @@ const SPEC: SeatGameSpec = {
 };
 
 function renderGame(webClient = createMockWebClient()) {
-  return renderWithProviders(<Game />, { preloadedState: buildSeatGameState(SPEC), webClient });
+  return renderGameView(<Game />, { preloadedState: buildSeatGameState(SPEC), webClient });
 }
 
 function click(el: Element, init: { ctrlKey?: boolean } = {}) {
@@ -56,8 +64,8 @@ const selected = () =>
   );
 
 describe('Game selection across seats', () => {
-  it('keeps selected cards when pressing a portalled hand submenu item', () => {
-    renderGame();
+  it('keeps selected cards when pressing a portalled hand submenu item', async () => {
+    await renderGame();
     click(cardEl(BOLT.id, 'battlefield'));
     click(cardEl(OGRE.id, 'battlefield'), { ctrlKey: true });
     const selection = [`battlefield:${BOLT.id}`, `battlefield:${OGRE.id}`];
@@ -80,18 +88,18 @@ describe('Game selection across seats', () => {
     vi.mocked(usePreference).mockImplementation(((key: PreferenceKey) => PREFERENCE_DEFAULTS[key]) as typeof usePreference);
   });
 
-  it('holds one selection for the whole game: selecting on another seat clears this one', () => {
-    renderGame();
+  it('holds one selection for the whole game: selecting on another seat clears this one', async () => {
+    await renderGame();
 
     click(cardEl(BOLT.id, 'battlefield'));
     expect(selected()).toEqual([`battlefield:${BOLT.id}`]);
 
-    pointerDrag(document.querySelector(`[data-card][data-card-id="${BEAR.id}"]`)!, { x: 50, y: 50 }, { x: 51, y: 51 });
+    await pointerDrag(document.querySelector(`[data-card][data-card-id="${BEAR.id}"]`)!, { x: 50, y: 50 }, { x: 51, y: 51 });
     expect(selected()).toEqual([`battlefield:${BEAR.id}`]);
   });
 
-  it('keeps a selection to one zone: ctrl-click adds within it and replaces across zones', () => {
-    renderGame();
+  it('keeps a selection to one zone: ctrl-click adds within it and replaces across zones', async () => {
+    await renderGame();
 
     click(cardEl(BOLT.id, 'battlefield'));
     click(cardEl(OGRE.id, 'battlefield'), { ctrlKey: true });
@@ -101,8 +109,8 @@ describe('Game selection across seats', () => {
     expect(selected()).toEqual([`hand:${SHOCK.id}`]);
   });
 
-  it('clears with the game-level Escape like any other selection', () => {
-    renderGame();
+  it('clears with the game-level Escape like any other selection', async () => {
+    await renderGame();
     click(cardEl(BOLT.id, 'battlefield'));
 
     act(() => {
@@ -112,34 +120,36 @@ describe('Game selection across seats', () => {
     expect(selected()).toEqual([]);
   });
 
-  it('dies with the game: a new game starts with nothing selected', () => {
-    const first = renderGame();
+  it('dies with the game: a new game starts with nothing selected', async () => {
+    const first = await renderGame();
     click(cardEl(BOLT.id, 'battlefield'));
     expect(selected()).toEqual([`battlefield:${BOLT.id}`]);
     first.unmount();
 
-    renderGame();
+    await renderGame();
     expect(selected()).toEqual([]);
     click(cardEl(OGRE.id, 'battlefield'));
     expect(selected()).toEqual([`battlefield:${OGRE.id}`]);
   });
 
-  it('plays on a single click, after selecting, once "Double-click cards to play them" is off', () => {
+  it('plays on a single click, after selecting, once "Double-click cards to play them" is off', async () => {
     vi.mocked(usePreference).mockImplementation(((key: PreferenceKey) =>
       key === 'doubleClickToPlay' ? false : PREFERENCE_DEFAULTS[key]) as typeof usePreference);
     const webClient = createMockWebClient();
-    renderGame(webClient);
+    await renderGame(webClient);
 
     click(cardEl(BOLT.id, 'battlefield'));
 
-    expect(selected()).toEqual([`battlefield:${BOLT.id}`]);
-    expect(webClient.request.game.setCardAttr).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(webClient.request.game.setCardAttr).mock.calls[0][1]).toMatchObject({ cardId: BOLT.id, attrValue: '1' });
+    await expectBeforeAndAfterCardLookups(() => {
+      expect(selected()).toEqual([`battlefield:${BOLT.id}`]);
+      expect(webClient.request.game.setCardAttr).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(webClient.request.game.setCardAttr).mock.calls[0][1]).toMatchObject({ cardId: BOLT.id, attrValue: '1' });
+    });
   });
 
-  it('only selects on a single click while double-click plays', () => {
+  it('only selects on a single click while double-click plays', async () => {
     const webClient = createMockWebClient();
-    renderGame(webClient);
+    await renderGame(webClient);
 
     click(cardEl(BOLT.id, 'battlefield'));
 
@@ -147,14 +157,14 @@ describe('Game selection across seats', () => {
     expect(webClient.request.game.setCardAttr).not.toHaveBeenCalled();
   });
 
-  it('leaves the focus on the chat when the board is pressed, with "Keep game chat focused" on', () => {
-    const first = renderGame();
+  it('leaves the focus on the chat when the board is pressed, with "Keep game chat focused" on', async () => {
+    const first = await renderGame();
     expect(fireEvent.mouseDown(cardEl(BOLT.id, 'battlefield'))).toBe(true);
     first.unmount();
 
     vi.mocked(usePreference).mockImplementation(((key: PreferenceKey) =>
       key === 'keepGameChatFocus' ? true : PREFERENCE_DEFAULTS[key]) as typeof usePreference);
-    renderGame();
+    await renderGame();
     expect(fireEvent.mouseDown(cardEl(BOLT.id, 'battlefield'))).toBe(false);
     expect(fireEvent.mouseDown(screen.getByLabelText('ChatLog.inputLabel'))).toBe(true);
   });

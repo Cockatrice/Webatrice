@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
 import { server } from '@cockatrice/datatrice';
 import { ServerInfo_User_UserLevelFlag as Level } from '@cockatrice/sockatrice/generated';
 
@@ -8,7 +8,10 @@ import { useCanOverrideGameRestrictions } from './useCanOverrideGameRestrictions
 
 const Probe = () => <output aria-label="Override">{String(useCanOverrideGameRestrictions())}</output>;
 
-afterEach(() => setAdminLocked(false));
+afterEach(() => {
+  cleanup();
+  setAdminLocked(false);
+});
 
 it.each([
   [0, false, false],

@@ -5,6 +5,7 @@ import { store } from '../../helpers/setup';
 import { games } from '@cockatrice/datatrice';
 
 import { Game } from '@app/features/game';
+import { cardDataPreferencesStore } from '@app/hooks';
 import { renderFeatureScreen } from '../helpers';
 import { buildEventGameJoined, buildEventGameStateChanged, registerGameBoardHooks } from './helpers';
 
@@ -21,12 +22,17 @@ function findBoardCell(playerId: number): HTMLElement | null {
 }
 
 describe('Game lifecycle', () => {
-  it('renders the empty-board placeholder until a game is joined', () => {
+  it('renders the empty-board placeholder until a game is joined', async () => {
     renderFeatureScreen(<Game />);
 
     expect(screen.getByTestId('game-empty')).toBeInTheDocument();
     expect(screen.getByTestId('phase-bar')).toBeInTheDocument();
     expect(screen.getByTestId('right-panel')).toBeInTheDocument();
+
+    // The closed token dialog still subscribes to card preferences on the empty board.
+    await act(async () => {
+      await cardDataPreferencesStore.whenReady();
+    });
   });
 
   it('transitions from empty → active board when gameJoined + gameStateChanged fire', async () => {

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { getSettings, settingsStore } from '@app/hooks';
 import { CommanderSpellbookIntegration } from '@app/types';
@@ -28,7 +28,10 @@ beforeEach(async () => {
     unavailable: [],
   });
 });
-afterEach(() => settingsStore.reset());
+afterEach(() => {
+  cleanup();
+  settingsStore.reset();
+});
 
 it('recomputes an automatic bracket after edits with Stats active and while the sheet is collapsed', async () => {
   await act(() => writeBracketLookupsMode(CommanderSpellbookIntegration.Automatic));

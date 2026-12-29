@@ -1,5 +1,5 @@
 import { StrictMode } from 'react';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { ZoneName } from '@cockatrice/sockatrice';
 
 import { getSettings, settingsStore } from '../../../../../hooks/useSettings';
@@ -79,6 +79,7 @@ describe('useSeatClickToPlay', () => {
   });
 
   afterEach(() => {
+    cleanup();
     settingsStore.reset();
   });
 

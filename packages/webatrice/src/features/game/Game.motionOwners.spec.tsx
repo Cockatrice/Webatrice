@@ -27,8 +27,8 @@ vi.mock('@app/services', async (importOriginal) => ({
 }));
 
 let styles: HTMLStyleElement;
-beforeEach(async () => {
-  styles = await mountBoardStyles();
+beforeEach(() => {
+  styles = mountBoardStyles();
 });
 afterEach(() => {
   catalog.pending = false;
