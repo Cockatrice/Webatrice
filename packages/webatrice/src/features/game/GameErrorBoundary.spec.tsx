@@ -27,6 +27,7 @@ describe('GameErrorBoundary', () => {
   it('contains a board render crash in a recoverable panel and logs it', () => {
     renderWithProviders(<GameErrorBoundary gameId={1}><Board /></GameErrorBoundary>, { preloadedState: connectedState });
     expect(screen.getByRole('alert')).toHaveTextContent('GameErrorBoundary.title');
+    expect(screen.getByRole('link', { name: 'ReportBugLink.label' })).toBeInTheDocument();
     expect(consoleError).toHaveBeenCalledWith(
       '[ErrorBoundary:game-board] render failed:',
       expect.objectContaining({ message: 'board exploded' }),

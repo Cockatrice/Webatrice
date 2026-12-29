@@ -12,9 +12,9 @@ const srcPath = (...segments: string[]) => path.resolve(__dirname, 'src', ...seg
 const boardStyles = /\/src\/index\.css\?inline(?:&|$)/;
 
 const packageVersion: string = JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')).version;
-function lastCommitDate(): string {
+function lastCommit(format: string): string {
   try {
-    return execSync('git log -1 --date=short --pretty=%cd', { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] })
+    return execSync(`git log -1 --date=short --pretty=${format}`, { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] })
       .toString()
       .trim();
   } catch {
@@ -48,7 +48,8 @@ export default defineConfig({
   define: {
     __SOUND_ALIASES__: JSON.stringify(soundAliases(path.join(__dirname, 'public'))),
     __WEBATRICE_VERSION__: JSON.stringify(packageVersion),
-    __WEBATRICE_BUILD_DATE__: JSON.stringify(lastCommitDate()),
+    __WEBATRICE_BUILD_DATE__: JSON.stringify(lastCommit('%cd')),
+    __WEBATRICE_COMMIT__: JSON.stringify(lastCommit('%H').slice(0, 7)),
   },
   resolve: {
     alias: {

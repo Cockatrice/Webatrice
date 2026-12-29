@@ -29,7 +29,7 @@ body:
     id: version
     attributes:
       label: Webatrice version
-      description: Shown on the sign-in screen and in Settings.
+      description: Shown on the sign-in screen. The Report a bug button in the app fills this in for you.
   - type: input
     id: browser
     attributes:

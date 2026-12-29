@@ -36,7 +36,7 @@ describe('userMenuEntries', () => {
   });
 
   it('gives every entry a namespaced label and a distinct destination', () => {
-    const destinations = USER_MENU_ENTRIES.map((entry) => entry.route ?? entry.dialog);
+    const destinations = USER_MENU_ENTRIES.map((entry) => entry.externalUrl?.('/server') ?? entry.route ?? entry.dialog);
     expect(new Set(destinations).size).toBe(destinations.length);
     USER_MENU_ENTRIES.forEach((entry) => expect(entry.label).toMatch(/^UserMenu\./));
   });

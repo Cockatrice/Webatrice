@@ -29,6 +29,14 @@ const buttonSize: Record<ButtonSize, string> = {
   lg: 'h-11 px-5 text-[14px]',
 };
 
+export function buttonClass({ variant = 'secondary', size = 'md', className }: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+}): string {
+  return cx(buttonBase, buttonVariant[variant], buttonSize[size], className);
+}
+
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
@@ -37,11 +45,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'secondary', size = 'md', icon, iconRight, className, children, type = 'button', ...rest },
+  { variant, size, icon, iconRight, className, children, type = 'button', ...rest },
   ref,
 ) {
   return (
-    <button ref={ref} type={type} className={cx(buttonBase, buttonVariant[variant], buttonSize[size], className)} {...rest}>
+    <button ref={ref} type={type} className={buttonClass({ variant, size, className })} {...rest}>
       {icon}
       {children}
       {iconRight}
