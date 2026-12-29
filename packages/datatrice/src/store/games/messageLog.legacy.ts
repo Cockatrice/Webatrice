@@ -110,13 +110,13 @@ function fromContext(
     case ZoneName.TABLE:
       return { from: ' from play' };
     case ZoneName.GRAVE:
-      return { from: ' from their graveyard' };
+      return { from: ` from ${possessive} graveyard` };
     case ZoneName.EXILE:
       return { from: ' from exile' };
     case ZoneName.HAND:
-      return { from: ' from their hand' };
+      return { from: ` from ${possessive} hand` };
     case ZoneName.SIDEBOARD:
-      return { from: ' from sideboard' };
+      return { from: actingIsSourceOwner ? ' from sideboard' : ` from ${possessive} sideboard` };
     case ZoneName.STACK:
       return { from: ' from the stack' };
     case ZoneName.DECK: {
@@ -171,7 +171,9 @@ function displayCounterName(name: string | undefined): string {
   if (!name) {
     return 'counter';
   }
-  return COUNTER_DISPLAY_NAME[name.toLowerCase()] ?? name;
+  const key = name.toLowerCase();
+  // Not a plain lookup, because a counter can be called "constructor".
+  return Object.hasOwn(COUNTER_DISPLAY_NAME, key) ? COUNTER_DISPLAY_NAME[key] : name;
 }
 
 const LEAVE_REASON_MESSAGES: Record<number, string> = {
@@ -473,11 +475,12 @@ function renderZoneDumped(params: LogParamsByKind['zoneDumped']): LegacyLogText 
   }
   const countSeg = n(params.count);
   const noun = params.count === 1 ? 'card' : 'cards';
+  const end = params.isReversed ? 'bottom' : 'top';
   if (isOwner) {
-    return L`${p(actor)} is looking at the top ${countSeg} ${noun} of ${zoneLabel}.`;
+    return L`${p(actor)} is looking at the ${end} ${countSeg} ${noun} of ${zoneLabel}.`;
   }
   const ownerName = playerName(params.owner);
-  return L`${p(actor)} is looking at the top ${countSeg} ${noun} of ${p(ownerName)}'s ${zoneLabel.replace(/^the /, '')}.`;
+  return L`${p(actor)} is looking at the ${end} ${countSeg} ${noun} of ${p(ownerName)}'s ${zoneLabel.replace(/^the /, '')}.`;
 
 }
 

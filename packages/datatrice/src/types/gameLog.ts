@@ -51,7 +51,8 @@ export interface LogParamsByKind {
     count: number;
     lend: boolean;
   };
-  zoneDumped: ActorParams & { owner: LogPlayer; zoneName: string; count: number };
+  // Lines saved before isReversed was recorded lack it and read as the top.
+  zoneDumped: ActorParams & { owner: LogPlayer; zoneName: string; count: number; isReversed?: boolean };
   zonePropertiesChanged: ActorParams & { zoneName: string; reveal: boolean; look: boolean };
   activePhaseSet: { phase: number };
   activePlayerSet: ActorParams;

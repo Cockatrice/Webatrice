@@ -157,7 +157,7 @@ const Settings = ({ sections = settingsSections }: SettingsProps) => {
                           type="button"
                           onClick={() => jump(section.id, group.id)}
                           className={cx(
-                            'h-7 truncate rounded-ui-sm px-2 text-left text-[12px] text-text-muted',
+                            'rounded-ui-sm px-2 py-1.5 text-left text-[12px] leading-4 text-text-muted',
                             'hover:bg-bg-elevated hover:text-text-primary',
                             focusRing,
                           )}

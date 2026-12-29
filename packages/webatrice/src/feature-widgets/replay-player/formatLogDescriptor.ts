@@ -56,7 +56,7 @@ function renderCardMoved(params: LogParamsByKind['cardMoved'], context: LogConte
       if (x === 0) {
         return line('GameLog.cardMoved.top', { actor: p(actor), card: cardSeg, from });
       }
-      return line('GameLog.cardMoved.position', { actor: p(actor), card: cardSeg, from, position: n(x + 1) });
+      return line('GameLog.cardMoved.position', { actor: p(actor), card: cardSeg, from, position: x + 1 });
     }
     default:
       return faceDown
@@ -164,12 +164,12 @@ function renderCardCounterChanged(params: LogParamsByKind['cardCounterChanged'],
   const cardSeg = c(params.cardName);
   const delta = params.value - params.previousValue;
   if (delta > 0) {
-    return line('GameLog.cardCounterChanged.add', { actor: p(actor), delta: n(delta), card: cardSeg, value: n(params.value) });
+    return line('GameLog.cardCounterChanged.add', { actor: p(actor), delta, card: cardSeg, value: params.value });
   }
   if (delta < 0) {
-    return line('GameLog.cardCounterChanged.remove', { actor: p(actor), delta: n(-delta), card: cardSeg, value: n(params.value) });
+    return line('GameLog.cardCounterChanged.remove', { actor: p(actor), delta: -delta, card: cardSeg, value: params.value });
   }
-  return line('GameLog.cardCounterChanged.set', { actor: p(actor), card: cardSeg, value: n(params.value) });
+  return line('GameLog.cardCounterChanged.set', { actor: p(actor), card: cardSeg, value: params.value });
 
 }
 
@@ -179,16 +179,14 @@ function renderCounterSet(params: LogParamsByKind['counterSet'], context: LogCon
   const displayName = displayCounterName(params.counterName);
   const delta = params.value - params.previousValue;
   const sign = delta > 0 ? '+' : '';
-  return line('GameLog.counterSet.message', { actor: p(actor), displayName, value: n(params.value), delta: n(`${sign}${delta}`) });
+  return line('GameLog.counterSet.message', { actor: p(actor), displayName, value: params.value, delta: n(`${sign}${delta}`) });
 
 }
 
 function renderCardsDrawn(params: LogParamsByKind['cardsDrawn'], context: LogContext): FormattedLog | null {
   const { playerName, line } = context;
   const actor = playerName(params.actor);
-  return params.count === 1
-    ? line('GameLog.cardsDrawn.one', { actor: p(actor), count: n(1) })
-    : line('GameLog.cardsDrawn.many', { actor: p(actor), count: n(params.count) });
+  return line('GameLog.cardsDrawn.message', { actor: p(actor), count: params.count });
 
 }
 
@@ -218,9 +216,9 @@ function renderCardPeeked(params: LogParamsByKind['cardPeeked'], context: LogCon
   const { playerName, c, line } = context;
   const actor = playerName(params.actor);
   if (params.cardName) {
-    return line('GameLog.cardPeeked.named', { actor: p(actor), cardId: n(params.cardId), card: c(params.cardName) });
+    return line('GameLog.cardPeeked.named', { actor: p(actor), cardId: params.cardId, card: c(params.cardName) });
   }
-  return line('GameLog.cardPeeked.unknown', { actor: p(actor), cardId: n(params.cardId) });
+  return line('GameLog.cardPeeked.unknown', { actor: p(actor), cardId: params.cardId });
 
 }
 
@@ -245,22 +243,6 @@ function renderCardsRevealed(params: LogParamsByKind['cardsRevealed'], context: 
     return line('GameLog.cardsRevealed.zone', { actor: p(actor), zone });
   }
 
-  const isTopNReveal = params.mode === 'top';
-  if (isTopNReveal) {
-    const count = params.count;
-    if (count <= 0) {
-      return null;
-    }
-    if (targetName) {
-      return count === 1
-        ? line('GameLog.cardsRevealed.oneTarget', { actor: p(actor), count: n(1), zone, target: p(targetName) })
-        : line('GameLog.cardsRevealed.manyTarget', { actor: p(actor), count: n(count), zone, target: p(targetName) });
-    }
-    return count === 1
-      ? line('GameLog.cardsRevealed.one', { actor: p(actor), count: n(1), zone })
-      : line('GameLog.cardsRevealed.many', { actor: p(actor), count: n(count), zone });
-  }
-
   // Observer-side peek log. When the source peeks their own face-down
   // card, Servatrice sends the fully-populated Event_RevealCards to
   // the recipient (source == target) — that path emits per-card
@@ -271,21 +253,20 @@ function renderCardsRevealed(params: LogParamsByKind['cardsRevealed'], context: 
   // branch (message_log_widget.cpp:558-566) is what produces the
   // "SonicBliss reveals 1 card(s) from play to SonicBliss." line on
   // observer clients — that's this branch.
-  if (params.mode === 'cards') {
-    const count = params.count;
-    const fromLabel = params.zoneName === ZoneName.TABLE ? label('zone.play') : zoneLabelReveal(params.zoneName, false);
-    if (targetName) {
-      return line('GameLog.cardsRevealed.cardsTarget', { actor: p(actor), count: n(count), fromLabel, target: p(targetName) });
-    }
-    return line('GameLog.cardsRevealed.cards', { actor: p(actor), count: n(count), fromLabel });
+  const { count, mode } = params;
+  if (mode === 'top' && count <= 0) {
+    return null;
   }
-
-  return null;
+  const from = mode === 'top' ? zone
+    : params.zoneName === ZoneName.TABLE ? label('zone.play') : zoneLabelReveal(params.zoneName, false);
+  return targetName
+    ? line('GameLog.cardsRevealed.cardsTarget', { actor: p(actor), count, zone: from, target: p(targetName) })
+    : line('GameLog.cardsRevealed.cards', { actor: p(actor), count, zone: from });
 
 }
 
 function renderZoneDumped(params: LogParamsByKind['zoneDumped'], context: LogContext): FormattedLog | null {
-  const { playerName, line, zoneLabelReveal, zoneLabelBare, label } = context;
+  const { playerName, line, zoneLabelReveal, zoneLabelBare } = context;
   const actor = playerName(params.actor);
   const isOwner = params.owner.id === params.actor.id;
   const zoneLabel = zoneLabelReveal(params.zoneName, isOwner);
@@ -296,17 +277,14 @@ function renderZoneDumped(params: LogParamsByKind['zoneDumped'], context: LogCon
     const ownerName = playerName(params.owner);
     return line('GameLog.zoneDumped.other', { actor: p(actor), owner: p(ownerName), zone: zoneLabelBare(params.zoneName) });
   }
-  const countSeg = n(params.count);
-  const noun = label(params.count === 1 ? 'card.one' : 'card.many');
+  const { count, isReversed } = params;
   if (isOwner) {
-    return line('GameLog.zoneDumped.topOwn', { actor: p(actor), count: countSeg, noun, zoneLabel });
+    return line(isReversed ? 'GameLog.zoneDumped.bottomOwn' : 'GameLog.zoneDumped.topOwn', { actor: p(actor), count, zoneLabel });
   }
-  const ownerName = playerName(params.owner);
-  return line('GameLog.zoneDumped.topOther', {
+  return line(isReversed ? 'GameLog.zoneDumped.bottomOther' : 'GameLog.zoneDumped.topOther', {
     actor: p(actor),
-    count: countSeg,
-    noun,
-    owner: p(ownerName),
+    count,
+    owner: p(playerName(params.owner)),
     zone: zoneLabelBare(params.zoneName),
   });
 
@@ -352,7 +330,7 @@ function renderDieRolled(params: LogParamsByKind['dieRolled'], context: LogConte
   const actor = playerName(params.actor);
   const rolls = params.rolls;
   if (rolls.length === 0) {
-    return line('GameLog.dieRolled.none', { actor: p(actor), sides: n(params.sides) });
+    return line('GameLog.dieRolled.none', { actor: p(actor), sides: params.sides });
   }
   if (rolls.length === 1) {
     const roll = rolls[0];
@@ -360,17 +338,17 @@ function renderDieRolled(params: LogParamsByKind['dieRolled'], context: LogConte
       const face = label(roll === 1 ? 'coin.heads' : 'coin.tails');
       return line('GameLog.dieRolled.coin', { actor: p(actor), face: n(face) });
     }
-    return line('GameLog.dieRolled.single', { actor: p(actor), roll: n(roll), sides: n(params.sides) });
+    return line('GameLog.dieRolled.single', { actor: p(actor), roll, sides: params.sides });
   }
   if (params.sides === 2) {
     const heads = rolls.filter((r) => r === 1).length;
     const tails = rolls.filter((r) => r === 2).length;
-    return line('GameLog.dieRolled.coins', { actor: p(actor), count: n(rolls.length), heads: n(heads), tails: n(tails) });
+    return line('GameLog.dieRolled.coins', { actor: p(actor), count: rolls.length, heads, tails });
   }
   return line('GameLog.dieRolled.multiple', {
     actor: p(actor),
-    sides: n(params.sides),
-    count: n(rolls.length),
+    sides: params.sides,
+    count: rolls.length,
     rolls: n(rolls.join(', ')),
   });
 

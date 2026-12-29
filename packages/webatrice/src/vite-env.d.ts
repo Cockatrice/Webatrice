@@ -5,6 +5,7 @@ declare const __WEBATRICE_VERSION__: string;
 declare const __WEBATRICE_BUILD_DATE__: string;
 declare const __WEBATRICE_COMMIT__: string;
 declare const __INCOMPLETE_LANGUAGES__: readonly string[];
+declare const __AI_LANGUAGES__: readonly string[];
 declare const __LOCALE_VERSIONS__: Readonly<Record<string, string>>;
 declare const __SOUND_ALIASES__: Readonly<Record<string, string>>;
 
