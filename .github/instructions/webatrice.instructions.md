@@ -113,7 +113,7 @@ All forms use `useForm` + `zodResolver` + `<Controller>`. Patterns enforced acro
 
 ## Build pipeline
 
-`npm start` / `npm run build` chain a `predev`/`prebuild` hook that runs [prebuild.js](../../packages/webatrice/prebuild.js): writes `src/server-props.json` (gitignored — git SHA, build metadata), merges `**/*.i18n.json` → `src/i18n-default.json` (**committed; duplicate keys throw at build time**), and copies country flags from the Cockatrice submodule via `vendor/cockatrice` sparse-checkout. Full file table in [README.md § Generated files](../../README.md#generated-files).
+Before starting the dev server or building for production, Webatrice runs [prebuild.js](../../packages/webatrice/prebuild.js). It writes the current Git commit SHA to `public/version.txt` (ignored by Git) and merges `src/**/*.i18n.json` into `src/i18n-default.json` (committed). Duplicate keys fail the build. See [Generated files](../../README.md#generated-files).
 
 ## i18n
 

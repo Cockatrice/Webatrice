@@ -1,9 +1,9 @@
 name: Install packages
 description: |
-  Runs `npm clean-install --ignore-scripts` plus, by default, webatrice's
-  prebuild script which generates packages/webatrice/src/i18n-default.json
-  and server-props.json (both imported by webatrice src). Pass
-  `prebuild-webatrice: false` for jobs that don't touch webatrice.
+  Runs `npm clean-install --ignore-scripts`. By default, Webatrice then writes
+  the Git commit SHA to `public/version.txt` and merges translations into
+  `src/i18n-default.json` under `packages/webatrice/`. Set
+  `prebuild-webatrice: false` to skip this step.
 
 inputs:
   prebuild-webatrice:

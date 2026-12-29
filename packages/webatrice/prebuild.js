@@ -1,88 +1,47 @@
-const fse = require('fs-extra');
-const path = require('path');
-const util = require('util');
-const exec = util.promisify(require('child_process').exec);
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
 
-const ROOT_DIR = './src';
-const PUBLIC_DIR = './public';
-
-const i18nDefaultFile = `${ROOT_DIR}/i18n-default.json`;
-const versionFile = `${PUBLIC_DIR}/version.txt`;
-
-const i18nFileRegex = /\.i18n\.json$/;
-
-const i18nOnly = process.argv.indexOf('-i18nOnly') > -1;
-
-(async () => {
-  if (i18nOnly) {
-    await createI18NDefault();
-    return;
-  }
-
-  await createVersionFile();
-  await createI18NDefault();
-})();
-
-// Vite copies public/ verbatim into build/, so this lands at build/version.txt
-// and is served at /version.txt in both dev and production.
-async function createVersionFile() {
+if (!process.argv.includes('-i18nOnly')) {
+  // Vite serves public/version.txt in dev and copies it into the production build.
   try {
-    await fse.outputFile(versionFile, `${await getCommitHash()}\n`);
-  } catch (e) {
-    console.error(e);
+    const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    fs.mkdirSync('public', { recursive: true });
+    fs.writeFileSync('public/version.txt', `${commit}\n`);
+  } catch (error) {
+    console.error(error);
     process.exitCode = 1;
   }
 }
 
-async function createI18NDefault() {
-  try {
-    const files = getAllFiles(ROOT_DIR, i18nFileRegex)
-      .sort((a, b) => comparePosixPaths(toPosixRelative(a), toPosixRelative(b)));
-    const allJson = await Promise.all(files.map(file => fse.readJson(file)));
-
-    const rollup = allJson.reduce((acc, json) => {
-      const newKeys = Object.keys(json);
-
-      newKeys.forEach(key => {
-        if (acc[key]) {
-          throw new Error(`i18n key collision: ${key}\n${JSON.stringify(json)}`);
-        }
-
-        acc[key] = json[key];
-      });
-
-      return acc;
-    }, {});
-
-    fse.outputFile(i18nDefaultFile, JSON.stringify(rollup, null, 2));
-  } catch (e) {
-    console.error(e);
-    process.exitCode = 1;
-  }
-}
-
-async function getCommitHash() {
-  return (await exec('git rev-parse HEAD')).stdout.trim();
-}
-
-function toPosixRelative(file) {
-  return path.relative(__dirname, file).split(path.sep).join('/');
-}
-
-function comparePosixPaths(a, b) {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-function getAllFiles(dirPath, regex = /./, allFiles = []) {
-  return fse.readdirSync(dirPath).reduce((files, file) => {
-    const filePath = dirPath + "/" + file;
-
-    if (fse.statSync(filePath).isDirectory()) {
-      files.concat(getAllFiles(filePath, regex, files));
-    } else if (regex.test(file)) {
-      files.push(path.join(__dirname, filePath));
+const rollup = {};
+for (const file of collectCatalogs('src').sort()) {
+  for (const [key, value] of Object.entries(readCatalog(file))) {
+    if (key in rollup) {
+      throw new Error(`i18n key collision: ${key} in ${file}`);
     }
+    rollup[key] = value;
+  }
+}
+fs.writeFileSync('src/i18n-default.json', JSON.stringify(rollup, null, 2));
 
-    return files;
-  }, allFiles);
+function collectCatalogs(dir, files = []) {
+  for (const name of fs.readdirSync(dir)) {
+    // Sort with forward slashes on every platform, including Windows.
+    const file = `${dir}/${name}`;
+    if (fs.statSync(file).isDirectory()) {
+      collectCatalogs(file, files);
+    } else if (name.endsWith('.i18n.json')) {
+      files.push(file);
+    }
+  }
+  return files;
+}
+
+function readCatalog(file) {
+  const text = fs.readFileSync(file, 'utf8');
+  try {
+    return JSON.parse(text.replace(/^\uFEFF/, ''));
+  } catch (error) {
+    throw new Error(`${file}: ${error.message}`, { cause: error });
+  }
 }
