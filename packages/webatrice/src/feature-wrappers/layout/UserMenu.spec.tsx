@@ -11,7 +11,7 @@ import { staffToolStates, versionSupports } from '../staff/staffTools';
 import UserMenu, { type UserMenuProps } from './UserMenu';
 import { UserMenuDialog } from './userMenuEntries';
 
-function renderMenu(overrides: Partial<UserMenuProps> = {}) {
+function renderMenu(overrides: Partial<UserMenuProps> = {}, route = '/server') {
   const props: UserMenuProps = {
     userName: 'testUser',
     userLevel: Level.IsUser | Level.IsRegistered,
@@ -24,7 +24,7 @@ function renderMenu(overrides: Partial<UserMenuProps> = {}) {
     onSignOut: vi.fn(),
     ...overrides,
   };
-  renderWithProviders(<UserMenu {...props} />, { preloadedState: connectedState });
+  renderWithProviders(<UserMenu {...props} />, { preloadedState: connectedState, route });
   return props;
 }
 
@@ -105,6 +105,18 @@ describe('UserMenu', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(props.onNavigate).not.toHaveBeenCalled();
     expect(props.onOpenDialog).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it('reports the page without the player it shows', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    renderMenu({}, '/player/SecretPlayer');
+    fireEvent.click(trigger());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'UserMenu.reportBug' }));
+
+    const url = String(open.mock.calls[0][0]);
+    expect(new URL(url).searchParams.get('page')).toBe(RouteEnum.PLAYER);
+    expect(url).not.toContain('SecretPlayer');
     open.mockRestore();
   });
 

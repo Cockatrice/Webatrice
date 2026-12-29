@@ -13,7 +13,7 @@ export const FEEDBACK_FORMS_URL = `${NEW_ISSUE_URL}/choose`;
 export function bugReportUrl(pathname: string): string {
   const params = new URLSearchParams({
     template: 'bug_report.yml',
-    version: CLIENT_VERSION,
+    version: `${CLIENT_VERSION} ${__WEBATRICE_COMMIT__}`.trim(),
     browser: navigator.userAgent,
   });
   const page = Object.values(RouteEnum).find((pattern) => matchPath(pattern, pathname));
