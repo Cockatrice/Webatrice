@@ -48,10 +48,7 @@ const TokenDataForm = ({ token, onSubmit, onRemove }: TokenDataFormProps) => {
     resolver,
   });
 
-  useEffect(() => {
-    reset(original);
-  }, [original, reset]);
-
+  // Compared with the token as last saved, so anything typed while a save runs stays and still counts as unsaved.
   const values = useWatch({ control });
   const dirty = values.color !== original.color || values.pt !== original.pt || values.annotation !== original.annotation;
   const [leaving, setLeaving] = useState<{ go: () => void; stay?: () => void } | null>(null);
@@ -141,7 +138,7 @@ const TokenDataForm = ({ token, onSubmit, onRemove }: TokenDataFormProps) => {
       />
       <div className="cardDatabase-actions">
         <Button variant="danger" onClick={onRemove}>{t('EditTokens.button.remove')}</Button>
-        <Button type="submit" variant="primary" disabled={!formState.isDirty || formState.isSubmitting}>
+        <Button type="submit" variant="primary" disabled={!dirty || formState.isSubmitting}>
           {t('EditTokens.button.apply')}
         </Button>
       </div>
@@ -257,7 +254,12 @@ const EditTokens = () => {
       <div className="cardDatabase-tokenData">
         <h3>{t('EditTokens.data')}</h3>
         {editor.selected ? (
-          <TokenDataForm token={editor.selected} onSubmit={editor.updateSelected} onRemove={editor.removeSelected} />
+          <TokenDataForm
+            key={selectedName}
+            token={editor.selected}
+            onSubmit={editor.updateSelected}
+            onRemove={editor.removeSelected}
+          />
         ) : (
           <div className="cardDatabase-empty">{t('EditTokens.selectHint')}</div>
         )}

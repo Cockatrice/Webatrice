@@ -27,6 +27,37 @@ async function doubleClick(page: Page, target: ReturnType<Page['locator']>) {
   await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
 }
 
+/** Makes the app's next card data write wait behind another one, until the returned function is called. */
+async function holdWrites(page: Page) {
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('Webatrice');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('cardSources', 'readwrite');
+    let held = true;
+    Object.assign(window, { releaseWrites: () => {
+      held = false;
+    } });
+    await new Promise<void>((resolve) => {
+      const wait = () => {
+        const request = transaction.objectStore('cardSources').count();
+        request.onsuccess = () => {
+          resolve();
+          if (held) {
+            wait();
+          } else {
+            db.close();
+          }
+        };
+      };
+      wait();
+    });
+  });
+  return () => page.evaluate(() => (window as unknown as { releaseWrites: () => void }).releaseWrites());
+}
+
 async function holdEnter(page: Page) {
   for (let press = 0; press < 6; press++) {
     await page.keyboard.down('Enter');
@@ -116,6 +147,49 @@ test('unsaved token edits are only lost after a question', async ({ page }) => {
     await tab('Custom tokens').click();
     await token('Zombie').click();
     await expect(annotation).toHaveValue('Decayed');
+  });
+
+  await test.step('typing goes on during a slow save, and what came later is not lost', async () => {
+    const save = dialog.getByRole('button', { name: 'Save token' });
+    await annotation.fill('A');
+    const release = await holdWrites(page);
+    await annotation.press('Enter');
+    await expect(save).toBeDisabled();
+    await expect(annotation).toBeFocused();
+    await tab('Loaded data').click();
+    await expect(prompt).toBeHidden();
+    await annotation.fill('B');
+    await release();
+    await expect(keep).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(annotation).toHaveValue('B');
+    await expect(annotation).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(save).toBeDisabled();
+    await expect(annotation).toBeFocused();
+  });
+
+  await test.step('a failed save leaves the edits and focus in place', async () => {
+    await annotation.fill('C');
+    await expect(dialog.getByRole('button', { name: 'Save token' })).toBeEnabled(); // The save before this one is done.
+    await page.evaluate(() => {
+      const { put } = IDBObjectStore.prototype;
+      IDBObjectStore.prototype.put = function failOnce(this: IDBObjectStore, ...args: Parameters<typeof put>) {
+        if (this.name !== 'cardSources') {
+          return put.apply(this, args);
+        }
+        IDBObjectStore.prototype.put = put;
+        throw new DOMException('Full', 'QuotaExceededError');
+      };
+    });
+    await annotation.press('Enter');
+    await expect(dialog.getByRole('alert')).toContainText('Could not save your tokens');
+    await expect(annotation).toHaveValue('C');
+    await expect(annotation).toBeFocused();
+    await tab('Loaded data').click();
+    await expect(keep).toBeFocused();
+    await page.keyboard.press('Escape');
   });
 
   await test.step('adding a token and closing the window work after a discard', async () => {

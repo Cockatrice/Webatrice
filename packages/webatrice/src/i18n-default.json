@@ -571,7 +571,7 @@
     },
     "removeFile": {
       "title": "Remove {file}?",
-      "message": "Its cards, sets and tokens will be removed from your card database. To get them back, you will need to import the file again.",
+      "message": "This removes what the file added to your card database. To get it back, you will need to import or download it again.",
       "confirm": "Remove file"
     },
     "newSets": {

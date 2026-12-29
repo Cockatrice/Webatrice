@@ -22,7 +22,7 @@ export interface EditTokens {
   tokens: Token[];
   selected: Token | null;
   select: (name: string | null) => void;
-  /** `confirm` runs once the name is known to be free, before anything is saved. */
+  /** `confirm` runs once the name is known to be free, and again before the new token replaces the selected one. */
   addToken: (name: string, confirm?: () => Promise<boolean>) => Promise<AddTokenOutcome>;
   updateSelected: (data: TokenData) => Promise<void>;
   removeSelected: () => Promise<void>;
@@ -114,7 +114,9 @@ export function useEditTokens(): EditTokens {
       }
       throw e;
     }
-    setSelectedName(name);
+    if (await confirm()) {
+      setSelectedName(name);
+    }
     return 'added';
   };
 
