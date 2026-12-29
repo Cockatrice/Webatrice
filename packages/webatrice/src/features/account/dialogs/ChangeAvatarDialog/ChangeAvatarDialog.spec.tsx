@@ -116,10 +116,14 @@ describe('ChangeAvatarDialog', () => {
   it('opens the file picker from Browse without submitting the form', () => {
     const { accountImage } = setup();
     const openPicker = vi.spyOn(HTMLInputElement.prototype, 'click');
+    const submitted = vi.fn();
+    document.addEventListener('submit', submitted, { capture: true });
 
     fireEvent.click(screen.getByRole('button', { name: 'ChangeAvatarDialog.browse' }));
 
+    document.removeEventListener('submit', submitted, { capture: true });
     expect(openPicker.mock.contexts).toEqual([screen.getByLabelText('ChangeAvatarDialog.browse')]);
+    expect(submitted).not.toHaveBeenCalled();
     expect(accountImage).not.toHaveBeenCalled();
   });
 
