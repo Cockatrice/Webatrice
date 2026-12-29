@@ -1,10 +1,9 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
-import { useForkRef } from '@mui/material/utils';
 import { Hand } from 'lucide-react';
 import { Menu, isContextMenuKey, type MenuAnchor } from '@app/components';
-import { usePreference } from '@app/hooks';
+import { useMergedRefs, usePreference } from '@app/hooks';
 
 import ContextMenuEntries from '../../context-menus/ContextMenu/ContextMenuEntries';
 import { usePlayerSeatContext } from '../PlayerBoard/PlayerSeatContext';
@@ -365,7 +364,7 @@ function VerticalHand({
   describedBy,
 }: VerticalHandProps) {
   const sizeRef = useRef<HTMLDivElement>(null);
-  const ref = useForkRef(zoneRef, sizeRef);
+  const ref = useMergedRefs(zoneRef, sizeRef);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useEffect(() => {
     const el = sizeRef.current;

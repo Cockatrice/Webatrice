@@ -1,8 +1,7 @@
 import { useId } from 'react';
-import { useForkRef } from '@mui/material/utils';
 import { useTranslation } from 'react-i18next';
 import { ZoneName } from '@cockatrice/sockatrice';
-import { useAnimationPreference, useSnapGridVisible } from '@app/hooks';
+import { useAnimationPreference, useMergedRefs, useSnapGridVisible } from '@app/hooks';
 
 import ContextMenu from '../../context-menus/ContextMenu/ContextMenu';
 import { PlaymatArt, usePlayerPlaymat } from '../../PlayerPlaymat';
@@ -196,7 +195,7 @@ export default function Battlefield() {
       };
     },
   });
-  const battlefieldScrollRef = useForkRef(scrollContainerRef, battlefieldDropRef);
+  const battlefieldScrollRef = useMergedRefs(scrollContainerRef, battlefieldDropRef);
 
   const shownPT = (c: BattlefieldCardViewModel) => c.pt || (c.faceDown ? undefined : cardMetaByName.get(c.name)?.pt);
   const isAttached = (c: BattlefieldCardViewModel) => c.attachTargetCardId != null && c.attachTargetCardId >= 0;

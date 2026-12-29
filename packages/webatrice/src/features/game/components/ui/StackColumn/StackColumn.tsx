@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useForkRef } from '@mui/material/utils';
 import { useTranslation } from 'react-i18next';
 import { ZoneName } from '@cockatrice/sockatrice';
+import { useMergedRefs } from '@app/hooks';
 
 import { usePlayerSeatContext } from '../PlayerBoard/PlayerSeatContext';
 import { useSeatCardFocus } from '../PlayerBoard/useSeatCardFocus';
@@ -34,7 +34,7 @@ export default function StackColumn() {
     startSeatCardDrag,
   } = usePlayerSeatContext();
   const sizeRef = useRef<HTMLDivElement>(null);
-  const stackRef = useForkRef(stackZoneRef, sizeRef);
+  const stackRef = useMergedRefs(stackZoneRef, sizeRef);
   const [stackSize, setStackSize] = useState({ w: 0, h: 0 });
   useEffect(() => {
     const el = sizeRef.current;

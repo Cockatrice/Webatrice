@@ -1,8 +1,9 @@
 import type { HTMLAttributes, PointerEvent as ReactPointerEvent, Ref } from 'react';
 import { createPortal } from 'react-dom';
-import { setRef } from '@mui/material/utils';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+
+import { useMergedRefs } from '@app/hooks';
 
 import { CARD_WIDTH } from '../../components/ui/SeatCard/cardSize';
 import { useFloatingPanelGeometry } from '../shared/useFloatingPanelGeometry';
@@ -58,6 +59,7 @@ export default function ZoneRevealPanel({
     minSize: MIN_SIZE,
     initialSize: DEFAULT_SIZE,
   });
+  const ref = useMergedRefs(panelRef, dropRef);
 
   return createPortal(
     // The outer wrapper is pointer-events: none so clicks pass through
@@ -70,10 +72,7 @@ export default function ZoneRevealPanel({
       <div
         role="dialog"
         aria-label={title}
-        ref={(el) => {
-          panelRef.current = el;
-          setRef(dropRef, el);
-        }}
+        ref={ref}
         className={[
           'bg-bg-surface border border-border-subtle rounded-lg',
           'shadow-glow flex flex-col pointer-events-auto resize overflow-hidden',

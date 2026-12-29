@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
-import { useForkRef } from '@mui/material/utils';
+
+import { useMergedRefs } from '@app/hooks';
 
 import { SEAT_DROP_PRIORITY, type SeatDragSource, type FixedSeatZone } from '../../../hooks/seatDropPlan';
 import type { SeatSelection, SeatSelectionApi } from '../../../hooks/useSeatSelection';
@@ -246,11 +247,11 @@ export function useSeatDnd({
     priority: SEAT_DROP_PRIORITY.exile,
     resolve: () => ({ zone: 'exile' }),
   });
-  const stackZoneRef = useForkRef(stackRef, stackDropRef);
-  const handZoneRef = useForkRef(handRef, handDropRef);
-  const libraryZoneRef = useForkRef(libraryRef, libraryDropRef);
-  const graveyardZoneRef = useForkRef(graveyardRef, graveyardDropRef);
-  const exileZoneRef = useForkRef(exileRef, exileDropRef);
+  const stackZoneRef = useMergedRefs(stackRef, stackDropRef);
+  const handZoneRef = useMergedRefs(handRef, handDropRef);
+  const libraryZoneRef = useMergedRefs(libraryRef, libraryDropRef);
+  const graveyardZoneRef = useMergedRefs(graveyardRef, graveyardDropRef);
+  const exileZoneRef = useMergedRefs(exileRef, exileDropRef);
 
   return {
     startPileDrag,

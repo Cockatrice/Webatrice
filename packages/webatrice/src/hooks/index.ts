@@ -32,6 +32,7 @@ export * from './useJoinGame';
 export * from './gridNavigation';
 export * from './useGridRows';
 export * from './useListboxCombobox';
+export * from './useMergedRefs';
 export * from './useCanOverrideGameRestrictions';
 export * from './useDialogFocus';
 export * from './useDocumentLanguage';
