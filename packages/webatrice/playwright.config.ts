@@ -29,9 +29,10 @@ export default defineConfig({
   // specs like "boots & renders" should fail fast.
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  fullyParallel: false, // share one Servatrice instance
+  // Each worker has its own Servatrice and database (e2e/fixtures/server.ts).
+  fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
-  workers: 1,
+  workers: Number(process.env.E2E_WORKERS ?? 4),
   reporter: process.env.CI ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',
   globalSetup: './e2e/global-setup.ts',
   use: {
