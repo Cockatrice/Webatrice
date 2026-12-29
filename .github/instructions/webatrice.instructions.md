@@ -89,7 +89,16 @@ A replay is played into a **local game** in the Datatrice games slice, never a s
 
 ### UI
 
-Route-level UI lives in `src/features/<slice>/`. A feature can provide several routes. Page chrome (Layout, TopBar and its data-driven user menu, `userMenuEntries.ts`) in `src/feature-wrappers/layout/`. Root orchestration at [src/AppShell.tsx](../../packages/webatrice/src/AppShell.tsx) with route registration in [src/AppShellRoutes.tsx](../../packages/webatrice/src/AppShellRoutes.tsx). Datatrice's `WebClientContext` is consumed directly from `@cockatrice/datatrice/react` so integration tests and per-test `renderHook` wrappers can inject a pre-built `WebClient`. **Don't double-portal MUI components.** MUI's Tooltip and dialogs already portal themselves; wrapping them in our own `createPortal` leaks DOM nodes under StrictMode (effects fire twice; the inner portal's mount runs before the outer's cleanup). UI kit: our own components, plus MUI v9 + `@emotion` where they are [not replaced yet](../../architecture/dependencies.md#material-ui); i18n via `react-i18next` + ICU (Transifex).
+Route-level UI lives in `src/features/<slice>/`. A feature can provide several routes. Page chrome (Layout, TopBar and its data-driven user menu, `userMenuEntries.ts`) in `src/feature-wrappers/layout/`. Root orchestration at [src/AppShell.tsx](../../packages/webatrice/src/AppShell.tsx) with route registration in [src/AppShellRoutes.tsx](../../packages/webatrice/src/AppShellRoutes.tsx). Datatrice's `WebClientContext` is consumed directly from `@cockatrice/datatrice/react` so integration tests and per-test `renderHook` wrappers can inject a pre-built `WebClient`. i18n via `react-i18next` + ICU (Transifex).
+
+### Controls and dialogs
+
+We use our own controls and [no component library](../../architecture/dependencies.md#our-own-controls). Look in [`src/components/`](../../packages/webatrice/src/components/) before writing one, and add to it when a second place needs the same thing.
+
+- **Buttons and fields.** `Button`, `IconButton`, `TextInput`, `Checkbox`, `Toggle` and `Segmented` are in [`ds`](../../packages/webatrice/src/components/ds/ds.tsx). `InputField` shows its own error, and `SelectField` is a native list. Code in `src/dialogs/` can't import components, so it styles a plain button with `buttonClass` from `@app/utils`.
+- **Asking or telling.** Use `ConfirmDialog`, `PromptDialog` or `AlertDialog` from [`@app/dialogs`](../../packages/webatrice/src/dialogs/). In `ConfirmDialog` only, set `cancelDefault` to start on Cancel instead of the confirm button, and `destructive` for a red button.
+- **Any other dialog.** Use [`DialogShell`](../../packages/webatrice/src/dialogs/DialogShell/DialogShell.tsx), with its buttons in `footer`. It handles focus, Escape, outside clicks, stacking and long content. Mark the first field with `data-autofocus`. [Roll Dice](../../packages/webatrice/src/features/game/dialogs/RollDieDialog/RollDieDialog.tsx) is the worked example.
+- **Colors.** Use the Tailwind names from `tailwind.config.ts`, such as `bg-bg-surface` and `text-danger`, so every theme works.
 
 ### Popups
 

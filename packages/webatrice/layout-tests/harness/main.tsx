@@ -8,12 +8,11 @@ import {
   Event_GameStateChangedSchema, Event_NotifyUser_NotificationType, Event_NotifyUserSchema, Event_RoomSaySchema,
 } from '@cockatrice/sockatrice/generated';
 import { createRoot } from 'react-dom/client';
-import { StyledEngineProvider } from '@mui/material/styles';
 
 import { DatatriceProvider, WebClientProvider, useWebClient } from '@cockatrice/datatrice/react';
 import { makeUser } from '@cockatrice/datatrice/testing';
 import { extensions, useAppDispatch } from '@app/store';
-import { AppThemeProvider } from '@app/components';
+import { AppTheme } from '@app/components';
 import { currentMaxExpandedChats, dispatchChatDock } from '@app/hooks';
 import { CLIENT_CONFIG, CLIENT_OPTIONS } from '../../src/clientConfig';
 import AppShell from '../../src/AppShell';
@@ -144,15 +143,13 @@ function ServerEvents() {
 createRoot(document.getElementById('root')!).render(
   <DatatriceProvider extensions={extensions} preloadedState={state} additionalMiddleware={[keepSession]}>
     <WebClientProvider config={CLIENT_CONFIG} options={CLIENT_OPTIONS}>
-      <StyledEngineProvider injectFirst>
-        <AppThemeProvider>
-          <Suspense fallback="loading">
-            {dashboard && <DashboardEndpoint />}
-            <ServerEvents />
-            <AppShell />
-          </Suspense>
-        </AppThemeProvider>
-      </StyledEngineProvider>
+      <AppTheme>
+        <Suspense fallback="loading">
+          {dashboard && <DashboardEndpoint />}
+          <ServerEvents />
+          <AppShell />
+        </Suspense>
+      </AppTheme>
     </WebClientProvider>
   </DatatriceProvider>,
 );

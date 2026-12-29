@@ -1,4 +1,4 @@
-/* Global scrollbar theming so every scrollable surface (MUI dialogs,
+/* Global scrollbar theming so every scrollable surface (dialogs,
    panels, dropdowns, the main viewport) picks up the fancy palette.
    The pre-redo styling opted-in via a `.scrollable` class; that class
    is preserved for backwards compatibility with places that still

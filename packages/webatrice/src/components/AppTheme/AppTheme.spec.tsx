@@ -1,31 +1,24 @@
-import { act, render, screen } from '@testing-library/react';
-import { useTheme } from '@mui/material/styles';
+import { act, render } from '@testing-library/react';
 
 import { withMockColorSchemeMedia, type MockColorSchemeMedia } from '../../__test-utils__';
 import { makeSettingsHook } from '../../hooks/__mocks__/useSettings';
 import { usePreferences, useSettings } from '../../hooks/useSettings';
 import { LoadingState } from '../../hooks/useSharedStore';
-import { PALETTES, THEME_MODE_STORAGE_KEY, THEME_NAME_STORAGE_KEY } from '@app/services';
+import { THEME_MODE_STORAGE_KEY, THEME_NAME_STORAGE_KEY } from '@app/services';
 import { PREFERENCE_DEFAULTS, ThemeMode, ThemeName } from '@app/types';
-import AppThemeProvider from './AppThemeProvider';
+import AppTheme from './AppTheme';
 
 vi.mock('../../hooks/useSettings');
-
-function MuiMode() {
-  const theme = useTheme();
-  return <span data-testid="mui">{`${theme.palette.mode} ${theme.palette.primary.main}`}</span>;
-}
 
 const preferMode = (themeMode: ThemeMode, themeName: ThemeName = PREFERENCE_DEFAULTS.themeName) => {
   vi.mocked(usePreferences).mockReturnValue({ ...PREFERENCE_DEFAULTS, themeMode, themeName });
 };
 
-const renderApp = () => render(<AppThemeProvider><MuiMode /></AppThemeProvider>);
+const renderApp = () => render(<AppTheme>app</AppTheme>);
 const documentTheme = () => document.documentElement.dataset.theme;
 const documentScheme = () => document.documentElement.dataset.scheme;
-const defaults = PALETTES[PREFERENCE_DEFAULTS.themeName];
 
-describe('AppThemeProvider', () => {
+describe('AppTheme', () => {
   let media: MockColorSchemeMedia;
 
   beforeEach(() => {
@@ -40,13 +33,12 @@ describe('AppThemeProvider', () => {
     delete document.documentElement.dataset.scheme;
   });
 
-  test('applies a fixed palette to the tokens and to MUI', () => {
+  test('applies a fixed palette', () => {
     preferMode(ThemeMode.Dark);
 
     renderApp();
 
     expect(documentTheme()).toBe('dark');
-    expect(screen.getByTestId('mui')).toHaveTextContent(`dark ${defaults.dark['accent-primary']}`);
   });
 
   test('switches live when the preference changes', () => {
@@ -54,10 +46,9 @@ describe('AppThemeProvider', () => {
     const { rerender } = renderApp();
 
     preferMode(ThemeMode.Light);
-    rerender(<AppThemeProvider><MuiMode /></AppThemeProvider>);
+    rerender(<AppTheme>app</AppTheme>);
 
     expect(documentTheme()).toBe('light');
-    expect(screen.getByTestId('mui')).toHaveTextContent(`light ${defaults.light['accent-primary']}`);
   });
 
   test('System follows the operating system, including when it changes', () => {
@@ -68,7 +59,6 @@ describe('AppThemeProvider', () => {
     act(() => media.setPrefersDark(true));
 
     expect(documentTheme()).toBe('dark');
-    expect(screen.getByTestId('mui')).toHaveTextContent('dark');
   });
 
   test('a fixed palette ignores operating system changes', () => {
@@ -100,18 +90,16 @@ describe('AppThemeProvider', () => {
     expect(localStorage.getItem(THEME_MODE_STORAGE_KEY)).toBe(ThemeMode.Light);
   });
 
-  test('applies the chosen theme to the tokens and to MUI, in either palette', () => {
+  test('applies the chosen theme in either palette', () => {
     preferMode(ThemeMode.Dark, ThemeName.Carbon);
     const { rerender } = renderApp();
 
     expect(documentScheme()).toBe(ThemeName.Carbon);
-    expect(screen.getByTestId('mui')).toHaveTextContent(`dark ${PALETTES[ThemeName.Carbon].dark['accent-primary']}`);
 
     preferMode(ThemeMode.Light, ThemeName.Carbon);
-    rerender(<AppThemeProvider><MuiMode /></AppThemeProvider>);
+    rerender(<AppTheme>app</AppTheme>);
 
     expect(documentScheme()).toBe(ThemeName.Carbon);
-    expect(screen.getByTestId('mui')).toHaveTextContent(`light ${PALETTES[ThemeName.Carbon].light['accent-primary']}`);
   });
 
   test('falls back to the default theme for an unknown stored name', () => {

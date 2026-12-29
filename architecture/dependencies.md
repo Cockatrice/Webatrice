@@ -2,27 +2,21 @@
 
 Before dropping a package, check what would take over its job. Even a package with no app imports can supply a styling engine, a test environment or a type that another project needs.
 
-[Material UI](#material-ui) · [Screens and interaction](#screens-and-interaction) · [Forms and languages](#forms-and-languages) · [Data and transport](#data-and-transport) · [Build and release](#build-and-release) · [Tests](#tests) · [Lint](#lint)
+[Our own controls](#our-own-controls) · [Screens and interaction](#screens-and-interaction) · [Forms and languages](#forms-and-languages) · [Data and transport](#data-and-transport) · [Build and release](#build-and-release) · [Tests](#tests) · [Lint](#lint)
 
 In **Declared by**, [Root](../package.json), [Webatrice](../packages/webatrice/package.json), [Datatrice](../packages/datatrice/package.json) and [Sockatrice](../packages/sockatrice/package.json) link to the manifests. A workspace name without a suffix means `dependencies`. **dev** covers development tools and local builds or tests. A **peer** needs a compatible copy in the consuming project. An **optional peer** is needed only for certain entry points. One package can serve several roles.
 
 The alternatives and checks are suggestions. **Small** means one area, **medium** covers shared behavior and **large** spans screens or public APIs. These are estimates. A package’s current use may be clear even when the original reason for choosing it is unknown.
 
-## Material UI
+## Our own controls
 
-**We are replacing Material UI with Webatrice’s own controls.** [Issue #108](https://github.com/Cockatrice/Webatrice/issues/108) tracks the work. Use the [shared components](../packages/webatrice/src/components/) and [DialogShell](../packages/webatrice/src/dialogs/DialogShell/DialogShell.tsx) for new screens. [Roll Dice](../packages/webatrice/src/features/game/dialogs/RollDieDialog/RollDieDialog.tsx) is an example of a dialog already moved over.
+**Webatrice has no component library.** We own the buttons, fields, menus, popups, tabs and dialogs, styled with Tailwind and our own color tokens. They replaced Material UI and Emotion in [#108](https://github.com/Cockatrice/Webatrice/issues/108). [How to build with them](../.github/instructions/webatrice.instructions.md#controls-and-dialogs) is in the contributor instructions.
 
-Keep all four packages until nothing imports Material UI, because its styling engine needs Emotion. [Vite](../packages/webatrice/vite.config.mts) groups them in one file, so its size tells us little about the saving from a single swap.
-
-| Package | Declared by | Current use | Alternative and checks |
-|---|---|---|---|
-| `@mui/icons-material` | Webatrice | Nothing imports it now. | Small. Remove it with its [Vite](../packages/webatrice/vite.config.mts) prebundle entry. |
-| `lucide-react` | Webatrice | Icons throughout the app, including [the game lobby](../packages/webatrice/src/features/game/GameLobby.tsx). | Large. Maintaining our own SVG set would mean checking size, alignment and accessible names across screens. |
-| `@mui/material` | Webatrice | Only the [theme](../packages/webatrice/src/services/theme/muiTheme.ts). No screen uses its controls. [ESLint](../packages/webatrice/eslint.config.mjs) requires a separate import path for each component. | Large. Our own controls cover many cases. Check focus and keyboard handling. |
-| `@emotion/react`, `@emotion/styled` | Webatrice | MUI marks both peers optional in the [lockfile](../package-lock.json). Its current engine uses them for theme context, CSS and styled components. [Boot](../packages/webatrice/src/boot.tsx) sets injection order. | Large. Emotion goes with the last Material UI component. Until then, check computed colors and [class overrides](../packages/webatrice/src/styles/mui-overrides.css) in both color schemes. |
+That means focus, keyboard handling and screen reader support are ours to test. When you change a shared control:
 
 - **Escape on the board.** An open [DialogShell](../packages/webatrice/src/dialogs/DialogShell/DialogShell.tsx) stops Escape before it reaches the board. When focus is outside it, on a notification for example, [selection](../packages/webatrice/src/features/game/hooks/useGameSelection.ts), [targeting](../packages/webatrice/src/features/game/hooks/usePendingTarget.ts) and [arrow dragging](../packages/webatrice/src/features/game/hooks/useArrowDrag.ts) ignore Escape while [isModalOpen](../packages/webatrice/src/hooks/modalStack.ts) finds a modal. [useNativePickerEscape](../packages/webatrice/src/hooks/useNativePickerEscape.ts) keeps Escape for a native list that is open. After changing any of these, try a real dialog over an active selection and verify Escape closes only the top layer.
-- **Shared UI.** Our [popups](../packages/webatrice/src/components/Menu/) still recognize `.MuiModal-root`, which no dialog uses now. Remove the selector with the packages. Test nested menus, Tab containment, focus return and an inactive background. Preserve the color, card presentation and animation preferences applied by [AppThemeProvider](../packages/webatrice/src/components/AppThemeProvider/AppThemeProvider.tsx) even if the MUI theme goes.
+- **Layers.** Test nested menus, Tab staying inside, focus return and an inactive background, in all three browsers.
+- **Appearance.** Check both color schemes. [AppTheme](../packages/webatrice/src/components/AppTheme/AppTheme.tsx) applies the player's colors, card appearance and animation settings.
 
 ## Screens and interaction
 
@@ -34,6 +28,7 @@ Keep all four packages until nothing imports Material UI, because its styling en
 | `@dnd-kit/core` | Webatrice | Sensors and [collision detection](../packages/webatrice/src/features/game/hooks/useGameDnd.ts) for board drags. | Large. Native pointer handlers would need to handle overlapping zones, cancellation and drops across seats. |
 | `motion` | Webatrice | Animates [the hand](../packages/webatrice/src/features/game/components/ui/HandZone/HandZone.tsx) under the [board preference](../packages/webatrice/src/features/game/components/ui/BoardMotionConfig/BoardMotionConfig.tsx). | Medium. Compare native Web Animations for mid-slide reversal, flipped hands, clipping and reduced motion. |
 | `react-window` | Webatrice | [VirtualRows](../packages/webatrice/src/components/VirtualList/VirtualList.tsx) renders a window into long lists. | Medium. Custom windowing must preserve focus and scrolling to a row as a busy room updates. |
+| `lucide-react` | Webatrice | Icons throughout the app, including [the game lobby](../packages/webatrice/src/features/game/GameLobby.tsx). | Large. Maintaining our own SVG set would mean checking size, alignment and accessible names across screens. |
 | `flag-icons` | Webatrice | [Country codes map to flag SVGs](../packages/webatrice/src/images/countries/_Countries.ts). | Small. Try serving the existing flags separately before maintaining custom artwork. Compare requests on startup and in a crowded room. |
 | `@fontsource/inter`, `@fontsource/space-grotesk`, `@fontsource/jetbrains-mono` | Webatrice | [Local text, heading and monospace fonts](../packages/webatrice/src/styles/fonts.css). [HTML](../packages/webatrice/index.html) preloads the first two. | Medium. Fewer weights or system fonts can change wrapping and column alignment. Check translated screens, numbers and preload paths. |
 
