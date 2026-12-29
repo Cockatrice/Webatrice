@@ -33,6 +33,7 @@ export * from './gridNavigation';
 export * from './useGridRows';
 export * from './useListboxCombobox';
 export * from './useMergedRefs';
+export * from './useNativePickerEscape';
 export * from './useCanOverrideGameRestrictions';
 export * from './useDialogFocus';
 export { isModalOpen } from './modalStack';
