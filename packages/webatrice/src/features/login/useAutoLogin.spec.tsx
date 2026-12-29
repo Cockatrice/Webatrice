@@ -5,24 +5,16 @@ vi.mock('../../feature-widgets/known-hosts/useKnownHosts');
 // Stub the KnownHosts UI so importing the widget barrel doesn't drag MUI in.
 vi.mock('../../feature-widgets/known-hosts/KnownHosts', () => ({ default: () => null }));
 
-type AnyRecord = Record<string, any>;
-
 let useAutoLoginModule: typeof import('./useAutoLogin');
-let getSettingsMock: any;
-let getKnownHostsMock: any;
-let makeSettings: (o?: AnyRecord) => AnyRecord;
-let makeHost: (o?: AnyRecord) => AnyRecord;
+let settings: typeof import('../../hooks/__mocks__/useSettings');
+let hosts: typeof import('../../feature-widgets/known-hosts/__mocks__/useKnownHosts');
 
 beforeEach(async () => {
   // Fresh module graph per test so autoLoginGate.hasChecked resets.
   vi.resetModules();
   useAutoLoginModule = await import('./useAutoLogin');
-  const settingsMockModule = await import('../../hooks/__mocks__/useSettings');
-  const hostsMockModule = await import('../../feature-widgets/known-hosts/__mocks__/useKnownHosts');
-  getSettingsMock = settingsMockModule.getSettings;
-  getKnownHostsMock = hostsMockModule.getKnownHosts;
-  makeSettings = settingsMockModule.makeSettings as any;
-  makeHost = hostsMockModule.makeHost as any;
+  settings = await import('../../hooks/__mocks__/useSettings');
+  hosts = await import('../../feature-widgets/known-hosts/__mocks__/useKnownHosts');
 });
 
 interface ConfigureOptions {
@@ -38,11 +30,11 @@ const configure = ({
   hashedPassword = undefined,
   userName = 'joe',
 }: ConfigureOptions) => {
-  const settings = makeSettings({ autoConnect });
-  const host = makeHost({ remember, hashedPassword, userName, lastSelected: true });
+  const savedSettings = settings.makeSettings({ autoConnect });
+  const host = hosts.makeHost({ remember, hashedPassword, userName, lastSelected: true });
 
-  getSettingsMock.mockResolvedValue(settings);
-  getKnownHostsMock.mockResolvedValue({ hosts: [host], selectedHost: host });
+  settings.getSettings.mockResolvedValue(savedSettings);
+  hosts.getKnownHosts.mockResolvedValue({ hosts: [host], selectedHost: host });
 };
 
 describe('useAutoLogin', () => {
@@ -98,12 +90,12 @@ describe('useAutoLogin', () => {
     const onLogin = vi.fn();
     configure({ autoConnect: true, remember: true, hashedPassword: 'hp' });
     let release!: () => void;
-    getSettingsMock.mockReturnValue(new Promise(resolve => {
-      release = () => resolve(makeSettings({ autoConnect: true }));
+    settings.getSettings.mockReturnValue(new Promise(resolve => {
+      release = () => resolve(settings.makeSettings({ autoConnect: true }));
     }));
     renderHook(() => useAutoLoginModule.useAutoLogin(onLogin, false));
-    const host = makeHost({ host: 'new.example', remember: false });
-    getKnownHostsMock.mockResolvedValue({ hosts: [host], selectedHost: host });
+    const host = hosts.makeHost({ host: 'new.example', remember: false });
+    hosts.getKnownHosts.mockResolvedValue({ hosts: [host], selectedHost: host });
     release();
     await waitFor(() => expect(useAutoLoginModule.autoLoginGate.hasChecked).toBe(true));
     expect(onLogin).not.toHaveBeenCalled();

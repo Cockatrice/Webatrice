@@ -1,8 +1,9 @@
+import { isUint8Array } from 'node:util/types';
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
-import { server } from '@cockatrice/datatrice';
+import { isSerializable, server } from '@cockatrice/datatrice';
 import { ServerInfo_User_UserLevelFlag as Flag } from '@cockatrice/sockatrice/generated';
 
-import { rootReducerMap, type RootState } from '@app/store';
+import { rootReducerMap, shortcuts } from '@app/store';
 import { connectedState, makeUser } from '../../__test-utils__';
 import { lookupUserAvatar, UserAvatarService } from './UserAvatarService';
 
@@ -11,10 +12,15 @@ const PNG = new Uint8Array([137, 80, 78, 71, 1, 2, 3]);
 function setup(options: { batchSize?: number; intervalMs?: number } = {}) {
   const store = configureStore({
     reducer: combineReducers(rootReducerMap),
+    middleware: (getDefault) => getDefault({
+      // The action reducer's structuredClone creates byte arrays outside Vitest's VM.
+      serializableCheck: { isSerializable: (value: unknown) => isSerializable(value) || isUint8Array(value) },
+    }),
     preloadedState: {
       ...connectedState,
+      shortcuts: shortcuts.shortcutsSlice.getInitialState(),
       server: {
-        ...connectedState.server!,
+        ...connectedState.server,
         user: makeUser({ name: 'me', avatarBmp: PNG }),
         users: {
           me: makeUser({ name: 'me' }),
@@ -22,7 +28,7 @@ function setup(options: { batchSize?: number; intervalMs?: number } = {}) {
           alice: makeUser({ name: 'alice', userLevel: Flag.IsRegistered }),
         },
       },
-    } as RootState,
+    },
   });
   const request = vi.fn();
   const service = new UserAvatarService(store, request, options);

@@ -10,75 +10,60 @@ export interface ObservedAction {
 }
 
 const T = games.Types;
-const PROPERTIES_UPDATED = games.Actions.playerPropertiesUpdated.type;
 
 const DISCONNECTED_PING = -1;
 
-type Payload = { gameId: number; playerId: number };
-
 export function gameEventSound(action: ObservedAction, before: GamesState, after: GamesState): SoundName | null {
-  const payload = action.payload as Payload & Record<string, unknown>;
-  switch (action.type) {
-    case T.ACTIVE_PHASE_SET:
-      return PHASE_SOUNDS[(payload as unknown as { phase: number }).phase] ?? null;
-
-    case T.CARDS_DRAWN:
-      return 'draw_card';
-
-    case T.CARD_MOVED:
-      return moveSound(payload);
-
-    case T.CARD_ATTR_CHANGED: {
-      const { attribute, attrValue } = payload.data as { attribute?: number; attrValue?: string };
-      if (attribute !== CardAttribute.AttrTapped) {
-        return null;
-      }
-      return attrValue === '1' ? 'tap_card' : 'untap_card';
-    }
-
-    case T.ZONE_SHUFFLED:
-      return 'shuffle';
-
-    case T.DIE_ROLLED:
-      return 'roll_dice';
-
-    case T.COUNTER_SET: {
-      const { counterId } = payload.data as { counterId: number };
-      const counter = before.games[payload.gameId]?.players[payload.playerId]?.counters[counterId];
-      return counter?.name === 'life' ? 'life_change' : null;
-    }
-
-    case T.PLAYER_JOINED: {
-      const { playerProperties } = payload as unknown as { playerProperties: { playerId: number; spectator: boolean } };
-      if (before.games[payload.gameId]?.players[playerProperties.playerId]) {
-        return null;
-      }
-      return playerProperties.spectator ? 'spectator_join' : 'player_join';
-    }
-
-    case T.PLAYER_LEFT: {
-      const leaver = before.games[payload.gameId]?.players[payload.playerId];
-      if (!leaver) {
-        return null;
-      }
-      return leaver.properties.spectator ? 'spectator_leave' : 'player_leave';
-    }
-
-    case PROPERTIES_UPDATED:
-      return propertiesSound(payload, before, after);
-
-    default:
-      return null;
+  if (games.Actions.activePhaseSet.match(action)) {
+    return PHASE_SOUNDS[action.payload.phase] ?? null;
   }
+  if (games.Actions.cardsDrawn.match(action)) {
+    return 'draw_card';
+  }
+  if (games.Actions.cardMoved.match(action)) {
+    return moveSound(action.payload);
+  }
+  if (games.Actions.cardAttrChanged.match(action)) {
+    const { attribute, attrValue } = action.payload.data;
+    if (attribute !== CardAttribute.AttrTapped) {
+      return null;
+    }
+    return attrValue === '1' ? 'tap_card' : 'untap_card';
+  }
+  if (games.Actions.zoneShuffled.match(action)) {
+    return 'shuffle';
+  }
+  if (games.Actions.dieRolled.match(action)) {
+    return 'roll_dice';
+  }
+  if (games.Actions.counterSet.match(action)) {
+    const { gameId, playerId, data } = action.payload;
+    const counter = before.games[gameId]?.players[playerId]?.counters[data.counterId];
+    return counter?.name === 'life' ? 'life_change' : null;
+  }
+  if (games.Actions.playerJoined.match(action)) {
+    const { gameId, playerProperties } = action.payload;
+    if (before.games[gameId]?.players[playerProperties.playerId]) {
+      return null;
+    }
+    return playerProperties.spectator ? 'spectator_join' : 'player_join';
+  }
+  if (games.Actions.playerLeft.match(action)) {
+    const { gameId, playerId } = action.payload;
+    const leaver = before.games[gameId]?.players[playerId];
+    if (!leaver) {
+      return null;
+    }
+    return leaver.properties.spectator ? 'spectator_leave' : 'player_leave';
+  }
+  if (games.Actions.playerPropertiesUpdated.match(action)) {
+    return propertiesSound(action.payload, before, after);
+  }
+  return null;
 }
 
-function moveSound(payload: Payload & Record<string, unknown>): SoundName | null {
-  const { startPlayerId, startZone, targetPlayerId, targetZone } = payload.data as {
-    startPlayerId: number;
-    startZone: string;
-    targetPlayerId: number;
-    targetZone: string;
-  };
+function moveSound(payload: ReturnType<typeof games.Actions.cardMoved>['payload']): SoundName | null {
+  const { startPlayerId, startZone, targetPlayerId, targetZone } = payload.data;
   const target = targetZone || startZone;
   const ownerChanged = targetPlayerId >= 0 && startPlayerId >= 0 && targetPlayerId !== startPlayerId;
   if (ownerChanged && startPlayerId === payload.playerId) {
@@ -90,7 +75,11 @@ function moveSound(payload: Payload & Record<string, unknown>): SoundName | null
   return target === ZoneName.STACK ? 'play_card' : null;
 }
 
-function propertiesSound(payload: Payload, before: GamesState, after: GamesState): SoundName | null {
+function propertiesSound(
+  payload: ReturnType<typeof games.Actions.playerPropertiesUpdated>['payload'],
+  before: GamesState,
+  after: GamesState,
+): SoundName | null {
   const { gameId, playerId } = payload;
   const was = before.games[gameId]?.players[playerId]?.properties;
   const now = after.games[gameId]?.players[playerId]?.properties;

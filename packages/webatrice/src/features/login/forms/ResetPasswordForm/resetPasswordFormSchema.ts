@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { TFunction } from 'i18next';
-import type { HostDTO } from '@app/services';
+import { requiredHost } from '../requiredHost';
 
 export const buildResetPasswordFormSchema = (t: TFunction) =>
   z
@@ -12,9 +12,7 @@ export const buildResetPasswordFormSchema = (t: TFunction) =>
         .min(1, t('Common.validation.required'))
         .min(8, t('Common.validation.minChars', { count: 8 })),
       passwordAgain: z.string().min(1, t('Common.validation.required')),
-      selectedHost: z.custom<HostDTO>((v) => v !== undefined && v !== null, {
-        message: t('Common.validation.required'),
-      }),
+      selectedHost: requiredHost(t('Common.validation.required')),
     })
     .refine((data) => data.newPassword === data.passwordAgain, {
       path: ['passwordAgain'],

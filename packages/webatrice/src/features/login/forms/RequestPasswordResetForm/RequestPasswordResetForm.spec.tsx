@@ -1,19 +1,19 @@
+import type { ComponentProps } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
+import type { KnownHosts } from '@app/feature-widgets/known-hosts';
 import { renderWithProviders, disconnectedState } from '../../../../__test-utils__';
 import { makeHost } from '../../../../feature-widgets/known-hosts/__mocks__/useKnownHosts';
 
-const hoisted = vi.hoisted(() => ({
-  host: undefined as any,
-}));
+let pickedHost: ReturnType<typeof makeHost>;
 
 vi.mock('@app/feature-widgets/known-hosts', () => ({
-  KnownHosts: ({ value, onChange, disabled }: any) => (
+  KnownHosts: ({ value, onChange, disabled }: ComponentProps<typeof KnownHosts>) => (
     <button
       type="button"
       data-testid="pick-host"
       disabled={disabled}
-      onClick={() => onChange(hoisted.host)}
+      onClick={() => onChange(pickedHost)}
     >
       host:{value ? 'set' : 'unset'}
     </button>
@@ -25,7 +25,7 @@ import RequestPasswordResetForm from './RequestPasswordResetForm';
 import { server } from '@cockatrice/datatrice';
 
 beforeEach(() => {
-  hoisted.host = makeHost({ id: 1, userName: 'preset' });
+  pickedHost = makeHost({ id: 1, userName: 'preset' });
 });
 
 describe('RequestPasswordResetForm', () => {
@@ -82,7 +82,7 @@ describe('RequestPasswordResetForm', () => {
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledTimes(1);
     });
-    expect(onSubmit.mock.calls[0][0]).toMatchObject({ selectedHost: hoisted.host });
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ selectedHost: pickedHost });
   });
 
   test('does not submit when required fields are missing', async () => {
@@ -140,7 +140,7 @@ describe('RequestPasswordResetForm', () => {
     if (edit === 'account') {
       fireEvent.change(screen.getByLabelText('Common.label.username'), { target: { value: 'bob' } });
     } else if (edit === 'server') {
-      hoisted.host = makeHost({ id: 1, host: 'other.example', userName: 'preset' });
+      pickedHost = makeHost({ id: 1, host: 'other.example', userName: 'preset' });
       fireEvent.click(screen.getByTestId('pick-host'));
     }
     act(() => {

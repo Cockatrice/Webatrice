@@ -235,7 +235,7 @@ export function groupCards<M extends ZoneViewCardMetadata>(
         return -1;
       }
       const rank = (k: string) =>
-        k.length === 1 ? COLOR_KEY_ORDER.indexOf(k as never) : 10 + k.length;
+        k.length === 1 ? COLOR_KEY_ORDER.findIndex((color) => color === k) : 10 + k.length;
       return rank(a) - rank(b) || a.localeCompare(b);
     })
     .map((k) => ({

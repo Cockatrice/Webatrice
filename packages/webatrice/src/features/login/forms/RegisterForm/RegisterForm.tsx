@@ -9,7 +9,6 @@ import Typography from '@mui/material/Typography';
 import { CountryDropdown, InputField } from '@app/components';
 import { sameAccount, sameLoginHost } from '../credentialTarget';
 import { KnownHosts } from '@app/feature-widgets/known-hosts';
-import type { HostDTO } from '@app/services';
 import { server } from '@cockatrice/datatrice';
 import { useAppDispatch } from '@app/store';
 import { useRegisterForm } from './useRegisterForm';
@@ -50,7 +49,7 @@ const RegisterForm = ({ onSubmit }: RegisterFormProps) => {
     setError,
     getValues,
     watch,
-  } = useForm<RegisterFormValues>({
+  } = useForm({
     defaultValues: {
       userName: '',
       password: '',
@@ -59,7 +58,7 @@ const RegisterForm = ({ onSubmit }: RegisterFormProps) => {
       emailConfirm: '',
       realName: '',
       country: '',
-      selectedHost: undefined as unknown as HostDTO,
+      selectedHost: undefined,
     },
     resolver: zodResolver(schema),
   });

@@ -1,10 +1,6 @@
+import { makeHost } from '../../../../feature-widgets/known-hosts/__mocks__/useKnownHosts';
+import { t } from '../__test-utils__/schemaTranslation';
 import { buildRegisterFormSchema, type RegisterFormValues } from './registerFormSchema';
-
-// Identity-ish translator: returns the key (plus count for interpolation cases)
-const t = ((key: string, opts?: Record<string, unknown>) =>
-  opts && 'count' in opts ? `${key}:${opts.count}` : key) as any;
-
-const host = { id: 1, name: 'h', host: 'h', port: '4747' } as any;
 
 const baseValues = (overrides: Partial<RegisterFormValues> = {}): RegisterFormValues =>
   ({
@@ -15,9 +11,9 @@ const baseValues = (overrides: Partial<RegisterFormValues> = {}): RegisterFormVa
     emailConfirm: '',
     realName: '',
     country: '',
-    selectedHost: host,
+    selectedHost: makeHost({ name: 'h', host: 'h' }),
     ...overrides,
-  }) as RegisterFormValues;
+  });
 
 describe('buildRegisterFormSchema — email not required', () => {
   const schema = buildRegisterFormSchema(t, false);
@@ -44,9 +40,14 @@ describe('buildRegisterFormSchema — email not required', () => {
     }
   });
 
-  test('rejects a missing selectedHost', () => {
-    const result = schema.safeParse(baseValues({ selectedHost: undefined as any }));
+  test.each([undefined, null])('rejects a missing selectedHost (%s)', (selectedHost) => {
+    const result = schema.safeParse({ ...baseValues(), selectedHost });
     expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toContainEqual(expect.objectContaining({
+        path: ['selectedHost'], message: 'Common.validation.required',
+      }));
+    }
   });
 
   test('allows empty email when email is not required', () => {

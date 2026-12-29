@@ -8,7 +8,6 @@ import Typography from '@mui/material/Typography';
 import { InputField } from '@app/components';
 import { sameAccount, sameLoginHost } from '../credentialTarget';
 import { KnownHosts } from '@app/feature-widgets/known-hosts';
-import type { HostDTO } from '@app/services';
 import { useResetPasswordForm } from './useResetPasswordForm';
 
 import {
@@ -28,13 +27,13 @@ const ResetPasswordForm = ({ onSubmit, userName }: ResetPasswordFormProps) => {
   const { t } = useTranslation();
   const { errorMessage } = useResetPasswordForm();
 
-  const { control, handleSubmit, getValues, setValue } = useForm<ResetPasswordFormValues>({
+  const { control, handleSubmit, getValues, setValue } = useForm({
     defaultValues: {
       userName: userName ?? '',
       token: '',
       newPassword: '',
       passwordAgain: '',
-      selectedHost: undefined as unknown as HostDTO,
+      selectedHost: undefined,
     },
     resolver: zodResolver(buildResetPasswordFormSchema(t)),
   });

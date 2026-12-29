@@ -3,7 +3,7 @@ import { server } from '@cockatrice/datatrice';
 import { Event_UserMessageSchema } from '@cockatrice/sockatrice/generated';
 
 import { connectedState, makeUser } from '../../__test-utils__';
-import type { RootState } from '@app/store';
+import { shortcuts, type RootState } from '@app/store';
 import { chatFilterVerdicts, visiblePrivateMessages } from '@app/utils';
 
 import { incomingChatPeer } from './incomingChat';
@@ -14,8 +14,9 @@ const message = (senderName: string) => ({
 });
 const stateWith = (list: ReturnType<typeof message>[]): RootState => ({
   ...connectedState,
-  server: { ...connectedState.server!, users: { alice: makeUser({ name: 'alice', userLevel: 1 }) }, messages: { alice: list } },
-} as RootState);
+  shortcuts: shortcuts.shortcutsSlice.getInitialState(),
+  server: { ...connectedState.server, users: { alice: makeUser({ name: 'alice', userLevel: 1 }) }, messages: { alice: list } },
+});
 const action = server.Actions.userMessage({ messageData: message('alice'), timeReceived: 0 });
 
 describe('incomingChatPeer', () => {

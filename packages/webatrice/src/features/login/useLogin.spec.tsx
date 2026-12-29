@@ -31,6 +31,7 @@ vi.mock('react-i18next', async (orig) => {
 });
 
 import { forgetPassword, useKnownHosts } from '../../feature-widgets/known-hosts/useKnownHosts';
+import type { LoginFormValues } from './forms/LoginForm/loginFormSchema';
 import { useLogin } from './useLogin';
 import { loginAttempt } from './loginAttempt';
 
@@ -42,10 +43,7 @@ function setup(preloadedState: Partial<RootState>) {
     makeKnownHostsHook({ update: hostsUpdate }),
   );
   const webClient = createMockWebClient();
-  const store = createStore<RootState>({
-    reducer: reducer as never,
-    preloadedState: preloadedState as never,
-  });
+  const store = createStore<RootState>({ reducer, preloadedState });
   vi.mocked(webClient.request.authentication.login).mockImplementation(({ host, port }) => {
     store.dispatch(server.Actions.connectionAttempted());
     Object.assign(webClient.socket, { target: { host, port } });
@@ -63,11 +61,12 @@ function setup(preloadedState: Partial<RootState>) {
   return { result, rerender, unmount, webClient, store, hostsUpdate };
 }
 
-const makeLoginValues = (overrides: any = {}) => ({
+const makeLoginValues = (overrides: Partial<LoginFormValues> = {}): LoginFormValues => ({
   userName: 'user',
   password: 'pw',
   remember: false,
-  selectedHost: makeHost({ host: 'h.example', port: '1' } as any),
+  autoConnect: false,
+  selectedHost: makeHost({ host: 'h.example', port: '1' }),
   ...overrides,
 });
 
@@ -132,7 +131,7 @@ describe('useLogin', () => {
       });
       expect(result.current.loginFailed).toBe(true);
 
-      const other = makeHost({ id: 2, host: 'other.example', port: '443' } as any);
+      const other = makeHost({ id: 2, host: 'other.example', port: '443' });
       vi.mocked(useKnownHosts).mockReturnValue(
         makeKnownHostsHook({ value: { hosts: [other], selectedHost: other } }),
       );
@@ -162,9 +161,9 @@ describe('useLogin', () => {
     const { result } = setup({
       ...disconnectedState,
       server: {
-        ...(disconnectedState.server as any),
+        ...disconnectedState.server,
         status: {
-          ...(disconnectedState.server as any).status,
+          ...disconnectedState.server.status,
           description: 'welcome',
         },
       },
@@ -192,12 +191,12 @@ describe('useLogin', () => {
     const host = makeHost({ userName: 'joe', hashedPassword: 'hp' });
 
     act(() => {
-      result.current.handleLogin({
+      result.current.handleLogin(makeLoginValues({
         userName: 'joe',
         password: '',
         remember: true,
         selectedHost: host,
-      } as any);
+      }));
     });
 
     const call = vi.mocked(webClient.request.authentication.login).mock.calls[0][0];
@@ -219,7 +218,7 @@ describe('useLogin', () => {
       .toBe(expected ? host.hashedPassword : undefined);
   });
 
-  it.each([undefined, 'legacyHash', 'direct'])(
+  it.each([undefined, 'legacyHash', 'direct'] as const)(
     'sends no credential when Save password is off and the password is blank (permission: %s)', allowWeakerSignIn => {
       const { result, webClient } = setup(disconnectedState);
       const selectedHost = makeHost({ userName: 'alice', remember: true, hashedPassword: '$scrypt$saved-verifier' });
@@ -412,11 +411,13 @@ describe('useLogin', () => {
       result.current.handleRegistrationDialogSubmit({
         userName: 'newcomer',
         password: 'pw',
+        passwordConfirm: 'pw',
         email: 'a@b.com',
+        emailConfirm: 'a@b.com',
         country: 'US',
         realName: 'Real Name',
-        selectedHost: makeHost() as any,
-      } as any);
+        selectedHost: makeHost(),
+      });
     });
 
     const call = vi.mocked(webClient.request.authentication.register).mock.calls[0][0];
@@ -442,11 +443,13 @@ describe('useLogin', () => {
         ctx.result.current.handleRegistrationDialogSubmit({
           userName: 'newcomer',
           password: 'secret',
+          passwordConfirm: 'secret',
           email: 'a@b.com',
+          emailConfirm: 'a@b.com',
           country: 'US',
           realName: '',
           selectedHost: makeHost({ host: pending.host, port: pending.port }),
-        } as any);
+        });
       });
       act(() => {
         ctx.store.dispatch({ type: server.Types.ACCOUNT_AWAITING_ACTIVATION, payload: { options: pending } });
@@ -550,9 +553,9 @@ describe('useLogin', () => {
     const { result } = setup({
       ...disconnectedState,
       server: {
-        ...(disconnectedState.server as any),
+        ...disconnectedState.server,
         status: {
-          ...(disconnectedState.server as any).status,
+          ...disconnectedState.server.status,
           description: 'hello',
         },
       },
@@ -569,10 +572,10 @@ describe('useLogin', () => {
     const { result } = setup({
       ...disconnectedState,
       server: {
-        ...(disconnectedState.server as any),
+        ...disconnectedState.server,
         connectUnreachable: true,
         status: {
-          ...(disconnectedState.server as any).status,
+          ...disconnectedState.server.status,
           description: 'Connection Closed',
         },
       },
@@ -586,10 +589,10 @@ describe('useLogin', () => {
     const { result } = setup({
       ...disconnectedState,
       server: {
-        ...(disconnectedState.server as any),
+        ...disconnectedState.server,
         connectUnreachable: false,
         status: {
-          ...(disconnectedState.server as any).status,
+          ...disconnectedState.server.status,
           description: 'Connection Failed',
         },
       },
@@ -607,10 +610,10 @@ describe('useLogin', () => {
     const { result } = setup({
       ...disconnectedState,
       server: {
-        ...(disconnectedState.server as any),
+        ...disconnectedState.server,
         loginFailureCode,
         status: {
-          ...(disconnectedState.server as any).status,
+          ...disconnectedState.server.status,
           description: 'Login failed: something',
         },
       },
@@ -641,7 +644,7 @@ describe('useLogin', () => {
     const { result } = setup({
       ...disconnectedState,
       server: {
-        ...disconnectedState.server!,
+        ...disconnectedState.server,
         loginFailureCode: Response_ResponseCode.RespTooManyRequests,
         loginDeniedEndTime: deadline,
       },
@@ -656,7 +659,7 @@ describe('useLogin', () => {
       const { result } = setup({
         ...disconnectedState,
         server: {
-          ...disconnectedState.server!,
+          ...disconnectedState.server,
           loginFailureCode: Response_ResponseCode.RespTooManyRequests,
           loginDeniedEndTime,
         },
@@ -669,19 +672,19 @@ describe('useLogin', () => {
     const { result } = setup({
       ...connectedState,
       server: {
-        ...connectedState.server!,
+        ...connectedState.server,
         loginFailureCode: Response_ResponseCode.RespTooManyRequests,
         loginDeniedEndTime: 1800000000,
       },
     });
-    expect(result.current.description).toBe(connectedState.server?.status.description);
+    expect(result.current.description).toBe(connectedState.server.status.description);
     expect(result.current.showDescription()).toBe(false);
   });
 
   it('offers the password reset only for a password-change-required rejection', () => {
     const rejectedWith = (loginFailureCode: number) => setup({
       ...disconnectedState,
-      server: { ...(disconnectedState.server as any), loginFailureCode },
+      server: { ...disconnectedState.server, loginFailureCode },
     }).result.current.passwordChangeRequired;
 
     expect(rejectedWith(Response_ResponseCode.RespPasswordChangeRequired)).toBe(true);
@@ -692,7 +695,7 @@ describe('useLogin', () => {
     const { result } = setup({
       ...connectedState,
       server: {
-        ...(connectedState.server as any),
+        ...connectedState.server,
         loginFailureCode: Response_ResponseCode.RespPasswordChangeRequired,
       },
     });
@@ -704,11 +707,11 @@ describe('useLogin', () => {
     const { result } = setup({
       ...disconnectedState,
       server: {
-        ...(disconnectedState.server as any),
+        ...disconnectedState.server,
         loginFailureCode: Response_ResponseCode.RespClientUpdateRequired,
         loginDeniedReason: 'Upgrade your client',
         status: {
-          ...(disconnectedState.server as any).status,
+          ...disconnectedState.server.status,
           description: 'Login failed: missing features',
         },
       },
@@ -721,9 +724,9 @@ describe('useLogin', () => {
     const { result } = setup({
       ...disconnectedState,
       server: {
-        ...(disconnectedState.server as any),
+        ...disconnectedState.server,
         status: {
-          ...(disconnectedState.server as any).status,
+          ...disconnectedState.server.status,
           description: 'Protocol version mismatch: 15',
         },
       },
@@ -806,7 +809,7 @@ describe('useLogin', () => {
     const { result } = setup({
       ...connectedState,
       server: {
-        ...(connectedState.server as any),
+        ...connectedState.server,
         connectUnreachable: true,
       },
     });

@@ -1,15 +1,16 @@
-import type { TFunction } from 'i18next';
+import { createInstance } from 'i18next';
 import { Response_ResponseCode } from '@cockatrice/sockatrice/generated';
 import { loginFailureMessage, type LoginRejection } from './loginFailureMessage';
 import en from './Login.i18n.json';
 
-const t = ((key: string, values: Record<string, unknown> = {}) => {
-  const template = key.split('.').reduce<any>((node, part) => node?.[part], en);
-  if (typeof template !== 'string') {
+const t = await createInstance().init({
+  lng: 'en',
+  resources: { en: { translation: en } },
+  interpolation: { prefix: '{', suffix: '}', escapeValue: false },
+  parseMissingKeyHandler: (key) => {
     throw new Error(`Missing translation ${key}`);
-  }
-  return template.replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
-}) as unknown as TFunction;
+  },
+});
 
 const message = (code: number, details: Partial<LoginRejection> = {}) => loginFailureMessage(t, {
   code,

@@ -8,7 +8,6 @@ import Typography from '@mui/material/Typography';
 
 import { InputField } from '@app/components';
 import { KnownHosts } from '@app/feature-widgets/known-hosts';
-import type { HostDTO } from '@app/services';
 import { sameAccount, sameLoginHost } from '../credentialTarget';
 import { useRequestPasswordResetForm } from './useRequestPasswordResetForm';
 
@@ -36,11 +35,11 @@ const RequestPasswordResetForm = ({ onSubmit, skipTokenRequest }: RequestPasswor
 
   const schema = useMemo(() => buildRequestPasswordResetFormSchema(t, isMFA), [t, isMFA]);
 
-  const { control, handleSubmit, setValue, watch, getValues } = useForm<RequestPasswordResetFormValues>({
+  const { control, handleSubmit, setValue, watch, getValues } = useForm({
     defaultValues: {
       userName: '',
       email: '',
-      selectedHost: undefined as unknown as HostDTO,
+      selectedHost: undefined,
     },
     resolver: zodResolver(schema),
   });

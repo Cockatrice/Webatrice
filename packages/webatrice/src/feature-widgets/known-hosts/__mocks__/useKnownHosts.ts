@@ -13,9 +13,9 @@ export const makeHost = (overrides: Partial<HostDTO> = {}): HostDTO =>
     userName: undefined,
     hashedPassword: undefined,
     remember: false,
-    save: vi.fn(),
+    save: vi.fn<HostDTO['save']>(),
     ...overrides,
-  }) as unknown as HostDTO;
+  });
 
 export const makeKnownHostsValue = (overrides: Partial<KnownHostsValue> = {}): KnownHostsValue => {
   const host = makeHost();
@@ -26,12 +26,12 @@ export const makeKnownHostsHook = (overrides: Partial<KnownHostsHook> = {}): Kno
   ({
     status: LoadingState.READY,
     value: makeKnownHostsValue(),
-    select: vi.fn().mockResolvedValue(undefined),
-    add: vi.fn(),
-    update: vi.fn(),
-    remove: vi.fn().mockResolvedValue(undefined),
+    select: vi.fn<KnownHostsHook['select']>().mockResolvedValue(undefined),
+    add: vi.fn<KnownHostsHook['add']>(),
+    update: vi.fn<KnownHostsHook['update']>(),
+    remove: vi.fn<KnownHostsHook['remove']>().mockResolvedValue(undefined),
     ...overrides,
-  }) as KnownHostsHook;
+  });
 
 export const useKnownHosts = vi.fn<() => KnownHostsHook>(() => makeKnownHostsHook());
 

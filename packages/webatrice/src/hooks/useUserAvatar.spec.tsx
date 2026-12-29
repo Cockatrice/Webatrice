@@ -1,11 +1,12 @@
+import { isUint8Array } from 'node:util/types';
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { act, screen } from '@testing-library/react';
-import { server } from '@cockatrice/datatrice';
+import { isSerializable, server } from '@cockatrice/datatrice';
 import { ServerInfo_User_UserLevelFlag as Flag } from '@cockatrice/sockatrice/generated';
 
 import { Avatar, UserAvatarProvider } from '@app/components';
 import { endSession } from '@app/services/session';
-import { rootReducerMap, type RootState } from '@app/store';
+import { rootReducerMap, shortcuts } from '@app/store';
 import { connectedState, makeUser, renderWithProviders } from '../__test-utils__';
 
 const PNG = new Uint8Array([137, 80, 78, 71]);
@@ -13,13 +14,18 @@ const PNG = new Uint8Array([137, 80, 78, 71]);
 function plainStore() {
   return configureStore({
     reducer: combineReducers(rootReducerMap),
+    middleware: (getDefault) => getDefault({
+      // The action reducer's structuredClone creates byte arrays outside Vitest's VM.
+      serializableCheck: { isSerializable: (value: unknown) => isSerializable(value) || isUint8Array(value) },
+    }),
     preloadedState: {
       ...connectedState,
+      shortcuts: shortcuts.shortcutsSlice.getInitialState(),
       server: {
-        ...connectedState.server!,
+        ...connectedState.server,
         users: { alice: makeUser({ name: 'alice', userLevel: Flag.IsRegistered }) },
       },
-    } as RootState,
+    },
   });
 }
 

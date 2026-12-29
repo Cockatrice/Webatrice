@@ -12,7 +12,7 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
     observe() {}
     unobserve() {}
     disconnect() {}
-  } as never;
+  };
 }
 if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = function scrollIntoView() {};
@@ -107,12 +107,15 @@ function installMockWebSocket(): void {
   const MockWS = vi.fn(function MockWebSocket(url: string) {
     currentMockInstance = makeMockInstance(url);
     return currentMockInstance;
-  }) as unknown as typeof WebSocket;
-  (MockWS as unknown as { CONNECTING: number }).CONNECTING = 0;
-  (MockWS as unknown as { OPEN: number }).OPEN = 1;
-  (MockWS as unknown as { CLOSING: number }).CLOSING = 2;
-  (MockWS as unknown as { CLOSED: number }).CLOSED = 3;
-  globalThis.WebSocket = MockWS;
+  });
+  const states = {
+    CONNECTING: 0,
+    OPEN: 1,
+    CLOSING: 2,
+    CLOSED: 3,
+  } satisfies Pick<typeof WebSocket, 'CONNECTING' | 'OPEN' | 'CLOSING' | 'CLOSED'>;
+  // The mock implements only the socket surface used by WebClient.
+  globalThis.WebSocket = Object.assign(MockWS, states) as unknown as typeof WebSocket;
 }
 
 export function openMockWebSocket(): void {

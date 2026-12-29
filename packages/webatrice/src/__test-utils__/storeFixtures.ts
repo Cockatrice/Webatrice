@@ -8,7 +8,9 @@ import type { RootState } from '../store';
 const makeUser: typeof makeUpstreamUser = (overrides = {}) =>
   makeUpstreamUser({ name: 'testUser', ...overrides });
 
-export const disconnectedState: Partial<RootState> = {
+type FixtureState = Pick<RootState, 'server' | 'rooms' | 'games' | 'action'>;
+
+export const disconnectedState: FixtureState = {
   server: {
     initialized: false,
     sessionEpoch: 0,
@@ -71,10 +73,10 @@ export const disconnectedState: Partial<RootState> = {
   action: { type: null, payload: null, meta: null, error: false, count: 0 },
 };
 
-export const connectedState: Partial<RootState> = {
+export const connectedState: FixtureState = {
   ...disconnectedState,
   server: {
-    ...(disconnectedState.server as any),
+    ...disconnectedState.server,
     initialized: true,
     status: {
       connectionAttemptMade: true,
@@ -93,25 +95,25 @@ export const connectedState: Partial<RootState> = {
   },
 };
 
-export const connected31State: Partial<RootState> = {
+export const connected31State: FixtureState = {
   ...connectedState,
   server: {
-    ...(connectedState.server as any),
-    info: { ...(connectedState.server as any).info, version: '3.1.0 (2026-05-08)' },
+    ...connectedState.server,
+    info: { ...connectedState.server.info, version: '3.1.0 (2026-05-08)' },
   },
 };
 
-export const connectedWithRoomsState: Partial<RootState> = {
+export const connectedWithRoomsState: FixtureState = {
   ...connectedState,
   server: {
-    ...(connectedState.server as any),
+    ...connectedState.server,
     users: {
       testUser: makeUser(),
       otherUser: makeUser({ name: 'otherUser' }),
     },
   },
   rooms: {
-    ...(disconnectedState.rooms as any),
+    ...disconnectedState.rooms,
     rooms: {
       1: {
         info: create(ServerInfo_RoomSchema, { roomId: 1, name: 'Main Room', description: 'The main room', autoJoin: true }),

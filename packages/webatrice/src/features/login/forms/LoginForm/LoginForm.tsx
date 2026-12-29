@@ -16,7 +16,12 @@ import LoginField from './LoginField';
 import LoginCheckbox from './LoginCheckbox';
 import { useLoginProgress } from '../../useLoginProgress';
 import type { LoginPhase, LoginStepId, LoginStepState } from '../../loginProgress';
-import { buildLoginFormSchema, type LoginFormValues } from './loginFormSchema';
+import {
+  buildLoginFormSchema,
+  type LoginFormInput,
+  type LoginFormOutput,
+  type LoginFormValues,
+} from './loginFormSchema';
 
 export type { LoginFormValues };
 
@@ -80,7 +85,7 @@ function StepIcon({ state }: { state: LoginStepState }) {
 }
 
 interface LoginFormBodyProps extends LoginFormProps {
-  form: UseFormReturn<LoginFormValues>;
+  form: UseFormReturn<LoginFormInput, unknown, LoginFormOutput>;
 }
 
 const LoginFormBody = ({
@@ -310,13 +315,13 @@ const LoginForm = (props: LoginFormProps) => {
   const knownHosts = useKnownHosts();
   const settings = useSettings();
 
-  const form = useForm<LoginFormValues>({
+  const form = useForm({
     defaultValues: {
       userName: knownHosts.value?.selectedHost?.userName ?? '',
       password: '',
       remember: Boolean(knownHosts.value?.selectedHost?.remember),
       autoConnect: Boolean(settings.value?.autoConnect),
-      selectedHost: knownHosts.value?.selectedHost as HostDTO,
+      selectedHost: knownHosts.value?.selectedHost,
     },
     resolver: zodResolver(buildLoginFormSchema(t)),
   });

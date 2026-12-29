@@ -5,7 +5,6 @@ import { makeSettingsHook, makeSettings } from '../../../../hooks/__mocks__/useS
 import { makeKnownHostsHook, makeHost } from '../../../../feature-widgets/known-hosts/__mocks__/useKnownHosts';
 
 const hoisted = vi.hoisted(() => ({
-  mockWebClient: undefined as any,
   mockUseSettings: vi.fn(),
   mockUseKnownHosts: vi.fn(),
 }));
@@ -19,7 +18,7 @@ vi.mock('@app/hooks', async (importOriginal) => {
 });
 vi.mock('@cockatrice/datatrice/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@cockatrice/datatrice/react')>();
-  return { ...actual, useWebClient: () => hoisted.mockWebClient };
+  return { ...actual, useWebClient: () => mockWebClient };
 });
 
 // @critical Stub KnownHosts; its effect would clobber preloaded testConnectionStatus
@@ -31,11 +30,7 @@ vi.mock('@app/feature-widgets/known-hosts', () => ({
 import LoginForm from './LoginForm';
 import { LoadingState } from '@app/hooks';
 
-beforeAll(() => {
-  const client = createMockWebClient();
-  (client.request.authentication as any).testConnection = vi.fn();
-  hoisted.mockWebClient = client;
-});
+const mockWebClient = createMockWebClient();
 
 describe('LoginForm — regression: settings.autoConnect is not clobbered by host state', () => {
   test('selecting a hashed-capable host with remember=false does NOT call settings.update', () => {
@@ -111,7 +106,7 @@ describe('LoginForm — regression: settings.autoConnect is not clobbered by hos
 describe('LoginForm — hashed-password gating', () => {
   const testedState = {
     ...disconnectedState,
-    server: { ...(disconnectedState.server as any), testConnectionStatus: 'success' as const },
+    server: { ...disconnectedState.server, testConnectionStatus: 'success' as const },
   };
 
   const renderWith = (host: ReturnType<typeof makeHost>) => {
@@ -221,7 +216,7 @@ describe('LoginForm — state-aware sign-in button', () => {
   const host = makeHost({ id: 1, supportsHashedPassword: true, lastSelected: true });
 
   const renderIn = (
-    server: Record<string, unknown>,
+    server: Partial<typeof disconnectedState.server>,
     props: Partial<{ disableSubmitButton: boolean; failed: boolean }> = {},
   ) => {
     hoisted.mockUseSettings.mockReturnValue(
@@ -237,7 +232,7 @@ describe('LoginForm — state-aware sign-in button', () => {
         disableSubmitButton={props.disableSubmitButton ?? false}
         failed={props.failed}
       />,
-      { preloadedState: { ...disconnectedState, server: { ...(disconnectedState.server as any), ...server } } }
+      { preloadedState: { ...disconnectedState, server: { ...disconnectedState.server, ...server } } }
     );
   };
 

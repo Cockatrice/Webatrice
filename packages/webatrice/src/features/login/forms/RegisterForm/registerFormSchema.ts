@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { TFunction } from 'i18next';
-import type { HostDTO } from '@app/services';
+import { requiredHost } from '../requiredHost';
 
 export const buildRegisterFormSchema = (t: TFunction, emailRequired: boolean) => {
   const required = t('Common.validation.required');
@@ -17,9 +17,7 @@ export const buildRegisterFormSchema = (t: TFunction, emailRequired: boolean) =>
         : z.string().trim().optional(),
       realName: z.string().trim().optional(),
       country: z.string().optional(),
-      selectedHost: z.custom<HostDTO>((v) => v !== undefined && v !== null, {
-        message: required,
-      }),
+      selectedHost: requiredHost(required),
     })
     .refine((data) => data.password === data.passwordConfirm, {
       path: ['passwordConfirm'],

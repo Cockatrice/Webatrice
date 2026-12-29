@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { TFunction } from 'i18next';
-import type { HostDTO } from '@app/services';
+import { requiredHost } from '../requiredHost';
 
 export const buildRequestPasswordResetFormSchema = (t: TFunction, isMFA: boolean) =>
   z.object({
@@ -8,9 +8,7 @@ export const buildRequestPasswordResetFormSchema = (t: TFunction, isMFA: boolean
     email: isMFA
       ? z.string().trim().min(1, t('Common.validation.required'))
       : z.string().trim().optional(),
-    selectedHost: z.custom<HostDTO>((v) => v !== undefined && v !== null, {
-      message: t('Common.validation.required'),
-    }),
+    selectedHost: requiredHost(t('Common.validation.required')),
   });
 
 export type RequestPasswordResetFormValues = z.infer<
