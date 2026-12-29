@@ -41,6 +41,7 @@ export function Tabs<T extends string>({ label, items, value, onChange, tabsId, 
     <div
       role={tabs ? 'tablist' : 'group'}
       aria-label={label}
+      tabIndex={-1} // Firefox makes a strip that scrolls a tab stop of its own.
       className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border-subtle px-5"
     >
       {items.map((item, index) => (
@@ -59,7 +60,7 @@ export function Tabs<T extends string>({ label, items, value, onChange, tabsId, 
           onKeyDown={(event) => onKeyDown(event, index)}
           onClick={() => onChange(item.value)}
           className={cx(
-            '-mb-px inline-flex h-9 shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-[13px] font-medium',
+            'inline-flex h-9 shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-[13px] font-medium',
             item.value === value ? 'border-accent text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary',
             'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
           )}
