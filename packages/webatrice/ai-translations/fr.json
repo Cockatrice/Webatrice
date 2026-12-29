@@ -452,7 +452,7 @@
   },
   "ReportUserDialog.gameIdPlaceholder": {
     "english": "(Optional) Enter game ID if available",
-    "text": "(Facultatif) Entrez l'ID de la partie si vous l'avez"
+    "text": "(Facultatif) ID de la partie, si connu"
   },
   "ReportUserDialog.gameIdTooltip": {
     "english": "If the report is related to a specific game, enter its ID.",
@@ -520,7 +520,7 @@
   },
   "ReportUserDialog.categoryLabel.cheating": {
     "english": "Cheating / Unsporting behavior",
-    "text": "Triche / Comportement antisportif"
+    "text": "Triche / Antijeu"
   },
   "ReportUserDialog.categoryLabel.bug_abuse": {
     "english": "Bug Abuse",
@@ -528,7 +528,7 @@
   },
   "ReportUserDialog.categoryLabel.harassment": {
     "english": "Harassment / Abuse",
-    "text": "Harcèlement / Comportement abusif"
+    "text": "Harcèlement / Abus"
   },
   "ReportUserDialog.categoryLabel.verbal_abuse": {
     "english": "Verbal Abuse",
@@ -3865,7 +3865,7 @@
   },
   "CardSearch.filter.subtypePlaceholder": {
     "english": "e.g. Elemental, or \"Human Warrior\" for both",
-    "text": "ex. : Elemental, ou \"Human Warrior\" pour les deux"
+    "text": "ex. : Elemental, \"Human Warrior\""
   },
   "CardSearch.filter.oracle": {
     "english": "Oracle text contains",
@@ -4037,7 +4037,11 @@
   },
   "CardSearchDock.filter.mode.withinIdentity": {
     "english": "Within commander",
-    "text": "Selon le commandant"
+    "text": "Commandant"
+  },
+  "CardSearchDock.filter.mode.includes": {
+    "english": "Includes",
+    "text": "Au moins"
   },
   "CardSearchDock.filter.types": {
     "english": "Card types",
@@ -6145,7 +6149,7 @@
   },
   "GameInvite.desktopPortRequired": {
     "english": "Set this server's desktop port in server settings to copy links or send invites.",
-    "text": "Indiquez le port de ce serveur pour l'application de bureau dans les paramètres du serveur pour copier des liens ou envoyer des invitations."
+    "text": "Pour copier des liens ou inviter, indiquez le port de l'application de bureau dans les paramètres du serveur."
   },
   "GameInvite.inviteSent": {
     "english": "Invitation sent to {name}",
@@ -6530,6 +6534,10 @@
   "SeatCard.counterBadge": {
     "english": "Counter {letter}: {count}",
     "text": "Marqueurs {letter} : {count}"
+  },
+  "ZoneStack.library": {
+    "english": "Library",
+    "text": "Biblio"
   },
   "ZoneStack.exile": {
     "english": "Exile",
@@ -8254,7 +8262,7 @@
   },
   "Reports.column.reportedUser": {
     "english": "Reported user",
-    "text": "Joueur signalé"
+    "text": "Signalé"
   },
   "Reports.column.status": {
     "english": "Status",
@@ -8358,7 +8366,7 @@
   },
   "Reports.thread.commentPlaceholder": {
     "english": "Add to your report (moderators will see it)",
-    "text": "Compléter votre signalement (visible par les modérateurs)"
+    "text": "Compléter (visible par les modérateurs)"
   },
   "Reports.thread.replyPlaceholder": {
     "english": "Comment to {name} (they will see it)",
@@ -8402,7 +8410,7 @@
   },
   "Reports.queue.searchPlaceholder": {
     "english": "Search reports",
-    "text": "Rechercher des signalements"
+    "text": "Rechercher"
   },
   "Reports.queue.filter": {
     "english": "Report status",
@@ -8822,7 +8830,7 @@
   },
   "QuickFilterBar.search": {
     "english": "Search game descriptions",
-    "text": "Rechercher dans les descriptions des parties"
+    "text": "Rechercher une partie"
   },
   "QuickFilterBar.format.all": {
     "english": "All",

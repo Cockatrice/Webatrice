@@ -120,8 +120,10 @@
         "SettingsUserInterface.doubleClickToPlay.label", "SettingsUserInterface.clickPlaysAllSelected.label",
         "SettingsUserInterface.focusCardViewSearchBar.label", "SettingsUserInterface.openDeckInNewTab.label",
         "CommandFailureNotices.deckUpload.serverError", "ServerNotices.idle.message", "ServerNotices.warning.title",
-        "JoinGameError.ignored", "GameInfo.spectators.notAllowed"
-      ]
+        "JoinGameError.ignored", "GameInfo.spectators.notAllowed",
+        "CardSearchDock.filter.mode.includes"
+      ],
+      "Right, but too long for its place": ["ZoneStack.library"]
     },
     "it": {
       "Says group by type": ["ZoneView.pileView"],
