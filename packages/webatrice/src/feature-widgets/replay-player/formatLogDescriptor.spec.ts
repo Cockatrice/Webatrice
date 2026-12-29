@@ -133,6 +133,20 @@ describe('translated game-log descriptors', () => {
     }
   });
 
+  it.each([
+    ['hand', 'from their hand', 'from Bob\'s hand'],
+    ['grave', 'from their graveyard', 'from Bob\'s graveyard'],
+    ['sb', 'from sideboard', 'from Bob\'s sideboard'],
+  ])('says whose %s a card came from', async (startZone, own, others) => {
+    const instance = await translator();
+    const from = (sourceOwner: typeof actor) => formatLogDescriptor({ kind: 'cardMoved', params: {
+      ...card, sourceOwner, targetOwner: sourceOwner, startZone, targetZone: 'rfg',
+      position: 0, targetPosition: 0, sourceCount: 2, targetCount: 1, faceDown: false,
+    } }, instance.t).text;
+    expect(from(actor)).toBe(`Alice exiles Bolt ${own}.`);
+    expect(from(other)).toBe(`Alice exiles Bolt ${others}.`);
+  });
+
   it('localizes counter and fallback labels while keeping real card names hoverable', async () => {
     const instance = await translator();
     instance.addResourceBundle('fr', 'translation', { GameLog: {

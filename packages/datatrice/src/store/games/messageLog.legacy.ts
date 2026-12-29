@@ -110,13 +110,13 @@ function fromContext(
     case ZoneName.TABLE:
       return { from: ' from play' };
     case ZoneName.GRAVE:
-      return { from: ' from their graveyard' };
+      return { from: ` from ${possessive} graveyard` };
     case ZoneName.EXILE:
       return { from: ' from exile' };
     case ZoneName.HAND:
-      return { from: ' from their hand' };
+      return { from: ` from ${possessive} hand` };
     case ZoneName.SIDEBOARD:
-      return { from: ' from sideboard' };
+      return { from: actingIsSourceOwner ? ' from sideboard' : ` from ${possessive} sideboard` };
     case ZoneName.STACK:
       return { from: ' from the stack' };
     case ZoneName.DECK: {

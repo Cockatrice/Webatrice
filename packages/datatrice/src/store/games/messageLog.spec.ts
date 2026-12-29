@@ -89,6 +89,15 @@ describe('formatCardMoved', () => {
     expect(msg?.text).toBe('Alice puts Bolt into play from their hand.');
   });
 
+  it.each([
+    ['hand', 'hand'], ['grave', 'graveyard'], ['sb', 'sideboard'],
+  ])('names the owner when a card leaves another player\'s %s', (startZone, name) => {
+    const msg = formatCardMoved(game, 1, create(Event_MoveCardSchema, {
+      cardId: 5, cardName: 'Bolt', startPlayerId: 2, startZone, targetPlayerId: 2, targetZone: 'rfg', newCardId: -1,
+    }), { resolvedCardName: 'Bolt' });
+    expect(msg?.text).toBe(`Alice exiles Bolt from Bob's ${name}.`);
+  });
+
   it('logs hand → stack as "plays" (Cockatrice parity)', () => {
     const msg = formatCardMoved(game, 1, create(Event_MoveCardSchema, {
       cardId: 5, cardName: 'Bolt',

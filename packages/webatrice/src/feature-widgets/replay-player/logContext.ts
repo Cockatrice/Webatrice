@@ -24,6 +24,8 @@ export function createLogContext(t: TFunction) {
     ? t(`GameLog.zone.${zones[zone]}.${owner ? 'own' : 'other'}`) : t('GameLog.zone.custom', { zone });
   const zoneLabelBare = (zone: string) => zones[zone]
     ? t(`GameLog.zone.${zones[zone]}.bare`) : t('GameLog.zone.custom', { zone });
+  // The zones whose line says whose they are. The library has its own texts, for its top and bottom.
+  const ownedSources = ['hand', 'graveyard', 'sideboard'];
   const counterKeys: Record<string, string> = {
     life: 'life', w: 'white', u: 'blue', b: 'black', r: 'red', g: 'green', x: 'colorless', storm: 'other',
   };
@@ -31,18 +33,19 @@ export function createLogContext(t: TFunction) {
     : counterKeys[name.toLowerCase()] ? t(`GameLog.counter.${counterKeys[name.toLowerCase()]}`) : name;
 
   const fromContext = (data: LogParamsByKind['cardMoved'], own: boolean, hasCardName: boolean) => {
+    const ownership = own ? 'own' : 'other';
+    const owner = playerName(data.sourceOwner);
     if (data.startZone === ZoneName.DECK) {
       const position = data.position === 0 ? 'top'
         : data.sourceCount > 0 && data.position === data.sourceCount ? 'bottom' : 'any';
-      const ownership = own ? 'own' : 'other';
-      const owner = playerName(data.sourceOwner);
       if (!hasCardName && position !== 'any') {
         return { nameOverride: t(`GameLog.sourceCard.${position}.${ownership}`, { owner }), from: '' };
       }
       return { from: t(`GameLog.source.library.${position}.${ownership}`, { owner }) };
     }
     const key = zones[data.startZone];
-    return { from: key ? t(`GameLog.source.${key}`) : t('GameLog.source.custom', { zone: data.startZone }) };
+    const source = ownedSources.includes(key) ? `${key}.${ownership}` : key;
+    return { from: source ? t(`GameLog.source.${source}`, { owner }) : t('GameLog.source.custom', { zone: data.startZone }) };
   };
   return {
     playerName, c, zoneLabelReveal, zoneLabelBare, displayCounterName, fromContext,

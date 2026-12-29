@@ -1201,10 +1201,19 @@
     "source": {
       "custom": " from custom zone ''{zone}''",
       "battlefield": " from play",
-      "graveyard": " from their graveyard",
+      "graveyard": {
+        "own": " from their graveyard",
+        "other": " from {owner}''s graveyard"
+      },
       "exile": " from exile",
-      "hand": " from their hand",
-      "sideboard": " from sideboard",
+      "hand": {
+        "own": " from their hand",
+        "other": " from {owner}''s hand"
+      },
+      "sideboard": {
+        "own": " from sideboard",
+        "other": " from {owner}''s sideboard"
+      },
       "stack": " from the stack",
       "library": {
         "top": {

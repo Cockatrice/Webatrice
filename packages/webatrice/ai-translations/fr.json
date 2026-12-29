@@ -1899,21 +1899,33 @@
     "english": " from play",
     "text": " depuis le champ de bataille"
   },
-  "GameLog.source.graveyard": {
+  "GameLog.source.graveyard.own": {
     "english": " from their graveyard",
     "text": " depuis son cimetière"
+  },
+  "GameLog.source.graveyard.other": {
+    "english": " from {owner}''s graveyard",
+    "text": " depuis le cimetière ({owner})"
   },
   "GameLog.source.exile": {
     "english": " from exile",
     "text": " depuis l'exil"
   },
-  "GameLog.source.hand": {
+  "GameLog.source.hand.own": {
     "english": " from their hand",
     "text": " depuis sa main"
   },
-  "GameLog.source.sideboard": {
+  "GameLog.source.hand.other": {
+    "english": " from {owner}''s hand",
+    "text": " depuis la main ({owner})"
+  },
+  "GameLog.source.sideboard.own": {
     "english": " from sideboard",
     "text": " depuis sa réserve"
+  },
+  "GameLog.source.sideboard.other": {
+    "english": " from {owner}''s sideboard",
+    "text": " depuis la réserve ({owner})"
   },
   "GameLog.source.stack": {
     "english": " from the stack",
