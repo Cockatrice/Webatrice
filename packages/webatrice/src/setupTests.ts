@@ -68,6 +68,7 @@ vi.mock('dexie', () => {
     settingsWrites = Promise.resolve();
   });
   class FakeDexie {
+    static readonly isUnitTestDatabase = true;
     version() {
       const chain = { stores: () => chain, upgrade: () => chain };
       return chain;

@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { act, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { combineReducers } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import { MemoryRouter, useLocation } from 'react-router-dom';
@@ -22,7 +22,10 @@ import { useJoinGame, useNavigateOnGameJoined } from './useJoinGame';
 import { setAdminLocked } from './useAdminLock';
 
 beforeEach(() => setAdminLocked(false));
-afterEach(() => setAdminLocked(false));
+afterEach(() => {
+  cleanup();
+  setAdminLocked(false);
+});
 
 const navigateSpy = vi.hoisted(() => vi.fn());
 vi.mock('react-router-dom', async (importOriginal) => {

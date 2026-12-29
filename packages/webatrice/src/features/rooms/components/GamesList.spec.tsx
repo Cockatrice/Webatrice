@@ -13,7 +13,12 @@ vi.mock('@app/components', async (original) => {
 
 import { connectedWithRoomsState, createMockWebClient, makeUser, renderWithProviders } from '../../../__test-utils__';
 import type { RootState } from '../../../store';
+import { getKnownHosts } from '@app/feature-widgets/known-hosts';
 import GamesList from './GamesList';
+
+beforeAll(async () => {
+  await getKnownHosts();
+});
 
 type RoCallback = (entries: { contentRect: { height: number; width: number }; target: Element }[]) => void;
 interface RoHandle { callback: RoCallback; targets: Set<Element> }

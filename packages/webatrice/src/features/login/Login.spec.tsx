@@ -107,9 +107,11 @@ const armAutoConnect = () => {
   hoisted.getKnownHosts.mockResolvedValue({ hosts: [host], selectedHost: host });
 };
 
+const renderSignedOutLogin = () => act(async () => renderWithProviders(<Login />, { preloadedState: disconnectedState }));
+
 describe('Login — debug log', () => {
-  test('opens "View debug log" before signing in, as desktop\'s Help menu does', () => {
-    const { getByRole, queryByRole } = renderWithProviders(<Login />, { preloadedState: disconnectedState });
+  test('opens "View debug log" before signing in, as desktop\'s Help menu does', async () => {
+    const { getByRole, queryByRole } = await renderSignedOutLogin();
     expect(queryByRole('dialog', { name: /DebugLogDialog\.title/ })).not.toBeInTheDocument();
 
     fireEvent.click(getByRole('button', { name: /Login\.footer\.debugLog/ }));
@@ -245,8 +247,8 @@ describe('Login — signed-out actions', () => {
     expect(getByRole('dialog', { name: /RegistrationDialog\.title/ })).toBeInTheDocument();
   });
 
-  test('shows card art with its name, and shuffles to a different card', () => {
-    const { container, getByRole } = renderWithProviders(<Login />, { preloadedState: disconnectedState });
+  test('shows card art with its name, and shuffles to a different card', async () => {
+    const { container, getByRole } = await renderSignedOutLogin();
     const firstSrc = container.querySelector('img[src*="art_crop"]')?.getAttribute('src');
     expect(firstSrc).toBeTruthy();
 
@@ -266,8 +268,8 @@ describe('Login — signed-out actions', () => {
     expect(queryByRole('button', { name: 'Login.art.shuffle' })).toBeNull();
   });
 
-  test('falls back to the bundled gradient when the art cannot load', () => {
-    const { container, getByRole } = renderWithProviders(<Login />, { preloadedState: disconnectedState });
+  test('falls back to the bundled gradient when the art cannot load', async () => {
+    const { container, getByRole } = await renderSignedOutLogin();
     fireEvent.error(container.querySelector('img[src*="art_crop"]')!);
 
     expect(container.querySelector('img[src*="art_crop"]')).toBeNull();

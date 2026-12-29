@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { create } from '@bufbuild/protobuf';
 import { attachResponseHandlers, rooms, server } from '@cockatrice/datatrice';
@@ -46,6 +46,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  cleanup();
   homePreview.set(null);
   localStorage.clear();
   autoLoginGate.inFlight = false;

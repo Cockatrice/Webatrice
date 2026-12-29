@@ -179,7 +179,7 @@ describe('RoomChat', () => {
       say('guest', 'guest says hi'),
       say('mod', '@/all restart soon'),
       makeMessage({ message: '', notice: 'chatFlood' }),
-    ];
+    ].map((message, id) => ({ ...message, id }));
 
     const setPreferences = async (patch: Partial<Preferences>) => {
       const settings = await getSettings();

@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 
 import { useApplyCardPresentation } from './useApplyCardPresentation';
 import { getSettings, settingsStore } from './useSettings';
@@ -7,6 +7,7 @@ const rootVar = (name: string) => document.documentElement.style.getPropertyValu
 
 describe('useApplyCardPresentation', () => {
   afterEach(() => {
+    cleanup();
     settingsStore.reset();
     document.documentElement.removeAttribute('style');
   });

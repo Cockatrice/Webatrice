@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, cleanup, screen } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 import { server } from '@cockatrice/datatrice';
 import { Event_UserMessageSchema } from '@cockatrice/sockatrice/generated';
@@ -161,6 +161,7 @@ describe('PrivateMessageNotifier', () => {
       expect(playSound).not.toHaveBeenCalled();
       expect(notificationStore.getState().entries[0]).toMatchObject({ actor: 'alice', read: true });
     } finally {
+      cleanup();
       dispatchChatDock({ type: 'reset' });
     }
   });

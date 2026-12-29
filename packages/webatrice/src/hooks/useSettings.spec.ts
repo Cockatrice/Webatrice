@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { renderHook, act, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { APP_USER, PREFERENCE_DEFAULTS } from '@app/types';
 
 vi.unmock('dexie');
@@ -14,7 +14,10 @@ beforeEach(async () => {
   await dexieService.settings.clear();
 });
 
-afterEach(() => settingsStore.reset());
+afterEach(() => {
+  cleanup();
+  settingsStore.reset();
+});
 afterAll(() => dexieService.settings.db.close());
 
 it('starts loading, then resolves to the stored setting', async () => {
@@ -27,13 +30,14 @@ it('starts loading, then resolves to the stored setting', async () => {
 
 it('update persists the patch and renders a new snapshot', async () => {
   await getSettings();
-  const { result } = renderHook(() => useSettings());
+  const { result, unmount } = renderHook(() => useSettings());
   const before = result.current;
   await act(async () => {
     await result.current.update({ autoConnect: true });
   });
   expect(result.current).not.toBe(before);
   expect(result.current.value?.autoConnect).toBe(true);
+  unmount();
   expect((await SettingDTO.get(APP_USER)).autoConnect).toBe(true);
 });
 

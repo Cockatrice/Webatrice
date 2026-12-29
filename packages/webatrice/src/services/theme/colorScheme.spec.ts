@@ -1,4 +1,4 @@
-import { withMockColorSchemeMedia, type MockColorSchemeMedia } from '../../__test-utils__';
+import { withMockColorSchemeMedia, type MockColorSchemeMedia } from '../../__test-utils__/globalGuards';
 import { PREFERENCE_DEFAULTS, ThemeMode, ThemeName } from '@app/types';
 import {
   applyColorScheme,

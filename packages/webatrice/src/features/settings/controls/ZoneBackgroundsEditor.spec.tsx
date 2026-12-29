@@ -103,11 +103,13 @@ describe('ZoneBackgroundsEditor', () => {
     const settings = await getSettings();
     const island = { cardName: 'Island', cardProviderId: '', params: { marginPctL: 0, marginPctR: 0, verticalOffset: 0, zoom: 1 } };
     settingsStore.setValue(Object.assign(settings, { zoneBackgrounds: { hand: island, table: island } }));
-    render(
-      <I18nextProvider i18n={english}>
-        <ZoneBackgroundsEditor id="zones" labelId="zones-label" disabled={false} />
-      </I18nextProvider>,
-    );
+    await act(async () => {
+      render(
+        <I18nextProvider i18n={english}>
+          <ZoneBackgroundsEditor id="zones" labelId="zones-label" disabled={false} />
+        </I18nextProvider>,
+      );
+    });
 
     for (const name of [
       'Choose the Hand background', 'Choose the Stack background', 'Choose the Table background',

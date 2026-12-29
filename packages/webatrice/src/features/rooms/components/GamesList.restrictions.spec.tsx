@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import type { MessageInitShape } from '@bufbuild/protobuf';
 import {
   renderWithProviders,
@@ -13,10 +13,14 @@ import {
 } from '@cockatrice/sockatrice/generated';
 import { GameSortField, SortDirection, UserSortField } from '@cockatrice/datatrice';
 import { makeGameInfo, makeRoom } from '@cockatrice/datatrice/testing';
+import { getKnownHosts } from '@app/feature-widgets/known-hosts';
 import GamesList from './GamesList';
 import { setAdminLocked } from '../../../hooks/useAdminLock';
 
-afterEach(() => setAdminLocked(false));
+afterEach(() => {
+  cleanup();
+  setAdminLocked(false);
+});
 
 const { mockUseWebClient, mockNavigate } = vi.hoisted(() => ({
   mockUseWebClient: vi.fn(),
@@ -29,6 +33,10 @@ vi.mock('@cockatrice/datatrice/react', async (importOriginal) => {
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-router-dom')>();
   return { ...actual, useNavigate: () => mockNavigate };
+});
+
+beforeAll(async () => {
+  await getKnownHosts();
 });
 
 function makeRoomEntry(games: ServerInfo_Game[] = [], gametypeMap: Record<number, string> = {}) {

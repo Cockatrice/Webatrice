@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { useLocation, type InitialEntry } from 'react-router-dom';
 import type { i18n as I18n } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -215,6 +215,7 @@ describe('TopBar replays entry', () => {
   });
 
   afterEach(() => {
+    cleanup();
     getOpenedReplays().forEach(({ key }) => closeReplay(key));
   });
 
@@ -406,9 +407,11 @@ describe('TopBar deck tabs', () => {
     await getSettings();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    cleanup();
     window.localStorage.clear();
     settingsStore.reset();
+    await getSettings();
   });
 
   it('opens each deck from Deck Storage in its own tab, as desktop always does', () => {

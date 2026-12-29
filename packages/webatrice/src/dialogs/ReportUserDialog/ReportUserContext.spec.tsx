@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Response_ResponseCode, ServerInfo_User_UserLevelFlag } from '@cockatrice/sockatrice/generated';
 
 import { connectedState, createMockWebClient, makeUser, renderWithProviders } from '../../__test-utils__';
@@ -151,7 +151,7 @@ describe('ReportUserDialog', () => {
     submitDescription('x');
     fireEvent.click(await screen.findByRole('button', { name: 'ReportUserDialog.confirmYes' }));
     const onFailure = report.mock.calls[0][2];
-    onFailure(code);
+    act(() => onFailure(code));
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', message);
     expect(screen.getByRole('button', { name: 'ReportUserDialog.submit' })).toHaveProperty('disabled', false);
   });
@@ -161,7 +161,7 @@ describe('ReportUserDialog', () => {
     fireEvent.click(screen.getByText('open'));
     submitDescription('x');
     fireEvent.click(await screen.findByRole('button', { name: 'ReportUserDialog.confirmYes' }));
-    report.mock.calls[0][1]();
+    act(() => report.mock.calls[0][1]());
     expect(await screen.findByText('ReportUserDialog.submittedMessage')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'OK' }));
     await waitFor(() => expect(screen.queryByTestId('report-reported-user')).toBeNull());

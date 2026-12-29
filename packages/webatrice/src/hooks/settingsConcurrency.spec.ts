@@ -95,6 +95,8 @@ it('preserves different preference edits from stale tabs and refreshes both tabs
     expect(a.result.current.value).toMatchObject({ soundEnabled: true, autoConnect: true });
     expect(b.result.current.value).toMatchObject({ soundEnabled: true, autoConnect: true });
   });
+  a.unmount();
+  b.unmount();
   expect(await first.dexieService.settings.get(APP_USER)).toMatchObject({ soundEnabled: true, autoConnect: true });
   expect(await second.getSettings()).toMatchObject({ soundEnabled: true, autoConnect: true });
 });
@@ -125,10 +127,10 @@ it('keeps unrelated changes when bracket consent is written from a stale tab', a
     second.settingsStore.setValue(stale);
     await second.writeBracketLookupsMode(CommanderSpellbookIntegration.Disabled);
   });
-  expect(await first.dexieService.settings.get(APP_USER)).toMatchObject({
-    autoConnect: true,
-    commanderSpellbookIntegration: CommanderSpellbookIntegration.Disabled,
-  });
+  const expected = { autoConnect: true, commanderSpellbookIntegration: CommanderSpellbookIntegration.Disabled };
+  await waitFor(() => expect(hook.result.current.value).toMatchObject(expected));
+  hook.unmount();
+  expect(await first.dexieService.settings.get(APP_USER)).toMatchObject(expected);
 });
 
 it('migrates rows delivered by liveQuery before publishing refreshed snapshots', async () => {
@@ -247,7 +249,7 @@ it('merges stale shortcut edits, refreshes both Redux stores and does not write 
     await act(async () => {
       a.dispatch(first.shortcuts.Actions.setOverride({ actionId: 'game.drawCard', sequences: ['F2'] }));
     });
-    await read.reached;
+    await act(async () => read.reached);
     expect((b.getState() as any).shortcuts.overrides).toEqual({});
     await act(async () => {
       b.dispatch(second.shortcuts.Actions.setOverride({ actionId: 'game.untapAll', sequences: ['F3'] }));
@@ -304,8 +306,10 @@ it('keeps newer typed words visible when an earlier commit and refresh arrive', 
     act(() => fireEvent.change(input, { target: { value: 'ab' } }));
     expect(first.getPreferencesSnapshot().chatHighlightWords).toBe('ab');
     act(() => fireEvent.change(input, { target: { value: 'abc' } }));
-    resume.release();
-    await secondRead.reached;
+    await act(async () => {
+      resume.release();
+      await secondRead.reached;
+    });
     await waitFor(async () => expect((await second.SettingDTO.get(APP_USER)).chatHighlightWords).toBe('ab'));
     await act(async () => {
       await second.updateSettings({ autoConnect: true });
@@ -314,10 +318,12 @@ it('keeps newer typed words visible when an earlier commit and refresh arrive', 
     expect(input).toHaveValue('abc');
     expect(first.getPreferencesSnapshot().chatHighlightWords).toBe('abc');
   } finally {
-    resume.release();
-    secondResume.release();
-    await Promise.resolve();
-    await Promise.all(writes);
+    await act(async () => {
+      resume.release();
+      secondResume.release();
+      await Promise.resolve();
+      await Promise.all(writes);
+    });
   }
   await waitFor(async () => expect((await get(APP_USER)).chatHighlightWords).toBe('abc'));
 });

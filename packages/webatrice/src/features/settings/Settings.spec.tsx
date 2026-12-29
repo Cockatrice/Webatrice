@@ -390,7 +390,9 @@ describe('Settings', () => {
     expect(within(nav()).getByRole('button', { name: /Settings\.section\.sound/ })).toBeDisabled();
     expect(within(nav()).getAllByRole('button').every((b) => !b.hasAttribute('aria-current'))).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Settings.clearSearch' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Settings.clearSearch' }));
+    });
     expect(screen.getByRole('region', { name: /^Settings\.section\.sound$/ })).toBeInTheDocument();
   });
 
@@ -399,7 +401,9 @@ describe('Settings', () => {
     search('___nothing___');
     expect(screen.getByText('Settings.noResults')).toBeInTheDocument();
 
-    fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' });
+    await act(async () => {
+      fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' });
+    });
     expect(screen.getByRole('searchbox')).toHaveValue('');
     expect(screen.queryByText('Settings.noResults')).not.toBeInTheDocument();
   });
