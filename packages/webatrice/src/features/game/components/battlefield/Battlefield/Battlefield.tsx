@@ -9,7 +9,7 @@ import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import type { BattlefieldCardViewModel } from '../../ui/PlayerBoard/playerBoard.types';
 import { useSeatCardFocus } from '../../ui/PlayerBoard/useSeatCardFocus';
 import { cardLabel } from '../../ui/SeatCard/cardLabel';
-import { GAME_FOCUS_RING } from '../../ui/focusRing';
+import { BATTLEFIELD_FOCUS_RING, GAME_FOCUS_RING } from '../../ui/focusRing';
 import { CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from '../../ui/SeatCard/cardSize';
 import Card from '../../ui/SeatCard/SeatCard';
 import { SEAT_DROP_PRIORITY } from '../../../hooks/seatDropPlan';
@@ -293,7 +293,7 @@ export default function Battlefield() {
         // never leave. A click still focuses it, so "click the table,
         // press Tab" keeps desktop's binding.
         tabIndex={-1}
-        className="absolute inset-0 overflow-auto box-border"
+        className={`absolute inset-0 overflow-auto box-border ${BATTLEFIELD_FOCUS_RING}`}
       >
         <div
           ref={battlefieldRef}

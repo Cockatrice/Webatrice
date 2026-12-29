@@ -16,6 +16,7 @@ import { useCardPreviewActions } from '../ui/CardPreviewContext';
 
 import { gameChatContext } from './gameChatContext';
 import { GAME_FOCUS_RING } from '../ui/focusRing';
+import { useChatHandover, useHeldDraft } from './useChatHandover';
 import { formatElapsed, useGameLog } from './useGameLog';
 
 /**
@@ -38,7 +39,7 @@ export default function ChatLog({ onReveal, visible }: ChatLogProps = {}) {
   const getChatContext = useCallback(() => gameChatContext(messages ?? []), [messages]);
   return (
     <ReportChatScope gameId={gameId ?? undefined} getChatContext={getChatContext}>
-      <ChatLogView onReveal={onReveal} visible={visible} />
+      <ChatLogView key={gameId} onReveal={onReveal} visible={visible} />
     </ReportChatScope>
   );
 }
@@ -60,7 +61,8 @@ function ChatLogView({ onReveal, visible }: ChatLogProps) {
     handleSubmit,
     canChat,
     chatDisabledReason,
-  } = useGameLog({ gameId, listRef, visible });
+  } = useGameLog({ gameId, listRef, visible, initialDraft: useHeldDraft(gameId) });
+  useChatHandover({ gameId, draft, inputRef, onReveal });
   const names = useMemo(
     () => Object.values(players ?? {}).flatMap((player) => player.properties.userInfo?.name ?? []),
     [players],

@@ -201,6 +201,7 @@ export type ArrowTarget =
 
 export interface PlayerTargetCommands {
   attach(sourceCardId: number, target: { playerId: number; cardId: number }): void;
+  playAndAttach(sourceCardIds: readonly number[], sourceZone: string, target: { playerId: number; cardId: number }): void;
   unattach(sourceCardId: number): void;
   createArrow(sourceCardId: number, sourceZone: string, target: ArrowTarget, color?: ColorRGBA): void;
   playAndCreateArrow(handCardId: number, target: ArrowTarget, color?: ColorRGBA): void;

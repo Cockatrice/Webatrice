@@ -14,7 +14,14 @@ export type ArrowPlan =
   | { kind: 'none' }
   | { kind: 'arrow'; source: ArrowSource; target: ArrowTarget }
   | { kind: 'playThenArrow'; source: ArrowSource; target: ArrowTarget }
-  | { kind: 'attach'; sourcePlayerId: number; sourceCardIds: readonly number[]; target: { playerId: number; cardId: number } };
+  | { kind: 'attach' } & AttachedCards
+  | { kind: 'playThenAttach'; sourceZone: string } & AttachedCards;
+
+interface AttachedCards {
+  sourcePlayerId: number;
+  sourceCardIds: readonly number[];
+  target: { playerId: number; cardId: number };
+}
 
 const isSameCard = (source: ArrowSource, target: ArrowTarget) =>
   target.kind === 'card'
@@ -31,7 +38,13 @@ export function planArrow(source: ArrowSource, target: ArrowTarget, localPlayerI
   return { kind: fromLocalHand && !toHand ? 'playThenArrow' : 'arrow', source, target };
 }
 
-export function planAttach(sourcePlayerId: number, sourceCardIds: readonly number[], target: ArrowTarget): ArrowPlan {
+// The target must be an unattached card on a battlefield. A card from anywhere else is put there first, as desktop's
+// ArrowAttachItem::attachCards does.
+export function planAttach(
+  { playerId: sourcePlayerId, zone: sourceZone }: Pick<ArrowSource, 'playerId' | 'zone'>,
+  sourceCardIds: readonly number[],
+  target: ArrowTarget,
+): ArrowPlan {
   if (
     target.kind !== 'card'
     || target.zone !== ZoneName.TABLE
@@ -40,7 +53,8 @@ export function planAttach(sourcePlayerId: number, sourceCardIds: readonly numbe
   ) {
     return { kind: 'none' };
   }
-  return { kind: 'attach', sourcePlayerId, sourceCardIds, target: { playerId: target.playerId, cardId: target.cardId } };
+  const cards = { sourcePlayerId, sourceCardIds, target: { playerId: target.playerId, cardId: target.cardId } };
+  return sourceZone === ZoneName.TABLE ? { kind: 'attach', ...cards } : { kind: 'playThenAttach', sourceZone, ...cards };
 }
 
 export function arrowColorForModifiers(modifiers: { ctrlKey: boolean; altKey: boolean; shiftKey: boolean }): ColorRGBA {
@@ -67,6 +81,9 @@ export function sendArrowPlan(
       return;
     case 'playThenArrow':
       commandsFor(plan.source.playerId).playAndCreateArrow(plan.source.cardId, plan.target, color);
+      return;
+    case 'playThenAttach':
+      commandsFor(plan.sourcePlayerId).playAndAttach(plan.sourceCardIds, plan.sourceZone, plan.target);
       return;
     case 'attach': {
       const commands = commandsFor(plan.sourcePlayerId);

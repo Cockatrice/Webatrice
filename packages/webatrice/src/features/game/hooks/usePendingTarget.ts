@@ -45,7 +45,7 @@ export function usePendingTarget(gameId: number | undefined): PendingTargetPicke
     const { source } = current;
     const plan: ArrowPlan = current.kind === 'arrow'
       ? planArrow(source, target, localPlayerId)
-      : planAttach(source.playerId, [source.cardId, ...current.extraSourceIds], target);
+      : planAttach(source, [source.cardId, ...current.extraSourceIds], target);
     sendArrowPlan(plan, targetCommandsFor);
     setPending(null);
     return true;

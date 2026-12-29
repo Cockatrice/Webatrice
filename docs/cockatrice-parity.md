@@ -21,30 +21,28 @@ No P0 blocker was found.
 | | Complete | Partial | Missing | Divergent | Unverified | Out of scope |
 |---|---|---|---|---|---|---|
 | Audit (2026-08-24) | 29 | 35 | 22 | 6 | 2 | — |
-| After the series | 85 | 5 | 0 | 0 | 0 | 4 |
+| Now | 87 | 3 | 0 | 0 | 0 | 4 |
 
-62 rows changed status from the audit. All 94 IDs are accounted for. Every P1 row is Complete except LONG-017;
+63 rows changed status from the audit. All 94 IDs are accounted for. Every P1 row is Complete except LONG-017;
 LONG-005 is out of scope.
 
 ### Still open
 
-These are the five Partial matrix rows. Owners below identify the delivered work; no final PR is assigned to
+These are the three Partial matrix rows. Owners below identify the delivered work; no final PR is assigned to
 close their remaining gaps. Specific follow-ups on rows a PR explicitly closes are recorded in the matrix notes
 and the 3.1 feature table, and do not count as additional open matrix rows.
 
 | Rows | What remains | Owner |
 |---|---|---|
-| GAME-006 | Edit banner/tags from storage; author per-deck playmats | `parity/18-decks` delivered editor metadata; remaining work unassigned |
-| GAME-023 | Move cards out of custom-zone views; dump hidden custom zones | `parity/17b-game-menus` delivered menus/views; remaining work unassigned |
-| LONG-010 | Styled user rows, quick-filter toolbar, visual deck workflows, persistent menus and zone-view double-click play | `parity/19-settings`, `parity/25a-platform-prefs`, `parity/25b-board-prefs`; remaining work unassigned |
-| LONG-016 | Locale-completeness threshold; remaining non-JSX English (including replay parse errors); checker coverage of .ts hooks and dynamic keys | `parity/28-i18n-gate`, `parity/31-deck-i18n-a11y`, `parity/32-game-i18n`; remaining work unassigned |
-| LONG-017 | Route-change focus, NewSetsPrompt focus and shared dialog restoration; toast announcements under modals | `parity/26-a11y-primitives`, `parity/27-a11y-keyboard-paths`, `parity/29-game-a11y-1`, `parity/30-game-a11y-2`, `parity/31-deck-i18n-a11y`; toast fix deferred to UI rework, rest unassigned |
+| LONG-010 | On the backlog, neither rejected nor complete: double-click to play from zone views, styled user rows until visual design work, tear-off menus until players ask for them, and visual deck workflows (deck art in the lobby picker first, a full visual deck editor later) | `parity/19-settings`, `parity/25a-platform-prefs`, `parity/25b-board-prefs`; remaining work unassigned |
+| LONG-016 | A clear label for incomplete languages; English details in some card and deck errors; English inside thrown `Error`s, which the checker doesn't catch | `parity/28-i18n-gate`, `parity/31-deck-i18n-a11y`, `parity/32-game-i18n`; the language label is coming separately, rest unassigned |
+| LONG-017 | Notifications while a remaining Material UI dialog is open; focus and description of the New sets prompt; a listening test with a real screen reader | `parity/26-a11y-primitives`, `parity/27-a11y-keyboard-paths`, `parity/29-game-a11y-1`, `parity/30-game-a11y-2`, `parity/31-deck-i18n-a11y`; the first two are part of replacing Material UI (#108) |
 
 PR 19 and PR 25b disagree on persistent/tear-off menus: 19 and the backlog call them browser-possible follow-ups;
-25b calls them N/A. They remain open under interface preferences. PR 25b also lists desktop's tally type as a
+25b calls them N/A. They are deferred until players ask for them. PR 25b also lists desktop's tally type as a
 follow-up although PR 17b closes the tally action. That wording conflict remains noted under appearance;
 the tally row follows 17b's explicit closure. PR 22's original status summary predates the final series and is
-superseded here, including its Complete claim for deck metadata, which PR 18 explicitly keeps Partial.
+superseded here, including its Complete claim for deck metadata, which PR 18 left Partial and later work completed.
 
 ## Matrix
 
@@ -95,7 +93,7 @@ IDs P*, G* and D* in 26–31 are progress on LONG-017, not claims to close that 
 | GAME-003 | Deck editor: Core edit/search/printing/commander/bracket workflow | P3 | Complete | audit baseline | `parity/35-scryfall-search-errors` reports failed searches instead of empty results and ignores superseded outcomes. This Webatrice-specific fix closes no desktop parity row; Scryfall scheduling/rate limiting remain backlog. |
 | GAME-004 | Deck validation: Card format legality and allowed quantity | P2 | Complete (was Missing) | `parity/18-decks` |  |
 | GAME-005 | Deck safety: Undo/redo and edit history | P2 | Complete (was Missing) | `parity/18-decks` |  |
-| GAME-006 | Deck metadata: Banner card and tags | P3 | Partial | `parity/18-decks`; remaining work unassigned | Banner, tags and playmat round-trip; banner/tags editable in the editor. Storage-view editing remains open; per-deck playmat authoring is also backlog. |
+| GAME-006 | Deck metadata: Banner card and tags | P3 | Complete (was Partial) | `parity/18-decks`, `97cd2a52`, `31019171` | Banner and tags are edited in the deck editor or from a deck's menu in storage, which won't overwrite a deck changed elsewhere. Per-deck playmats, with printing and crop, are set in the editor as on desktop. All three round-trip. |
 | GAME-007 | Deck tools: Sample hand | P3 | Complete (was Missing) | `parity/18-decks` |  |
 | GAME-008 | Deck interchange: Text/clipboard/file import and export | P3 | Complete | audit baseline |  |
 | GAME-009 | Deck integrations: Online load/export/analyze/print helpers | P3 | Complete (was Partial) | `parity/18-decks` |  |
@@ -109,10 +107,10 @@ IDs P*, G* and D* in 26–31 are progress on LONG-017, not claims to close that 
 | GAME-017 | Card state: Tap, face/peek/flip, P/T, annotation, clone/related, counters | P3 | Complete | audit baseline |  |
 | GAME-018 | Zone-view selection: Select all/column in grave/exile view | P3 | Complete (was Partial) | `parity/05-refactor-seat` | Stage 4 closes Select All / Select Column in graveyard and exile views. |
 | GAME-019 | Hand: View/sort/reveal/random reveal/mulligan/move-all/play | P3 | Complete | `parity/33-hand-sort-local` | Complete at audit; 33 closes the remaining sort gap with a local zone reorder and desktop sort keys, sending no game commands. Hand drag reorder was fixed in `parity/02-hand-reorder`. |
-| GAME-020 | Library: Draw/undo/search/reveal/lend/top-bottom/move-until/partial shuffle | P3 | Complete | audit baseline | Move-to-position still displays zero-based positions; desktop displays one-based positions (32/backlog). |
+| GAME-020 | Library: Draw/undo/search/reveal/lend/top-bottom/move-until/partial shuffle | P3 | Complete | audit baseline | Move-to-position shows one-based positions, as desktop does. |
 | GAME-021 | Library: Open current game deck in editor | P3 | Complete (was Partial) | `parity/17b-game-menus` | Opens the actual game deck as an unsaved draft, including file/clipboard decks; no stored-deck name or hash lookup. |
-| GAME-022 | Other standard zones: Graveyard, exile, live sideboard and stack actions | P3 | Complete | audit baseline; `parity/36-stack-play-x` follow-up | Every stack play sends x = -1, including hand-card "Draw arrow..." auto-play fixed in 36. Stack-to-graveyard moves retain x = 0. |
-| GAME-023 | Custom zones: View and act on arbitrary server-defined zones | P2 | Partial (was Missing) | `parity/17b-game-menus`; remaining work unassigned | Custom-zone menu and view delivered. Moving cards out and dumping hidden custom zones remain open. |
+| GAME-022 | Other standard zones: Graveyard, exile, live sideboard and stack actions | P3 | Complete | audit baseline; `parity/36-stack-play-x` follow-up; #113 | Every stack play sends x = -1, including hand-card "Draw arrow..." auto-play fixed in 36. Moving a card from the stack to the graveyard by menu or drag keeps x = 0; double-clicking it sends x = -1. Graveyard and exile cards you control have desktop's full menu, with Play, Play Face Down, Move to and Attach; the audit missed that the menu offered none of them. |
+| GAME-023 | Custom zones: View and act on arbitrary server-defined zones | P2 | Complete (was Missing) | `parity/17b-game-menus`, `be9c031c` | Custom-zone menu and view delivered. Cards leave by dragging, M, or the card menu's Play and Move to. Opening a hidden zone asks the server for its cards and closing it clears them. |
 | GAME-024 | Counters/chance: Player/card counters, dice, coin, increment-all | P3 | Complete | audit baseline |  |
 | GAME-025 | Tokens: Custom/repeat/predefined/related/clone tokens | P3 | Complete | audit baseline |  |
 | GAME-026 | Arrows/attachments: Create/delete/clear arrows and attach/unattach cards | P3 | Complete | audit baseline | Backlog: a departing player can leave other players' attachments pointing at deleted cards (r6). |
@@ -137,14 +135,14 @@ IDs P*, G* and D* in 26–31 are progress on LONG-017, not claims to close that 
 | LONG-007 | Diagnostics: Client debug-log viewer | P3 | Complete (was Missing) | `parity/21-appearance-i18n-diag` | Bounded, redacted, in memory; copy and clear. |
 | LONG-008 | Settings: General preference surface and persistence | P2 | Complete (was Missing) | `parity/19-settings` | Startup destination and missing-feature notice added in `parity/25a-platform-prefs`; startup tips remain browser-possible backlog. |
 | LONG-009 | Settings: Keyboard shortcut editor | P1 | Complete (was Partial) | `parity/17c-shortcuts` | Closes the shortcut-catalogue gap: 75 additional bindable game actions, grouped editor and handlers. Linux Ctrl+Q / Say-macro remaps remain follow-ups. |
-| LONG-010 | Settings: Interface and gameplay preferences | P2 | Partial (was Missing) | `parity/19-settings`, `parity/25a-platform-prefs`, `parity/25b-board-prefs`; remaining work unassigned | Platform and board preferences delivered. Still open: styled user rows, quick-filter toolbar, visual deck workflows and persistent menus; zone-view double-click play also remains a 25b follow-up. |
+| LONG-010 | Settings: Interface and gameplay preferences | P2 | Partial (was Missing) | `parity/19-settings`, `parity/25a-platform-prefs`, `parity/25b-board-prefs`, `6152e1f3`; remaining work unassigned | Platform and board preferences and the game list's quick-filter toolbar delivered. On the backlog: double-click to play from zone views, styled user rows until visual design work, tear-off menus until players ask, and visual deck workflows, starting with deck art in the lobby picker and a full visual deck editor later. |
 | LONG-011 | Settings: Chat preferences, alerts, and macros | P2 | Complete (was Missing) | `parity/19-settings`, `parity/25a-platform-prefs` | Mention completion delivered in room/game chat (25a); Say menu and macros delivered in `parity/17b-game-menus`. |
-| LONG-012 | Appearance: Themes, palette, and table presentation | P2 | Complete (was Divergent) | `parity/21-appearance-i18n-diag`, `parity/23-playmats`, `parity/25b-board-prefs` | 25b explicitly closes appearance: palettes, playmats, card presentation and zone backgrounds. Follow-ups: personal art overrides, per-player backgrounds and per-deck playmat authoring; 25b's tally-type follow-up conflicts with 17b's closure. |
+| LONG-012 | Appearance: Themes, palette, and table presentation | P2 | Complete (was Divergent) | `parity/21-appearance-i18n-diag`, `parity/23-playmats`, `parity/25b-board-prefs` | 25b explicitly closes appearance: palettes, playmats, card presentation and zone backgrounds. Follow-ups: personal art overrides, per-player backgrounds and dragging directly on the playmat crop preview; 25b's tally-type follow-up conflicts with 17b's closure. |
 | LONG-013 | Sound: Sound themes, enable/mute, volume, and test | P2 | Complete (was Missing) | `parity/19-settings` | Default/Legacy themes, mute, volume and test delivered; importing user sound themes remains browser-possible backlog. |
 | LONG-014 | Notifications: Configurable desktop and in-app notifications | P2 | Complete (was Partial) | `parity/19-settings` |  |
 | LONG-015 | Storage: Cache, file-path, and storage controls | P3 | Complete (was Divergent) | `parity/21-appearance-i18n-diag` | Storage usage and clears; desktop paths N/A (see Out of scope). |
-| LONG-016 | Localization: Localized UI and language selection | P2 | Partial | `parity/21-appearance-i18n-diag`, `parity/28-i18n-gate`, `parity/31-deck-i18n-a11y`, `parity/32-game-i18n`; remaining work unassigned | Platform, deck and game extraction and missing-key CI delivered. Still open: locale-completeness threshold, remaining non-JSX strings and checker blind spots; replay parse errors remain English. |
-| LONG-017 | Accessibility: Keyboard, focus, semantics, and assistive technology | P1 | Partial | `parity/26-a11y-primitives`, `parity/27-a11y-keyboard-paths`, `parity/29-game-a11y-1`, `parity/30-game-a11y-2`, `parity/31-deck-i18n-a11y`; remaining work unassigned | Platform/game/deck audit batches delivered, not an overall closure claim. Remains: route-change focus, NewSetsPrompt focus and shared dialog restoration; toast announcements under modals are deferred to the UI rework. |
+| LONG-016 | Localization: Localized UI and language selection | P2 | Partial | `parity/21-appearance-i18n-diag`, `parity/28-i18n-gate`, `parity/31-deck-i18n-a11y`, `parity/32-game-i18n`, `be9c031c`; remaining work unassigned | Platform, deck and game extraction delivered, and replay errors can be translated. CI fails on missing keys and lost translations, and checks hooks and dynamic keys, with 121 older dynamic calls accepted. Open: a clear label for incomplete languages, some English error details, and English inside thrown `Error`s, which the checker doesn't catch. |
+| LONG-017 | Accessibility: Keyboard, focus, semantics, and assistive technology | P1 | Partial | `parity/26-a11y-primitives`, `parity/27-a11y-keyboard-paths`, `parity/29-game-a11y-1`, `parity/30-game-a11y-2`, `parity/31-deck-i18n-a11y`, `762b46c4`, #112; remaining work in #108 | Platform/game/deck audit batches delivered, with focus on page changes and on the board when a game appears. Remains: notifications under the remaining Material UI dialogs and the New sets prompt's focus and description, both part of #108, and a listening test with a real screen reader. Not an overall closure claim. |
 | LONG-018 | Account: Registration, activation, and password recovery | P1 | Complete | audit baseline |  |
 | LONG-019 | Account: Edit profile, password, and avatar | P1 | Complete (was Partial) | `parity/10-account-auth` | Same work as PLAT-014; raw user level/account age display remains backlog. |
 | LONG-020 | Users: Buddy and ignore management | P1 | Complete | audit baseline |  |
@@ -172,7 +170,7 @@ The audit predates these Cockatrice master additions. `parity/03-protocol` broug
 | Developer staff role (#7211) | Complete | `parity/12-moderation-users`, `parity/10-account-auth`, `parity/13-administration` |
 | Live metrics developer tab (#7212) | Complete | `parity/13-administration` |
 | Card art rules | Complete | `parity/13-administration` |
-| Playmats (#7101) | Partial: board rendering, collection, crop and selection settings delivered; per-deck authoring and direct-manipulation crop preview remain | `parity/23-playmats`; card presentation/backgrounds in `parity/25b-board-prefs` |
+| Playmats (#7101) | Partial: board rendering, collection, crop and selection settings, and per-deck playmats in the deck editor delivered; dragging directly on the crop preview remains | `parity/23-playmats`; card presentation/backgrounds in `parity/25b-board-prefs` |
 | Command round-trip latency (#7153) | Complete; client-side measurement also works on 3.0 servers | `parity/23-playmats` |
 | Challenge-response login (3.1.0) | Typed and saved passwords for scrypt and older accounts. New credentials use verifiers. Automatic migration of existing accounts remains backlog. | `feature/servatrice-3.1-login` |
 | Deck share links (#7241) | Partial: create/copy/open/import/revoke for decks and folders delivered; sharing a hand-picked multi-deck selection remains | `parity/23d-deck-share` |

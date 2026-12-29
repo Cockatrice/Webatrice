@@ -6,6 +6,9 @@ import {
   playedCardFields,
   resolveCardTableRow,
   STACK_TABLE_ROW,
+  tableRowToGridY,
+  type CardPlacementMeta,
+  type PlayedCardMeta,
 } from '../components/battlefield/Battlefield/cardPlacement';
 import { readCardPlacement } from '../components/battlefield/Battlefield/readCardPlacement';
 import { applyInvertY } from '../components/battlefield/Battlefield/gridMath';
@@ -64,6 +67,29 @@ export async function playCardViaTableRow({
     isReversed: false,
   }, judgeTargetId);
   return ZoneName.TABLE;
+}
+
+/** Desktop's playCardToTable: onto the battlefield whatever its type, with instants and sorceries in the middle row. */
+export function sendCardToTable({
+  webClient, gameId, sourcePlayerId, sourceZone, cardId, meta, judgeTargetId,
+}: {
+  webClient: WebClient;
+  gameId: number;
+  sourcePlayerId: number;
+  sourceZone: string;
+  cardId: number;
+  meta: CardPlacementMeta & PlayedCardMeta;
+  judgeTargetId?: number;
+}): void {
+  webClient.request.game.moveCard(gameId, {
+    startPlayerId: sourcePlayerId,
+    startZone: sourceZone,
+    cardsToMove: { card: [{ cardId, ...playedCardFields(meta, false) }] },
+    targetPlayerId: sourcePlayerId,
+    targetZone: ZoneName.TABLE,
+    x: -1,
+    y: tableRowToGridY(resolveCardTableRow(meta)),
+  }, judgeTargetId);
 }
 
 // Double-click auto-play chain (hand → stack → grave/table). Distinct from

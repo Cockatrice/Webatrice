@@ -3,8 +3,8 @@ import '../../src/polyfills';
 import { Suspense, useEffect, useState } from 'react';
 import { create } from '@bufbuild/protobuf';
 import type { Middleware } from '@reduxjs/toolkit';
-import { rooms, server } from '@cockatrice/datatrice';
-import { Event_RoomSaySchema } from '@cockatrice/sockatrice/generated';
+import { games, rooms, server } from '@cockatrice/datatrice';
+import { Event_GameStateChangedSchema, Event_RoomSaySchema } from '@cockatrice/sockatrice/generated';
 import { createRoot } from 'react-dom/client';
 import { StyledEngineProvider } from '@mui/material/styles';
 
@@ -33,12 +33,12 @@ Object.defineProperty(window, 'onbeforeunload', { configurable: true, get: () =>
 const route = query.get('route');
 const dashboard = route === 'dashboard';
 window.localStorage.setItem('webatrice.lastRoute', route === 'home' || dashboard ? '/'
-  : route === 'room' ? '/room/1' : route === 'deck' ? '/deck/draft/layout' : '/game/1');
+  : route === 'room' ? '/room/1' : route === 'people' ? '/people' : route === 'deck' ? '/deck/draft/layout' : '/game/1');
 if (route === 'deck') {
   setCachedDraft('layout', { name: '', meta: { v: 1, updatedAt: '2026-10-11T00:00:00Z' }, cards: [], format: '' });
 }
 
-const game = buildLayoutGame({ players, spectator });
+const game = buildLayoutGame({ players, spectator, started: !query.has('lobby') });
 const self = makeUser({ name: spectator ? 'AzureJay' : 'Alex' });
 const seated = Object.values(game.players).map((p) => p.properties.userInfo!);
 const users = Object.fromEntries(
@@ -96,6 +96,10 @@ layoutWindow.layoutHarness = {
   },
   closeChats: () => chatPeers.forEach((name) => dispatchChatDock({ type: 'close', name })),
   say: () => undefined,
+  startGame: () => undefined,
+  resync: () => undefined,
+  setTurn: () => undefined,
+  gameCommands: [],
 };
 
 function DashboardEndpoint() {
@@ -106,8 +110,25 @@ function DashboardEndpoint() {
 
 function RoomActions() {
   const dispatch = useAppDispatch();
+  const client = useWebClient();
+  useState(() => {
+    const { game: request } = client.request;
+    const recorded = Object.fromEntries(Object.keys(request).map((name) => [name, () => {
+      layoutWindow.layoutHarness.gameCommands.push(name);
+    }]));
+    Object.defineProperty(client.request, 'game', { value: { ...request, ...recorded } });
+  });
   useEffect(() => {
-    layoutWindow.layoutHarness.say = (message) => dispatch(rooms.Actions.roomSayReceived({
+    const { layoutHarness } = layoutWindow;
+    const changeState = (data: Parameters<typeof create<typeof Event_GameStateChangedSchema>>[1]) =>
+      dispatch(games.Actions.gameStateChanged({ gameId: 1, data: create(Event_GameStateChangedSchema, data) }));
+    layoutHarness.startGame = () => changeState({ gameStarted: true, activePlayerId: 1, activePhase: 0 });
+    layoutHarness.resync = () => dispatch(games.Actions.gamePlayersReplaced({
+      gameId: 1, players: buildLayoutGame({ players, spectator }).players, order: game.seatOrder,
+    }));
+    layoutHarness.setTurn = (activePlayerId, activePhase) =>
+      changeState({ gameStarted: true, activePlayerId, activePhase });
+    layoutHarness.say = (message) => dispatch(rooms.Actions.roomSayReceived({
       roomId: 1, message: { ...create(Event_RoomSaySchema, { name: 'arrival', message }), timeReceived: Date.now() },
     }));
   }, [dispatch]);

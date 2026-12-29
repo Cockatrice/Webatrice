@@ -1,9 +1,9 @@
-import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
+import { type Dispatch, type SetStateAction } from 'react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { usePreference } from '@app/hooks';
-import { lookupCard } from '@app/services';
 
 import type { SeatSelection } from '../../../hooks/useSeatSelection';
+import { useStillWanted } from '../../../hooks/useStillWanted';
 import { playCardMove } from '../../context-menus/CardContextMenu/handCardMenu.actions';
 import type {
   BattlefieldCardViewModel,
@@ -11,7 +11,7 @@ import type {
   PlayerCardViewModel,
   PlayerZoneCommands,
 } from './playerBoard.types';
-import { seatCardMetaFromLookup, type SeatCardMeta } from './useSeatCardMetadata';
+import { loadCardMeta, type SeatCardMeta } from './useSeatCardMetadata';
 
 export type ClickToPlayZone = 'hand' | 'stack' | 'battlefield';
 
@@ -54,41 +54,16 @@ export function useSeatClickToPlay({
   const doubleClickToPlay = usePreference('doubleClickToPlay');
   const clickPlaysAllSelected = usePreference('clickPlaysAllSelected');
   const playToStack = usePreference('playToStack');
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  const startWaiting = useStillWanted();
 
-  const metaOf = async (name: string): Promise<SeatCardMeta> => {
-    const cached = cardMetaByName.get(name);
-    if (cached?.tableRow != null || cached?.typeLine) {
-      return cached;
-    }
-    const meta = seatCardMetaFromLookup(await lookupCard(name));
-    if (meta.typeLine || meta.pt) {
-      setCardMetaByName((prev) => {
-        if (prev.get(name)?.typeLine) {
-          return prev;
-        }
-        const next = new Map(prev);
-        next.set(name, { ...prev.get(name), ...meta });
-        return next;
-      });
-    }
-    return { ...cached, ...meta };
-  };
-
-  const playCard = async (zone: 'hand' | 'stack', card: PlayerCardViewModel, faceDown: boolean) => {
+  const playCard = async (zone: 'hand' | 'stack', card: PlayerCardViewModel, faceDown: boolean, stillWanted: () => boolean) => {
     const cardId = Number(card.id);
     if (!Number.isFinite(cardId)) {
       return;
     }
     const from = zone === 'hand' ? ZoneName.HAND : ZoneName.STACK;
-    const meta = faceDown ? undefined : await metaOf(card.name);
-    if (!mounted.current) {
+    const meta = faceDown ? undefined : await loadCardMeta(card.name, cardMetaByName, setCardMetaByName);
+    if (!stillWanted()) {
       return;
     }
     const play = playCardMove(cardId, meta, { faceDown, playToStack: zone === 'hand' && playToStack, fromStack: zone === 'stack' });
@@ -136,8 +111,9 @@ export function useSeatClickToPlay({
     const zoneCards = zone === 'hand' ? handDisplayList : stackDisplayList;
     const targets = targetsOf(zone, card, zoneCards, clickPlaysAllSelected ? selected : null)
       .sort((a, b) => Number(b.id) - Number(a.id));
+    const stillWanted = startWaiting();
     for (const target of targets) {
-      await playCard(zone, target, modifiers.shiftKey);
+      await playCard(zone, target, modifiers.shiftKey, stillWanted);
     }
   };
 

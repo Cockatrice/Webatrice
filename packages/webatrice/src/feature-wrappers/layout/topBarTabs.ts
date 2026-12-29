@@ -146,6 +146,17 @@ export function detectTransientTab(pathname: string): Tab | null {
   return null;
 }
 
+const UNTABBED_PAGES: readonly { route: RouteEnum; titleKey: string }[] = [
+  { route: RouteEnum.PEOPLE, titleKey: 'NavRail.place.people' },
+  { route: RouteEnum.SHARED_DECK, titleKey: 'SharedDeck.title' },
+];
+
+/** Names a page that gets a document title but no tab in the strip. */
+export function detectUntabbedPage(pathname: string): Tab | null {
+  const page = UNTABBED_PAGES.find(({ route }) => routeMatches(pathname, route));
+  return page ? { key: page.route, type: 'unknown', titleKey: page.titleKey, route: pathname, closeable: false } : null;
+}
+
 export function addStickyTab(prev: Tab[], tab: Tab, replacesDeckId?: number): Tab[] {
   const replaced = replacesDeckId != null ? prev.findIndex((t) => t.key === `deck:${replacesDeckId}`) : -1;
   if (replaced >= 0 && prev[replaced].key !== tab.key) {

@@ -109,7 +109,7 @@ describe.each(cases)('placement: $typeLine, database row $tableRow', (fixture) =
       ownerId: 1, menuShortcut: () => ({ shortcut: '', keyShortcuts: '' }), canModify: true,
       revealTargets: [], handCards: [view], zoneViewCards: [],
       handSelection: null, setHandSelection: vi.fn(), selectedCardKeys: new Set(),
-      setSelectedCardKeys: vi.fn(), cardMeta: () => meta, deckSize: 0,
+      setSelectedCardKeys: vi.fn(), withCardMeta: (_zone, cards, send) => send([...cards], () => meta), deckSize: 0,
       moveCards: result().zone.moveCards, promptMoveXFromTop: vi.fn(), startArrow: vi.fn(),
       relatedViewItems: () => [], tokenItems: () => [], close: vi.fn(),
     })!;

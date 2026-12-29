@@ -44,6 +44,11 @@ export function focusPastZone(from: HTMLElement, backwards: boolean): void {
 function tabStopPast(from: HTMLElement, backwards: boolean): HTMLElement | undefined {
   const stops = tabbableElements(document.body);
   const index = stops.indexOf(from);
+  if (index < 0 && from.isConnected) {
+    const isAfter = (stop: HTMLElement) => (from.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    const next = stops.findIndex(isAfter);
+    return backwards ? stops.at(next < 0 ? -1 : next - 1) : stops[Math.max(next, 0)];
+  }
   return backwards ? stops[index - 1] ?? stops[stops.length - 1] : stops[index + 1] ?? stops[0];
 }
 

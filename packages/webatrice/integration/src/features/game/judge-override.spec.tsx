@@ -1,9 +1,11 @@
-import { act, fireEvent, waitFor } from '@testing-library/react';
-import { getExtension, hasExtension } from '@bufbuild/protobuf';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { create, getExtension, hasExtension } from '@bufbuild/protobuf';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { games } from '@cockatrice/datatrice';
-import { Command_Judge_ext, Command_MoveCard_ext } from '@cockatrice/sockatrice/generated';
+import {
+  Command_Judge_ext, Command_MoveCard_ext, Command_Shuffle_ext, ServerInfo_CardSchema, ServerInfo_ZoneSchema,
+} from '@cockatrice/sockatrice/generated';
 import { Game } from '@app/features/game';
 import { store, connectRaw } from '../../helpers/setup';
 import { findAllGameCommands } from '../../helpers/command-capture';
@@ -18,7 +20,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function renderAsJudge() {
+async function renderAsJudge(grave: number[] = []) {
   connectRaw();
   renderFeatureScreen(<Game />);
   act(() => {
@@ -27,7 +29,13 @@ async function renderAsJudge() {
     }));
     store.dispatch(games.Actions.gameStateChanged({
       gameId: 42,
-      data: buildEventGameStateChanged([1, 2], 1, { tableCardsByPlayer: { 2: [{ id: OPP_CARD, x: 0, y: 0 }] } }),
+      data: buildEventGameStateChanged([1, 2], 1, {
+        tableCardsByPlayer: { 2: [{ id: OPP_CARD, x: 0, y: 0 }] },
+        extraZonesByPlayer: { 2: [create(ServerInfo_ZoneSchema, {
+          name: 'grave', type: 1, cardCount: grave.length,
+          cardList: grave.map((id) => create(ServerInfo_CardSchema, { id, name: `Card ${id}` })),
+        })] },
+      }),
     }));
   });
   const card = await waitFor(() => {
@@ -74,5 +82,32 @@ describe('Judge override', () => {
       targetZone: 'grave',
     });
     expect(findAllGameCommands(Command_MoveCard_ext)).toHaveLength(0);
+  });
+
+  it.each([
+    ['Top of library in random order', false, [0, 1]],
+    ['Bottom of library in random order', true, [-2, -1]],
+  ])('moves cards before shuffling them in, as the server runs a judge\'s commands in order: %s', async (label, isReversed, range) => {
+    await renderAsJudge([301, 302]);
+    const click = async (name: string) => {
+      await act(async () => fireEvent.click(await within(screen.getAllByRole('menu').at(-1)!).findByRole('menuitem', { name })));
+    };
+    fireEvent.contextMenu(document.querySelector('[data-arrow-anchor-owner="2"][data-arrow-anchor-zone="grave"]')!);
+    await click('View graveyard');
+    const card = (id: number) => document.querySelector(`[role="option"][data-card-id="${id}"]`)!;
+    fireEvent.keyDown(card(301), { key: ' ' });
+    fireEvent.keyDown(card(302), { key: ' ' });
+    fireEvent.contextMenu(card(302));
+    await click('Move to');
+    await click(label);
+
+    const [{ value: judged }, ...others] = findAllGameCommands(Command_Judge_ext);
+    expect(others).toEqual([]);
+    expect(judged.targetId).toBe(2);
+    const [move, shuffle] = judged.gameCommand;
+    expect(getExtension(move, Command_MoveCard_ext)).toMatchObject({
+      cardsToMove: { card: [{ cardId: 301 }, { cardId: 302 }] }, targetPlayerId: 2, targetZone: 'deck', x: 0, isReversed,
+    });
+    expect(getExtension(shuffle, Command_Shuffle_ext)).toMatchObject({ zoneName: 'deck', start: range[0], end: range[1] });
   });
 });
