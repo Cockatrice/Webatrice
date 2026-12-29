@@ -61,7 +61,8 @@ async function waitForServer(port: number, deadline: number): Promise<string> {
   throw new Error(
     `Servatrice did not become ready on ${url} within ${READINESS_TIMEOUT_MS}ms. ` +
     'Did `npm run test:e2e:up` finish? Check `npm run test:e2e:up` output and ' +
-    '`docker compose --env-file ../../.env.e2e --env-file .env.e2e -f ../../docker/servatrice/docker-compose.e2e.yml logs`.',
+    '`docker compose --env-file ../../.env.e2e --env-file .env.e2e -f ../../docker/servatrice/docker-compose.e2e.yml logs`. ' +
+    'A stack left from another version keeps its old database: run `npm run test:e2e:down` and start it again.',
   );
 }
 

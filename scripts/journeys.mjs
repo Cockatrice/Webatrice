@@ -7,7 +7,9 @@
 //   node scripts/journeys.mjs stop             remove the server and its data
 //
 //   --browser=webkit    use another browser
-//   --server-running    use servers you started yourself
+//   --server-running    skip starting the server, when the stack from this repository's
+//                       test:e2e:up already runs. It needs ports 4748 and 4751 for two
+//                       workers, and some account and staff specs query its database.
 //
 // E2E_WORKERS sets how many specs run at once (default 2, at most 4).
 import { spawnSync } from 'node:child_process';
@@ -33,8 +35,10 @@ export const JOURNEYS = {
 const AREAS = [
   [/^(features|feature-widgets)\/(login|account|known-hosts)\//, 'account'],
   [/^services\/session\//, 'account'],
+  [/^services\/session\//, 'connection'],
   [/^(features|feature-widgets)\/(rooms|server|people|player|chat-dock|user-games|game-invite)\//, 'rooms'],
   [/^features\/game\//, 'game'],
+  [/^(features|feature-widgets)\/shortcuts\//, 'game'],
   [/^(features|services)\/(decks|cards|scryfall|cardDatabase)\//, 'decks'],
   [/^(features|feature-widgets|services)\/(replays|replay-player|replay)\//, 'replays'],
   [/^features\/game\/replay\//, 'replays'],
@@ -54,7 +58,9 @@ export function journeysFor(paths) {
     } else if (source && !/\.spec\.tsx?$|(^|\/)__(mocks|test-utils)__\//.test(source)) {
       const areas = AREAS.filter(([pattern]) => pattern.test(source)).map(([, name]) => name);
       (areas.length ? areas : ['smoke']).forEach((name) => chosen.add(name));
-    } else if (/^packages\/((sockatrice|datatrice)\/src|webatrice\/(e2e|public)|webatrice\/index\.html)(\/|$)/.test(path)) {
+    } else if (path.startsWith('packages/sockatrice/src/services/') && !path.endsWith('.spec.ts')) {
+      chosen.add('smoke').add('connection');
+    } else if (/^packages\/((sockatrice|datatrice)\/src|webatrice\/(e2e|public)|webatrice\/index\.html)(\/|$)/.test(path) && !path.endsWith('.spec.ts')) {
       chosen.add('smoke');
     }
   }
@@ -82,7 +88,7 @@ export function parseArgs(args) {
 
 function run(label, command, args, env = {}) {
   const started = Date.now();
-  const { status } = spawnSync(command, args, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...env } });
+  const { status } = spawnSync(command, args, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...env }, shell: process.platform === 'win32' });
   console.log(`${status === 0 ? 'PASS' : 'FAIL'} ${((Date.now() - started) / 1000).toFixed(1)}s  ${label}`);
   return status === 0;
 }

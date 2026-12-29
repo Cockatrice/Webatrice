@@ -363,7 +363,7 @@ jobs:
   # pull request's run, save new library builds, npm packages and browsers here.
   # A cache is only a speedup, so a failure here must not hold up a release.
   warm-caches:
-    name: Warm caches (${{ matrix.browser }})
+    name: Warm caches
     needs: [changes]
     if: needs.changes.outputs.tested == 'true' && needs.changes.outputs.datatriceGate == 'true'
     runs-on: ubuntu-latest
@@ -383,12 +383,17 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
+      # A step that times out fails the job, which is ignored above and saves no
+      # half-finished cache. A job that times out would cancel the run instead.
       - name: Install packages (skip prebuild)
+        timeout-minutes: 5
         uses: ./.github/actions/install-packages
         with:
           prebuild-webatrice: 'false'
 
       - name: Build libraries
+        if: matrix.browser == 'chromium'
+        timeout-minutes: 5
         uses: ./.github/actions/build-libraries
 
       - name: Read the Playwright version
@@ -397,6 +402,7 @@ jobs:
 
       - name: Cache Playwright browsers
         id: browsers
+        timeout-minutes: 5
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ~/.cache/ms-playwright
@@ -404,6 +410,7 @@ jobs:
 
       - name: Download the browser
         if: steps.browsers.outputs.cache-hit != 'true'
+        timeout-minutes: 5
         run: npx playwright install ${{ matrix.browser }}
 
   ci-success:

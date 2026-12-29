@@ -67,9 +67,10 @@ export function parseChanges(diff, untracked) {
 }
 
 // Some unit specs read other files directly, such as the guard that scans the
-// source for unsafe animations, so imports can't show what affects them.
+// source for unsafe animations and the one that builds the service worker, so imports can't show what affects them.
 export function findDiskSpecs(git) {
-  return git('grep', '--untracked', '-lE', 'node:fs|import\\.meta\\.glob|\\?raw', '--', 'packages/webatrice/src/*.spec.ts', 'packages/webatrice/src/*.spec.tsx')
+  return git('grep', '--untracked', '-lE', 'node:fs|import\\.meta\\.glob|\\?raw', '--', 
+    'packages/webatrice/src/*.spec.ts', 'packages/webatrice/src/*.spec.tsx', 'packages/webatrice/scripts/*.spec.mjs')
     .split('\n').filter(Boolean).map((path) => path.slice('packages/webatrice/'.length));
 }
 
@@ -78,7 +79,7 @@ function run([command, ...args]) {
   const label = [command, ...args].join(' ');
   return new Promise((resolve) => {
     let output = '';
-    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' });
     child.stdout.on('data', (chunk) => {
       output += chunk;
     });

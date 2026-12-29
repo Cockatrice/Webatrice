@@ -56,6 +56,7 @@ test('the specs that scan source files are found', () => {
   const found = findDiskSpecs((...args) => execFileSync('git', args, { encoding: 'utf8', cwd: new URL('..', import.meta.url) }));
   assert.ok(found.includes('src/services/theme/palettes.spec.ts'));
   assert.ok(found.includes('src/styles/board-motion-guard.spec.ts'));
+  assert.ok(found.includes('scripts/service-worker-plugin.spec.mjs'));
 });
 
 test('committed, uncommitted and untracked files all count', () => {
