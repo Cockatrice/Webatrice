@@ -113,7 +113,7 @@ All forms use `useForm` + `zodResolver` + `<Controller>`. Patterns enforced acro
 
 ## Build pipeline
 
-Before starting the dev server or building for production, Webatrice runs [prebuild.js](../../packages/webatrice/prebuild.js). It writes the current Git commit SHA to `public/version.txt` (ignored by Git) and merges `src/**/*.i18n.json` into `src/i18n-default.json` (committed). Duplicate keys fail the build. See [Generated files](../../README.md#generated-files).
+Before starting the dev server or building for production, Webatrice runs [prebuild.js](../../packages/webatrice/prebuild.js). It writes the current Git commit SHA to `public/version.txt` (ignored by Git) and merges `src/**/*.i18n.json` into `src/i18n-default.json` (committed). The build fails if two translation files use the same top-level key, even when the first value is empty. See [Generated files](../../README.md#generated-files).
 
 ## i18n
 
