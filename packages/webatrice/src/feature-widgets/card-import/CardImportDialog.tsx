@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { tabIds, Tabs } from '@app/components';
 import { DialogShell } from '@app/dialogs';
+import { askBeforeLeaving } from '@app/services';
 
 import CardDatabaseOverview from './CardDatabaseOverview';
 import CardImportForm from './CardImportForm';
@@ -36,7 +37,7 @@ const OpenCardImportDialog = ({ handleClose, initialTab = 'import' }: Omit<CardI
   return (
     <DialogShell
       isOpen
-      handleClose={handleClose}
+      handleClose={() => askBeforeLeaving(handleClose)}
       title={t('CardImportDialog.title')}
       maxWidth="max-w-[900px]"
       contentClassName="flex flex-col !p-0"
@@ -47,7 +48,7 @@ const OpenCardImportDialog = ({ handleClose, initialTab = 'import' }: Omit<CardI
         label={t('CardImportDialog.title')}
         items={CARD_DATABASE_TABS.map((value) => ({ value, label: t(`CardImportDialog.tab.${value}`) }))}
         value={tab}
-        onChange={(next) => setTab(next)}
+        onChange={(next) => next !== tab && askBeforeLeaving(() => setTab(next))}
       />
       <div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} className="min-h-0 overflow-y-auto px-5 py-4">
         {tab === 'import' && <CardImportForm onSubmit={handleClose} onViewSets={viewSets} />}

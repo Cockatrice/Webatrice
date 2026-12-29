@@ -82,7 +82,7 @@ export function writeBootThemeName(name: ThemeName): void {
   writeStorage(THEME_NAME_STORAGE_KEY, name);
 }
 
-export const bootThemeMode = (): ThemeMode => readBootThemeMode() ?? ThemeMode.Dark;
+export const bootThemeMode = (): ThemeMode => readBootThemeMode() ?? PREFERENCE_DEFAULTS.themeMode;
 
 export const bootThemeName = (): ThemeName =>
   readBootThemeName() ?? (readBootThemeMode() ? ThemeName.Midnight : PREFERENCE_DEFAULTS.themeName);

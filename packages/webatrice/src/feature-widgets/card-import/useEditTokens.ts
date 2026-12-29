@@ -13,7 +13,7 @@ import {
 import { toCardDataError, type CardDataError } from './cardDataError';
 import { applyTokenData, createCustomToken, type TokenData } from './customTokens';
 
-export type AddTokenOutcome = 'added' | 'conflict';
+export type AddTokenOutcome = 'added' | 'conflict' | 'cancelled';
 type TokenEditError = CardDataError | { key: 'propertyText' | 'stale'; detail?: never };
 
 export interface EditTokens {
@@ -22,7 +22,8 @@ export interface EditTokens {
   tokens: Token[];
   selected: Token | null;
   select: (name: string | null) => void;
-  addToken: (name: string) => Promise<AddTokenOutcome>;
+  /** `confirm` runs once the name is known to be free, before anything is saved. */
+  addToken: (name: string, confirm?: () => Promise<boolean>) => Promise<AddTokenOutcome>;
   updateSelected: (data: TokenData) => Promise<void>;
   removeSelected: () => Promise<void>;
   exportXml: () => string;
@@ -93,7 +94,7 @@ export function useEditTokens(): EditTokens {
     [tokens, selectedName],
   );
 
-  const addToken = async (rawName: string): Promise<AddTokenOutcome> => {
+  const addToken = async (rawName: string, confirm = () => Promise.resolve(true)): Promise<AddTokenOutcome> => {
     if (loading) {
       throw new Error('Custom tokens are still loading');
     }
@@ -101,6 +102,9 @@ export function useEditTokens(): EditTokens {
     const local = tokens.some((token) => token.name.value.toLowerCase() === name.toLowerCase());
     if (local || await cardDatabaseService.isNameTaken(name)) {
       return 'conflict';
+    }
+    if (!await confirm()) {
+      return 'cancelled';
     }
     try {
       await persist([createCustomToken(name)], [], 'add');

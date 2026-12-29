@@ -29,6 +29,12 @@
       "tooLong": "At most {max} characters",
       "conflict": "The chosen name conflicts with an existing card or token. Make sure to enable the 'Token' set in the \"Manage sets\" dialog to display them correctly."
     },
+    "unsaved": {
+      "title": "Discard unsaved changes?",
+      "message": "Your changes to {name} haven't been saved. If you discard them, they will be lost.",
+      "keep": "Keep editing",
+      "discard": "Discard changes"
+    },
     "selectHint": "Select a token to edit it.",
     "error": {
       "load": "Could not read your tokens: {error}",

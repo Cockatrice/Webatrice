@@ -1,9 +1,11 @@
-import { useRef, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@app/components';
 import type { CardSource } from '@app/services';
 
+import { focusIsLost } from './focusIsLost';
+import LossPrompt from './LossPrompt';
 import NewSetsPrompt, { type NewSetsChoice } from './NewSetsPrompt';
 import Notice from './Notice';
 import Spinner from './Spinner';
@@ -25,6 +27,30 @@ const CardDatabaseOverview = ({ onViewSets }: CardDatabaseOverviewProps) => {
   const fileInput = useRef<HTMLInputElement>(null);
   const disabled = overview.busy !== null;
   const addCustomRef = useRef<HTMLButtonElement>(null);
+  const table = useRef<HTMLTableElement>(null);
+  const [removing, setRemoving] = useState<{ source: CardSource; index: number } | null>(null);
+  const removedIndex = useRef<number | null>(null);
+
+  // The button that was pressed goes with its row, so focus moves to the one that took its place.
+  useEffect(() => {
+    if (disabled || removedIndex.current === null) {
+      return;
+    }
+    const index = removedIndex.current;
+    removedIndex.current = null;
+    if (focusIsLost()) {
+      const buttons = Array.from(table.current?.querySelectorAll('button') ?? []);
+      (buttons[index] ?? buttons.at(-1) ?? addCustomRef.current)?.focus();
+    }
+  }, [disabled]);
+
+  const confirmRemoval = () => {
+    if (removing) {
+      setRemoving(null);
+      removedIndex.current = removing.index;
+      void overview.removeSource(removing.source.id);
+    }
+  };
 
   const onFiles = (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -57,7 +83,7 @@ const CardDatabaseOverview = ({ onViewSets }: CardDatabaseOverviewProps) => {
       <NewSetsPrompt codes={overview.unknownSets} onAnswer={answer} returnFocusTo={addCustomRef} />
 
       {overview.sources.length > 0 && (
-        <table className="cardDatabase-sourceTable">
+        <table ref={table} className="cardDatabase-sourceTable">
           <caption>{t('CardDatabaseOverview.sources')}</caption>
           <thead>
             <tr>
@@ -89,7 +115,11 @@ const CardDatabaseOverview = ({ onViewSets }: CardDatabaseOverviewProps) => {
                       variant="danger"
                       disabled={disabled}
                       aria-label={`${t('CardDatabaseOverview.button.remove')} ${source.fileName}`}
-                      onClick={() => overview.removeSource(source.id)}
+                      onClick={(e) => {
+                        const buttons = Array.from(table.current?.querySelectorAll('button') ?? []);
+                        e.currentTarget.focus(); // Safari doesn't focus a clicked button.
+                        setRemoving({ source, index: buttons.indexOf(e.currentTarget) });
+                      }}
                     >
                       {t('CardDatabaseOverview.button.remove')}
                     </Button>
@@ -99,6 +129,17 @@ const CardDatabaseOverview = ({ onViewSets }: CardDatabaseOverviewProps) => {
             ))}
           </tbody>
         </table>
+      )}
+
+      {removing && (
+        <LossPrompt
+          title={t('CardDatabaseOverview.removeFile.title', { file: removing.source.fileName })}
+          message={t('CardDatabaseOverview.removeFile.message')}
+          cancelLabel={t('Common.action.cancel')}
+          confirmLabel={t('CardDatabaseOverview.removeFile.confirm')}
+          onCancel={() => setRemoving(null)}
+          onConfirm={confirmRemoval}
+        />
       )}
 
       <div className="cardDatabase-actions">

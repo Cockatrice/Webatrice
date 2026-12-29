@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useImportSummaryText } from '@app/hooks';
 import {
@@ -76,7 +76,13 @@ export function useCardDatabaseOverview(): CardDatabaseOverview {
     refresh().catch((e) => setMessage(errorMessage(e))).finally(() => setLoading(false));
   }, [refresh]);
 
+  // Set at once, unlike `busy`, so a second action can't start before the buttons are disabled.
+  const running = useRef(false);
   const run = async (action: OverviewAction, work: () => Promise<OverviewMessage | RebuildResult | null>) => {
+    if (running.current) {
+      return;
+    }
+    running.current = true;
     setBusy(action);
     setMessage(null);
     try {
@@ -93,6 +99,7 @@ export function useCardDatabaseOverview(): CardDatabaseOverview {
     } catch (e) {
       setMessage(errorMessage(e));
     } finally {
+      running.current = false;
       setBusy(null);
     }
   };

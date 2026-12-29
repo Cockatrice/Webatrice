@@ -24,9 +24,11 @@
 // It carries the English strings of Unsupported.i18n.json and
 // BrowserFeature.i18n.json, swaps in the user's language from
 // public/locales when that loads, and copies the theme tokens it needs from
-// src/styles/tokens.css. browserSupport.spec.ts keeps both copies in step. It
-// paints the theme and palette saved for the next boot, resolved as the app's
-// bootColorScheme does.
+// src/styles/tokens.css. browserSupport.spec.ts keeps both copies in step.
+//
+// It also sets the theme and palette for every visit, resolved as the app's
+// bootColorScheme does. The app's stylesheet is dark until they are set, and it
+// arrives before the app can set them itself.
 (function preflight(root) {
   'use strict';
 
@@ -279,11 +281,11 @@
     return null;
   }
 
-  function applySavedTheme() {
+  function applyBootTheme() {
     var savedMode = storedChoice('webatrice.themeMode', ['system', 'light', 'dark']);
     var name = storedChoice('webatrice.themeName', ['midnight', 'graphite', 'carbon'])
       || (savedMode ? 'midnight' : 'graphite');
-    var mode = savedMode || 'dark';
+    var mode = savedMode || 'system';
     if (mode === 'system') {
       mode = isFunction(root.matchMedia) && !root.matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark';
     }
@@ -350,6 +352,7 @@
   root.Cockatrice = root.Cockatrice || {};
   root.Cockatrice.browserSupport = support;
   root.Cockatrice.unsupportedDevice = isPhoneOrTablet();
+  applyBootTheme();
 
   function showScreen(build) {
     var baseUrl = assetsBaseUrl();
@@ -357,7 +360,6 @@
     style.rel = 'stylesheet';
     style.href = baseUrl + 'preflight.css';
     (document.head || document.documentElement).appendChild(style);
-    applySavedTheme();
     render(build(STRINGS));
 
     var locales = preferredLocales();

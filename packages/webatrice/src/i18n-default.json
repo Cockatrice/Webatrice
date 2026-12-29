@@ -569,6 +569,11 @@
       "updateSpoilers": "Update spoilers",
       "checkCards": "Check for card updates"
     },
+    "removeFile": {
+      "title": "Remove {file}?",
+      "message": "Its cards, sets and tokens will be removed from your card database. To get them back, you will need to import the file again.",
+      "confirm": "Remove file"
+    },
     "newSets": {
       "title": "New sets found",
       "text": "{count, plural, one {# new set found} other {# new sets found}} in the card database. Set code(s): {codes}. Do you want to enable it/them?",
@@ -682,6 +687,12 @@
     "validation": {
       "tooLong": "At most {max} characters",
       "conflict": "The chosen name conflicts with an existing card or token. Make sure to enable the 'Token' set in the \"Manage sets\" dialog to display them correctly."
+    },
+    "unsaved": {
+      "title": "Discard unsaved changes?",
+      "message": "Your changes to {name} haven't been saved. If you discard them, they will be lost.",
+      "keep": "Keep editing",
+      "discard": "Discard changes"
     },
     "selectHint": "Select a token to edit it.",
     "error": {
