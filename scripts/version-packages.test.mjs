@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { accessSync, constants, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import test from 'node:test';
 
 const root = join(import.meta.dirname, '..');
@@ -10,8 +9,12 @@ const sock = '@cockatrice/sockatrice';
 const data = '@cockatrice/datatrice';
 
 function version(t, sockBump, { dataBump, peer = '^4.0.0' } = {}) {
-  const cwd = mkdtempSync(join(tmpdir(), 'webatrice-version-'));
-  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  // npm run prepends every ancestor's node_modules/.bin. Stay under the checkout
+  // and keep the fixture's package.json one level below the packages/* workspaces.
+  const temp = mkdtempSync(join(root, 'packages/.version-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const cwd = join(temp, 'fixture');
+  mkdirSync(cwd);
   const read = path => readFileSync(join(cwd, path), 'utf8');
   const write = (path, value) => writeFileSync(join(cwd, path), JSON.stringify(value, null, 2) + '\n');
 
@@ -36,12 +39,13 @@ function version(t, sockBump, { dataBump, peer = '^4.0.0' } = {}) {
   writeFileSync(join(cwd, '.changeset/sock.md'), `---\n'${sock}': ${sockBump}\n---\n\nSockatrice change.\n`);
   if (dataBump) writeFileSync(join(cwd, '.changeset/data.md'), `---\n'${data}': ${dataBump}\n---\n\nDatatrice change.\n`);
 
+  const bin = process.platform === 'win32' ? 'changeset.cmd' : 'changeset';
+  accessSync(join(root, 'node_modules/.bin', bin), constants.X_OK);
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
-  env.PATH = join(root, 'node_modules/.bin') + delimiter + process.env.PATH;
   env.npm_config_cache = join(cwd, 'cache');
   const options = { cwd, env, stdio: 'pipe' };
   execFileSync('git', ['init', '--quiet', '--template='], options);
-  execFileSync('npm', ['run', '--offline', 'version-packages'], { ...options, shell: process.platform === 'win32' });
+  execFileSync('npm', ['run', '--offline', '--prefix=.', 'version-packages'], { ...options, shell: process.platform === 'win32' });
   execFileSync(process.execPath, ['scripts/workspace-lock.mjs', '--check'], options);
   assert.deepEqual(readdirSync(join(cwd, '.changeset')), ['config.json']);
 
