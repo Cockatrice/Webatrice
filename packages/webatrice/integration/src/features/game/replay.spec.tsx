@@ -37,6 +37,7 @@ function renderReplay() {
 }
 
 describe('replay playback of a recorded game', () => {
+  // Load the real Dexie snapshot before the integration harness installs fake timers.
   beforeAll(async () => {
     await cardDataPreferencesStore.whenReady();
   });
@@ -52,7 +53,9 @@ describe('replay playback of a recorded game', () => {
     vi.useRealTimers();
   });
 
-  it('starts as an empty replay game and rebuilds the recorded game by replaying it', () => {
+  it('starts as an empty replay game and rebuilds the recorded game by replaying it', async () => {
+    // Reset the React store so the timeline must work while card preferences are loading.
+    cardDataPreferencesStore.reset();
     const { replay, gameId, seekToFraction } = renderReplay();
 
     expect(gameOf(gameId)).toMatchObject({ replay: true, localPlayerId: -1, players: {} });
@@ -73,6 +76,10 @@ describe('replay playback of a recorded game', () => {
       fireEvent.contextMenu(row);
       expect(document.querySelector('[data-player-context-menu]')).toBeNull();
     }
+
+    await act(async () => {
+      await cardDataPreferencesStore.whenReady();
+    });
   });
 
   it('seeking back resets the game and replays only up to the target', () => {
