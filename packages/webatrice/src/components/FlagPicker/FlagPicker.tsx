@@ -11,6 +11,8 @@ import { AnchoredPopover } from '../AnchoredPopover/AnchoredPopover';
 export interface FlagOption {
   value: string;
   label: string;
+  /** Shown under the label and read out with it. Typing a name ignores it. */
+  note?: string;
   flag?: ReactNode;
 }
 
@@ -120,7 +122,10 @@ export function FlagPicker({ label, value, options, onChange, onBlur, compact }:
         )}
       >
         {options[selected]?.flag}
-        <span className={compact ? 'sr-only' : 'flex-1 truncate'}>{options[selected]?.label}</span>
+        <span className={compact ? 'sr-only' : 'flex-1 truncate'}>
+          {options[selected]?.label}
+          {options[selected]?.note && `, ${options[selected].note}`}
+        </span>
         <ChevronDown size={14} className="shrink-0 text-text-muted" aria-hidden />
       </button>
       {open && (
@@ -140,7 +145,10 @@ export function FlagPicker({ label, value, options, onChange, onBlur, compact }:
                 )}
               >
                 {option.flag}
-                <span className="flex-1 [overflow-wrap:anywhere]">{option.label}</span>
+                <span className="flex-1 [overflow-wrap:anywhere]">
+                  {option.label}
+                  {option.note && <> <span className="block text-xs text-text-muted">{option.note}</span></>}
+                </span>
                 {index === selected && <Check size={14} className="shrink-0 text-accent" aria-hidden />}
               </li>
             ))}
