@@ -1,6 +1,6 @@
 import { usePreference } from '@app/hooks';
 import { useTranslation } from 'react-i18next';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useStore } from 'react-redux';
 import { games, type ZoneEntry } from '@cockatrice/datatrice';
 import { useAppSelector, type RootState } from '@app/store';
@@ -14,6 +14,7 @@ import { resolveHandOrZoneCardMenu, type HandOrZoneCardMenuDeps } from '../CardC
 import { buildRelatedTokenItems } from '../CardContextMenu/relatedCardActions';
 import { ContextMenuPopup } from '../ContextMenu/ContextMenu';
 import { useGameId } from '../../ui/GameIdContext';
+import { useStillWanted } from '../../../hooks/useStillWanted';
 import { isHiddenZone } from '../../../utils/zones';
 import { revealedCardsToSeatCards, zoneToSeatCards } from '../../ui/GameBoardCell/usePlayerSeatViewModel';
 
@@ -55,18 +56,29 @@ export default function HandCardMenu() {
     : undefined);
   const zoneViewCards = useMemo(() => seatCardsIn(zone), [zone]);
   const store = useStore<RootState>();
+  const startWaiting = useStillWanted();
+  const waiting = useRef(new Map<string, () => boolean>());
 
   const withCardMeta: HandOrZoneCardMenuDeps['withCardMeta'] = (from, cards, send) => {
     if (cards.every((c) => isCardTypeKnown(cardMetaByName.get(c.name)))) {
       send([...cards], (name) => cardMetaByName.get(name));
       return;
     }
-    const names = [...new Set(cards.map((c) => c.name))];
+    // The server refuses a second move of a card that has gone, except in a hidden zone, where it takes the next card.
+    const keyOf = (c: { id: string; name: string }) => JSON.stringify([from, c.id, c.name]);
+    const asked = cards.filter((c) => !waiting.current.get(keyOf(c))?.());
+    const stillWanted = startWaiting();
+    asked.forEach((c) => waiting.current.set(keyOf(c), stillWanted));
+    const names = [...new Set(asked.map((c) => c.name))];
     void Promise.all(names.map((name) => loadCardMeta(name, cardMetaByName, setCardMetaByName))).then((metas) => {
+      if (!stillWanted()) {
+        return;
+      }
+      asked.forEach((c) => waiting.current.delete(keyOf(c)));
       const metaByName = new Map(names.map((name, i) => [name, metas[i]]));
       const now = gameId == null ? undefined : games.Selectors.getZone(store.getState(), gameId, menuOwnerId, from);
-      const stillThere = new Set(seatCardsIn(now).map((c) => c.id));
-      send(cards.filter((c) => stillThere.has(c.id)), (name) => metaByName.get(name));
+      const stillThere = new Set(seatCardsIn(now).map(keyOf));
+      send(asked.filter((c) => stillThere.has(keyOf(c))), (name) => metaByName.get(name));
     });
   };
 
@@ -84,6 +96,7 @@ export default function HandCardMenu() {
     selectedCardKeys: gameSelection?.selectedCardKeys ?? EMPTY_CARD_KEYS,
     setSelectedCardKeys: (keys) => gameSelection?.setSelectedCardKeys(keys),
     withCardMeta,
+    idsArePositions: isHiddenZone(zone),
     deckSize: deckCount,
     playToStack,
     moveCards: zoneCommands.moveCards,

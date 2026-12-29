@@ -10,6 +10,7 @@ import type { RootState } from '@app/store';
 
 import { autoPlayCard, sendCardToTable } from '../../../hooks/playCard';
 import { useJudgeTarget } from '../../../hooks/useJudgeTarget';
+import { useStillWanted } from '../../../hooks/useStillWanted';
 import { readCardPlacement } from '../../battlefield/Battlefield/readCardPlacement';
 import { useGameId } from '../GameIdContext';
 import { arrowLifetime } from '../../../utils/arrowLifetime';
@@ -27,6 +28,7 @@ export function useTargetCommandsFor(gameId: number | undefined): TargetCommands
   const { value: settings } = useSettings();
   const invertVerticalCoordinate = settings?.invertVerticalCoordinate ?? false;
   const playToStack = usePreference('playToStack');
+  const startWaiting = useStillWanted();
 
   return useMemo(() => {
     if (gameId == null) {
@@ -63,14 +65,17 @@ export function useTargetCommandsFor(gameId: number | undefined): TargetCommands
         attach,
         playAndAttach: (sourceCardIds, sourceZone, target) => {
           const cards = sourceCardIds.flatMap((cardId) => zone(sourceZone)?.byId[cardId] ?? []);
+          const hostNow = () => games.Selectors.getZone(store.getState(), id, target.playerId, ZoneName.TABLE)?.byId[target.cardId];
+          const chosen = hostNow();
+          const stillWanted = startWaiting();
           void Promise.all(cards.map((card) => readCardPlacement(card.name))).then((metas) => {
-            const host = games.Selectors.getZone(store.getState(), id, target.playerId, ZoneName.TABLE)?.byId[target.cardId];
-            if (!host || host.attachCardId >= 0) {
+            const host = hostNow();
+            if (!stillWanted() || !host || host.name !== chosen?.name || host.attachCardId >= 0) {
               return;
             }
             const stillThere = zone(sourceZone)?.byId;
             cards.forEach((card, i) => {
-              if (!stillThere?.[card.id]) {
+              if (stillThere?.[card.id]?.name !== card.name) {
                 return;
               }
               sendCardToTable({
@@ -113,7 +118,7 @@ export function useTargetCommandsFor(gameId: number | undefined): TargetCommands
         },
       };
     };
-  }, [gameId, webClient, store, judgeTarget, invertVerticalCoordinate, playToStack]);
+  }, [gameId, webClient, store, judgeTarget, invertVerticalCoordinate, playToStack, startWaiting]);
 }
 
 export function usePlayerTargetCommands(playerId: number): PlayerTargetCommands | undefined {

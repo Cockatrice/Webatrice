@@ -1,8 +1,9 @@
-import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
+import { type Dispatch, type SetStateAction } from 'react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { usePreference } from '@app/hooks';
 
 import type { SeatSelection } from '../../../hooks/useSeatSelection';
+import { useStillWanted } from '../../../hooks/useStillWanted';
 import { playCardMove } from '../../context-menus/CardContextMenu/handCardMenu.actions';
 import type {
   BattlefieldCardViewModel,
@@ -53,22 +54,16 @@ export function useSeatClickToPlay({
   const doubleClickToPlay = usePreference('doubleClickToPlay');
   const clickPlaysAllSelected = usePreference('clickPlaysAllSelected');
   const playToStack = usePreference('playToStack');
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  const startWaiting = useStillWanted();
 
-  const playCard = async (zone: 'hand' | 'stack', card: PlayerCardViewModel, faceDown: boolean) => {
+  const playCard = async (zone: 'hand' | 'stack', card: PlayerCardViewModel, faceDown: boolean, stillWanted: () => boolean) => {
     const cardId = Number(card.id);
     if (!Number.isFinite(cardId)) {
       return;
     }
     const from = zone === 'hand' ? ZoneName.HAND : ZoneName.STACK;
     const meta = faceDown ? undefined : await loadCardMeta(card.name, cardMetaByName, setCardMetaByName);
-    if (!mounted.current) {
+    if (!stillWanted()) {
       return;
     }
     const play = playCardMove(cardId, meta, { faceDown, playToStack: zone === 'hand' && playToStack, fromStack: zone === 'stack' });
@@ -116,8 +111,9 @@ export function useSeatClickToPlay({
     const zoneCards = zone === 'hand' ? handDisplayList : stackDisplayList;
     const targets = targetsOf(zone, card, zoneCards, clickPlaysAllSelected ? selected : null)
       .sort((a, b) => Number(b.id) - Number(a.id));
+    const stillWanted = startWaiting();
     for (const target of targets) {
-      await playCard(zone, target, modifiers.shiftKey);
+      await playCard(zone, target, modifiers.shiftKey, stillWanted);
     }
   };
 

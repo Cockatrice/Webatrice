@@ -56,6 +56,8 @@ import './Game.css';
  *     GameLobby handles deck selection, ready toggling, and host
  *     force-start (via kick).
  *   • Started: the existing battlefield renders below in GameBoard.
+ * GameBoard is keyed by game: selections, open card views, picks and commands
+ * waiting for card details name cards by ids that another game reuses.
  * The gate lives outside useGame() so the heavy game infra (DND
  * sensors, card registry, board layout memoization, arrow overlay)
  * doesn't initialize while we're still lobbying — cheap since
@@ -65,12 +67,12 @@ function Game() {
   const params = useParams<{ gameId?: string }>();
   const parsed = params.gameId != null ? Number(params.gameId) : NaN;
   const routeGameId = Number.isFinite(parsed) ? parsed : undefined;
-  const { game, isStarted } = useCurrentGame(routeGameId);
+  const { gameId, game, isStarted } = useCurrentGame(routeGameId);
 
   return (
     <GameErrorBoundary gameId={routeGameId}>
       <ChatHandoverProvider>
-        {game && !isStarted && routeGameId != null ? <GameLobby gameId={routeGameId} /> : <GameBoard />}
+        {game && !isStarted && routeGameId != null ? <GameLobby gameId={routeGameId} /> : <GameBoard key={gameId} />}
       </ChatHandoverProvider>
     </GameErrorBoundary>
   );

@@ -94,12 +94,14 @@ export interface HandOrZoneCardMenuDeps {
   setHandSelection: (next: SeatSelection | null) => void;
   selectedCardKeys: ReadonlySet<string>;
   setSelectedCardKeys: (next: ReadonlySet<string>) => void;
-  /** Sends once the cards' types are known, leaving out any that have left the zone in the meantime. */
+  /** Sends once the cards' types are known, leaving out any that have left their place in the meantime. */
   withCardMeta: (
     zone: string,
     cards: readonly PlayerCardViewModel[],
     send: (cards: PlayerCardViewModel[], cardMeta: CardMetaOf) => void,
   ) => void;
+  /** In a hidden zone a card's id is its position, so moving one card renumbers those below it. */
+  idsArePositions?: boolean;
   deckSize: number;
   playToStack?: boolean;
   moveCards?: (from: string, cards: readonly SeatMoveCard[], to: SeatMoveDestination) => void;
@@ -199,7 +201,11 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
           }
           return;
         case 'table':
-          return deps.withCardMeta(zone, targets, (cards, cardMeta) => moveTargets({ zone: ZoneName.TABLE }, cards, cardMeta));
+          return deps.withCardMeta(zone, targets, (cards, cardMeta) => moveTargets(
+            { zone: ZoneName.TABLE },
+            deps.idsArePositions ? cards.sort((a, b) => Number(b.id) - Number(a.id)) : cards,
+            cardMeta,
+          ));
         case 'hand':
           return moveTargets({ zone: ZoneName.HAND });
         case 'grave':

@@ -33,18 +33,13 @@ export function useBoardFocus({ gameId, boardRef, layout, readOnly }: BoardFocus
   const landingIdRef = useRef(landingId);
   landingIdRef.current = landingId;
   const shownGameId = landingId == null ? undefined : gameId;
-  const lastShownGameId = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (shownGameId == null) {
       return;
     }
-    const switched = lastShownGameId.current != null && lastShownGameId.current !== shownGameId;
-    lastShownGameId.current = shownGameId;
-    const active = document.activeElement;
-    // One game's tab to another keeps the page mounted, so focus is still on the tab or on the previous game's cards.
-    const leftBehind = switched && active?.closest(`nav, ${BOARD_SURFACE}`) != null;
-    if ((isFocusLost(active) || leftBehind) && !isModalOpen()) {
+    // The page is replaced with the game, tabs included, so focus on the tab that opened it is lost too.
+    if (isFocusLost(document.activeElement) && !isModalOpen()) {
       landing(boardRef.current, landingIdRef.current)?.focus({ preventScroll: true });
     }
   }, [shownGameId, boardRef]);

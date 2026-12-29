@@ -146,7 +146,8 @@ describe('focus when the board appears', () => {
 
   it('follows the player from one running game to another', async () => {
     await renderRoutes({}, { second: { localPlayerId: 2 } });
-    const other = screen.getByRole('link', { name: 'Second table' });
+    const tabs = () => within(screen.getByRole('navigation', { name: /Open tabs|TopBar\.tabs\.label/ })).getAllByRole('link');
+    const other = tabs().find((tab) => tab.getAttribute('href')?.endsWith('/game/2'))!;
     act(() => other.focus());
     await act(async () => {
       fireEvent.click(other);
