@@ -96,7 +96,7 @@ Route-level UI lives in `src/features/<slice>/`. A feature can provide several r
 We use our own controls and [no component library](../../architecture/dependencies.md#our-own-controls). Look in [`src/components/`](../../packages/webatrice/src/components/) before writing one, and add to it when a second place needs the same thing.
 
 - **Buttons and fields.** `Button`, `IconButton`, `TextInput`, `Checkbox`, `Toggle` and `Segmented` are in [`ds`](../../packages/webatrice/src/components/ds/ds.tsx). `InputField` shows its own error, and `SelectField` is a native list. Code in `src/dialogs/` can't import components, so it styles a plain button with `buttonClass` from `@app/utils`.
-- **Asking or telling.** Use `ConfirmDialog`, `PromptDialog` or `AlertDialog` from [`@app/dialogs`](../../packages/webatrice/src/dialogs/). Enter confirms unless you set `cancelDefault`. Set `destructive` for a red button.
+- **Asking or telling.** Use `ConfirmDialog`, `PromptDialog` or `AlertDialog` from [`@app/dialogs`](../../packages/webatrice/src/dialogs/). In `ConfirmDialog` only, set `cancelDefault` to start on Cancel instead of the confirm button, and `destructive` for a red button.
 - **Any other dialog.** Use [`DialogShell`](../../packages/webatrice/src/dialogs/DialogShell/DialogShell.tsx), with its buttons in `footer`. It handles focus, Escape, outside clicks, stacking and long content. Mark the first field with `data-autofocus`. [Roll Dice](../../packages/webatrice/src/features/game/dialogs/RollDieDialog/RollDieDialog.tsx) is the worked example.
 - **Colors.** Use the Tailwind names from `tailwind.config.ts`, such as `bg-bg-surface` and `text-danger`, so every theme works.
 
