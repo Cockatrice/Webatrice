@@ -5,6 +5,7 @@ import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 import { incompleteLanguages } from './scripts/incomplete-languages.mjs';
+import shippedLocalesPlugin from './scripts/shipped-locales.mjs';
 import serviceWorkerPlugin, { soundAliases } from './scripts/service-worker-plugin.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -37,6 +38,7 @@ function lastCommit(format: string): string {
 export default defineConfig({
   plugins: [
     react(),
+    shippedLocalesPlugin(),
     serviceWorkerPlugin(),
     {
       name: 'board-motion-styles',

@@ -41,9 +41,8 @@ export function shouldPrecache(file, aliases = {}) {
   if (Object.hasOwn(aliases, file)) {
     return false;
   }
-  return file === 'index.html'
-    || /\.(?:js|css|woff2?|ttf|otf|mp3|ogg|wav)$/i.test(file)
-    || /^locales\/.*\.json$/.test(file);
+  // The worker keeps a language's file once it's used, so players only download their own.
+  return file === 'index.html' || /\.(?:js|css|woff2?|ttf|otf|mp3|ogg|wav)$/i.test(file);
 }
 
 export default function serviceWorkerPlugin() {

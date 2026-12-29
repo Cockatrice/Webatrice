@@ -9,12 +9,13 @@ import { shouldPrecache, soundAliases } from './service-worker-plugin.mjs';
 import { checkServiceWorkerBuild } from './check-service-worker-build.mjs';
 
 describe('service worker build', () => {
-  it('selects boot resources, fonts, locales and sounds without precaching flags or source maps', () => {
+  it('selects boot resources, fonts and sounds without precaching languages, flags or source maps', () => {
     for (const file of ['index.html', 'assets/boot-12345678.js', 'assets/app-12345678.css',
-      'assets/font-12345678.woff2', 'locales/en.json', 'sounds/Default/tap.wav', 'preflight.js']) {
+      'assets/font-12345678.woff2', 'sounds/Default/tap.wav', 'preflight.js']) {
       expect(shouldPrecache(file)).toBe(true);
     }
-    for (const file of ['assets/us-12345678.svg', 'assets/app-12345678.js.map', 'logo192.png', 'version.txt']) {
+    for (const file of ['assets/us-12345678.svg', 'assets/app-12345678.js.map', 'logo192.png', 'version.txt',
+      'locales/de/translation.json']) {
       expect(shouldPrecache(file)).toBe(false);
     }
   });
@@ -49,7 +50,8 @@ describe('service worker build', () => {
       expect(first.precache.filter((file) => file.endsWith('.wav'))).toEqual([
         '/Webatrice/sounds/a.wav', '/Webatrice/sounds/c.wav',
       ]);
-      expect(first.precache).toContain('/Webatrice/locales/en.json');
+      expect(first.precache).not.toContain('/Webatrice/locales/en.json');
+      expect(first.publicFiles).toContain('/Webatrice/locales/en.json');
       expect(JSON.parse(await readFile(path.join(root, 'build/env.json'), 'utf8'))).toEqual({ RR_GA_KEY: '' });
       expect(first.precache).not.toContain('/Webatrice/env.json');
       expect(first.publicFiles).not.toContain('/Webatrice/env.json');
