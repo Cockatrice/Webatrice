@@ -1,12 +1,12 @@
-import type { CardInSet, CardProperties, RelatedCard, XmlNode } from './xml';
+import type { CardInSet, CardProperties, RelatedCard, XmlNode, XmlSiblings } from './xml';
 
 export class Card {
   name: XmlNode<string>;
   text?: XmlNode<string>;
   prop?: CardProperties;
-  set: CardInSet | CardInSet[];
-  related?: RelatedCard[];
-  'reverse-related'?: RelatedCard[];
+  set?: XmlSiblings<CardInSet>;
+  related?: XmlSiblings<RelatedCard>;
+  'reverse-related'?: XmlSiblings<RelatedCard>;
   token?: XmlNode<string>;
   tablerow?: XmlNode<string>;
   cipt?: XmlNode<string>;

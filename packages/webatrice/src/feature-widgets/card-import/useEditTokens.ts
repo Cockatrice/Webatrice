@@ -5,6 +5,7 @@ import {
   CUSTOM_TOKEN_SET,
   TokenNameConflictError,
   writeCockatriceXml,
+  type Card,
   type Token,
 } from '@app/services';
 
@@ -12,10 +13,11 @@ import { toCardDataError, type CardDataError } from './cardDataError';
 import { applyTokenData, createCustomToken, type TokenData } from './customTokens';
 
 export type AddTokenOutcome = 'added' | 'conflict';
+type TokenEditError = CardDataError | { key: 'propertyText'; detail?: never };
 
 export interface EditTokens {
   loading: boolean;
-  error: CardDataError | null;
+  error: TokenEditError | null;
   tokens: Token[];
   selected: Token | null;
   select: (name: string | null) => void;
@@ -27,11 +29,20 @@ export interface EditTokens {
 
 const byName = (a: Token, b: Token) => a.name.value.localeCompare(b.name.value);
 
+function tokenForExport(token: Token): Card {
+  if (token.token !== undefined) {
+    return token;
+  }
+  // Legacy <cockatrice_tokens> implies the flag. V4 needs it after relations and before display settings.
+  const { tablerow, cipt, upsidedown, landscapeOrientation, ...fields }: Card = token;
+  return { ...fields, token: { value: '1' }, tablerow, cipt, upsidedown, landscapeOrientation };
+}
+
 export function useEditTokens(): EditTokens {
   const [tokens, setTokens] = useState<Token[]>([]);
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<CardDataError | null>(null);
+  const [error, setError] = useState<TokenEditError | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -57,10 +68,12 @@ export function useEditTokens(): EditTokens {
       const saved = await cardDatabaseService.saveCustomTokens(changed, removed, mode);
       setTokens([...saved].sort(byName));
     } catch (e) {
-      if (!(e instanceof TokenNameConflictError)) {
+      if (mode !== 'add' || !(e instanceof TokenNameConflictError)) {
         setError(toCardDataError('save', e));
       }
-      throw e;
+      if (mode !== 'update') {
+        throw e;
+      }
     }
   }, []);
 
@@ -94,7 +107,14 @@ export function useEditTokens(): EditTokens {
     if (loading || !selected) {
       return;
     }
-    await persist([applyTokenData(selected, data)], [], 'update');
+    const updated = applyTokenData(selected, data);
+    if (!updated) {
+      setError({ key: 'propertyText' });
+      return;
+    }
+    if (updated !== selected) {
+      await persist([updated], [], 'update');
+    }
   };
 
   const removeSelected = async () => {
@@ -115,6 +135,6 @@ export function useEditTokens(): EditTokens {
     addToken,
     updateSelected,
     removeSelected,
-    exportXml: () => writeCockatriceXml({ sets: [CUSTOM_TOKEN_SET], cards: tokens }),
+    exportXml: () => writeCockatriceXml({ sets: [CUSTOM_TOKEN_SET], cards: tokens.map(tokenForExport) }),
   };
 }

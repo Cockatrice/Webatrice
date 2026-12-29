@@ -3,11 +3,13 @@ const hoisted = vi.hoisted(() => ({
   setGet: vi.fn(),
 }));
 
-vi.mock('@app/services', () => ({
+vi.mock('@app/services', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@app/services')>()),
   CardDTO: { get: hoisted.cardGet },
   SetDTO: { get: hoisted.setGet },
 }));
 
+import { cockatriceXmlParser } from '@app/services';
 import { loadCardPrintings } from './cardPrintings';
 
 describe('loadCardPrintings', () => {
@@ -29,6 +31,17 @@ describe('loadCardPrintings', () => {
       { providerId: 'u-2', label: 'XYZ' },
     ]);
     expect(hoisted.cardGet).toHaveBeenCalledWith('Island');
+  });
+
+  it('labels a printing by code and number when its long name contains nested XML', async () => {
+    const { sets } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><sets>
+        <set><name>LEA</name><longname><b>Alpha</b></longname></set>
+      </sets></cockatrice_carddatabase>
+    `);
+    hoisted.cardGet.mockResolvedValueOnce({ set: { value: 'LEA', num: '288', uuid: 'id' } });
+    hoisted.setGet.mockResolvedValueOnce(sets[0]);
+    await expect(loadCardPrintings('Island')).resolves.toEqual([{ providerId: 'id', label: 'LEA #288' }]);
   });
 
   it('accepts a single-printing card', async () => {

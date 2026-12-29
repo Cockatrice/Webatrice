@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
+import { createElement } from 'react';
+import { createInstance } from 'i18next';
+import ICU from 'i18next-icu';
+import { I18nextProvider } from 'react-i18next';
 
-import { dexieService } from '@app/services';
+import { cockatriceXmlParser, dexieService, importCustomSetFiles } from '@app/services';
 
 import { cardDatabaseService } from '../../../../src/services/cardDatabase/CardDatabaseService';
-import { createCustomToken } from '../../../../src/feature-widgets/card-import/customTokens';
+import CardDatabaseOverview from '../../../../src/feature-widgets/card-import/CardDatabaseOverview';
+import messages from '../../../../src/feature-widgets/card-import/CardDatabaseOverview.i18n.json';
+import { createCustomToken, readTokenData } from '../../../../src/feature-widgets/card-import/customTokens';
 import { useEditTokens } from '../../../../src/feature-widgets/card-import/useEditTokens';
 
 const xml = (name: string) => `<cockatrice_carddatabase version="4"><cards>
@@ -20,6 +26,33 @@ beforeEach(async () => {
 });
 
 describe('card data preservation (real Dexie)', () => {
+  it.each(['imported', 'already stored'])('keeps %s nested versions out of the database overview', async (kind) => {
+    const source = (version: string) => `<cockatrice_carddatabase version="4">
+      <info><sourceVersion>${version}</sourceVersion></info>
+    </cockatrice_carddatabase>`;
+    const mainXml = source('<b>1</b>');
+    await cardDatabaseService.addSources([
+      { fileName: 'cards.xml', xml: mainXml, origin: 'file' },
+      { fileName: 'custom.xml', xml: source('5.2.1'), origin: 'file' },
+    ]);
+    if (kind === 'already stored') {
+      await dexieService.cardSources.update('main', { sourceVersion: { b: { value: '1' } } });
+    }
+    const stored = await dexieService.cardSources.get('main');
+    const i18n = createInstance().use(ICU);
+    await i18n.init({ lng: 'en', resources: { en: { translation: messages } } });
+    const view = render(createElement(I18nextProvider, { i18n }, createElement(CardDatabaseOverview)));
+    try {
+      expect(await view.findByText('version 5.2.1')).toBeInTheDocument();
+      expect(view.getByRole('row', { name: /cards\.xml/ })).not.toHaveTextContent('version');
+    } finally {
+      view.unmount();
+    }
+    expect((await cardDatabaseService.listSources())[0].sourceVersion).toBeUndefined();
+    expect(await dexieService.cardSources.get('main')).toEqual(stored);
+    expect(await cardDatabaseService.hasSourceXml('main', mainXml)).toBe(true);
+  });
+
   it.each([
     '<html/>',
     '<cockatrice_carddatabase version="2"><cards/></cockatrice_carddatabase>',
@@ -49,6 +82,103 @@ describe('card data preservation (real Dexie)', () => {
       + '<card><name>Kept</name><set>CUBE</set></card></cards></cockatrice_carddatabase>',
     }]);
     expect((await dexieService.cards.toArray()).map(card => card.name.value)).toEqual(['Kept']);
+  });
+
+  it.each([
+    {
+      name: 'nested text and multiple colors',
+      fields: '<text lang="en"><b>Flying</b></text><prop source="desktop"><colors custom="1">WU</colors><pt>1/1</pt></prop>',
+      color: 'w',
+    },
+    {
+      name: 'omitted text and nested properties',
+      fields: '<prop><colors><b>U</b></colors><pt base="1">1/1</pt></prop>',
+      color: 'c',
+    },
+  ])('keeps $name when editing P/T through save, reload and export', async ({ fields, color }) => {
+    const source = `<cockatrice_carddatabase version="4"><cards><card>
+      <name>Spirit</name>${fields}<set num="3">TK</set><token>1</token>
+    </card></cards></cockatrice_carddatabase>`;
+    await importCustomSetFiles([new File([source], 'TK.xml')]);
+    const { result, unmount } = renderHook(() => useEditTokens());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => result.current.select('Spirit'));
+    const data = readTokenData(result.current.selected!);
+    expect(data).toEqual({ color, annotation: '', pt: '1/1' });
+
+    await act(() => result.current.updateSelected({ ...data, pt: '2/2' }));
+
+    const expected = cockatriceXmlParser.parseSource(source.replace('1/1', '2/2')).tokens;
+    expect(await cardDatabaseService.getCustomTokens()).toEqual(expected);
+    expect(cockatriceXmlParser.parseSource(result.current.exportXml()).tokens).toEqual(expected);
+    unmount();
+    await cardDatabaseService.reload();
+    expect(await dexieService.tokens.toArray()).toEqual(expected);
+  });
+
+  it('keeps legacy tokens editable when importing the exported TK.xml again', async () => {
+    const source = `<cockatrice_tokens>
+      <card><name>Spirit</name><set num="3">TK</set><related count="2">Wisp</related>
+        <tablerow>1</tablerow><cipt>1</cipt></card>
+      <card><name>Wisp</name><set>TK</set><token origin="custom">1</token></card>
+    </cockatrice_tokens>`;
+    const file = (contents: string) => new File([contents], 'TK.xml');
+    await importCustomSetFiles([file(source)]);
+    await cardDatabaseService.reload();
+    const { result, unmount } = renderHook(() => useEditTokens());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => result.current.select('Spirit'));
+    await act(() => result.current.updateSelected({ color: 'c', pt: '2/2', annotation: '' }));
+
+    const exported = result.current.exportXml();
+    const [spirit, wisp] = cockatriceXmlParser.parseSource(source).tokens;
+    const edited = { ...spirit, prop: { value: { pt: { value: '2/2' } } } };
+    expect(result.current.tokens).toEqual([edited, wisp]);
+    unmount();
+    expect(await cardDatabaseService.getCustomTokens()).toEqual([edited, wisp]);
+    expect(await dexieService.tokens.toArray()).toEqual([edited, wisp]);
+
+    await cardDatabaseService.saveCustomTokens([], ['Spirit', 'Wisp']);
+    await importCustomSetFiles([file(exported)]);
+    expect(await cardDatabaseService.getCustomTokens()).toEqual([{ ...edited, token: { value: '1' } }, wisp]);
+    const doc = new DOMParser().parseFromString(exported, 'application/xml');
+    expect(Array.from(doc.querySelectorAll('card:first-child > *'), node => node.tagName))
+      .toEqual(['name', 'prop', 'set', 'related', 'token', 'tablerow', 'cipt']);
+  });
+
+  it('reports a save error instead of overwriting a text-only property block', async () => {
+    const { tokens } = cockatriceXmlParser.parseSource(`
+      <cockatrice_tokens><card><name>Spirit</name><prop>custom</prop></card></cockatrice_tokens>
+    `);
+    await cardDatabaseService.saveCustomTokens(tokens);
+    const { result, unmount } = renderHook(() => useEditTokens());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => result.current.select('Spirit'));
+    await act(() => result.current.updateSelected({ color: 'u', pt: '2/2', annotation: 'Flying' }));
+    expect(result.current.error?.key).toBe('propertyText');
+    expect(await cardDatabaseService.getCustomTokens()).toEqual(tokens);
+
+    await act(() => result.current.updateSelected({ color: 'c', pt: '', annotation: 'Flying' }));
+    expect(result.current.error).toBeNull();
+    expect(await cardDatabaseService.getCustomTokens()).toEqual([{ ...tokens[0], text: { value: 'Flying' } }]);
+    unmount();
+  });
+
+  it('does not rewrite an unchanged token or recreate one removed while editing', async () => {
+    const token = createCustomToken('Spirit');
+    await cardDatabaseService.saveCustomTokens([token]);
+    const { result, unmount } = renderHook(() => useEditTokens());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => result.current.select('Spirit'));
+    await cardDatabaseService.saveCustomTokens([], ['Spirit']);
+
+    await act(() => result.current.updateSelected(readTokenData(token)));
+    expect(result.current.error).toBeNull();
+    await act(() => result.current.updateSelected({ ...readTokenData(token), pt: '2/2' }));
+    expect(result.current.error?.key).toBe('save');
+    expect(result.current.selected).toEqual(token);
+    expect(await cardDatabaseService.getCustomTokens()).toEqual([]);
+    unmount();
   });
 
   it('preserves both concurrent token additions and edits through reload', async () => {

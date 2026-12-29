@@ -2,7 +2,7 @@ import { liveQuery, type Subscription } from 'dexie';
 
 import { CardDataSettingsDTO, SetDTO, SetPreferenceDTO } from '../dexie/DexieDTOs';
 import { dexieService } from '../dexie/DexieService';
-import type { Set } from '../dexie/types';
+import { xmlText } from './CockatriceXmlParser';
 import { cardOverride } from './cardOverrides';
 import type { SetPreferenceMap } from './setPriority';
 
@@ -19,14 +19,17 @@ export async function loadCardDataPreferences(): Promise<CardDataPreferences> {
     dexieService.sets.toArray() as Promise<SetDTO[]>,
     CardDataSettingsDTO.get(),
   ]);
+  const setLongNames = new Map<string, string>();
+  for (const set of sets) {
+    const longName = xmlText(set.longname);
+    if (set.name?.value && longName) {
+      setLongNames.set(set.name.value, longName);
+    }
+  }
   return {
     cardOverrides: settings.cardOverrides,
     setPreferences: new Map(preferences.map((p) => [p.code, p])),
-    setLongNames: new Map(
-      sets
-        .filter((s: Set) => s.name?.value && s.longname?.value)
-        .map((s: Set) => [s.name.value, s.longname!.value]),
-    ),
+    setLongNames,
     pictureUrlTemplates: settings.pictureUrlTemplates,
   };
 }

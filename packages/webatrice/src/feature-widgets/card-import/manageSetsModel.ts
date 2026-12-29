@@ -2,6 +2,7 @@ import {
   defaultSetOrder,
   getSetPreference,
   setCode,
+  xmlText,
   type Set,
   type SetPreference,
   type SetPreferenceMap,
@@ -21,9 +22,9 @@ export type SetSortColumn = 'code' | 'longName' | 'setType' | 'releaseDate';
 function toRow(set: Set, pref: SetPreference): SetRow {
   return {
     code: setCode(set),
-    longName: set.longname?.value ?? '',
-    setType: set.settype?.value ?? '',
-    releaseDate: set.releasedate?.value ?? '',
+    longName: xmlText(set.longname) ?? '',
+    setType: xmlText(set.settype) ?? '',
+    releaseDate: xmlText(set.releasedate) ?? '',
     enabled: pref.enabled,
     isKnown: pref.isKnown,
   };

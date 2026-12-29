@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useCardOverride, usePreference } from '@app/hooks';
-import { TokenDTO, dexieService } from '@app/services';
+import { dexieService, xmlText, type TokenDTO } from '@app/services';
 
 import type { CreateTokenSubmit } from './CreateTokenDialog';
 
@@ -53,7 +53,7 @@ export interface UseCreateTokenDialogArgs {
 }
 
 function colorFromToken(token: TokenDTO): string {
-  const raw = token.prop?.value?.colors?.value ?? '';
+  const raw = xmlText(token.prop?.value?.colors) ?? '';
   if (!raw) {
     return '';
   }
@@ -159,10 +159,10 @@ export function useCreateTokenDialog({
     setSelectedTokenName(tokenName);
     setName(tokenName.slice(0, MAX_NAME_LEN));
     setColor(colorFromToken(token));
-    const ptRaw = token.prop?.value?.pt?.value ?? '';
+    const ptRaw = xmlText(token.prop?.value?.pt) ?? '';
     setPT(ptRaw.slice(0, MAX_PT_LEN));
     if (annotateTokens) {
-      setAnnotation((token.text?.value ?? '').slice(0, MAX_ANNOTATION_LEN));
+      setAnnotation((xmlText(token.text) ?? '').slice(0, MAX_ANNOTATION_LEN));
     }
     if (error) {
       setError(null);

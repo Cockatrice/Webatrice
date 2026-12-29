@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { CardDTO } from '@app/services';
+import { cardProperties, xmlText, type CardDTO } from '@app/services';
 
 import Card from '../Card/Card';
 
@@ -12,16 +12,8 @@ interface CardProps {
 
 const CardDetails = ({ card }: CardProps) => {
   const { t } = useTranslation();
-  const props = card?.prop?.value;
-  const manacost = props?.manacost?.value;
-  const cmc = props?.cmc?.value;
-  const coloridentity = props?.coloridentity?.value;
-  const colors = props?.colors?.value;
-  const maintype = props?.maintype?.value;
-  const type = props?.type?.value;
-  const side = props?.side?.value;
-  const layout = props?.layout?.value;
-  const pt = props?.pt?.value;
+  const { manacost, cmc, coloridentity, colors, maintype, type, side, layout, pt } = cardProperties(card ?? {});
+  const text = xmlText(card?.text);
 
   return (
     <div className='cardDetails'>
@@ -102,10 +94,10 @@ const CardDetails = ({ card }: CardProps) => {
               )}
             </div>
 
-            {card.text?.value && (
+            {text && (
               <div className='cardDetails-text'>
                 <div className='cardDetails-text__current'>
-                  {card.text.value.trim()}
+                  {text.trim()}
                 </div>
               </div>
             )}

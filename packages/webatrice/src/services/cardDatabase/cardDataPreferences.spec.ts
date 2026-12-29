@@ -1,3 +1,6 @@
+import { cockatriceXmlParser } from './CockatriceXmlParser';
+import { resolvePrintingImageUrls } from './cardImageUrls';
+
 const hoisted = vi.hoisted(() => ({
   setPreferences: vi.fn(),
   sets: vi.fn(),
@@ -30,6 +33,21 @@ describe('currentCardDataPreferences', () => {
     expect(await currentCardDataPreferences()).toBe(first);
     expect(hoisted.settings).toHaveBeenCalledTimes(1);
     expect(first.pictureUrlTemplates).toEqual(['https://a/!name!']);
+  });
+
+  it('skips nested set names without breaking image templates for the set code', async () => {
+    const { sets } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><sets>
+        <set><name>LEA</name><longname><b>Alpha</b></longname></set>
+        <set><name>LEB</name><longname> Beta </longname></set>
+      </sets></cockatrice_carddatabase>
+    `);
+    hoisted.sets.mockResolvedValue(sets);
+    hoisted.settings.mockResolvedValue({ pictureUrlTemplates: ['https://img/!setname_lower!', 'https://img/!setcode!'] });
+    const { loadCardDataPreferences } = await load();
+    const { setLongNames, pictureUrlTemplates: templates } = await loadCardDataPreferences();
+    expect(resolvePrintingImageUrls({}, { value: 'LEA' }, { templates, setLongNames })).toEqual(['https://img/LEA']);
+    expect(setLongNames).toEqual(new Map([['LEB', ' Beta ']]));
   });
 
   it('carries exact-name card overrides in the shared snapshot', async () => {

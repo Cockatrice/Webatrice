@@ -206,7 +206,14 @@ class CardDatabaseService {
 
   async listSources(): Promise<CardSource[]> {
 
-    return sortSourcesByLoadOrder(await CardSourceDTO.getAll());
+    // Older imports could store nested XML in the metadata used by the overview and update check.
+    const sources = sortSourcesByLoadOrder(await CardSourceDTO.getAll());
+    return sources.map(({ sourceVersion, author, createdAt, ...source }) => ({
+      ...source,
+      ...(typeof sourceVersion === 'string' && { sourceVersion }),
+      ...(typeof author === 'string' && { author }),
+      ...(typeof createdAt === 'string' && { createdAt }),
+    }));
 
   }
 

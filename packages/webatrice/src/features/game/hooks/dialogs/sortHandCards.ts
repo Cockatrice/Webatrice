@@ -1,5 +1,6 @@
 import type { ServerInfo_Card } from '@cockatrice/sockatrice/generated';
-import type { Card } from '../../../../services/dexie/types/Card';
+import { xmlText } from '../../../../services/cardDatabase/CockatriceXmlParser';
+import type { Card, XmlFields } from '../../../../services/dexie/types';
 import type { HandSortKey } from './gameDialogs.types';
 
 export interface HandSortCard {
@@ -7,10 +8,10 @@ export interface HandSortCard {
   metadata?: Pick<Card, 'prop'>;
 }
 
-function colorSortString(properties: Record<string, { value: string }>): string {
-  const colors = properties.colors?.value ?? '';
+function colorSortString(properties: XmlFields): string {
+  const colors = xmlText(properties.colors) ?? '';
   if (colors.length === 0) {
-    return properties.type?.value.includes('Land') ? 'a_land' : 'b_colorless';
+    return xmlText(properties.type)?.includes('Land') ? 'a_land' : 'b_colorless';
   }
   if (colors.length === 1) {
     const prefix = ({ W: 'c', U: 'd', B: 'e', R: 'f', G: 'g' } as Record<string, string>)[colors] ?? 'h';
@@ -22,9 +23,9 @@ function colorSortString(properties: Record<string, { value: string }>): string 
 function sortKeys({ card, metadata }: HandSortCard, key: HandSortKey): string[] {
   const properties = metadata?.prop?.value ?? {};
   const nameAndPrinting = [card.name, card.providerId];
-  const manaValue = metadata ? (properties.cmc?.value ?? '').padStart(4, '0') : '';
+  const manaValue = metadata ? (xmlText(properties.cmc) ?? '').padStart(4, '0') : '';
   if (key === 'maintype') {
-    return [properties.maintype?.value ?? '', manaValue, ...nameAndPrinting];
+    return [xmlText(properties.maintype) ?? '', manaValue, ...nameAndPrinting];
   }
   if (key === 'manacost') {
     return [manaValue, metadata ? colorSortString(properties) : '', ...nameAndPrinting];

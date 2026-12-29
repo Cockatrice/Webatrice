@@ -1,4 +1,4 @@
-import type { Set as CardSet } from '@app/services';
+import { cockatriceXmlParser, writeCockatriceXml, type Set as CardSet } from '@app/services';
 
 import {
   buildSetRows,
@@ -20,6 +20,18 @@ const rows = ['A', 'B', 'C', 'D', 'E'].map((c) => row(c));
 const all = codes(rows);
 
 describe('manageSetsModel', () => {
+  it('keeps nested set metadata out of searchable fields and in exported XML', () => {
+    const { sets } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><sets><set><name>LEA</name>
+        <longname><b>Alpha</b></longname><settype><b>Core</b></settype><releasedate><y>1993</y></releasedate>
+      </set></sets></cockatrice_carddatabase>
+    `);
+    const xml = writeCockatriceXml({ sets });
+    const built = buildSetRows(sets, new Map());
+    expect(filterSetRows(built, 'lea')).toMatchObject([{ code: 'LEA', longName: '', setType: '', releaseDate: '' }]);
+    expect(writeCockatriceXml({ sets })).toBe(xml);
+  });
+
   it('builds rows in sort-key order with defaults for unseen sets', () => {
     const sets: CardSet[] = [{ name: { value: 'X' } }, { name: { value: 'Y' }, longname: { value: 'Why' } }];
     const built = buildSetRows(sets, new Map([['X', { code: 'X', sortKey: 5, enabled: true, isKnown: true }]]));

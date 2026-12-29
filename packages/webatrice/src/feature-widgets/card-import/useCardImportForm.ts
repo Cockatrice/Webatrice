@@ -6,6 +6,7 @@ import {
   cardDatabaseService,
   saveCardSourceScan,
   scanCardSourceFiles,
+  xmlText,
   type CardSourceFileKind,
   type CardSourceScan,
   type UnknownSetsAnswer,
@@ -48,7 +49,7 @@ function reviewOf(scan: CardSourceScan, problems: string[]): CardImportReview {
     sets: records.reduce((total, r) => total + r.sets.length, 0),
     tokens: records.reduce((total, r) => total + r.tokens.length, 0),
     formats: records.reduce((total, r) => total + r.formats.length, 0),
-    setNames: records.flatMap((r) => r.sets.map((set) => set.longname?.value ?? set.name.value)),
+    setNames: records.flatMap((r) => r.sets.map((set) => xmlText(set.longname) ?? set.name.value)),
     files: scan.sources.map(({ name, kind }) => ({ name, kind })),
     problems,
   };

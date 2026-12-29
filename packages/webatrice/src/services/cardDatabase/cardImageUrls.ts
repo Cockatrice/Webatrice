@@ -2,6 +2,7 @@ import { ScryfallImageSize } from '@cockatrice/datatrice';
 
 import { getScryfallUrlByName } from '../scryfall';
 import type { CardInSet, CardProperties, XmlNode } from '../dexie/types';
+import { xmlText } from './CockatriceXmlParser';
 import { expandPictureUrlTemplate } from './pictureUrlTemplates';
 import { sortBySetPreference, type SetPreferenceMap } from './setPriority';
 
@@ -41,8 +42,9 @@ export function printingProperties(printing: CardInSet): Record<string, string> 
 export function cardProperties(card: CardImageSubject): Record<string, string> {
   const props: Record<string, string> = {};
   for (const [key, node] of Object.entries(card.prop?.value ?? {})) {
-    if (typeof node?.value === 'string') {
-      props[key] = node.value;
+    const value = xmlText(node);
+    if (value !== undefined) {
+      props[key] = value;
     }
   }
   return props;

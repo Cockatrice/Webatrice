@@ -1,8 +1,8 @@
 import type { Card } from '../../dexie';
-import type { CardDataPreferences } from '../../cardDatabase';
+import { cockatriceXmlParser, type CardDataPreferences } from '../../cardDatabase';
 import { dexieToLookup } from './dexieCardMapper';
 
-function xmlCard(overrides: Partial<Record<string, unknown>> = {}): Card {
+function xmlCard(overrides: Partial<Card> = {}): Card {
   return {
     name: { value: 'Swan Song' },
     prop: {
@@ -18,10 +18,40 @@ function xmlCard(overrides: Partial<Record<string, unknown>> = {}): Card {
     related: { value: 'Bird', count: '1' },
     'reverse-related': [{ value: 'Bird' }, { value: 'Swan' }],
     ...overrides,
-  } as unknown as Card;
+  };
 }
 
 describe('dexieToLookup', () => {
+  it('ignores a nested table row without interrupting lookup of other imported cards', () => {
+    const { cards } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><cards>
+        <card><name>First</name><tablerow><n>2</n></tablerow></card>
+        <card><name>Second</name><tablerow> 2 </tablerow><text> Keep spaces </text></card>
+      </cards></cockatrice_carddatabase>
+    `);
+    const results = cards.map((card) => dexieToLookup(card));
+    expect(results[0]).toMatchObject({ name: 'First', found: true });
+    expect(results[0]).not.toHaveProperty('tableRow');
+    expect(results[1]).toMatchObject({ name: 'Second', tableRow: 2, text: ' Keep spaces ' });
+    expect(cards[0].tablerow).toEqual({ value: { n: { value: '2' } } });
+  });
+
+  it('skips nested text and relation names while keeping valid relations in both directions', () => {
+    const { cards } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><card>
+        <name>First</name><text><b>Rules</b></text>
+        <related><name>Nested</name></related><related count="2">Bird</related>
+        <reverse-related>Swan</reverse-related><reverse-related><name>Other</name></reverse-related>
+      </card></cockatrice_carddatabase>
+    `);
+    const result = dexieToLookup(cards[0]);
+    expect.soft(result.text).toBeUndefined();
+    expect(result.related).toEqual([
+      { name: 'Bird', count: '2', origin: 'related' },
+      { name: 'Swan', origin: 'reverse-related' },
+    ]);
+  });
+
   it('reads trimmed props, colors from the color identity, and format legalities', () => {
     expect(dexieToLookup(xmlCard())).toMatchObject({
       found: true,
@@ -41,6 +71,18 @@ describe('dexieToLookup', () => {
     expect(dexieToLookup(xmlCard()).related).toEqual([
       { name: 'Bird', count: '1', attach: undefined, persistent: undefined, origin: 'related' },
       { name: 'Swan', count: undefined, attach: undefined, persistent: undefined, origin: 'reverse-related' },
+    ]);
+  });
+
+  it('keeps repeated forward relations and a single reverse relation in order', () => {
+    const card = xmlCard({
+      related: [{ value: 'Bird', attach: 'transform' }, { value: 'Clue', persistent: '1' }],
+      'reverse-related': { value: 'Swan', count: '2', exclude: 'exclude' },
+    });
+    expect(dexieToLookup(card).related).toEqual([
+      { name: 'Bird', attach: 'transform', origin: 'related' },
+      { name: 'Clue', persistent: '1', origin: 'related' },
+      { name: 'Swan', count: '2', exclude: 'exclude', origin: 'reverse-related' },
     ]);
   });
 
