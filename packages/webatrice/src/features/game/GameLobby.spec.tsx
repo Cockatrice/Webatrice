@@ -158,7 +158,7 @@ describe('GameLobby — refactor characterization', () => {
     const { container, webClient } = renderLobby({ deckList: '' });
     const input = container.querySelector('input[type="file"]')!;
     fireEvent.change(input, { target: { files: [new File(['<other/>'], 'bad.cod')] } });
-    await screen.findByText('Not a valid Cockatrice deck (.cod) file');
+    await screen.findByText('GameLobby.upload.invalidCod');
     expect(webClient.request.game.deckSelect).not.toHaveBeenCalled();
     fireEvent.change(input, { target: { files: [new File([DECK], 'deck.cod')] } });
     await waitFor(() => expect(webClient.request.game.deckSelect).toHaveBeenCalledWith(1, { deck: DECK }, expect.any(String)));

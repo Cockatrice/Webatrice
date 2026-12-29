@@ -10,7 +10,10 @@
       "spectator": "Watching as spectator"
     },
     "upload": {
-      "heading": "Upload a .cod file"
+      "heading": "Upload a .cod file",
+      "chooseFile": "Choose .cod file",
+      "readFile": "Could not read the selected file",
+      "invalidCod": "Not a valid Cockatrice deck (.cod) file"
     },
     "deckCategory": {
       "other": "Other",

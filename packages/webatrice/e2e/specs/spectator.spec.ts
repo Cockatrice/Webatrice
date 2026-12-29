@@ -9,8 +9,7 @@ import { randomSuffix } from '../fixtures/users';
 // Three clients: host + joiner start a game, spectator joins as a
 // third context. Assertions:
 //   - spectator sees the `spectating-tag` chip in the right panel.
-//   - spectator does NOT see the deck-select dialog (it's gated on
-//     `!isSpectator` in `useDeckSelectDialog`'s open predicate).
+//   - spectator sees the board, not the lobby's deck selection.
 //   - spectator can leave; the host/joiner game stays alive.
 
 const DECK_PATH = resolve(__dirname, '..', 'fixtures', 'decks', 'forest-60.cod');
@@ -41,9 +40,9 @@ test('third client spectates a game in progress', async ({ newContext }) => {
   await joinerGame.deckSelect.waitForOpen();
 
   await hostGame.deckSelect.loadDeckFile(DECK_PATH);
-  await hostGame.deckSelect.submitDeck();
+  await hostGame.deckSelect.waitForDeck();
   await joinerGame.deckSelect.loadDeckFile(DECK_PATH);
-  await joinerGame.deckSelect.submitDeck();
+  await joinerGame.deckSelect.waitForDeck();
 
   await hostGame.deckSelect.setReady();
   await joinerGame.deckSelect.setReady();
@@ -54,7 +53,7 @@ test('third client spectates a game in progress', async ({ newContext }) => {
   await spectatorGame.waitForBoard();
 
   await expect(spectatorGame.spectatingTag).toBeVisible();
-  await expect(spectatorGame.deckSelect.dialog).toBeHidden();
+  await expect(spectatorGame.deckSelect.lobby).toBeHidden();
 
   await spectatorGame.leaveGame();
 
@@ -64,8 +63,8 @@ test('third client spectates a game in progress', async ({ newContext }) => {
   await hostGame.leaveGame();
 
   // See game-create-and-play.spec.ts: host leaving reverts the game to
-  // lobby state and the joiner's DeckSelectDialog re-opens. The joiner
-  // leaves via that dialog's Leave Game button.
+  // lobby state and the joiner sees the lobby again and
+  // leaves from there.
   await joinerGame.deckSelect.waitForOpen();
   await joinerGame.deckSelect.leaveGame();
   await expect(joinerGame.container).toBeHidden({ timeout: 30_000 });

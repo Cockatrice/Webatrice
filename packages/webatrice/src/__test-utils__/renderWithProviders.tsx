@@ -64,7 +64,6 @@ import gameLogText from '../feature-widgets/replay-player/formatLogDescriptor.i1
 import gameMenus from '../features/game/components/context-menus/menus.i18n.json';
 import gamePrompts from '../features/game/hooks/dialogs/GamePrompt.i18n.json';
 import createTokenText from '../features/game/dialogs/CreateTokenDialog/CreateTokenDialog.i18n.json';
-import deckSelectText from '../features/game/dialogs/DeckSelectDialog/DeckSelectDialog.i18n.json';
 import rollDieText from '../features/game/dialogs/RollDieDialog/RollDieDialog.i18n.json';
 import zoneViewText from '../features/game/dialogs/shared/ZoneView.i18n.json';
 import zoneLabelText from '../features/game/dialogs/shared/zoneLabels.i18n.json';
@@ -154,7 +153,6 @@ testI18n.use(ICU).use(initReactI18next).init({
         TallyOverlay: { tally: tallyText.TallyOverlay.tally },
         ...gamePrompts,
         ...createTokenText,
-        ...deckSelectText,
         ...rollDieText,
         ...zoneViewText,
         ...zoneLabelText,

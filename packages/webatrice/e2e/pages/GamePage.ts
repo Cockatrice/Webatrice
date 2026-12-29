@@ -95,22 +95,13 @@ export class GamePage {
     await expect(this.container).toBeVisible({ timeout: 60_000 });
     await expect(this.rightPanel).toBeVisible();
     await expect(this.page.locator('.game__board-grid')).toBeVisible({ timeout: 30_000 });
-    // The lobby readies up and unmounts before the board renders. The
-    // DeckSelectDialog only shows in the "reverted to lobby" edge
-    // case, so it's expected to stay hidden here.
-    await expect(this.deckSelect.dialog).toBeHidden({ timeout: 30_000 });
+    await expect(this.deckSelect.lobby).toBeHidden({ timeout: 30_000 });
   }
 
   async loadDeck(deckPath: string): Promise<void> {
     await this.deckSelect.waitForOpen();
     await this.deckSelect.loadDeckFile(deckPath);
-    await this.deckSelect.submitDeck();
-  }
-
-  async loadDeckXml(xml: string): Promise<void> {
-    await this.deckSelect.waitForOpen();
-    await this.deckSelect.pasteDeck(xml);
-    await this.deckSelect.submitDeck();
+    await this.deckSelect.waitForDeck();
   }
 
   async setReady(): Promise<void> {
