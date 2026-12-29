@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { renderWithProviders } from '../__test-utils__';
@@ -73,4 +73,80 @@ it('keeps focus in the dialog underneath when the button that opened a prompt is
   await user.click(screen.getByRole('button', { name: 'Join' }));
   await user.keyboard('{Enter}');
   await waitFor(() => expect(screen.getByRole('dialog', { name: 'Games' })).toHaveFocus());
+});
+
+it('goes to the nearest landmark when the answer disables the button that opened the last dialog', async () => {
+  function Flow() {
+    const [stage, setStage] = useState('idle');
+    return <section aria-label="Storage">
+      <button disabled={stage === 'clearing'} onClick={() => setStage('confirming')}>Clear</button>
+      <ConfirmDialog
+        isOpen={stage === 'confirming'}
+        title="Clear"
+        message="Sure?"
+        onConfirm={() => setStage('clearing')}
+        onCancel={() => setStage('idle')}
+      />
+    </section>;
+  }
+  const user = userEvent.setup();
+  renderWithProviders(<Flow />);
+  await user.click(screen.getByRole('button', { name: 'Clear' }));
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('region', { name: 'Storage' })).toHaveFocus();
+});
+
+// Presses Enter on whatever has focus, as the browser does: a prevented keydown activates nothing.
+function pressEnter(repeat: boolean) {
+  const target = document.activeElement!;
+  if (fireEvent.keyDown(target, { key: 'Enter', repeat })) {
+    if (target instanceof HTMLInputElement) {
+      fireEvent.submit(target.form!);
+    } else {
+      fireEvent.click(target);
+    }
+  }
+}
+
+it.each(['confirm', 'prompt'])('answers a %s only once however long Enter is held', (kind) => {
+  const answer = vi.fn();
+  function Flow() {
+    const [open, setOpen] = useState(false);
+    const yes = () => {
+      answer();
+      setOpen(false);
+    };
+    return <>
+      <button onClick={() => setOpen(true)}>Open</button>
+      {kind === 'confirm'
+        ? <ConfirmDialog isOpen={open} title="Delete" message="Sure?" onConfirm={yes} onCancel={() => setOpen(false)} />
+        : <PromptDialog isOpen={open} title="Name" label="Value" onSubmit={yes} onCancel={() => setOpen(false)} />}
+    </>;
+  }
+  renderWithProviders(<Flow />);
+  screen.getByRole('button', { name: 'Open' }).focus();
+
+  pressEnter(false);
+  for (let i = 0; i < 5; i++) {
+    pressEnter(true);
+  }
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  expect(answer).not.toHaveBeenCalled();
+  fireEvent.keyUp(document.activeElement!, { key: 'Enter' });
+
+  pressEnter(false);
+  for (let i = 0; i < 5; i++) {
+    pressEnter(true);
+  }
+  expect(answer).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  fireEvent.keyUp(document.activeElement!, { key: 'Enter' });
+
+  pressEnter(true);
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+});
+
+it('still lets a held Enter add lines to a text area', () => {
+  renderWithProviders(<DialogShell isOpen title="Notes"><textarea aria-label="Notes" /></DialogShell>);
+  expect(fireEvent.keyDown(screen.getByRole('textbox', { name: 'Notes' }), { key: 'Enter', repeat: true })).toBe(true);
 });

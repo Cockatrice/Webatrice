@@ -90,7 +90,7 @@ function MatchActions({ item, library }: { item: MatchItem; library: ReplayLibra
       <IconButton
         size="sm"
         label={t('Replays.detail.deleteFromServer')}
-        disabled={!enabled}
+        disabled={!enabled || server.deleting}
         className="hover:!text-danger"
         onClick={server.requestDelete}
       >
