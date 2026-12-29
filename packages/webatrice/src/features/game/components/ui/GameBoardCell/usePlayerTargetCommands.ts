@@ -8,8 +8,9 @@ import { usePreference, useSettings } from '@app/hooks';
 import { ArrowColor } from '@app/types';
 import type { RootState } from '@app/store';
 
-import { autoPlayCard } from '../../../hooks/playCard';
+import { autoPlayCard, sendCardToTable } from '../../../hooks/playCard';
 import { useJudgeTarget } from '../../../hooks/useJudgeTarget';
+import { readCardPlacement } from '../../battlefield/Battlefield/readCardPlacement';
 import { useGameId } from '../GameIdContext';
 import { arrowLifetime } from '../../../utils/arrowLifetime';
 import type { PlayerTargetCommands } from '../PlayerBoard/playerBoard.types';
@@ -49,15 +50,28 @@ export function useTargetCommandsFor(gameId: number | undefined): TargetCommands
           : base;
         game.createArrow(id, params as CreateArrowParams);
       };
+      const attach: PlayerTargetCommands['attach'] = (sourceCardId, target) => {
+        game.attachCard(id, {
+          startZone: ZoneName.TABLE,
+          cardId: sourceCardId,
+          targetPlayerId: target.playerId,
+          targetZone: ZoneName.TABLE,
+          targetCardId: target.cardId,
+        }, judgeTarget(playerId));
+      };
       return {
-        attach: (sourceCardId, target) => {
-          game.attachCard(id, {
-            startZone: ZoneName.TABLE,
-            cardId: sourceCardId,
-            targetPlayerId: target.playerId,
-            targetZone: ZoneName.TABLE,
-            targetCardId: target.cardId,
-          }, judgeTarget(playerId));
+        attach,
+        playAndAttach: (sourceCardIds, sourceZone, target) => {
+          const cards = sourceCardIds.flatMap((cardId) => zone(sourceZone)?.byId[cardId] ?? []);
+          void Promise.all(cards.map((card) => readCardPlacement(card.name))).then((metas) => {
+            cards.forEach((card, i) => {
+              sendCardToTable({
+                webClient, gameId: id, sourcePlayerId: playerId, sourceZone, cardId: card.id, meta: metas[i],
+                judgeTargetId: judgeTarget(playerId),
+              });
+              attach(card.id, target);
+            });
+          });
         },
         unattach: (sourceCardId) => {
           game.attachCard(id, { startZone: ZoneName.TABLE, cardId: sourceCardId } as AttachCardParams, judgeTarget(playerId));

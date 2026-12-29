@@ -315,8 +315,26 @@ describe('seat card menu trees', () => {
 
     expect(menuTree(pileViewCard(OWN_GRAVE.id))).toMatchInlineSnapshot(`
       "
-      Draw arrow...  ⟨Alt+A⟩
+      Play
+      Play Face Down
+      ---
       Clone  ⟨Ctrl+J⟩
+      Move to  ▶
+        Top of library in random order
+        X cards from the top of library...
+        Bottom of library in random order  ⟨Ctrl+B⟩
+        ---
+        Table
+        ---
+        Hand
+        ---
+        Graveyard  ⟨Ctrl+Delete⟩
+        ---
+        Exile
+      ---
+      Attach to card...  ⟨Ctrl+Alt+A⟩
+      Draw arrow...  ⟨Alt+A⟩
+      ---
       Select All  ⟨Ctrl+A⟩
       Select Column  ⟨Ctrl+Shift+C⟩
       "
@@ -330,8 +348,26 @@ describe('seat card menu trees', () => {
 
     expect(menuTree(pileViewCard(OWN_EXILE.id))).toMatchInlineSnapshot(`
       "
-      Draw arrow...  ⟨Alt+A⟩
+      Play
+      Play Face Down
+      ---
       Clone  ⟨Ctrl+J⟩
+      Move to  ▶
+        Top of library in random order
+        X cards from the top of library...
+        Bottom of library in random order  ⟨Ctrl+B⟩
+        ---
+        Table
+        ---
+        Hand
+        ---
+        Graveyard  ⟨Ctrl+Delete⟩
+        ---
+        Exile
+      ---
+      Attach to card...  ⟨Ctrl+Alt+A⟩
+      Draw arrow...  ⟨Alt+A⟩
+      ---
       Select All  ⟨Ctrl+A⟩
       Select Column  ⟨Ctrl+Shift+C⟩
       "
@@ -346,7 +382,9 @@ describe('seat card menu trees', () => {
     expect(menuTree(pileViewCard(THEIR_GRAVE.id))).toMatchInlineSnapshot(`
       "
       Draw arrow...  ⟨Alt+A⟩
+      ---
       Clone  ⟨Ctrl+J⟩
+      ---
       Select All  ⟨Ctrl+A⟩
       Select Column  ⟨Ctrl+Shift+C⟩
       "

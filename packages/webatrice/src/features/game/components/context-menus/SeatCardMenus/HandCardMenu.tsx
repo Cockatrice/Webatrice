@@ -28,9 +28,11 @@ export default function HandCardMenu() {
     handDisplayList,
     menuOwnerId,
     openMoveXFromTopPrompt,
+    pileCardMenu,
     relatedViewItemsFor,
     revealTargets,
     selection,
+    startAttach,
     startDrawArrow,
     setSelection,
     menuShortcut,
@@ -41,8 +43,9 @@ export default function HandCardMenu() {
   const annotateTokens = usePreference('annotateTokens');
   const canModify = useCanActFor()(menuOwnerId);
   const gameId = useGameId();
-  const zone = useAppSelector((state) => gameId != null && zoneViewCardMenu
-    ? games.Selectors.getZone(state, gameId, menuOwnerId, zoneViewCardMenu.zone)
+  const viewCardMenu = zoneViewCardMenu ?? pileCardMenu;
+  const zone = useAppSelector((state) => gameId != null && viewCardMenu
+    ? games.Selectors.getZone(state, gameId, menuOwnerId, viewCardMenu.zone)
     : undefined);
   const zoneViewCards = useMemo(
     () => isHiddenZone(zone) ? revealedCardsToSeatCards(zone?.revealedCards) : zoneToSeatCards(zone),
@@ -51,7 +54,7 @@ export default function HandCardMenu() {
 
   const menu = resolveHandOrZoneCardMenu({
     t,
-    menu: handCardMenu ?? zoneViewCardMenu,
+    menu: handCardMenu ?? viewCardMenu,
     ownerId: menuOwnerId,
     menuShortcut,
     canModify,
@@ -70,6 +73,7 @@ export default function HandCardMenu() {
     cloneCard: cardCommands.clone,
     promptMoveXFromTop: openMoveXFromTopPrompt,
     startArrow: startDrawArrow,
+    startAttach,
     relatedViewItems: relatedViewItemsFor,
     tokenItems: (name) =>
       buildRelatedTokenItems(t, cardMetaByName.get(name)?.related ?? [], tokenMetaByName, cardCommands.createToken, annotateTokens),

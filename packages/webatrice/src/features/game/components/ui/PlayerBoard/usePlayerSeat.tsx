@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef } from 'react';
-import { ZoneName, type ZoneNameValue } from '@cockatrice/sockatrice';
+import { ZoneName } from '@cockatrice/sockatrice';
 import { useMenuShortcut } from '@app/feature-widgets/shortcuts';
 import { useBoardAnimations, usePreference } from '@app/hooks';
 import { useTranslation } from 'react-i18next';
@@ -250,7 +250,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     [startPendingArrow, playerId],
   );
   const startAttach = useCallback(
-    (sourceCardIds: readonly number[], anchorName: string, sourceZone: ZoneNameValue = ZoneName.TABLE) => {
+    (sourceCardIds: readonly number[], anchorName: string, sourceZone: string = ZoneName.TABLE) => {
       const [anchorId, ...extraIds] = sourceCardIds;
       startPendingAttach({ playerId, zone: sourceZone, cardId: anchorId, name: anchorName }, extraIds);
     },

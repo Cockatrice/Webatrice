@@ -107,6 +107,7 @@ export interface HandOrZoneCardMenuDeps {
   }) => void;
   promptMoveXFromTop: (args: { cardIds: number[]; cardName: string; deckSize: number; fromZone: string }) => void;
   startArrow: (source: { sourceCardId: number; sourceCardName: string; sourceZone: string }) => void;
+  startAttach?: (sourceCardIds: readonly number[], anchorName: string, sourceZone: string) => void;
   relatedViewItems: (cardName: string) => ContextMenuItem[];
   tokenItems: (cardName: string) => ContextMenuItem[];
   close: () => void;
@@ -120,10 +121,10 @@ export interface SeatCardMenuModel {
 
 export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCardMenuModel | null {
   const { menu } = deps;
-  if (menu?.kind !== 'hand' && menu?.kind !== 'zoneView') {
+  if (menu?.kind !== 'hand' && menu?.kind !== 'zoneView' && menu?.kind !== 'pile') {
     return null;
   }
-  const zoneView = menu.kind === 'zoneView' ? menu : null;
+  const zoneView = menu.kind === 'zoneView' || menu.kind === 'pile' ? menu : null;
   const zone = zoneView?.zone ?? ZoneName.HAND;
   const zoneCards = zoneView ? deps.zoneViewCards : deps.handCards;
   const viewKey = (id: string) => makeCardKey(deps.ownerId, zone, Number(id));
@@ -164,7 +165,7 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
   const items = buildHandOrZoneCardMenu({
     t: deps.t,
     menuShortcut: deps.menuShortcut,
-    source: zoneView ? 'zoneView' : 'hand',
+    source: menu.kind,
     canModify: deps.canModify,
     revealTargets: deps.revealTargets,
     onPlay: play(false),
@@ -200,6 +201,13 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
           return moveTargets({ zone: ZoneName.EXILE });
       }
     })(),
+    onAttach: menu.kind === 'pile'
+      ? run(() => {
+        if (numeric) {
+          deps.startAttach?.([cardIdNum, ...targetIds.filter((id) => id !== cardIdNum)], cardName, zone);
+        }
+      })
+      : undefined,
     onDrawArrow: run(() => {
       if (numeric) {
         deps.startArrow({ sourceCardId: cardIdNum, sourceCardName: cardName, sourceZone: zone });

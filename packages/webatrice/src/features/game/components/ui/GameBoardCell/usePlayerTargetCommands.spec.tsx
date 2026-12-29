@@ -98,6 +98,18 @@ describe('target commands', () => {
     expect(vi.mocked(own.game.attachCard).mock.calls[0][2]).toBeUndefined();
   });
 
+  it('plays a judge\'s attached card as its owner, and skips a card that has gone', async () => {
+    const { result, game } = renderSeatHook(() => useTargetCommandsFor(1), {
+      localPlayerId: 3, judge: true, seats: [{ playerId: 1 }, { playerId: 2, grave: [makeCard({ id: 40, name: 'Aura' })] }],
+    });
+    result()!(2).playAndAttach([40, 99], ZoneName.GRAVE, { playerId: 1, cardId: 10 });
+    await vi.waitFor(() => expect(game.attachCard).toHaveBeenCalled());
+    expect(vi.mocked(game.moveCard).mock.calls).toEqual([[
+      1, expect.objectContaining({ startPlayerId: 2, startZone: ZoneName.GRAVE, targetZone: ZoneName.TABLE }), 2,
+    ]]);
+    expect(vi.mocked(game.attachCard).mock.calls).toEqual([[1, expect.objectContaining({ cardId: 40 }), 2]]);
+  });
+
   const playThenArrow = async (playToStack: boolean) => {
     preferring({ playToStack });
     const { result, game } = renderSeatHook(

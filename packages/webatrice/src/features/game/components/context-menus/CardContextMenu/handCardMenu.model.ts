@@ -8,7 +8,7 @@ export type HandCardMoveTarget = 'libraryTop' | 'libraryXFromTop' | 'libraryBott
 export interface BuildHandOrZoneCardMenuArgs {
   t: TFunction;
   menuShortcut: MenuShortcutFor;
-  source: 'hand' | 'zoneView';
+  source: 'hand' | 'zoneView' | 'pile';
   canModify: boolean;
   revealTargets: readonly { playerId: number; name: string }[];
   onPlay: () => void;
@@ -16,6 +16,7 @@ export interface BuildHandOrZoneCardMenuArgs {
   onReveal: (targetPlayerId: number) => void;
   onClone: () => void;
   onMove: (target: HandCardMoveTarget) => void;
+  onAttach?: () => void;
   onDrawArrow: () => void;
   onSelectAll: () => void;
   onSelectColumn?: () => void;
@@ -26,8 +27,9 @@ export interface BuildHandOrZoneCardMenuArgs {
 export function buildHandOrZoneCardMenu(args: BuildHandOrZoneCardMenuArgs): ContextMenuItem[] {
   const hints = args.menuShortcut;
   const inHand = args.source === 'hand';
+  const inPile = args.source === 'pile';
   const related = args.relatedViewItems ?? [];
-  const tokens = inHand && args.tokenItems && args.tokenItems.length > 0
+  const tokens = (inHand || inPile) && args.tokenItems && args.tokenItems.length > 0
     ? [{ divider: true } as ContextMenuItem, ...args.tokenItems]
     : [];
   const selectAll: ContextMenuItem = {
@@ -35,6 +37,9 @@ export function buildHandOrZoneCardMenu(args: BuildHandOrZoneCardMenuArgs): Cont
     ...hints('game.selectAllBattlefield'),
     onClick: args.onSelectAll,
   };
+  const selectColumn: ContextMenuItem[] = args.onSelectColumn
+    ? [{ label: args.t('CardMenu.selectColumn'), ...hints('game.selectColumnBattlefield'), onClick: args.onSelectColumn }]
+    : [];
 
   if (!args.canModify) {
     return [
@@ -43,6 +48,7 @@ export function buildHandOrZoneCardMenu(args: BuildHandOrZoneCardMenuArgs): Cont
       { label: args.t('CardMenu.clone'), ...hints('game.cloneCard'), onClick: args.onClone },
       { divider: true },
       selectAll,
+      ...(inPile ? selectColumn : []),
       ...related,
       ...tokens,
     ];
@@ -51,14 +57,14 @@ export function buildHandOrZoneCardMenu(args: BuildHandOrZoneCardMenuArgs): Cont
   return [
     { label: args.t('CardMenu.play'), ...hints('game.playCard'), onClick: args.onPlay },
     { label: args.t('CardMenu.playFaceDown'), ...hints('game.playCardFaceDown'), onClick: args.onPlayFaceDown },
-    {
+    ...(inPile ? [] : [{
       label: args.t('CardMenu.revealTo'),
       submenu: [
         { label: args.t('CardMenu.allPlayers'), ...hints('game.revealSelectedToAll'), onClick: () => args.onReveal(-1) },
-        { divider: true },
+        { divider: true } as ContextMenuItem,
         ...args.revealTargets.map((t) => ({ label: t.name, onClick: () => args.onReveal(t.playerId) })),
       ],
-    },
+    }]),
     { divider: true },
     { label: args.t('CardMenu.clone'), ...hints('game.cloneCard'), onClick: args.onClone },
     {
@@ -85,17 +91,18 @@ export function buildHandOrZoneCardMenu(args: BuildHandOrZoneCardMenuArgs): Cont
         { label: args.t('ZoneLabel.title.rfg'), ...hints('game.moveSelectedToExile'), onClick: () => args.onMove('exile') },
       ],
     },
-    ...(inHand
+    ...(inHand || inPile
       ? [
         { divider: true } as ContextMenuItem,
+        ...(args.onAttach
+          ? [{ label: args.t('CardMenu.attach'), ...hints('game.attachCard'), onClick: args.onAttach }]
+          : []),
         { label: args.t('CardMenu.drawArrow'), ...hints('game.drawArrow'), onClick: args.onDrawArrow },
       ]
       : []),
     { divider: true },
     selectAll,
-    ...(args.onSelectColumn
-      ? [{ label: args.t('CardMenu.selectColumn'), ...hints('game.selectColumnBattlefield'), onClick: args.onSelectColumn }]
-      : []),
+    ...selectColumn,
     ...related,
     ...tokens,
   ];
