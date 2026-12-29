@@ -38,9 +38,10 @@ export interface UseGameLogArgs {
   gameId: number | undefined;
   listRef: RefObject<HTMLDivElement | null>;
   visible?: boolean;
+  initialDraft?: string;
 }
 
-export function useGameLog({ gameId, listRef, visible = true }: UseGameLogArgs): GameLog {
+export function useGameLog({ gameId, listRef, visible = true, initialDraft = '' }: UseGameLogArgs): GameLog {
   const { t } = useTranslation();
   const webClient = useWebClient();
   const messages = useAppSelector((state) =>
@@ -75,7 +76,7 @@ export function useGameLog({ gameId, listRef, visible = true }: UseGameLogArgs):
 
   const displaySeconds = useGameClock(gameId);
 
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(initialDraft);
 
   // Pin to bottom unless the user scrolled up; capture before render.
   const wasPinnedRef = useRef(true);

@@ -10,6 +10,7 @@ import { ConfirmDialog, PromptDialog } from '@app/dialogs';
 import GameLobby from './GameLobby';
 import GameErrorBoundary from './GameErrorBoundary';
 import { useCurrentGame } from './hooks/useCurrentGame';
+import { ChatHandoverProvider } from './components/ChatLog/chatHandover';
 import GameArrowOverlay from './components/arrows/GameArrowOverlay/GameArrowOverlay';
 import TurnBar from './components/TurnBar/TurnBar';
 import GameDock from './components/GameDock/GameDock';
@@ -30,6 +31,7 @@ import DeckSelectDialog from './dialogs/DeckSelectDialog/DeckSelectDialog';
 import GameInfoDialog from './dialogs/GameInfoDialog/GameInfoDialog';
 import RollDieDialog from './dialogs/RollDieDialog/RollDieDialog';
 import ZoneViewDialog from './dialogs/ZoneViewDialog/ZoneViewDialog';
+import { useBoardFocus } from './hooks/useBoardFocus';
 import { useGame } from './hooks/useGame';
 import { CardRegistryContext } from './utils/CardRegistry/CardRegistryContext';
 import { keepFocusOnBoardPress } from './utils/keepChatFocus';
@@ -67,7 +69,9 @@ function Game() {
 
   return (
     <GameErrorBoundary gameId={routeGameId}>
-      {game && !isStarted && routeGameId != null ? <GameLobby gameId={routeGameId} /> : <GameBoard />}
+      <ChatHandoverProvider>
+        {game && !isStarted && routeGameId != null ? <GameLobby gameId={routeGameId} /> : <GameBoard />}
+      </ChatHandoverProvider>
     </GameErrorBoundary>
   );
 }
@@ -130,6 +134,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
     dialogs,
     dnd,
   } = g;
+  useBoardFocus({ gameId, boardRef, layout, readOnly });
 
   const { width: sidebarWidth, setWidth: setSidebarWidth } = useSidebarWidth();
   const dock = useDockState();
