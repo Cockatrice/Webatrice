@@ -47,6 +47,56 @@ test('a hand card revealed to one player opens their reveal window with that car
   await hostGame.leaveGame();
 });
 
+test('the board takes focus, and graveyard cards attach to a card in play for both players', async ({ newContext }) => {
+  test.setTimeout(180_000);
+  const page = await (await newContext()).newPage();
+  const watcherPage = await (await newContext()).newPage();
+  const [player, watcher] = await Promise.all([registerAndJoinFirstRoom(page), registerAndJoinFirstRoom(watcherPage)]);
+  const gameDescription = `attach-${randomSuffix()}`;
+  await player.rooms.createGame(gameDescription, { maxPlayers: 2 });
+  await watcher.rooms.joinGame(gameDescription);
+  const game = new GamePage(page);
+  const watching = new GamePage(watcherPage);
+  await Promise.all([game.loadDeck(FOREST_DECK), watching.loadDeck(FOREST_DECK)]);
+  await Promise.all([game.setReady(), watching.setReady()]);
+  await Promise.all([game.waitForBoard(), watching.waitForBoard()]);
+
+  const battlefield = page.getByRole('listbox', { name: new RegExp(`^${player.user.username}'s battlefield`) });
+  await expect(battlefield).toBeFocused();
+  await page.keyboard.press('F6');
+  await expect(battlefield).not.toBeFocused();
+
+  const hand = game.localTray.locator('[data-card][data-zone="hand"]');
+  for (const count of [1, 2, 3]) {
+    await game.drawCard();
+    await expect(hand).toHaveCount(count);
+  }
+  await game.playCardFromHand('Forest');
+  await expect(watching.cardsOnBoard(watching.opponentBoard)).toHaveCount(1);
+  for (const count of [1, 2]) {
+    await game.chooseCardMenuPath(hand.first(), t('CardMenu.moveTo'), t('ZoneLabel.title.grave'));
+    await expect.poll(() => watching.zoneStackCount('grave', watching.opponentBoard)).toBe(count);
+  }
+
+  const graveyard = await game.openZoneView('grave', /^Graveyard/);
+  const cards = game.zoneViewCards(graveyard);
+  const ids = await cards.evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
+  await cards.first().focus();
+  await page.keyboard.press('Space');
+  await cards.last().focus();
+  await page.keyboard.press('Space');
+  await game.chooseCardMenuPath(cards.last(), t('CardMenu.attach'));
+  await graveyard.getByRole('button', { name: /close/i }).click();
+  await game.cardsOnBoard().click();
+
+  await expect(watching.cardsOnBoard(watching.opponentBoard)).toHaveCount(3, { timeout: 15_000 });
+  for (const id of ids) {
+    await expect(watching.opponentBoard.locator(`[data-card-id="${id}"]`)).toHaveAccessibleName('Forest, attached');
+  }
+
+  await game.leaveGame();
+});
+
 test('"View related cards" shows the related card in the card-info pane', async ({ newContext }) => {
   test.setTimeout(180_000);
   const ctx = await newContext();

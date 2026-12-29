@@ -322,11 +322,10 @@ export class GamePage {
   async moveViaCardMenu(card: Locator, target: CardMoveZone): Promise<void> {
     const zone = await card.getAttribute('data-zone');
 
-    // Cards inside a pile-view popup (`data-zone` is null
-    // because the popup card wrapper doesn't set `data-zone`) also
-    // lack move items in their context menu — the pile card menu only
-    // has Draw arrow / Clone / Select. Emulate by dragging onto the
-    // target pile (or the local hand pile via the hand button).
+    // Hand cards and cards in a pile-view popup (whose wrapper sets no
+    // `data-zone`) are dragged onto the target pile, or the hand button,
+    // which keeps those drags covered. Their menus can move them too: use
+    // `chooseCardMenuPath` for that.
     const isPileCard = zone == null;
     const isHandSource = zone === 'hand';
     if (isHandSource || isPileCard) {
