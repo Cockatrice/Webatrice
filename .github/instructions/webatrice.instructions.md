@@ -147,6 +147,8 @@ The language picker and Settings mark a language "Partly in English" while its s
 
 To pick up newer desktop translations or match new texts, run `node scripts/import-desktop-translations.mjs master` in `packages/webatrice`. Leave out `master` to reuse the commit recorded in `source.json`. The script lists each new match with its desktop context. The same English can mean something else there ("Host" is a server address), so check the short ones. Then read the changed lines in the language files, because some desktop translations are wrong even when the English matches. Add anything that doesn't fit to `rules.json` with a reason and run it again. Excluded texts stay in English. If you rename a key, rename it in `rules.json` too; a test names any rule that matches nothing. An import that fails changes no files. Never edit the language files by hand.
 
+**AI translations.** Texts that neither Transifex nor desktop covers can come from [ai-translations](../../packages/webatrice/ai-translations/README.md). Its README says how they were made and how to add a batch. A later translation on Transifex or desktop replaces them without any edit there.
+
 ## Initialization order
 
 Protobuf-ES maps proto `int64` / `uint64` fields to native `BigInt`. `BigInt.prototype` has no `toJSON`, so `JSON.stringify` throws on any state that contains one — which Redux DevTools, structured logging, and React error-boundary dumps all do. [src/polyfills.ts](../../packages/webatrice/src/polyfills.ts) installs a `BigInt.prototype.toJSON` that returns `this.toString()`, coercing to string on serialize.

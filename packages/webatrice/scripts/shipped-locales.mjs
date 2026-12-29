@@ -6,16 +6,20 @@ import path from 'node:path';
 const readJson = (root, file) => JSON.parse(readFileSync(path.join(root, file), 'utf8'));
 const isBlank = (text) => typeof text !== 'string' || !text.trim();
 
-// Our own translations, with desktop Cockatrice's filling the gaps.
-// A desktop translation counts only while our English is still the text it was matched to.
-export function shippedLocale(root, language) {
-  const locale = readJson(root, `public/locales/${language}/translation.json`);
-  const desktopFile = `desktop-translations/${language}.json`;
-  if (!existsSync(path.join(root, desktopFile))) {
-    return locale;
-  }
-  const { texts } = readJson(root, 'desktop-translations/source.json');
-  const desktop = readJson(root, desktopFile);
+const readOptional = (root, file) => existsSync(path.join(root, file)) ? readJson(root, file) : {};
+
+function desktopTexts(root, language) {
+  const desktop = Object.entries(readOptional(root, `desktop-translations/${language}.json`));
+  const { texts } = desktop.length ? readJson(root, 'desktop-translations/source.json') : {};
+  return Object.fromEntries(desktop.map(([key, text]) => [key, { english: texts[key], text }]));
+}
+
+// Our own Transifex translations first, then desktop Cockatrice's, then AI ones.
+// A desktop or AI translation counts only while our English is still the text it was made from.
+function mergeTexts(root, language) {
+  const desktop = desktopTexts(root, language);
+  const ai = readOptional(root, `ai-translations/${language}.json`);
+  const aiKeys = [];
   // Follows the shape of our English, because some names contain a dot themselves ("game.untapAll").
   const fill = (english, translated, prefix) => {
     for (const [name, value] of Object.entries(english)) {
@@ -25,14 +29,25 @@ export function shippedLocale(root, language) {
         if (Object.keys(filled).length) {
           translated[name] = filled;
         }
-      } else if (isBlank(translated[name]) && key in desktop && texts[key] === value) {
-        translated[name] = desktop[key];
+      } else if (isBlank(translated[name])) {
+        const found = [desktop[key], ai[key]].find((entry) => entry?.english === value);
+        if (found) {
+          translated[name] = found.text;
+        }
+        if (found && found === ai[key]) {
+          aiKeys.push(key);
+        }
       }
     }
     return translated;
   };
-  return fill(readJson(root, 'src/i18n-default.json'), locale, '');
+  const locale = fill(readJson(root, 'src/i18n-default.json'), readJson(root, `public/locales/${language}/translation.json`), '');
+  return { locale, aiKeys };
 }
+
+export const shippedLocale = (root, language) => mergeTexts(root, language).locale;
+// The texts players see from ai-translations, because neither Transifex nor desktop has them.
+export const shippedAiKeys = (root, language) => mergeTexts(root, language).aiKeys;
 
 const shippedText = (root, language) => JSON.stringify(shippedLocale(root, language));
 const shippedLanguages = (root) => readdirSync(path.join(root, 'public/locales'), { withFileTypes: true })

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flatten } from './import-desktop-translations.mjs';
 import { incompleteLanguages } from './incomplete-languages.mjs';
-import shippedLocalesPlugin, { localeVersion, shippedLocale, shippedLocaleVersions } from './shipped-locales.mjs';
+import shippedLocalesPlugin, { localeVersion, shippedAiKeys, shippedLocale, shippedLocaleVersions } from './shipped-locales.mjs';
 
 describe('shipped locales', () => {
   let root;
@@ -45,6 +45,38 @@ describe('shipped locales', () => {
     await write('desktop-translations/fr.json', { 'Keys.action.game.untapAll': 'Tout dégager' });
     expect(shippedLocale(root, 'fr').Keys).toEqual({ action: { 'game.untapAll': 'Tout dégager' } });
     expect(incompleteLanguages(root)).toEqual(['tok']);
+  });
+
+  describe('with AI translations', () => {
+    beforeEach(async () => {
+      await write('src/i18n-default.json', { Deck: { save: 'Save', open: 'Open deck' }, Help: 'Help', New: 'New' });
+      await write('ai-translations/fr.json', {
+        'Help': { english: 'Help', text: 'Aide IA' },
+        'Deck.save': { english: 'Save', text: 'Sauver' },
+        'New': { english: 'New', text: 'Nouveau' },
+      });
+    });
+
+    it('uses one only where Transifex and desktop have nothing', () => {
+      expect(shippedLocale(root, 'fr')).toEqual({ Help: 'Aide', Deck: { save: 'Enregistrer', open: 'Ouvrir le deck' }, New: 'Nouveau' });
+      expect(shippedAiKeys(root, 'fr')).toEqual(['New']);
+      expect(shippedAiKeys(root, 'tok')).toEqual([]);
+      expect(incompleteLanguages(root)).toEqual(['tok']);
+    });
+
+    it('gives way to a later human translation', async () => {
+      await write('public/locales/fr/translation.json', { Help: 'Aide', New: 'Neuf' });
+      expect(shippedLocale(root, 'fr').New).toBe('Neuf');
+      expect(shippedAiKeys(root, 'fr')).toEqual([]);
+    });
+
+    it('takes over when the desktop translation goes, and stops when our English changes', async () => {
+      await write('desktop-translations/fr.json', { 'Deck.open': 'Ouvrir le deck' });
+      expect(shippedLocale(root, 'fr').Deck.save).toBe('Sauver');
+      await write('src/i18n-default.json', { Deck: { save: 'Save', open: 'Open deck' }, Help: 'Help', New: 'New deck' });
+      expect(shippedLocale(root, 'fr')).not.toHaveProperty('New');
+      expect(shippedAiKeys(root, 'fr')).toEqual(['Deck.save']);
+    });
   });
 
   it('counts both sources when it decides which languages are incomplete', async () => {
