@@ -122,6 +122,18 @@ describe('library cards, whose id is their position', () => {
     expect(moved()).toHaveLength(2);
   });
 
+  it('are played once when Play is chosen again after their own details arrive but others are still awaited', async () => {
+    const { openLibrary, select, choose, arrive, moved } = await setup();
+    await openLibrary();
+    select(0, 1);
+    await choose(1, 'Play');
+    await arrive('Gate');
+    select(0);
+    await choose(1, 'Play');
+    await arrive('Bear');
+    expect(moved()).toEqual([[1, ZoneName.DECK, [1]], [1, ZoneName.DECK, [0]]]);
+  });
+
   it('can be played again when the first try waited too long', async () => {
     const { openLibrary, choose, arrive, moved } = await setup();
     await openLibrary();

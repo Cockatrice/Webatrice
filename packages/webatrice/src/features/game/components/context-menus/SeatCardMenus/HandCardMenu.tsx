@@ -60,13 +60,13 @@ export default function HandCardMenu() {
   const waiting = useRef(new Map<string, () => boolean>());
 
   const withCardMeta: HandOrZoneCardMenuDeps['withCardMeta'] = (from, cards, send) => {
-    if (cards.every((c) => isCardTypeKnown(cardMetaByName.get(c.name)))) {
-      send([...cards], (name) => cardMetaByName.get(name));
-      return;
-    }
     // The server refuses a second move of a card that has gone, except in a hidden zone, where it takes the next card.
     const keyOf = (c: { id: string; name: string }) => JSON.stringify([from, c.id, c.name]);
     const asked = cards.filter((c) => !waiting.current.get(keyOf(c))?.());
+    if (asked.every((c) => isCardTypeKnown(cardMetaByName.get(c.name)))) {
+      send(asked, (name) => cardMetaByName.get(name));
+      return;
+    }
     const stillWanted = startWaiting();
     asked.forEach((c) => waiting.current.set(keyOf(c), stillWanted));
     const names = [...new Set(asked.map((c) => c.name))];
