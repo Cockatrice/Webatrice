@@ -75,6 +75,11 @@ interface OpenDialog {
 
 const openDialogs = new Set<OpenDialog>();
 
+/** True between a dialog's removal from the page and the effect that returns focus to its opener. */
+export function isDialogReturningFocus(): boolean {
+  return [...openDialogs].some(({ element }) => !element.isConnected);
+}
+
 // Enter held down must not answer the dialog it opened, nor use the button behind the dialog it answered.
 function ignoreHeldEnter(): () => void {
   let held = false;

@@ -30,6 +30,7 @@ import PlayerRow from './components/lobby/PlayerRow';
 import EmptySeat from './components/lobby/EmptySeat';
 import BracketBadge from './components/lobby/BracketBadge';
 import { useCurrentGame } from './hooks/useCurrentGame';
+import { useFocusHome } from './hooks/useFocusHome';
 import ChatLog from './components/ChatLog/ChatLog';
 import { GameIdProvider } from './components/ui/GameIdContext';
 import GameInviteControls from './components/GameInviteControls/GameInviteControls';
@@ -77,6 +78,7 @@ export default function GameLobby({ gameId }: { gameId: number }) {
   } = useLobbyDeckSelect(gameId);
   const deckView = useLobbyDeckView(gameId);
   const [infoOpen, setInfoOpen] = useState(false);
+  useFocusHome(gameId, () => document.querySelector('main'));
 
   const myBracket = myPickedDeckId != null ? bracketByDeckId.get(myPickedDeckId) : undefined;
   const myDeckName =

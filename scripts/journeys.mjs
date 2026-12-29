@@ -27,7 +27,7 @@ export const JOURNEYS = {
   rooms: ['login-join-room', 'chat-mention-completer', 'user-games-and-private-chat', 'menu-placement', 'keyboard-only'],
   game: [
     'game-create-and-play', 'game-keyboard', 'game-keyboard-cards', 'game-menu', 'card-menus', 'bulk-card-actions',
-    'lobby-sideboard-force-start', 'spectator',
+    'lobby-sideboard-force-start', 'concede-focus', 'spectator',
   ],
   decks: ['decks', 'deck-keyboard', 'deck-sharing'],
   replays: ['replays', 'reports'],
