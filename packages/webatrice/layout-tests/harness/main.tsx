@@ -2,7 +2,8 @@ import '../../src/polyfills';
 
 import { Suspense, useEffect, useState } from 'react';
 import { create } from '@bufbuild/protobuf';
-import { rooms } from '@cockatrice/datatrice';
+import type { Middleware } from '@reduxjs/toolkit';
+import { rooms, server } from '@cockatrice/datatrice';
 import { Event_RoomSaySchema } from '@cockatrice/sockatrice/generated';
 import { createRoot } from 'react-dom/client';
 import { StyledEngineProvider } from '@mui/material/styles';
@@ -42,7 +43,7 @@ const seated = Object.values(game.players).map((p) => p.properties.userInfo!);
 const users = Object.fromEntries(
   [self, ...chatPeers.map((name) => makeUser({ name })), ...seated].map((u) => [u.name, u]),
 );
-const base = connected31State as Record<string, Record<string, unknown>>;
+const base = connected31State;
 const seed = dashboard ? buildDashboard(Object.values(users)) : null;
 if (dashboard) {
   seedRecentDecks(self.name);
@@ -54,8 +55,8 @@ const state = {
     user: { ...self, userLevel: seed.users[self.name].userLevel },
     users: seed.users,
     buddyList: seed.buddyList,
-    info: { ...(base.server.info as object), name: DASHBOARD_SERVER_NAME, message: seed.message },
-  } : { ...base.server, user: self, users: { ...(base.server.users as object), ...users } },
+    info: { ...base.server.info, name: DASHBOARD_SERVER_NAME, message: seed.message },
+  } : { ...base.server, user: self, users: { ...base.server.users, ...users } },
   rooms: seed ? {
     ...base.rooms,
     rooms: seed.rooms,
@@ -64,7 +65,7 @@ const state = {
     joinedGameIds: { 1: { 1: true } },
   } : query.get('route') === 'room' ? {
     ...connectedWithRoomsState.rooms,
-    rooms: { 1: { ...connectedWithRoomsState.rooms!.rooms[1], users: Object.fromEntries(
+    rooms: { 1: { ...connectedWithRoomsState.rooms.rooms[1], users: Object.fromEntries(
       Array.from({ length: 403 }, (_, index) => {
         const user = makeUser({ name: `person${index}` });
         return [user.name, user];
@@ -82,8 +83,8 @@ const state = {
   games: { ...base.games, games: { 1: game } },
 };
 
-const keepSession = () => (next: (a: unknown) => unknown) => (a: { type?: string }) =>
-  (a.type === 'server/initialized' ? a : next(a));
+const keepSession: Middleware = () => next => action =>
+  (server.Actions.initialized.match(action) ? action : next(action));
 
 declare global {
   interface Window {
@@ -117,7 +118,7 @@ function RoomActions() {
 }
 
 createRoot(document.getElementById('root')!).render(
-  <DatatriceProvider extensions={extensions} preloadedState={state as never} additionalMiddleware={[keepSession as never]}>
+  <DatatriceProvider extensions={extensions} preloadedState={state} additionalMiddleware={[keepSession]}>
     <WebClientProvider config={CLIENT_CONFIG} options={CLIENT_OPTIONS}>
       <StyledEngineProvider injectFirst>
         <AppThemeProvider>
