@@ -66,11 +66,11 @@ export default function TrayActions() {
               GAME_FOCUS_RING,
             )}
           >
-            <span className="flex items-center gap-1.5">
-              <Icon size={14} className="text-text-secondary" aria-hidden />
+            <span className="flex items-center gap-1.5 text-left leading-[1.1]">
+              <Icon size={14} className="shrink-0 text-text-secondary" aria-hidden />
               {t(`BoardTray.action.${id}`)}
             </span>
-            {keys.shortcut && <span className="font-mono text-[10px] text-text-muted">{keys.shortcut}</span>}
+            {keys.shortcut && <span className="font-mono text-[10px] leading-[1.2] text-text-muted">{keys.shortcut}</span>}
           </button>
         );
       })}

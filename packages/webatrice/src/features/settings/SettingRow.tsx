@@ -8,7 +8,7 @@ import { cx } from '@app/utils';
 
 import { SelectBox, Switch, fieldBox, focusRing, textField } from './controls/fields';
 import Highlight from './Highlight';
-import type { SettingControl, SettingEntry } from './registry';
+import { OPTION_NOTE_KEYS, type SettingControl, type SettingEntry } from './registry';
 
 interface SettingRowProps {
   entry: SettingEntry;
@@ -112,6 +112,7 @@ function BuiltInControl({ id, control, preferences, disabled, describedBy, onCha
           {control.options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.labelKey ? t(option.labelKey) : (option.label ?? option.value)}
+              {option.note && ` (${t(OPTION_NOTE_KEYS[option.note])})`}
             </option>
           ))}
         </SelectBox>

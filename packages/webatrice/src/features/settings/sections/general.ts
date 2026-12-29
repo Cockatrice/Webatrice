@@ -4,7 +4,7 @@ import { Language, LanguageNative, StartupTab, type Preferences } from '@app/typ
 
 import DebugLogButton from '../controls/DebugLogButton';
 import StartupServerSelect from '../controls/StartupServerSelect';
-import { SettingsSectionId, type SettingsSection } from '../registry';
+import { SettingsSectionId, type SelectOption, type SettingsSection } from '../registry';
 
 const startsInRoom = ({ startupTab }: Preferences) => startupTab === StartupTab.ServerRoom;
 
@@ -26,7 +26,11 @@ export const generalSection: SettingsSection = {
             key: 'language',
             options: [
               { value: '', labelKey: 'SettingsGeneral.language.followBrowser' },
-              ...Object.values(Language).map((language) => ({ value: language, label: LanguageNative[language] })),
+              ...Object.values(Language).map((language): SelectOption => ({
+                value: language,
+                label: LanguageNative[language],
+                note: __INCOMPLETE_LANGUAGES__.includes(language) ? 'languageIncomplete' : undefined,
+              })),
             ],
           },
         },

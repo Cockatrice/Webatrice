@@ -279,6 +279,7 @@
       "EU": "European Union"
     },
     "languagePicker": "Language",
+    "languageIncomplete": "Partly in English",
     "languages": {
       "en_US": "English - US",
       "de": "German",

@@ -87,7 +87,10 @@ async function loadWorker(hash = 'current') {
   vi.stubGlobal('__SW_MANIFEST__', {
     base: '/Webatrice/', hash, bytes: 0,
     precache: [`${origin}/Webatrice/assets/app-12345678.js`, `${origin}/Webatrice/sounds/a.wav`],
-    publicFiles: ['/Webatrice/locales/en.json', '/Webatrice/sounds/a.wav', '/Webatrice/sounds/b.wav'],
+    publicFiles: [
+      '/Webatrice/locales/en.json', '/Webatrice/locales/fr/translation.json',
+      '/Webatrice/sounds/a.wav', '/Webatrice/sounds/b.wav',
+    ],
     soundAliases: { 'sounds/b.wav': 'sounds/a.wav' },
   });
   await import('./worker');
@@ -146,6 +149,16 @@ it('serves a cached locale immediately and refreshes it, preserving it when offl
   expect(await (await cache().match('/Webatrice/locales/en.json'))?.text()).toBe('fresh');
   network.mockRejectedValueOnce(new Error('offline'));
   expect(await (await get('/Webatrice/locales/en.json'))?.text()).toBe('fresh');
+});
+
+it('gives a newer app its own language file, not the one kept for an older app', async () => {
+  const french = '/Webatrice/locales/fr/translation.json';
+  await cache().put(french, new Response('kept before versions'));
+  await cache().put(`${french}?v=old`, new Response('old'));
+  network.mockResolvedValueOnce(new Response('new'));
+  expect(await (await get(`${french}?v=new`))?.text()).toBe('new');
+  network.mockRejectedValue(new Error('offline'));
+  expect(await (await get(`${french}?v=new`))?.text()).toBe('new');
 });
 
 it('serves both sound URLs offline from a single precached recording', async () => {

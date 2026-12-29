@@ -16,6 +16,7 @@ const LanguageDropdown = () => {
     return {
       value: language,
       label: nativeName === translatedName ? nativeName : `${nativeName} (${translatedName})`,
+      note: __INCOMPLETE_LANGUAGES__.includes(language) ? t('Common.languageIncomplete') : undefined,
       // Toki Pona has no country, so its code stands in for the flag.
       flag: country
         ? <Flag country={country} />
