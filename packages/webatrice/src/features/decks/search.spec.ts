@@ -17,7 +17,7 @@ function json(body: unknown, ok = true, status = ok ? 200 : 500): Response {
 
 let epoch = Date.now();
 beforeEach(() => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.useFakeTimers().setTimerTickMode('nextTimerAsync');
   vi.setSystemTime(epoch += 1_000_000);
 });
 

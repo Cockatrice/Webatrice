@@ -1,5 +1,10 @@
 import { detailTargetKey, fetchScryfallDetail, selectCardFace, type ScryfallDetail } from './cardDetail';
 
+beforeEach(() => {
+  // Skip the request pacing, which scheduler.spec.ts covers.
+  vi.useFakeTimers().setTimerTickMode('nextTimerAsync');
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });

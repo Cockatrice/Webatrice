@@ -18,6 +18,8 @@ function respond(body: unknown, ok = true, status = 200) {
 let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
+  // Skip the request pacing, which scheduler.spec.ts covers.
+  vi.useFakeTimers().setTimerTickMode('nextTimerAsync');
   fetchMock = vi.fn(() => respond({}, false, 404));
   vi.stubGlobal('fetch', fetchMock);
 });

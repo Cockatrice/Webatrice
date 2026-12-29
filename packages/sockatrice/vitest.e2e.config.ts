@@ -16,8 +16,7 @@ export default defineConfig({
     globalSetup: ['./e2e/setup/global.ts'],
     include: ['e2e/specs/**/*.spec.ts'],
     exclude: ['node_modules', 'dist', 'coverage'],
-    // Each file runs in its own fork, one at a time against the shared server.
-    fileParallelism: false,
+    // Each file runs in its own fork with its own client and account.
     pool: 'forks',
     testTimeout: 30_000,
     hookTimeout: 150_000,

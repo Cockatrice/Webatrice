@@ -34,7 +34,7 @@ it.each([
   setExtension(sessionEvent, Event_ServerIdentification_ext, create(Event_ServerIdentificationSchema, { serverVersion: version }));
   const message = create(ServerMessageSchema, { messageType: ServerMessage_MessageType.SESSION_EVENT, sessionEvent });
   frame.bytes = toBinary(ServerMessageSchema, message);
-  await globalSetup();
+  await globalSetup({ workers: 4 });
   expect(process.env.SERVATRICE_ADVERTISED_VERSION).toBe(version);
   expect(process.env.SERVATRICE_CAPABILITIES?.split(',').includes('reports')).toBe(hasReports);
 });

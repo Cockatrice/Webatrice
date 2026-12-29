@@ -29,16 +29,18 @@ export default defineConfig({
   // specs like "boots & renders" should fail fast.
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  fullyParallel: false, // share one Servatrice instance
+  // Each worker has its own Servatrice and database (e2e/fixtures/server.ts).
+  fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
-  workers: 1,
+  workers: Number(process.env.E2E_WORKERS ?? 4),
   reporter: process.env.CI ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',
   globalSetup: './e2e/global-setup.ts',
   use: {
     baseURL: BASE_URL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    // Recording every passing test costs 15-50% more CPU, so record the retry.
+    video: 'on-first-retry',
   },
   projects: [
     {
@@ -51,7 +53,13 @@ export default defineConfig({
     },
     {
       name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
+      use: {
+        ...devices['Desktop Safari'],
+        // WebKit paints on an emulated GPU here. The preset's 2x pixels and one
+        // paint thread per core double its CPU use without testing anything more.
+        deviceScaleFactor: 1,
+        launchOptions: { env: { ...process.env, LP_NUM_THREADS: '1' } },
+      },
     },
   ],
   webServer: {

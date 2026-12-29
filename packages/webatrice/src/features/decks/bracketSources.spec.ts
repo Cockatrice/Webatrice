@@ -43,6 +43,8 @@ function hanging(_url: unknown, init?: RequestInit): Promise<Response> {
 let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
+  // Skip the request pacing, which scheduler.spec.ts covers.
+  vi.useFakeTimers().setTimerTickMode('nextTimerAsync');
   scheduler.request = createScryfallScheduler();
   clearBracketSourceCaches();
   fetchMock = vi.fn();
