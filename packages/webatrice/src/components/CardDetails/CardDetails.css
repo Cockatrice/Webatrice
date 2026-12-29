@@ -1,12 +1,23 @@
 .cardDetails {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   padding: 10px;
   width: calc(400px * .716);
   font-size: 10px;
 }
 
+/* In a short window the picture shrinks first, then the attributes, so the rules text stays readable. */
 .cardDetails-card {
-  height: 400px;
-  margin: 0 auto;
+  position: relative;
+  flex: 0 1000 400px;
+  min-height: 0;
+}
+
+.cardDetails-card img {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
 }
 
 .cardDetails-attribute {
@@ -16,6 +27,8 @@
 }
 
 .cardDetails-attributes {
+  min-height: 0;
+  overflow: hidden;
   margin: 10px 0;
 }
 
@@ -30,6 +43,7 @@
 }
 
 .cardDetails-text {
+  flex: none;
   font-size: 12px;
   padding: 5px;
   background: rgba(0, 0, 0, .15);

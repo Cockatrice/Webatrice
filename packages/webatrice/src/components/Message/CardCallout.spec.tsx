@@ -122,6 +122,7 @@ describe('CardCallout', () => {
     const seen = (isIntersecting: boolean) =>
       act(() => onIntersect([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver));
 
+    seen(false); // Not scrolled into view yet.
     seen(true);
     expect(screen.getByAltText('Saproling')).toBeInTheDocument();
     seen(false);

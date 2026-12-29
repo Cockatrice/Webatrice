@@ -23,7 +23,7 @@ const TokenDetails = ({ token }: TokenProps) => {
 
       {
         token && token.prop?.value && (
-          <div>
+          <>
             <div className='tokenDetails-attributes'>
               <div className='tokenDetails-attribute'>
                 <span className='tokenDetails-attribute__label'>{t('CardDetails.label.name')}</span>
@@ -66,7 +66,7 @@ const TokenDetails = ({ token }: TokenProps) => {
                 </div>
               </div>
             )}
-          </div>
+          </>
         )
       }
 

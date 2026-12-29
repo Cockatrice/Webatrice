@@ -1,6 +1,10 @@
+import type { Route } from '@playwright/test';
+
 import { expect, test } from '../fixtures/test';
 
 import { registerAndJoinFirstRoom } from '../fixtures/flows';
+import { CARD_IMAGE_SVG } from '../fixtures/network';
+import { randomSuffix } from '../fixtures/users';
 import { LoginPage } from '../pages';
 
 interface Box { x: number; y: number; width: number; height: number }
@@ -91,4 +95,50 @@ test('a picker keeps its active option in view when the page scrolls or the wind
   await expect(zimbabwe).toBeInViewport({ ratio: 0.99 });
   await page.setViewportSize({ width: 1280, height: 720 });
   await expect(zimbabwe).toBeInViewport({ ratio: 0.99 });
+});
+
+test('a card preview in chat keeps the rules readable in a short window', async ({ page }) => {
+  const pictures = {
+    Loaded: (route: Route) => route.fulfill({ contentType: 'image/svg+xml', body: CARD_IMAGE_SVG }),
+    Failed: (route: Route) => route.abort(),
+    Slow: () => {},
+  };
+  await page.route('https://gatherer.wizards.com/**', (route) => {
+    const picture = Object.entries(pictures).find(([name]) => route.request().url().includes(name));
+    return picture?.[1](route);
+  });
+  await registerAndJoinFirstRoom(page);
+  // The room replays old messages, so each run needs its own names.
+  const suffix = randomSuffix();
+  const names = ['cards', 'tokens'].flatMap((store) => Object.keys(pictures).map((picture) => `${picture} ${store} ${suffix}`));
+  await page.evaluate((cardNames) => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open('Webatrice');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const write = open.result.transaction(['cards', 'tokens'], 'readwrite');
+      open.result.close();
+      write.onerror = () => reject(write.error);
+      write.oncomplete = () => resolve();
+      const text = 'Flying, vigilance. When this enters, draw a card, then discard a card unless you attacked this turn.';
+      for (const name of cardNames) {
+        write.objectStore(name.includes('cards') ? 'cards' : 'tokens').put({
+          name: { value: name },
+          text: { value: `${name}: ${text}` },
+          prop: { value: { type: { value: 'Creature' }, maintype: { value: 'Creature' }, pt: { value: '2/2' } } },
+          set: [],
+        });
+      }
+    };
+  }), names);
+
+  const chat = page.getByPlaceholder(/^Message /);
+  await chat.fill(names.map((name) => `[[${name}]]`).join(' '));
+  await chat.press('Enter');
+  for (const height of [720, 380, 250]) {
+    await page.setViewportSize({ width: 1120, height });
+    for (const name of names) {
+      await page.getByRole('button', { name, exact: true }).focus();
+      await expect(page.getByText(`${name}: Flying`), `${name} at ${height}`).toBeInViewport({ ratio: 0.99 });
+    }
+  }
 });

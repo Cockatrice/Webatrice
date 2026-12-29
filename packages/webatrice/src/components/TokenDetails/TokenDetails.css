@@ -1,12 +1,23 @@
 .tokenDetails {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   padding: 10px;
   width: calc(400px * .716);
   font-size: 10px;
 }
 
+/* In a short window the picture shrinks first, then the attributes, so the rules text stays readable. */
 .tokenDetails-token {
-  height: 400px;
-  margin: 0 auto;
+  position: relative;
+  flex: 0 1000 400px;
+  min-height: 0;
+}
+
+.tokenDetails-token img {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
 }
 
 .tokenDetails-attribute {
@@ -16,6 +27,8 @@
 }
 
 .tokenDetails-attributes {
+  min-height: 0;
+  overflow: hidden;
   margin-top: 10px;
 }
 
@@ -30,6 +43,7 @@
 }
 
 .tokenDetails-text {
+  flex: none;
   font-size: 12px;
   margin-top: 10px;
   padding: 5px;

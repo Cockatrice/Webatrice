@@ -29,7 +29,7 @@ const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 const isExternal = (url: URL): boolean => !LOCAL_HOSTNAMES.has(url.hostname);
 
-const CARD_IMAGE_SVG =
+export const CARD_IMAGE_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="488" height="680" viewBox="0 0 488 680">' +
   '<rect width="488" height="680" rx="24" fill="#3b3b4f"/>' +
   '<rect x="20" y="20" width="448" height="640" rx="12" fill="none" stroke="#8a8aa3" stroke-width="4"/>' +

@@ -30,14 +30,17 @@ const CardCallout = ({ name }: CardCalloutProps) => {
     if (!anchorEl || !preview) {
       return;
     }
+    let seen = false; // Safari reports a name reached by keyboard before it has scrolled it into view.
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) {
+      if (seen && !entry.isIntersecting) {
         handlePopoverClose();
       }
+      seen ||= entry.isIntersecting;
     });
     observer.observe(anchorEl);
     const stopPlacing = keepPlaced(() => {
       const { right, top, bottom } = anchorEl.getBoundingClientRect();
+      preview.style.maxHeight = ''; // Measure the full height, or a preview that has shrunk could never grow back.
       const size = { width: preview.offsetWidth, height: preview.scrollHeight };
       const position = placeMenu({ rect: { left: right, right, top, bottom }, placement: 'above' }, size);
       Object.assign(preview.style, {
@@ -71,7 +74,7 @@ const CardCallout = ({ name }: CardCalloutProps) => {
       {showPreview && createPortal(
         <div
           ref={previewRef}
-          className="pointer-events-none fixed z-[1500] overflow-hidden rounded bg-bg-surface text-text-primary shadow-pop"
+          className="pointer-events-none fixed z-[1500] flex flex-col overflow-hidden rounded bg-bg-surface text-text-primary shadow-pop"
         >
           {summary && <span id={summaryId} className="sr-only">{summary}</span>}
           {card && (<CardDetails card={card} />)}
