@@ -13,12 +13,18 @@ Vitest + Testing Library + jsdom. [src/setupTests.ts](../../packages/webatrice/s
 - Unit specs run under [vite.config.mts](../../packages/webatrice/vite.config.mts) with `test.isolate: true`: every spec file gets a fresh module graph, but tests **within the same file share it**. `vi.clearAllMocks()` runs in the global `afterEach` and is safe.
 - The unit pool is `vmForks` with a 1 GB V8 heap per worker. Source modules are fresh per file, but `node_modules` (React, Testing Library, MUI) load once per worker and are shared by every file it runs. Never leave async work running past a spec's end (await it, or mock what it waits on), and never assert on a call recorded at import time after the first test: copy `mock.calls` at module load instead. Workers are recycled between files at 600 MB to bound accumulation during coverage runs; a single file that exceeds the 1 GB cap needs investigation, not a higher limit.
 - Integration specs run under [vitest.integration.config.mts](../../packages/webatrice/vitest.integration.config.mts) via `npm run test:integration` — slower; exercise the wired-up `WebClient` against fakes in [src/__test-utils__/](../../packages/webatrice/src/__test-utils__/).
-- Run `npm run golden` before declaring work done. It covers lint, app translations, unit tests and integration tests. Typechecking and browser tests run separately. [CI Success](../workflows/ci.yml) is the required GitHub check.
+- Run `node scripts/check.mjs` from the repository root before pushing. It lints and typechecks the affected workspaces and runs the specs that can reach your change, which takes about a minute for a typical edit. Commit first or not: it covers uncommitted and untracked files too. For an app UI flow you changed, also run its own browser spec in one browser.
+- Leave the rest to CI, which runs every spec and all three browsers on each pull request. Don't repeat the full suites locally first. `npm run golden` still runs every lint, unit and integration check when you want that. [CI Success](../workflows/ci.yml) is the required GitHub check.
 
 ## Mocking footguns
 
 - **Never add `vi.resetAllMocks()` to `setupTests.ts`.** It resets `vi.fn()` instances created inside `vi.mock(...)` factories at file load, breaking any spec that mocks something once (e.g. `store.dispatch`) and expects it to persist across tests in the file.
 - **`vi.restoreAllMocks()` only restores `vi.spyOn` targets.** Bare `Object.defineProperty` writes (e.g. on `window.location`) and global reassignments (e.g. `globalThis.WebSocket = ...`) leak between tests in the same file. Use `withMockLocation` (and `withMockColorSchemeMedia` for `matchMedia('(prefers-color-scheme: dark)')`) from [src/__test-utils__/globalGuards.ts](../../packages/webatrice/src/__test-utils__/globalGuards.ts) for scoped overrides that clean up after themselves.
+
+## Keeping specs fast
+
+- Mounting `<Game />` costs more than anything a test then does with it. For a table of small outcomes, reuse one mounted board while the store is unchanged, as the shortcut batches in `Game.cardOps.characterization.spec.tsx` do. Assert each outcome with `expect.soft` and name the row.
+- Never wait in real time for a timer. `vi.useFakeTimers().setTimerTickMode('nextTimerAsync')` jumps to the next timer, while `shouldAdvanceTime: true` waits for it. Testing Library's `waitFor` can't run on that clock, so use `vi.waitFor` there.
 
 ## Shared scaffolding
 
