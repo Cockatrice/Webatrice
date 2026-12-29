@@ -1,70 +1,77 @@
-# Webatrice architecture diagrams
+# How Webatrice works
 
-Three views of the same architecture at different zoom levels. The `.mmd` files are the source of truth — edit them and re-render when the architecture changes. The `.png` files are committed so the README and GitHub file view render everywhere, including offline.
+Home shows **Open** for rooms you already belong to and **Join** for the rest. Both buttons can take you to the same screen. **Join** needs a reply from Servatrice first.
 
-For implementation details, see [Webatrice conventions](../.github/instructions/webatrice.instructions.md), [WebSocket transport](../.github/instructions/sockatrice-transport.instructions.md) and [Redux state](../.github/instructions/webatrice-store.instructions.md).
+[Joining a room](#joining-a-room) · [Package responsibilities](#package-responsibilities) · [Startup and storage](#startup-and-storage) · [Rendering the diagrams](#rendering-the-diagrams)
 
-## When to look at which
+## Joining a room
 
-| Diagram | Use it when |
+Suppose you click **Join** for room 5. Two IDs matter here. The room ID tells Sockatrice which requests can share a result. The command ID identifies one exchange with the server.
+
+![A new join uses a session command. A matching reply updates membership. An independent event updates the roster.](flow.png)
+
+1. **Check membership.** On Home, [useOpenRoom](../packages/webatrice/src/features/server/useHome.ts) checks Redux. If room 5 is already joined, **Open** navigates straight to `/room/5`. Otherwise it calls `webClient.request.session.joinRoom(5)`.
+2. **Share a pending request.** Sockatrice’s [joinRoom](../packages/sockatrice/src/commands/session/joinRoom.ts) sends `Command_JoinRoom` unless a join for that room is already pending. A second click shares the request. If the server’s [room list](../packages/sockatrice/src/events/session/listRooms.ts) already triggered an automatic join, the click marks that request as user-initiated.
+3. **Match the reply.** [ProtobufService](../packages/sockatrice/src/services/ProtobufService.ts) assigns a `cmdId` and sends the session command over the WebSocket. The matching reply clears that command’s timer. On `RespOk`, Sockatrice clears the pending join. If `Response_JoinRoom` contains `roomInfo`, it calls `response.room.joinRoom(roomInfo, userInitiated)`. Without room information, membership stays unchanged and another click can send a fresh request.
+4. **Update Home.** Datatrice’s [RoomResponseImpl](../packages/datatrice/src/api/RoomResponseImpl.ts) dispatches `joinRoom`. The [rooms reducer](../packages/datatrice/src/store/rooms/rooms.reducer.inline.ts) records the room, its games and players, and sets `joinedRoomIds[5]`. Home observes `JOIN_ROOM` and opens the room for a user request. A background join alone leaves Home in place. A [configured startup room](../packages/webatrice/src/features/server/useStartupRoom.ts) has its own navigation rule.
+
+**Another player joins room 5.** Servatrice can send `Event_JoinRoom` independently of any request. Sockatrice matches its protobuf extension in the [room event registry](../packages/sockatrice/src/events/room/index.ts). The [event handler](../packages/sockatrice/src/events/room/joinRoom.ts) calls `response.room.userJoined` to update the roster. Your membership and current screen stay the same.
+
+### If the room does not open
+
+| What happened | What the client does |
 |---|---|
-| **[simple](simple.mmd)** | You need a mental model of the request/response loop in ten seconds. Good for onboarding. |
-| **[detailed](detailed.mmd)** | You're making a structural change and want to see every module, which layer it belongs to, and how data moves between them. |
-| **[flow](flow.mmd)** | You're debugging a specific round-trip and need to see the runtime order. Shows the `cmdId`-correlated response path vs. the extension-dispatched event path, plus the "no timeout, no retry" caveat. |
+| Servatrice thinks you are already in the room (`RespContextError`) | Sockatrice sends `Command_LeaveRoom` and immediately retries the session join once with a new command ID. It ignores the leave result. If the same error recurs, it reports `joinRoomFailed`. |
+| Servatrice rejects the join for another reason | Sockatrice reports `joinRoomFailed` without retrying. |
+| The transport is closed | Sockatrice reports `NotSent` immediately. |
+| The server never replies | Sockatrice calls the registered failure handler with `Timeout` after **18 seconds** by default. Individual commands can [override the deadline](../packages/sockatrice/src/services/command-options.ts). |
+| The connection resets | `resetCommands()` cancels the timers and reports `Disconnected` to registered failure handlers. Late replies to reset or expired commands are ignored. |
 
-## Simple — high-level flow
+The [room list](../packages/webatrice/src/features/server/RoomsList.tsx) shows errors for user requests. The reducer skips background join errors. If the client is [already disconnected](../packages/sockatrice/src/commands/outlivedSession.ts) when a reset reports `Disconnected`, Sockatrice clears the pending join without reporting a room error.
 
-![Simple architecture](simple.png)
+Check the tests for [Home navigation](../packages/webatrice/src/features/server/Server.spec.tsx), [join recovery](../packages/sockatrice/src/commands/session/sessionCommands-simple.spec.ts), [message routing](../packages/sockatrice/src/services/ProtobufService.spec.ts) and [deadlines and resets](../packages/sockatrice/src/services/ProtobufService.outcomes.spec.ts).
 
-Application on the left, Servatrice on the right, two-lane racetrack in between. The top lane is outbound (`client.request.*` → `Commands`), the bottom lane is inbound (`Events · Responses` → `client.response.*`), and both lanes ride the same WebSocket. Redux hangs off Application as its in-memory store; IndexedDB sits under Servatrice as the browser-side persistent store reached from hooks via Dexie. Both are stores, both sit outside the racetrack.
+## Package responsibilities
 
-**Color = role:**
+![Sockatrice carries commands, replies and events over WebSocket. The browser keeps application state and local data.](simple.png)
 
-- Blue — application code (UI, hooks, API seams, WebClient)
-- Purple — transport (WebSocket layer, services)
-- Amber — state / data stores (Redux, protocol types)
-- Gray — external systems (Servatrice, IndexedDB)
+| Package | Where to make a change |
+|---|---|
+| [Webatrice](../packages/webatrice/src/) | React screens, navigation and browser persistence. UI hooks get the client through `useWebClient()` from `@cockatrice/datatrice/react`. Board components use [game command hooks](../packages/webatrice/src/features/game/components/ui/GameBoardCell/). App-specific types live in [`@app/types`](../packages/webatrice/src/types/). |
+| [Sockatrice](../packages/sockatrice/README.md) | [WebClient](../packages/sockatrice/src/WebClient.ts), [commands](../packages/sockatrice/src/commands/), [event handlers](../packages/sockatrice/src/events/) and [WebSocket transport](../.github/instructions/sockatrice-transport.instructions.md). The build generates wire types from Cockatrice’s protocol and exports them at `@cockatrice/sockatrice/generated`. |
+| [Datatrice](../packages/datatrice/README.md) | [Response handlers](../packages/datatrice/src/api/attachResponseHandlers.ts) translate inbound data into Redux actions. The library owns the normalized state types, reducers and selectors for `server`, `rooms` and `games`. |
 
-## Detailed — layers & dependencies
+![WebClientProvider connects Sockatrice to Datatrice’s handlers. Webatrice extends the Redux store and manages browser persistence.](detailed.png)
 
-![Detailed architecture](detailed.png)
+[DatatriceProvider](../packages/datatrice/src/react/DatatriceProvider.tsx) builds the in-memory store with [two Webatrice extensions](../packages/webatrice/src/store/index.ts). The `action` slice records the latest action for [useReduxEffect](../packages/webatrice/src/hooks/useReduxEffect.tsx), including the join that opens a room. The `shortcuts` slice tracks keybindings and recording. [WebClientProvider](../packages/datatrice/src/react/WebClientProvider.tsx) creates the Sockatrice client with handlers bound to that store.
 
-Every meaningful module in the webclient, arranged as a three-lane racetrack: outbound (UI → `useWebClient()` → Sockatrice command/response) on top, transport (`WebClientProvider` → `WebClient` → `services/`) in the middle, inbound (Sockatrice events → Datatrice `*ResponseImpl` → Redux store) on the bottom. Application bookend on the left holds UI, hooks, Redux store (composed of Datatrice's three server-data slices plus Webatrice's local `action`/`shortcuts` slices), and the Dexie persistence pair; Servatrice sits on the right. Same four-role palette as the simple diagram.
+**Leaving a game is different.** Servatrice removes the leaver from the broadcast list before sending `Event_Leave`. [useLeaveGame](../packages/webatrice/src/hooks/useLeaveGame.ts) sends the command and immediately dispatches `gameLeft` locally. Waiting for the event would leave the game tab open.
 
-Load-bearing invariants (enforced on `webclient-websocket-layer`; keep it that way):
+## Startup and storage
 
-- **UI never imports the `WebClient` value from `@cockatrice/sockatrice`** — always go through `useWebClient()`. Type-only `import type { ... } from "@cockatrice/sockatrice"` is fine. Enforced by `@typescript-eslint/no-restricted-imports` in `eslint.config.mjs`.
-- **Types live in one of three places, none of them wrapped in a namespace**: proto wire types from `@cockatrice/sockatrice/generated`, store-domain shapes (`Room`, `GameEntry`, `PlayerEntry`, etc.) from `@cockatrice/datatrice`, and Webatrice-only app types (routes, settings, cards, colors, shortcuts) flat from `@app/types`.
-- **Only Datatrice's internal `*ResponseImpl` classes call `store.dispatch`** — the API response layer (now owned by Datatrice) is the single inbound seam into Redux.
+[Preflight](../packages/webatrice/public/preflight.js) checks the browser before [the entry module](../packages/webatrice/src/index.tsx) imports [the app](../packages/webatrice/src/boot.tsx). The main window starts reading settings and known hosts from [IndexedDB via Dexie](../packages/webatrice/src/services/dexie/DexieService.ts) as it mounts the providers. [BootSession](../packages/webatrice/src/BootSession.tsx) and the sign-in page share a [once-per-session check](../packages/webatrice/src/services/session/autoLoginGate.ts) for automatic login.
 
-## Flow — command → response → event round-trip
+A returning player with Auto Connect and a saved login may see a [read-only Home preview](../packages/webatrice/src/features/server/ReconnectingHome.tsx) from localStorage. The buttons stay disabled. After login, the preview clears when the live room and user lists arrive and each pending automatic join succeeds or fails. The [storage guide](services.md#what-survives-a-reload) also covers recent decks, replay files and image caches.
 
-![Sequence: join room](flow.png)
+**Downloading a route and running it happen separately.** The [production worker](../packages/webatrice/src/services/serviceWorker/worker.ts) fetches [JavaScript files](../packages/webatrice/scripts/service-worker-plugin.mjs) at installation, including code for screens the player has yet to open. Once Home is connected, [RoutePrefetch](../packages/webatrice/src/RoutePrefetch.tsx) schedules imports of [all lazy routes](../packages/webatrice/src/lazyRoutes.ts), including staff tools, for [idle time or a timer fallback](../packages/webatrice/src/utils/lazyRoute.ts). A player can also trigger an early editor import by focusing a [recent deck](../packages/webatrice/src/features/server/components/RecentDecks.tsx).
 
-Scenario: user joins a room. The sequence shows the outbound command path (steps 1–6), the correlated response path matched by `cmdId` in `ProtobufService`'s pending map (steps 7–10), and an unsolicited server event dispatched by proto-extension match against the event registry in `processRoomEvent` / `processSessionEvent` / `processGameEvent` (steps 11–15).
+## Further reading
 
-Read the footnote: `ProtobufService` has no timeout and no retry, and `resetCommands()` on reconnect silently drops in-flight callbacks. Code that needs reconnection resilience has to handle it at a higher layer.
+- The [services guide](services.md) lists external requests, the data sent and failure handling.
+- The [dependency register](dependencies.md) covers package roles and trade-offs, including [Material UI](dependencies.md#material-ui).
+- [Build and automation](automation.md) covers protocol generation, tests, [Dependabot](automation.md#dependabot), releases and deployment.
 
-## Rendering
+## Rendering the diagrams
 
-npm scripts are defined in [../package.json](../package.json) — no separate build step, no added runtime dependency (everything runs via `npx`).
+Edit the Mermaid source for the [overview](simple.mmd), [package detail](detailed.mmd) or [room join](flow.mmd). Commit the matching PNG so readers can see it offline. From the repository root, run the [diagram scripts](../package.json) for all three or just the view you changed.
 
-```bash
-# from the repo root:
-
-npm run diagram            # render all three (simple + detailed + flow)
-npm run diagram:simple     # render just simple.png
-npm run diagram:detailed   # render just detailed.png
-npm run diagram:flow       # render just flow.png
+```sh
+npm run diagram
+npm run diagram:simple
+npm run diagram:detailed
+npm run diagram:flow
 ```
 
-Under the hood each command is:
+The scripts use `npx` to run Mermaid CLI with Puppeteer at 2× scale on white. They can download unpinned tools and a browser, so output may vary. Check labels and arrows at README width.
 
-```bash
-npx -y -p @mermaid-js/mermaid-cli -p puppeteer mmdc \
-    -i architecture/<name>.mmd -o architecture/<name>.png -b white -s 2
-```
-
-`-s 2` renders at 2Ã— scale so the PNG stays crisp on high-DPI displays; `-b white` gives the diagrams a light-mode background that looks right in both GitHub's light and dark themes.
-
-If `mmdc` fails locally (it spawns headless Chromium — some sandboxed environments block that), paste the `.mmd` contents into [mermaid.live](https://mermaid.live) and export to PNG. The `.mmd` sources remain canonical either way.
+The committed PNGs use Mermaid 11.12.2 (`dist/mermaid.min.js`) with Playwright 1.65.0, Chromium 158 and Liberation Sans. To reproduce the layout, initialize Mermaid with `startOnLoad: false`, await `mermaid.render(id, source)`, insert the returned SVG into a white page, await `document.fonts.ready` and capture the SVG element at device scale 2.

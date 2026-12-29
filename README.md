@@ -2,11 +2,15 @@
 
 The Cockatrice web client — a React/TypeScript SPA that connects to a Servatrice server over a WebSocket.
 
-## Application Architecture
+## Application architecture
 
-![Application Architecture](architecture/simple.png?raw=true "Application Architecture")
+![Webatrice sends commands to Servatrice through Sockatrice. Datatrice turns replies and events into Redux updates.](architecture/simple.png)
 
-See [architecture/](architecture/) for the full diagrams and rendering commands. The contributor guides cover [WebSocket transport](.github/instructions/sockatrice-transport.instructions.md), [Redux state](.github/instructions/webatrice-store.instructions.md) and [testing](.github/instructions/webatrice-testing.instructions.md).
+The [architecture guide](architecture/README.md) follows a player from [joining a room](architecture/README.md#joining-a-room) to seeing another player arrive. It also covers startup, browser storage and how to update the diagrams.
+
+- The [dependency register](architecture/dependencies.md) explains what each package does and the trade-offs behind choices such as [Material UI](architecture/dependencies.md#material-ui).
+- The [services guide](architecture/services.md) lists when the client contacts other sites and what it sends.
+- [Build and automation](architecture/automation.md) covers [Dependabot updates](architecture/automation.md#dependabot), CI, translations, versioning, publication and deployment.
 
 ## Stack
 
@@ -44,7 +48,7 @@ npm install
 npm start
 ```
 
-`npm install` initializes the `vendor/cockatrice` git submodule (sparse-checked-out to `libcockatrice_protocol/` for Sockatrice's proto generation) via the `prepare` hook. `servatrice.sql` no longer lives in the submodule — the e2e stack extracts it from the pinned `ghcr.io/cockatrice/servatrice` image at compose time. `npm start` runs Turborepo (`turbo run dev`), which builds the `@cockatrice/*` packages in dependency order, then boots the Vite dev server and opens a browser tab at [http://localhost:5173](http://localhost:5173) automatically (configured via `server.open` in `vite.config.mts`). The first start runs `prebuild.js` via webatrice's `predev` hook to merge i18n catalogs, so give it a moment.
+`npm install` runs the [prepare script](package.json). It initializes the Cockatrice protocol submodule, generates Sockatrice’s protobuf bindings, runs the app’s prebuild and sets up Git hooks. `npm start` builds the libraries in dependency order and opens the Vite dev server at [http://localhost:5173](http://localhost:5173) by default.
 
 ## Scripts
 
@@ -88,7 +92,7 @@ The [Update Translations workflow](.github/workflows/translations-pull.yml) down
 
 ## Generated files
 
-The app runs [prebuild.js](packages/webatrice/prebuild.js) before starting the dev server and before each production build. It generates two files under `packages/webatrice/`.
+The app runs [prebuild.js](packages/webatrice/prebuild.js) during installation, before starting the dev server and before each production build. It generates two files under `packages/webatrice/`.
 
 | File | Tracked? | Notes |
 |---|---|---|
@@ -118,4 +122,5 @@ If your deployment writes `env.js`, switch to `env.json` for releases that ship 
 ## Further reading
 
 - [Webatrice architecture and conventions](.github/instructions/webatrice.instructions.md)
+- [WebSocket transport](.github/instructions/sockatrice-transport.instructions.md) · [Redux state](.github/instructions/webatrice-store.instructions.md) · [Testing](.github/instructions/webatrice-testing.instructions.md)
 - [Vite docs](https://vite.dev/guide/) · [React docs](https://react.dev/) · [Vitest docs](https://vitest.dev/)
