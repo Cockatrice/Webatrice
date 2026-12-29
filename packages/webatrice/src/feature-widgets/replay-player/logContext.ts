@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import type { LogParamsByKind, LogPlayer, LogSegment } from '@cockatrice/datatrice';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { phaseLabel } from '@app/utils';
-import { translatedLog } from './logTranslation';
+import { translatedLog, type LogValue } from './logTranslation';
 
 export function createLogContext(t: TFunction) {
   const playerName = (player: LogPlayer) => player.name ?? (
@@ -41,7 +41,7 @@ export function createLogContext(t: TFunction) {
   return {
     playerName, c, zoneLabelReveal, zoneLabelBare, displayCounterName, fromContext,
     phaseName: (phase: number) => phaseLabel(t, phase, 'log'),
-    line: (key: string, values?: Record<string, string | LogSegment>) => translatedLog(t, key, values),
+    line: (key: string, values?: Record<string, LogValue>) => translatedLog(t, key, values),
     label: (key: string, values?: Record<string, string | number>) => t(`GameLog.${key}`, values),
   };
 }

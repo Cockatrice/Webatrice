@@ -1030,16 +1030,15 @@
       "untap": "{actor} untaps their permanents."
     },
     "cardCounterChanged": {
-      "add": "{actor} places {delta} counter(s) on {card} (now {value}).",
-      "remove": "{actor} removes {delta} counter(s) from {card} (now {value}).",
+      "add": "{actor} places {delta} {delta, plural, one {counter} other {counters}} on {card} (now {value}).",
+      "remove": "{actor} removes {delta} {delta, plural, one {counter} other {counters}} from {card} (now {value}).",
       "set": "{actor} sets counters on {card} to {value}."
     },
     "counterSet": {
       "message": "{actor} sets counter {displayName} to {value} ({delta})."
     },
     "cardsDrawn": {
-      "one": "{actor} draws {count} card.",
-      "many": "{actor} draws {count} cards."
+      "message": "{actor} draws {count, plural, one {# card} other {# cards}}."
     },
     "cardUndoneDraw": {
       "named": "{actor} undoes their last draw ({card}).",
@@ -1060,18 +1059,14 @@
       "lendTarget": "{actor} lends {zone} to {target}.",
       "zoneTarget": "{actor} reveals {zone} to {target}.",
       "zone": "{actor} reveals {zone}.",
-      "oneTarget": "{actor} reveals {count} card from {zone} to {target}.",
-      "manyTarget": "{actor} reveals {count} cards from {zone} to {target}.",
-      "one": "{actor} reveals {count} card from {zone}.",
-      "many": "{actor} reveals {count} cards from {zone}.",
-      "cardsTarget": "{actor} reveals {count} card(s) from {fromLabel} to {target}.",
-      "cards": "{actor} reveals {count} card(s) from {fromLabel}."
+      "cardsTarget": "{actor} reveals {count, plural, one {# card} other {# cards}} from {zone} to {target}.",
+      "cards": "{actor} reveals {count, plural, one {# card} other {# cards}} from {zone}."
     },
     "zoneDumped": {
       "own": "{actor} is looking at {zoneLabel}.",
       "other": "{actor} is looking at {owner}''s {zone}.",
-      "topOwn": "{actor} is looking at the top {count} {noun} of {zoneLabel}.",
-      "topOther": "{actor} is looking at the top {count} {noun} of {owner}''s {zone}."
+      "topOwn": "{actor} is looking at the top {count, plural, one {# card} other {# cards}} of {zoneLabel}.",
+      "topOther": "{actor} is looking at the top {count, plural, one {# card} other {# cards}} of {owner}''s {zone}."
     },
     "zonePropertiesChanged": {
       "reveal": "{actor} is now keeping the top card of {zone} revealed.",
@@ -1147,9 +1142,7 @@
       "number": "Player {id}"
     },
     "card": {
-      "unknown": "a card",
-      "one": "card",
-      "many": "cards"
+      "unknown": "a card"
     },
     "faceDown": " face down",
     "zone": {
