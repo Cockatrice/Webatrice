@@ -75,8 +75,15 @@ const DialogShell = ({
           className ?? '',
         ].join(' ')}
       >
-        <header className="shrink-0 flex items-start justify-between gap-3 px-5 py-4 border-b border-border-subtle">
-          <div className="min-w-0 max-h-[30vh] overflow-y-auto [overflow-wrap:anywhere]">
+        {/* A title too long for the window scrolls here, leaving room for the content and buttons. Close stays in
+            view inside the scrolling part, so Page Down and the arrow keys reach the rest of the title from it. */}
+        <header
+          className={[
+            'shrink-0 flex items-start justify-between gap-3 px-5 py-4 border-b border-border-subtle',
+            'max-h-[calc(90vh-11rem)] overflow-y-auto',
+          ].join(' ')}
+        >
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <h2 id={titleId} className="font-modern text-lg font-semibold text-text-primary">{title}</h2>
             {description && (
               <p id={descriptionId} className="mt-1 text-xs text-text-secondary">{description}</p>
@@ -86,7 +93,7 @@ const DialogShell = ({
             <button
               type="button"
               onClick={handleClose}
-              className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
+              className="sticky top-0 p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
               title={t('Common.action.close')}
               aria-label={t('Common.action.close')}
             >
