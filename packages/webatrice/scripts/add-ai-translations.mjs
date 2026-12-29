@@ -1,6 +1,7 @@
 // Adds a batch of AI translations to ai-translations/<language>.json. See the README there.
 //   node scripts/add-ai-translations.mjs fr batch.json
-// The batch is flat JSON, from key to translation. If any entry is refused, nothing is written.
+// The batch is flat JSON, from key to translation, or to { wrong, text } to correct a Transifex text.
+// If any entry is refused, nothing is written.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -72,16 +73,22 @@ export function addTranslations(root, language, batch) {
     throw new Error(`"${language}" is not a language we translate to.`);
   }
   const english = flatten(readJson(path.join(root, 'src/i18n-default.json')));
-  const problems = Object.entries(batch).flatMap(([key, text]) => {
-    const problem = findProblem(english[key], text, language);
+  const transifex = flatten(readJson(path.join(root, `public/locales/${language}/translation.json`)));
+  const entries = Object.entries(batch).map(([key, value]) => [key, typeof value === 'object' && value ? value : { text: value }]);
+  const problems = entries.flatMap(([key, { text, wrong }]) => {
+    const problem = findProblem(english[key], text, language)
+      ?? (wrong !== undefined && wrong !== transifex[key] ? `Transifex now says "${transifex[key] ?? ''}", not "${wrong}"` : undefined);
     return problem ? [`  ${key}: ${problem}`] : [];
   });
   if (problems.length) {
-    throw new Error(`Nothing was added. ${problems.length} of ${Object.keys(batch).length} entries were refused:\n${problems.join('\n')}`);
+    throw new Error(`Nothing was added. ${problems.length} of ${entries.length} entries were refused:\n${problems.join('\n')}`);
   }
   const file = path.join(root, `ai-translations/${language}.json`);
   const previous = existsSync(file) ? readJson(file) : {};
-  const added = Object.fromEntries(Object.entries(batch).map(([key, text]) => [key, { english: english[key], text }]));
+  const added = Object.fromEntries(entries.map(([key, { text, wrong }]) => {
+    const corrects = wrong ?? previous[key]?.corrects;
+    return [key, { english: english[key], text, ...(corrects && { corrects }) }];
+  }));
   const all = { ...previous, ...added };
   const current = Object.keys(english).filter((key) => all[key]?.english === english[key]);
   writeFileSync(file, `${JSON.stringify(Object.fromEntries(current.map((key) => [key, all[key]])), null, 2)}\n`);
@@ -89,7 +96,7 @@ export function addTranslations(root, language, batch) {
   const shown = new Set(shippedAiKeys(root, language));
   const waiting = Object.keys(batch).filter((key) => !shown.has(key));
   return [
-    `${language}: added ${Object.keys(batch).length}, ${current.length} in total.`,
+    `${language}: added ${entries.length}, ${current.length} in total.`,
     `Dropped ${Object.keys(all).length - current.length} old entries whose English has changed or gone.`,
     `Players see Transifex's or desktop's translation instead for ${waiting.length} of the added entries.`,
     ...waiting.map((key) => `  ${key}`),

@@ -80,6 +80,21 @@ describe('addTranslations', () => {
     expect(await read()).toEqual({ 'Deck.save': { english: 'Save', text: 'Enregistrer' } });
   });
 
+  it('corrects a Transifex text only while it still says exactly that', async () => {
+    expect(() => addTranslations(root, 'fr', { 'Deck.open': { wrong: 'Ouverte', text: 'Ouvrir un deck' } }))
+      .toThrow(/Deck\.open: Transifex now says "Ouvrir", not "Ouverte"/);
+    expect(() => addTranslations(root, 'fr', { 'Deck.open': { wrong: 'Ouvrir', text: '' } })).toThrow(/no translation/);
+
+    const report = addTranslations(root, 'fr', { 'Deck.open': { wrong: 'Ouvrir', text: 'Ouvrir un deck' } });
+    expect(report.join('\n')).toContain('for 0 of the added entries');
+    expect(shippedLocale(root, 'fr').Deck.open).toBe('Ouvrir un deck');
+    addTranslations(root, 'fr', { 'Deck.open': 'Ouvrir le deck' });
+    expect(shippedLocale(root, 'fr').Deck.open).toBe('Ouvrir le deck');
+
+    await write('public/locales/fr/translation.json', { Deck: { open: 'Ouvrir ce deck' } });
+    expect(shippedLocale(root, 'fr').Deck.open).toBe('Ouvrir ce deck');
+  });
+
   it('writes nothing when any entry is refused, or for a language we do not have', () => {
     expect(() => addTranslations(root, 'fr', { 'Deck.save': 'Enregistrer', 'Deck.close': 'Fermer' }))
       .toThrow(/1 of 2 entries were refused:\n {2}Deck\.close: not a text/);

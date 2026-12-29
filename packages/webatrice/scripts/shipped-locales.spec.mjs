@@ -70,6 +70,18 @@ describe('shipped locales', () => {
       expect(shippedAiKeys(root, 'fr')).toEqual([]);
     });
 
+    it('corrects a wrong Transifex text ahead of desktop, until that text or our English changes', async () => {
+      const correct = (corrects) => write('ai-translations/fr.json', { Help: { english: 'Help', text: 'Aide IA', corrects } });
+      await correct('Aide');
+      expect(shippedLocale(root, 'fr').Help).toBe('Aide IA');
+      expect(shippedAiKeys(root, 'fr')).toEqual(['Help']);
+      await correct('aide');
+      expect(shippedLocale(root, 'fr').Help).toBe('Aide');
+      await correct('Aide');
+      await write('src/i18n-default.json', { Help: 'Get help' });
+      expect(shippedLocale(root, 'fr').Help).toBe('Aide');
+    });
+
     it('takes over when the desktop translation goes, and stops when our English changes', async () => {
       await write('desktop-translations/fr.json', { 'Deck.open': 'Ouvrir le deck' });
       expect(shippedLocale(root, 'fr').Deck.save).toBe('Sauver');

@@ -16,6 +16,7 @@ function desktopTexts(root, language) {
 
 // Our own Transifex translations first, then desktop Cockatrice's, then AI ones.
 // A desktop or AI translation counts only while our English is still the text it was made from.
+// An AI one can also correct a Transifex text, for as long as that is still exactly the wrong text it names.
 function mergeTexts(root, language) {
   const desktop = desktopTexts(root, language);
   const ai = readOptional(root, `ai-translations/${language}.json`);
@@ -29,8 +30,10 @@ function mergeTexts(root, language) {
         if (Object.keys(filled).length) {
           translated[name] = filled;
         }
-      } else if (isBlank(translated[name])) {
-        const found = [desktop[key], ai[key]].find((entry) => entry?.english === value);
+      } else {
+        const sources = isBlank(translated[name]) ? [desktop[key], ai[key]]
+          : translated[name] === ai[key]?.corrects ? [ai[key]] : [];
+        const found = sources.find((entry) => entry?.english === value);
         if (found) {
           translated[name] = found.text;
         }
@@ -46,7 +49,7 @@ function mergeTexts(root, language) {
 }
 
 export const shippedLocale = (root, language) => mergeTexts(root, language).locale;
-// The texts players see from ai-translations, because neither Transifex nor desktop has them.
+// The texts players see from ai-translations, because nobody has translated them or the translation is wrong.
 export const shippedAiKeys = (root, language) => mergeTexts(root, language).aiKeys;
 
 const shippedText = (root, language) => JSON.stringify(shippedLocale(root, language));
