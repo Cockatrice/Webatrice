@@ -14,7 +14,7 @@ This is a **hard baseline**, not a tie-breaker. Every behavior difference from d
 
 UI ↔ websocket parity is the sharpest edge of the rule. Command shapes, field defaults, response/event handling, and the resulting state transitions must mirror desktop — a desktop player and a webclient player in the same Servatrice room must see consistent game state.
 
-**Desktop is the spec.** Read the matching Cockatrice desktop source before proposing any UX or WebSocket interaction decision that isn't obvious from the web client code. The [submodule](../../.gitmodules) checkout created by `npm install` includes only `libcockatrice_protocol/`.
+**Desktop is the spec.** Read the matching [Cockatrice desktop source](https://github.com/Cockatrice/Cockatrice) before proposing any UX or WebSocket interaction decision that isn't obvious from the web client code. The [submodule](../../.gitmodules) checkout created by `npm install` includes only `libcockatrice_protocol/`.
 
 **Divergence protocol:**
 

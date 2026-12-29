@@ -74,4 +74,4 @@ npm run diagram:flow
 
 The scripts use `npx` to run Mermaid CLI with Puppeteer at 2× scale on white. They can download unpinned tools and a browser, so output may vary. Check labels and arrows at README width.
 
-The committed PNGs use Mermaid 11.12.2 (`dist/mermaid.min.js`) with Playwright 1.65.0, Chromium 158 and Liberation Sans. To reproduce the layout, initialize Mermaid with `startOnLoad: false`, await `mermaid.render(id, source)`, insert the returned SVG into a white page, await `document.fonts.ready` and capture the SVG element at device scale 2.
+The committed PNGs were rendered separately from the npm scripts, using Mermaid 11.12.2 (`dist/mermaid.min.js`), a standalone Playwright 1.65.0, Chromium 158 and Liberation Sans. To reproduce the layout, initialize Mermaid with `startOnLoad: false`, await `mermaid.render(id, source)`, insert the returned SVG into a white page, await `document.fonts.ready` and capture the SVG element at device scale 2.

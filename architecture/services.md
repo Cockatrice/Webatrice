@@ -21,6 +21,7 @@ Separately, [route prefetching](../packages/webatrice/src/RoutePrefetch.tsx) sch
 
 - **Directory.** Opening the [server picker](../packages/webatrice/src/feature-widgets/known-hosts/KnownHosts.tsx) can fetch `cockatrice.github.io/public-servers.json`. The request needs no account details. [Discovery](../packages/webatrice/src/services/PublicServersService.ts) skips malformed entries. On failure or a ten-second timeout, it returns a stale saved list if available. Otherwise the picker offers a retry. Players can also add a host manually.
 - **Connection check.** The [host selector](../packages/webatrice/src/feature-widgets/known-hosts/useKnownHostsComponent.ts) can automatically test the selected server before sign-in. The [probe](../packages/sockatrice/src/commands/authentication/testConnection.ts) takes only host and port. A failed status can be refreshed.
+- **Server announcement.** Home shows the server’s message as [filtered HTML](../packages/sockatrice/src/utils/sanitizeHtml.util.ts), which can include links and images from any site. The browser requests those images when the [announcement](../packages/webatrice/src/features/server/components/ServerAnnouncement.tsx) appears.
 - **Account.** Manual sign-in or opt-in automatic sign-in sends the selected Servatrice server a username, client details and [login credentials](../packages/sockatrice/src/commands/session/login.ts) over WebSocket. Webatrice supports a challenge response and older salted hashes. A server advertising neither can receive the typed password directly. Saving a credential and signing in automatically are separate choices. A rejected login disconnects and reports the reason. [Registration and recovery](../packages/webatrice/src/features/login/useLogin.ts) also send the relevant form details, such as email, activation or reset token and new password, to that server.
 - **Play and storage.** Successful login requests users and rooms. [Sockatrice commands](../packages/sockatrice/src/commands/) carry room and game IDs, chat, moves, deck selections and replay requests. See the [room trace](README.md) for timeouts and recovery. Editing can [automatically upload deck XML](../packages/webatrice/src/features/decks/hooks/useDeckAutosave.ts). If it exceeds the [65,535-byte limit](../README.md#saving-large-decks), export a local Cockatrice file to preserve the edits.
 
@@ -55,7 +56,7 @@ URL exports can leave the list in browser history. [Webatrice opens a new tab](.
 
 ## Reporting a bug
 
-**Report a bug** in the user menu, on the sign-in page and on error screens opens a GitHub form in a new tab. The [link](../packages/webatrice/src/utils/bugReport.ts) fills in the client version, browser user agent and page. It uses the route pattern, such as `/player/:name`, so a player’s name stays out of the URL. Nothing is posted until the player submits the form with a GitHub account. Reports are public.
+**Report a bug** in the user menu, on the sign-in page and on error screens opens a GitHub form in a new tab. Opening the [link](../packages/webatrice/src/utils/bugReport.ts) sends GitHub the client version, browser user agent and page in the URL. The page is a route pattern, such as `/player/:name`, so it leaves out the player’s name. Nothing is posted until the player submits the form with a GitHub account. Reports are public.
 
 ## Optional analytics
 
