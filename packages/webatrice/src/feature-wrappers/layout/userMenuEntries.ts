@@ -1,9 +1,10 @@
-import { Download, Flag, Keyboard, ScrollText, UserCircle2, type LucideIcon } from 'lucide-react';
+import { Bug, Download, Flag, Keyboard, Lightbulb, ScrollText, UserCircle2, type LucideIcon } from 'lucide-react';
 
 import { ServerCapability } from '@cockatrice/datatrice';
 import { ServerInfo_User_UserLevelFlag as Level } from '@cockatrice/sockatrice/generated';
 import { isAdmin, isJudge, isModerator, type UserLevelPredicate } from '@app/hooks';
 import { RouteEnum } from '@app/types';
+import { bugReportUrl, FEEDBACK_FORMS_URL } from '@app/utils';
 
 import type { StaffToolId } from '../staff/staffTools';
 
@@ -30,14 +31,22 @@ export type CapabilityCheck = (capability: ServerCapability) => boolean;
 export interface UserMenuRouteEntry extends UserMenuEntryBase {
   route: RouteEnum;
   dialog?: never;
+  externalUrl?: never;
 }
 
 export interface UserMenuDialogEntry extends UserMenuEntryBase {
   dialog: UserMenuDialog;
   route?: never;
+  externalUrl?: never;
 }
 
-export type UserMenuEntry = UserMenuRouteEntry | UserMenuDialogEntry;
+export interface UserMenuExternalEntry extends UserMenuEntryBase {
+  externalUrl: (pathname: string) => string;
+  route?: never;
+  dialog?: never;
+}
+
+export type UserMenuEntry = UserMenuRouteEntry | UserMenuDialogEntry | UserMenuExternalEntry;
 
 const { REPORTS } = ServerCapability;
 
@@ -47,6 +56,8 @@ export const USER_MENU_ENTRIES: readonly UserMenuEntry[] = [
   { label: 'UserMenu.myReports', section: 'account', icon: Flag, route: RouteEnum.MY_REPORTS, requires: REPORTS },
   { label: 'UserMenu.importCards', section: 'tools', icon: Download, dialog: UserMenuDialog.CardImport },
   { label: 'UserMenu.debugLog', section: 'tools', icon: ScrollText, dialog: UserMenuDialog.DebugLog },
+  { label: 'UserMenu.reportBug', section: 'tools', icon: Bug, externalUrl: bugReportUrl },
+  { label: 'UserMenu.suggestIdea', section: 'tools', icon: Lightbulb, externalUrl: () => FEEDBACK_FORMS_URL },
 ];
 
 export const visibleUserMenuEntries = (userLevel: number, supports: CapabilityCheck = () => true): UserMenuEntry[] =>

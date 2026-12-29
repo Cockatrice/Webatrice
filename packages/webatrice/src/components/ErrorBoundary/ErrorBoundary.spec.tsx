@@ -88,6 +88,13 @@ describe('RouteErrorBoundary', () => {
     expect(consoleError).toHaveBeenCalledWith('[ErrorBoundary:route] render failed:', expect.any(Error), expect.any(String));
   });
 
+  it('offers a bug report naming the page that crashed', () => {
+    renderRoutes();
+    const url = new URL(screen.getByRole('link', { name: 'ReportBugLink.label' }).getAttribute('href')!);
+    expect(url.searchParams.get('page')).toBe('/decks');
+    expect(url.href).not.toContain('boom');
+  });
+
   it('retries rendering the page in place', () => {
     renderRoutes();
     crash.on = false;

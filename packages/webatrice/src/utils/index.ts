@@ -8,6 +8,7 @@ export {
 export type { ChatFilterVerdicts, PrivateConversation, PrivateMessageFilter, RoomChatFilter, RoomChatLine } from './chatFilters';
 export { ALL_MENTION, findChatAlert, highlightStyle, parseHighlightWords, parseMention, segmentText, tokenizeChat } from './chatHighlight';
 export type { ChatAlertContext, ChatAlertKind, ChatHighlight, Mention, TextSegment, TextSegmentKind } from './chatHighlight';
+export { bugReportUrl, FEEDBACK_FORMS_URL } from './bugReport';
 export { cx } from './cx';
 export { tabKeyTarget } from './tabKeyTarget';
 export type { CxArg } from './cx';
@@ -20,6 +21,7 @@ export { formatChatHistoryTime } from './chatTime';
 export { formatLocalDateTime } from './localDateTime';
 export { formatRestrictions, formatSpectators } from './gameInfo';
 export { downloadBlob } from './downloadBlob';
+export { openInNewTab } from './openInNewTab';
 export { formatReplayTime } from './formatReplayTime';
 export { phaseLabel } from './phaseLabels';
 export {

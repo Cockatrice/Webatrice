@@ -89,6 +89,25 @@ describe('UserMenu', () => {
     expect(props.onNavigate).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['UserMenu.reportBug', 'https://github.com/Cockatrice/Webatrice/issues/new?template=bug_report.yml'],
+    ['UserMenu.suggestIdea', 'https://github.com/Cockatrice/Webatrice/issues/new/choose'],
+  ])('opens %s on GitHub in a new tab and closes', (name, url) => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const props = renderMenu();
+    fireEvent.click(trigger());
+
+    const item = screen.getByRole('menuitem', { name });
+    expect(item).toHaveAccessibleDescription('UserMenu.gitHubHint');
+    fireEvent.click(item);
+
+    expect(open).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(url), '_blank', 'noopener,noreferrer');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(props.onNavigate).not.toHaveBeenCalled();
+    expect(props.onOpenDialog).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
   it('lists the staff tools it is given in their own group and opens one', () => {
     const userLevel = Level.IsUser | Level.IsRegistered | Level.IsModerator;
     const props = renderMenu({ userLevel, staffTools: staffToolStates(userLevel, () => true) });

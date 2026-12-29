@@ -1,9 +1,9 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate } from 'react-router-dom';
-import { Bug, Film, Shuffle, UserPlus } from 'lucide-react';
+import { Bug, Film, ScrollText, Shuffle, UserPlus } from 'lucide-react';
 
-import { Button, IconButton, LanguageDropdown } from '@app/components';
+import { Button, buttonClass, IconButton, LanguageDropdown, ReportBugLink } from '@app/components';
 import { DebugLogDialog } from '@app/dialogs';
 import { useDocumentTitle, useVersion } from '@app/hooks';
 import { Images } from '@app/images';
@@ -201,11 +201,12 @@ const Login = () => {
               <Button
                 size="sm"
                 variant="quiet"
-                icon={<Bug size={13} aria-hidden />}
+                icon={<ScrollText size={13} aria-hidden />}
                 onClick={() => setDebugLogOpen(true)}
               >
                 {t('Login.footer.debugLog')}
               </Button>
+              <ReportBugLink icon={<Bug size={13} aria-hidden />} className={buttonClass({ size: 'sm', variant: 'quiet' })} />
               {version && (
                 <span className="ml-auto tabular-nums" title={version}>
                   {t('Login.footer.version', { version: shortVersion(version) })}

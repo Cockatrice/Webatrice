@@ -2,12 +2,10 @@ import { downloadBlob } from '@app/utils';
 
 import type { FormPost } from './deckServices';
 
+export { openInNewTab } from '@app/utils';
+
 export function saveTextFile(fileName: string, content: string, mime: string): void {
   downloadBlob(content, fileName, `${mime};charset=utf-8`);
-}
-
-export function openInNewTab(url: string): void {
-  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 export function submitFormInNewTab({ action, fields }: FormPost): void {

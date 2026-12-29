@@ -1,4 +1,5 @@
 import { useCallback, useId, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Grid3x3, LogOut, PanelTop } from 'lucide-react';
 
@@ -8,6 +9,7 @@ import {
   Avatar, Menu, MenuCheckboxItem, MenuGroup, MenuItem, MenuSeparator, type MenuAnchor,
 } from '@app/components';
 import type { RouteEnum } from '@app/types';
+import { openInNewTab } from '@app/utils';
 
 import type { StaffToolState } from '../staff/staffTools';
 import {
@@ -55,6 +57,7 @@ export default function UserMenu({
   onSignOut,
 }: UserMenuProps) {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   const reports = useAppSelector((state) => server.Selectors.supports(state, ServerCapability.REPORTS));
   const supports: CapabilityCheck = (capability) => capability === ServerCapability.REPORTS && reports;
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
@@ -77,11 +80,14 @@ export default function UserMenu({
 
   const renderEntry = (entry: UserMenuEntry) => (
     <MenuItem
-      key={entry.route ?? entry.dialog}
+      key={entry.label}
       icon={<entry.icon size={15} aria-hidden className="shrink-0 text-text-muted" />}
+      title={entry.externalUrl ? t('UserMenu.gitHubHint') : undefined}
       onSelect={() => {
         close();
-        if (entry.route) {
+        if (entry.externalUrl) {
+          openInNewTab(entry.externalUrl(pathname));
+        } else if (entry.route) {
           onNavigate(entry.route);
         } else {
           onOpenDialog(entry.dialog);
