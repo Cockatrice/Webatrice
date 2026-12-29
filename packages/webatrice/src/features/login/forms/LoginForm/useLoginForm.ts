@@ -6,7 +6,7 @@ import { useKnownHosts } from '@app/feature-widgets/known-hosts';
 import { HostDTO } from '@app/services';
 
 import { sameAccount } from '../credentialTarget';
-import type { LoginFormValues } from './loginFormSchema';
+import type { LoginFormInput } from './loginFormSchema';
 
 export interface LoginFormBody {
   selectedHost: HostDTO | undefined;
@@ -20,8 +20,8 @@ export interface LoginFormBody {
 }
 
 interface UseLoginFormBodyArgs {
-  setValue: UseFormSetValue<LoginFormValues>;
-  getValues: UseFormGetValues<LoginFormValues>;
+  setValue: UseFormSetValue<LoginFormInput>;
+  getValues: UseFormGetValues<LoginFormInput>;
 }
 
 export function useLoginFormBody({ setValue, getValues }: UseLoginFormBodyArgs): LoginFormBody {

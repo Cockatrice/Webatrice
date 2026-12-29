@@ -18,7 +18,7 @@ import {
   makeSettings,
   makeSettingsHook,
 } from '../../../../hooks/__mocks__/useSettings';
-import type { LoginFormValues } from './loginFormSchema';
+import type { LoginFormInput } from './loginFormSchema';
 import { useLoginFormBody } from './useLoginForm';
 
 function setup({
@@ -32,7 +32,7 @@ function setup({
   settings = makeSettingsHook({ value: makeSettings() }),
 }: {
   host?: ReturnType<typeof makeHost>;
-  initial?: Pick<LoginFormValues, 'userName' | 'password' | 'remember' | 'autoConnect'>;
+  initial?: Pick<LoginFormInput, 'userName' | 'password' | 'remember' | 'autoConnect'>;
   settings?: ReturnType<typeof makeSettingsHook>;
 } = {}) {
   vi.mocked(useSettings).mockReturnValue(settings);
@@ -40,7 +40,7 @@ function setup({
     makeKnownHostsHook({ value: { hosts: [host], selectedHost: host } }),
   );
 
-  const { result: form } = renderHook(() => useForm<LoginFormValues>({
+  const { result: form } = renderHook(() => useForm<LoginFormInput>({
     defaultValues: { ...initial, selectedHost: host },
   }));
   const setValue = vi.spyOn(form.current, 'setValue');

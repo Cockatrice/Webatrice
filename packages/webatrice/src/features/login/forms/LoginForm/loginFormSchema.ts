@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { TFunction } from 'i18next';
-import type { HostDTO } from '@app/services';
+import { requiredHost } from '../requiredHost';
 
 export const buildLoginFormSchema = (t: TFunction) =>
   z.object({
@@ -8,12 +8,14 @@ export const buildLoginFormSchema = (t: TFunction) =>
     password: z.string(),
     remember: z.boolean(),
     autoConnect: z.boolean(),
-    selectedHost: z.custom<HostDTO>((v) => v !== undefined && v !== null, {
-      message: t('Common.validation.required'),
-    }),
+    selectedHost: requiredHost(t('Common.validation.required')),
   });
 
-export type LoginFormValues = z.infer<ReturnType<typeof buildLoginFormSchema>> & {
+type LoginFormSchema = ReturnType<typeof buildLoginFormSchema>;
+export type LoginFormInput = z.input<LoginFormSchema>;
+export type LoginFormOutput = z.output<LoginFormSchema>;
+
+export type LoginFormValues = LoginFormOutput & {
   // Set by an explicit user action only, never by a server capability probe.
   allowWeakerSignIn?: 'legacyHash' | 'direct';
 };
