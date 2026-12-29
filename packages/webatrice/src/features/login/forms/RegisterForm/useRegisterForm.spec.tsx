@@ -89,7 +89,7 @@ describe('useRegisterForm', () => {
     renderWithProviders(<Probe />, {
       preloadedState: {
         ...disconnectedState,
-        server: { ...(disconnectedState.server as any), registrationError: 'boom' },
+        server: { ...disconnectedState.server, registrationError: 'boom' },
       },
     });
     expect(screen.getByTestId('error').textContent).toBe('boom');

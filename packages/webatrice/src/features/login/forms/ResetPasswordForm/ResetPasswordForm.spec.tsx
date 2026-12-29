@@ -1,21 +1,21 @@
+import type { ComponentProps } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
+import type { KnownHosts } from '@app/feature-widgets/known-hosts';
 import { renderWithProviders, disconnectedState } from '../../../../__test-utils__';
 import { makeHost } from '../../../../feature-widgets/known-hosts/__mocks__/useKnownHosts';
 
-const hoisted = vi.hoisted(() => ({
-  host: undefined as any,
-}));
+let pickedHost: ReturnType<typeof makeHost>;
 
 // ResetPasswordForm renders <KnownHosts disabled />; the real widget still
 // reports a selected host through onChange. The stub stays clickable (ignores
 // `disabled`) so the test can drive host selection.
 vi.mock('@app/feature-widgets/known-hosts', () => ({
-  KnownHosts: ({ value, onChange }: any) => (
+  KnownHosts: ({ value, onChange }: ComponentProps<typeof KnownHosts>) => (
     <button
       type="button"
       data-testid="pick-host"
-      onClick={() => onChange(hoisted.host)}
+      onClick={() => onChange(pickedHost)}
     >
       host:{value ? 'set' : 'unset'}
     </button>
@@ -27,7 +27,7 @@ import ResetPasswordForm from './ResetPasswordForm';
 import { server } from '@cockatrice/datatrice';
 
 beforeEach(() => {
-  hoisted.host = makeHost({ id: 1 });
+  pickedHost = makeHost({ id: 1 });
 });
 
 const fillValid = () => {
@@ -54,7 +54,7 @@ describe('ResetPasswordForm', () => {
     expect(screen.getByLabelText('Common.label.password')).toHaveValue('');
     expect(screen.getByLabelText('Common.label.passwordAgain')).toHaveValue('');
     fillValid();
-    hoisted.host = makeHost({ id: 1, port: '444' });
+    pickedHost = makeHost({ id: 1, port: '444' });
     fireEvent.click(screen.getByTestId('pick-host'));
     expect(screen.getByLabelText('Common.label.password')).toHaveValue('');
     expect(screen.getByLabelText('Common.label.passwordAgain')).toHaveValue('');
@@ -100,7 +100,7 @@ describe('ResetPasswordForm', () => {
       userName: 'alice',
       token: 'tok123',
       newPassword: 'password1',
-      selectedHost: hoisted.host,
+      selectedHost: pickedHost,
     });
   });
 

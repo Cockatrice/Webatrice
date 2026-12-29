@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import { useForm } from 'react-hook-form';
 
 vi.mock('@app/hooks', async (orig) => {
   const actual = await orig<typeof import('@app/hooks')>();
@@ -17,14 +18,8 @@ import {
   makeSettings,
   makeSettingsHook,
 } from '../../../../hooks/__mocks__/useSettings';
+import type { LoginFormValues } from './loginFormSchema';
 import { useLoginFormBody } from './useLoginForm';
-
-interface FormState {
-  userName: string;
-  password: string;
-  remember: boolean;
-  autoConnect: boolean;
-}
 
 function setup({
   host = makeHost(),
@@ -33,28 +28,24 @@ function setup({
     password: '',
     remember: false,
     autoConnect: false,
-  } as FormState,
+  },
   settings = makeSettingsHook({ value: makeSettings() }),
 }: {
   host?: ReturnType<typeof makeHost>;
-  initial?: FormState;
+  initial?: Pick<LoginFormValues, 'userName' | 'password' | 'remember' | 'autoConnect'>;
   settings?: ReturnType<typeof makeSettingsHook>;
 } = {}) {
   vi.mocked(useSettings).mockReturnValue(settings);
   vi.mocked(useKnownHosts).mockReturnValue(
-    makeKnownHostsHook({ value: { hosts: [host], selectedHost: host } as any }),
+    makeKnownHostsHook({ value: { hosts: [host], selectedHost: host } }),
   );
 
-  const form: FormState = { ...initial };
-  const setValue = vi.fn((field: keyof FormState, value: any) => {
-    (form as Record<keyof FormState, unknown>)[field] = value;
-  });
-  const getValues = vi.fn(() => ({ ...form }));
-
-  const { result } = renderHook(() =>
-    useLoginFormBody({ setValue: setValue as any, getValues: getValues as any }),
-  );
-  return { result, setValue, getValues, form, settings };
+  const { result: form } = renderHook(() => useForm<LoginFormValues>({
+    defaultValues: { ...initial, selectedHost: host },
+  }));
+  const setValue = vi.spyOn(form.current, 'setValue');
+  const { result } = renderHook(() => useLoginFormBody(form.current));
+  return { result, setValue };
 }
 
 describe('useLoginFormBody', () => {
@@ -73,10 +64,10 @@ describe('useLoginFormBody', () => {
       remember: true,
       hashedPassword: 'hash',
       supportsHashedPassword: true,
-    } as any);
+    });
 
     act(() => {
-      result.current.onSelectedHostChange(next as any);
+      result.current.onSelectedHostChange(next);
     });
 
     expect(setValue).toHaveBeenCalledWith('userName', 'alice');
@@ -92,10 +83,10 @@ describe('useLoginFormBody', () => {
         update,
       }),
     });
-    const naked = makeHost({ supportsHashedPassword: false } as any);
+    const naked = makeHost({ supportsHashedPassword: false });
 
     act(() => {
-      result.current.onSelectedHostChange(naked as any);
+      result.current.onSelectedHostChange(naked);
     });
 
     expect(setValue).toHaveBeenCalledWith('autoConnect', false);
@@ -139,7 +130,7 @@ describe('useLoginFormBody', () => {
   it('onUserToggleAutoConnect is a no-op for the settings store when still loading', () => {
     const update = vi.fn();
     const { result } = setup({
-      settings: { status: LoadingState.LOADING, update } as any,
+      settings: { status: LoadingState.LOADING, update },
     });
 
     act(() => {

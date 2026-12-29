@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { act, fireEvent, waitFor } from '@testing-library/react';
 
 import { attachResponseHandlers, server } from '@cockatrice/datatrice';
@@ -21,7 +22,6 @@ import { PREFERENCE_DEFAULTS, RouteEnum, type PreferenceKey } from '@app/types';
 import Login from './Login';
 
 const hoisted = vi.hoisted(() => ({
-  mockWebClient: undefined as any,
   getSettings: vi.fn(),
   getKnownHosts: vi.fn(),
   useSettings: vi.fn(),
@@ -43,16 +43,12 @@ vi.mock('@cockatrice/datatrice/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@cockatrice/datatrice/react')>();
   return {
     ...actual,
-    useWebClient: () => hoisted.mockWebClient,
-    WebClientProvider: ({ children }: { children: any }) => children,
+    useWebClient: () => mockWebClient,
+    WebClientProvider: ({ children }: { children: ReactNode }) => children,
   };
 });
 
-beforeAll(() => {
-  const client = createMockWebClient();
-  (client.request.authentication as any).testConnection = vi.fn();
-  hoisted.mockWebClient = client;
-});
+const mockWebClient = createMockWebClient();
 
 afterEach(async () => {
   await flushEffects();
@@ -128,9 +124,9 @@ describe('Login — auto-connect cold start', () => {
     renderWithProviders(<Login />, { preloadedState: disconnectedState });
 
     await waitFor(() => {
-      expect(hoisted.mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
+      expect(mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
     });
-    expect(hoisted.mockWebClient.request.authentication.login.mock.calls[0][0]).toMatchObject({
+    expect(vi.mocked(mockWebClient.request.authentication.login).mock.calls[0][0]).toMatchObject({
       userName: 'alice',
       hashedPassword: 'stored-hash',
     });
@@ -140,7 +136,7 @@ describe('Login — auto-connect cold start', () => {
     renderWithProviders(<Login />, { preloadedState: disconnectedState });
 
     await flushEffects();
-    expect(hoisted.mockWebClient.request.authentication.login).not.toHaveBeenCalled();
+    expect(mockWebClient.request.authentication.login).not.toHaveBeenCalled();
   });
 
   test('does not fire when selected host has no stored credentials', async () => {
@@ -157,7 +153,7 @@ describe('Login — auto-connect cold start', () => {
     renderWithProviders(<Login />, { preloadedState: disconnectedState });
 
     await flushEffects();
-    expect(hoisted.mockWebClient.request.authentication.login).not.toHaveBeenCalled();
+    expect(mockWebClient.request.authentication.login).not.toHaveBeenCalled();
   });
 });
 
@@ -167,7 +163,7 @@ describe('Login — logout cycle (same JS session)', () => {
 
     const first = renderWithProviders(<Login />, { preloadedState: disconnectedState });
     await waitFor(() => {
-      expect(hoisted.mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
+      expect(mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
     });
 
     first.unmount();
@@ -175,13 +171,13 @@ describe('Login — logout cycle (same JS session)', () => {
 
     await flushEffects();
 
-    expect(hoisted.mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
+    expect(mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
   });
 
   test('does not auto-connect when user enabled autoConnect mid-session and then logged out', async () => {
     const first = renderWithProviders(<Login />, { preloadedState: disconnectedState });
     await flushEffects();
-    expect(hoisted.mockWebClient.request.authentication.login).not.toHaveBeenCalled();
+    expect(mockWebClient.request.authentication.login).not.toHaveBeenCalled();
 
     first.unmount();
 
@@ -189,7 +185,7 @@ describe('Login — logout cycle (same JS session)', () => {
 
     renderWithProviders(<Login />, { preloadedState: disconnectedState });
     await flushEffects();
-    expect(hoisted.mockWebClient.request.authentication.login).not.toHaveBeenCalled();
+    expect(mockWebClient.request.authentication.login).not.toHaveBeenCalled();
   });
 
   test('submits with the restored host after a logout→remount without Required error', async () => {
@@ -201,7 +197,7 @@ describe('Login — logout cycle (same JS session)', () => {
     const { getByRole, queryByText } = renderWithProviders(<Login />, {
       preloadedState: {
         ...disconnectedState,
-        server: { ...(disconnectedState.server as any), testConnectionStatus: 'success' },
+        server: { ...disconnectedState.server, testConnectionStatus: 'success' },
       },
     });
     await flushEffects();
@@ -210,8 +206,8 @@ describe('Login — logout cycle (same JS session)', () => {
     await flushEffects();
 
     expect(queryByText(/required/i)).toBeNull();
-    expect(hoisted.mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
-    expect(hoisted.mockWebClient.request.authentication.login.mock.calls[0][0]).toMatchObject({
+    expect(mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(mockWebClient.request.authentication.login).mock.calls[0][0]).toMatchObject({
       userName: 'alice',
     });
   });
@@ -224,7 +220,7 @@ describe('Login — refresh cycle', () => {
     renderWithProviders(<Login />, { preloadedState: disconnectedState });
 
     await waitFor(() => {
-      expect(hoisted.mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
+      expect(mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
     });
   });
 });
@@ -305,7 +301,7 @@ describe('Login — LOGIN_SUCCESSFUL → knownHosts persistence', () => {
     );
     hoisted.getSettings.mockResolvedValue(makeSettings({ autoConnect: true }));
     hoisted.getKnownHosts.mockResolvedValue({ hosts: [host], selectedHost: host });
-    Object.assign(hoisted.mockWebClient.socket, { target: { host: host.host, port: host.port } });
+    Object.assign(mockWebClient.socket, { target: { host: host.host, port: host.port } });
     return { update, hostId: host.id! };
   };
 
@@ -315,11 +311,11 @@ describe('Login — LOGIN_SUCCESSFUL → knownHosts persistence', () => {
     const { store } = renderWithProviders(<Login />, {
       preloadedState: {
         ...disconnectedState,
-        server: { ...(disconnectedState.server as any), testConnectionStatus: 'success' },
+        server: { ...disconnectedState.server, testConnectionStatus: 'success' },
       },
     });
     await waitFor(() => {
-      expect(hoisted.mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
+      expect(mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
     });
 
     act(() => {
@@ -341,11 +337,11 @@ describe('Login — LOGIN_SUCCESSFUL → knownHosts persistence', () => {
     const { store } = renderWithProviders(<Login />, {
       preloadedState: {
         ...disconnectedState,
-        server: { ...(disconnectedState.server as any), testConnectionStatus: 'success' },
+        server: { ...disconnectedState.server, testConnectionStatus: 'success' },
       },
     });
     await waitFor(() => {
-      expect(hoisted.mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
+      expect(mockWebClient.request.authentication.login).toHaveBeenCalledTimes(1);
     });
 
     // Empty-salt fallback: response layer has no hash; guard in useLogin.updateHost
@@ -370,8 +366,8 @@ describe('Login — password change required', () => {
       preloadedState: {
         ...disconnectedState,
         server: {
-          ...(disconnectedState.server as any),
-          connectionAttemptMade: true,
+          ...disconnectedState.server,
+          status: { ...disconnectedState.server.status, connectionAttemptMade: true },
           loginFailureCode: Response_ResponseCode.RespPasswordChangeRequired,
         },
       },
@@ -389,8 +385,8 @@ describe('Login — password change required', () => {
       preloadedState: {
         ...disconnectedState,
         server: {
-          ...(disconnectedState.server as any),
-          connectionAttemptMade: true,
+          ...disconnectedState.server,
+          status: { ...disconnectedState.server.status, connectionAttemptMade: true },
           loginFailureCode: Response_ResponseCode.RespServerFull,
         },
       },

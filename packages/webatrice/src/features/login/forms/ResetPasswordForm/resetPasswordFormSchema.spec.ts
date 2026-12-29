@@ -1,11 +1,9 @@
+import { makeHost } from '../../../../feature-widgets/known-hosts/__mocks__/useKnownHosts';
+import { t } from '../__test-utils__/schemaTranslation';
 import {
   buildResetPasswordFormSchema,
   type ResetPasswordFormValues,
 } from './resetPasswordFormSchema';
-
-const t = ((key: string, opts?: Record<string, unknown>) =>
-  opts && 'count' in opts ? `${key}:${opts.count}` : key) as any;
-const host = { id: 1, name: 'h', host: 'h', port: '4747' } as any;
 
 const baseValues = (overrides: Partial<ResetPasswordFormValues> = {}): ResetPasswordFormValues =>
   ({
@@ -13,9 +11,9 @@ const baseValues = (overrides: Partial<ResetPasswordFormValues> = {}): ResetPass
     token: 'token123',
     newPassword: 'password1',
     passwordAgain: 'password1',
-    selectedHost: host,
+    selectedHost: makeHost({ name: 'h', host: 'h' }),
     ...overrides,
-  }) as ResetPasswordFormValues;
+  });
 
 describe('buildResetPasswordFormSchema', () => {
   const schema = buildResetPasswordFormSchema(t);
@@ -46,7 +44,13 @@ describe('buildResetPasswordFormSchema', () => {
     }
   });
 
-  test('rejects a missing selectedHost', () => {
-    expect(schema.safeParse(baseValues({ selectedHost: undefined as any })).success).toBe(false);
+  test.each([undefined, null])('rejects a missing selectedHost (%s)', (selectedHost) => {
+    const result = schema.safeParse({ ...baseValues(), selectedHost });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toContainEqual(expect.objectContaining({
+        path: ['selectedHost'], message: 'Common.validation.required',
+      }));
+    }
   });
 });
