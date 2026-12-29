@@ -1,123 +1,71 @@
 ---
 config:
-  layout: elk
   theme: base
+  handDrawnSeed: 1  # Keep rounded corners identical across renders.
   themeVariables:
-    background: "#ffffff"
-    primaryColor: "#ffffff"
-    primaryBorderColor: "#1f2937"
-    primaryTextColor: "#0b1220"
-    lineColor: "#1f2937"
-    textColor: "#0b1220"
-    edgeLabelBackground: "#ffffff"
-    fontSize: "20px"
-    clusterBkg: "#fafafa"
-    clusterBorder: "#9ca3af"
+    fontFamily: "Arial"
+    fontSize: "17px"
+    lineColor: "#465a73"
+    edgeLabelBackground: "#f8fafc"
+    primaryTextColor: "#1e324a"
+    clusterBkg: "#f8fafc"
+    clusterBorder: "#bacadb"
+    titleColor: "#334965"
   flowchart:
     htmlLabels: true
-    curve: basis
-    nodeSpacing: 60
-    rankSpacing: 90
+    useMaxWidth: false
+    nodeSpacing: 28
+    rankSpacing: 40
+    diagramPadding: 18
+    padding: 12
+    curve: rounded
+    wrappingWidth: 290
+    subGraphTitleMargin:
+      top: 5
+      bottom: 12
 ---
-flowchart LR
-    %% =========================================================
-    %% Left bookend — browser-side Application
-    %% =========================================================
-    subgraph LBE["<b>Application</b>"]
+flowchart TB
+    accTitle: Browser code and data
+    accDescr: React hooks access Sockatrice through Datatrice’s useWebClient. Sockatrice exchanges protobuf messages with Servatrice over a WebSocket. Datatrice dispatches to Redux, where it owns server, rooms and games. Webatrice adds action and shortcuts, dispatches gameLeft locally and manages browser storage, caches and route imports.
+
+    subgraph Browser["<b>Browser session</b>"]
+      UI("<b>Webatrice</b><br/>React screens and hooks"):::web
+      Hook("<b>Datatrice · WebClientProvider</b><br/>attachResponseHandlers(store)"):::data
+      Client("<b>Sockatrice commands</b><br/>WebClient.request"):::sock
+      Transport("<b>Sockatrice transport</b><br/>ProtobufService<br/>WebSocketService<br/>Generated protocol types"):::sock
+      Responses("<b>Replies</b><br/>By cmdId"):::sock
+      Events("<b>Events</b><br/>By extension"):::sock
+      Data("<b>Datatrice response handlers</b><br/>RoomResponseImpl for rooms"):::data
+      Store("<b>Redux · in memory</b><br/>Datatrice · server, rooms, games<br/>Webatrice · action, shortcuts"):::store
+
+      UI -- "useWebClient()" --> Hook
+      Hook --> Client
+      Client --> Transport
+      Transport --> Responses & Events
+      Responses & Events --> Data
+      Data -- "dispatch" --> Store
+      Store -- "selectors" --> UI
+      UI -. "useLeaveGame()<br/>also dispatches<br/>gameLeft" .-> Store
+    end
+    Server("<b>Servatrice</b><br/>Game server"):::server <-- "WebSocket" --> Transport
+
+    %% Invisible links (~~~) only position these independent browser features.
+    subgraph Other["<b>Also in the browser</b>"]
       direction TB
-      UI["<b>UI</b><br/><span style='font-size:15px'>containers · components<br/>forms · dialogs</span>"]
-      Hooks["<b>hooks/</b><br/><span style='font-size:15px'>useWebClient · useAutoLogin<br/>useSettings · useKnownHosts</span>"]
-      Store[("<b>@app/store</b><br/><span style='font-size:15px'>server · rooms · game<br/>actions · common</span>")]
-      DTOs["<b>dexie DTOs</b><br/><span style='font-size:15px'>Card · Host · Set<br/>Setting · Token</span>"]
-      IDB[("<b>IndexedDB</b>")]
+      DB("<b>Dexie · IndexedDB</b><br/>Cards, hosts<br/>and settings"):::store
+      LS("<b>localStorage</b><br/>Home preview<br/>and recent decks"):::store
+      Cache("<b>Service worker</b><br/>Caches app files<br/>and artwork"):::store
+      Prefetch("<b>RoutePrefetch</b><br/>Imports route code<br/>when idle"):::web
+      DB ~~~ LS
+      LS ~~~ Cache
+      Cache ~~~ Prefetch
     end
+    Server ~~~ DB
 
-    %% =========================================================
-    %% Racetrack — three lanes: outbound / transport / inbound
-    %% =========================================================
-    subgraph RACE[" "]
-      direction TB
+    linkStyle default stroke-width:1.6px
 
-      subgraph TOP["<b>Outbound lane</b>"]
-        direction LR
-        Req["<b>src/api/request/</b><br/><span style='font-size:15px'>Authentication · Session · Rooms<br/>Game · Admin · Moderator</span>"]
-        Cmds["<b>commands/</b><br/><span style='font-size:15px'>session · room · game<br/>admin · moderator</span>"]
-      end
-
-      subgraph MID["<b>Transport</b>"]
-        direction LR
-        Provider["<b>WebClientProvider</b>"]
-        WC[["<b>WebClient</b><br/><span style='font-size:15px'>singleton · request · response</span>"]]
-        Svc["<b>services/</b><br/><span style='font-size:15px'>ProtobufService · WebSocketService<br/>KeepAliveService · command-options</span>"]
-      end
-
-      subgraph BOT["<b>Inbound lane</b>"]
-        direction LR
-        Evts["<b>events/</b><br/><span style='font-size:15px'>session · room · game</span>"]
-        Res["<b>src/api/response/</b><br/><span style='font-size:15px'>Session · Room · Game<br/>Admin · Moderator</span>"]
-      end
-    end
-
-    %% =========================================================
-    %% Right bookend — Servatrice
-    %% =========================================================
-    Srv[("<b>Servatrice</b>")]
-
-    %% =========================================================
-    %% Protocol satellite — cross-cutting types
-    %% =========================================================
-    subgraph PROTO["<b>Protocol (cross-cutting)</b>"]
-      direction LR
-      Types["<b>src/types/</b><br/><span style='font-size:15px'>Data · Enriched · App</span>"]
-      Gen["<b>src/generated/proto/</b><br/><span style='font-size:15px'>@bufbuild/protobuf</span>"]
-    end
-
-    %% =========================================================
-    %% UI-side wiring
-    %% =========================================================
-    UI --> Hooks
-    Hooks -- "useWebClient()" --> Provider
-    Provider --> WC
-    UI -- "selectors (read)" --> Store
-    Hooks --> DTOs
-    DTOs <--> IDB
-
-    %% =========================================================
-    %% Outbound — request goes up through the top lane to Srv
-    %% =========================================================
-    WC --> Req
-    Req --> Cmds
-    Cmds --> Svc
-    Svc -- "frames" --> Srv
-
-    %% =========================================================
-    %% Inbound — Srv comes back through services, splits to
-    %% cmdId response (direct) and event-registry dispatch
-    %% =========================================================
-    Srv -- "frames" --> Svc
-    Svc --> Evts
-    Svc -- "response by cmdId" --> Res
-    Evts --> Res
-    Res -- "dispatch" --> Store
-
-    %% =========================================================
-    %% Protocol edges — dashed, cross-cutting
-    %% =========================================================
-    Req -.-> Types
-    Res -.-> Types
-    Cmds -.-> Types
-    Evts -.-> Types
-    Types --> Gen
-
-    %% =========================================================
-    %% Palette — four roles
-    %% =========================================================
-    classDef app       fill:#dbeafe,stroke:#1f2937,stroke-width:1.5px,color:#0b1220
-    classDef transport fill:#ede9fe,stroke:#1f2937,stroke-width:1.5px,color:#0b1220
-    classDef store     fill:#fde68a,stroke:#1f2937,stroke-width:1.5px,color:#0b1220
-    classDef external  fill:#e5e7eb,stroke:#1f2937,stroke-width:1.5px,color:#0b1220
-
-    class UI,Hooks,DTOs,Provider,WC app
-    class Req,Cmds,Svc,Evts,Res transport
-    class Store,Types,Gen store
-    class Srv,IDB external
+    classDef web fill:#e4efff,stroke:#4575b5,stroke-width:2px,color:#15365f
+    classDef sock fill:#efeaff,stroke:#8065b6,stroke-width:2px,color:#392966
+    classDef data fill:#ddf4ee,stroke:#368473,stroke-width:2px,color:#144e42
+    classDef store fill:#fff3d4,stroke:#b07d28,stroke-width:2px,color:#553b0c
+    classDef server fill:#edf1f6,stroke:#65758a,stroke-width:2px,color:#1e324a
