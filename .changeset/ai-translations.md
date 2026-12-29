@@ -2,4 +2,4 @@
 '@cockatrice/webatrice': patch
 ---
 
-Webatrice is now fully in French. Where nobody has translated a text yet, it can show an AI translation. The language picker and Settings mark those languages "Includes AI translations", and a human translation always replaces an AI one. Keyboard shortcut names now appear in your language where desktop Cockatrice has them.
+Webatrice is now fully in French. Where nobody has translated a text yet, it can show an AI translation. The language picker and Settings mark those languages "Includes AI translations", and a human translation always replaces an AI one. Keyboard shortcut names now appear in your language where desktop Cockatrice has them. Texts that are still in English now follow English plurals in every language, so a Russian player sees "21 cards" and not "21 card".

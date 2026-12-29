@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
-import ICU from 'i18next-icu';
+import ICU, { type IcuInstance } from 'i18next-icu';
 import { initReactI18next } from 'react-i18next';
 
 import { DEFAULT_LANGUAGE, Language } from '@app/types';
@@ -12,8 +12,18 @@ import translation from './i18n-default.json';
 
 type IntlMessageFormatCtor = new (message: string, locale: string) => { format(opts?: unknown): string };
 
+type Parse = (res: string, options: unknown, language: string, namespace: string, key: string,
+  info?: { resolved?: { usedLng?: string } }) => string;
+
+// English fills any text a language lacks. The plugin formats it by the player's language, which would give Russian
+// players "21 card", so tell it which language the text was found in.
+const icu = new ICU() as IcuInstance & { parse: Parse };
+const parse = icu.parse.bind(icu);
+icu.parse = (res, options, language, namespace, key, info) =>
+  parse(res, options, info?.resolved?.usedLng ?? language, namespace, key, info);
+
 i18n
-  .use(ICU)
+  .use(icu)
   .use(I18nBackend)
   .use(LanguageDetector)
   .use(initReactI18next)
