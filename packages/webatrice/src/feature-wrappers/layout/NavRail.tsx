@@ -32,7 +32,7 @@ export default function NavRail() {
                 >
                   {active && <span aria-hidden className="absolute -left-1.5 top-3 h-8 w-[3px] rounded-full bg-accent" />}
                   <Icon size={20} aria-hidden />
-                  {t(PLACE_LABEL_KEYS[key])}
+                  <span className="max-w-[76px] truncate">{t(PLACE_LABEL_KEYS[key])}</span>
                   <UnreadBadge count={badges[key] ?? 0} className="absolute right-2 top-1.5" />
                 </Link>
               </li>

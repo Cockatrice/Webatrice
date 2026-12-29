@@ -1,28 +1,8 @@
-import { styled } from '@mui/material/styles';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
-import DialogTitle from '@mui/material/DialogTitle';
-import Button from '@mui/material/Button';
+import { useId } from 'react';
 
-import { DialogFocus } from '../DialogFocus';
+import { buttonClass } from '@app/utils';
 
-import './ConfirmDialog.css';
-
-const PREFIX = 'ConfirmDialog';
-
-const classes = {
-  root: `${PREFIX}-root`,
-};
-
-const StyledDialog = styled(Dialog)(({ theme }) => ({
-  [`&.${classes.root}`]: {
-    '& .dialog-title__wrapper': {
-      borderColor: theme.palette.divider,
-    },
-  },
-}));
+import DialogShell from '../DialogShell/DialogShell';
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -47,38 +27,36 @@ function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const messageId = useId();
   return (
-    <StyledDialog
-      className={'ConfirmDialog ' + classes.root}
-      open={isOpen}
-      disableRestoreFocus
-      disableEnforceFocus
-      onClose={onCancel}
-      maxWidth={false}
-    >
-      <DialogFocus isOpen={isOpen}>
-        <DialogTitle className="dialog-title">
-          <div className="dialog-title__wrapper">
-            {title}
-          </div>
-        </DialogTitle>
-        <DialogContent className="dialog-content confirm-dialog__body">
-          <DialogContentText>{message}</DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button type="button" onClick={onCancel} autoFocus={cancelDefault}>{cancelLabel}</Button>
-          <Button
+    <DialogShell
+      isOpen={isOpen}
+      handleClose={onCancel}
+      title={title}
+      describedBy={messageId}
+      footer={(
+        <>
+          <button
             type="button"
-            variant="contained"
-            color={destructive ? 'error' : 'primary'}
+            data-autofocus={cancelDefault || undefined}
+            onClick={onCancel}
+            className={buttonClass({ variant: 'quiet' })}
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            data-autofocus={!cancelDefault || undefined}
             onClick={onConfirm}
-            autoFocus={!cancelDefault}
+            className={buttonClass({ variant: destructive ? 'danger' : 'primary' })}
           >
             {confirmLabel}
-          </Button>
-        </DialogActions>
-      </DialogFocus>
-    </StyledDialog>
+          </button>
+        </>
+      )}
+    >
+      <p id={messageId} className="[overflow-wrap:anywhere]">{message}</p>
+    </DialogShell>
   );
 }
 

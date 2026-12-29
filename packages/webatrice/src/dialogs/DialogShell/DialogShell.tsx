@@ -10,6 +10,8 @@ export interface DialogShellProps {
   handleClose?: () => void;
   title: string;
   description?: ReactNode;
+  /** The id of content that explains the dialog, read out with its title. */
+  describedBy?: string;
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
@@ -27,6 +29,7 @@ const DialogShell = ({
   handleClose,
   title,
   description,
+  describedBy,
   children,
   footer,
   className,
@@ -64,7 +67,7 @@ const DialogShell = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
+        aria-describedby={description ? descriptionId : describedBy}
         className={[
           'relative z-10 w-full max-h-[90vh] flex flex-col overflow-hidden focus:outline-none',
           'rounded-xl bg-bg-surface border border-border-subtle shadow-glow',
@@ -72,8 +75,15 @@ const DialogShell = ({
           className ?? '',
         ].join(' ')}
       >
-        <header className="shrink-0 flex items-start justify-between gap-3 px-5 py-4 border-b border-border-subtle">
-          <div className="min-w-0">
+        {/* A title too long for the window scrolls here, leaving room for the content and buttons. Close stays in
+            view inside the scrolling part, so Page Down and the arrow keys reach the rest of the title from it. */}
+        <header
+          className={[
+            'shrink-0 flex items-start justify-between gap-3 px-5 py-4 border-b border-border-subtle',
+            'max-h-[calc(90vh-11rem)] overflow-y-auto',
+          ].join(' ')}
+        >
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <h2 id={titleId} className="font-modern text-lg font-semibold text-text-primary">{title}</h2>
             {description && (
               <p id={descriptionId} className="mt-1 text-xs text-text-secondary">{description}</p>
@@ -83,7 +93,7 @@ const DialogShell = ({
             <button
               type="button"
               onClick={handleClose}
-              className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
+              className="sticky top-0 p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
               title={t('Common.action.close')}
               aria-label={t('Common.action.close')}
             >
@@ -101,7 +111,7 @@ const DialogShell = ({
           {children}
         </div>
         {footer && (
-          <footer className="shrink-0 flex items-center justify-end gap-2 px-5 py-3 border-t border-border-subtle">
+          <footer className="shrink-0 flex flex-wrap items-center justify-end gap-2 px-5 py-3 border-t border-border-subtle">
             {footer}
           </footer>
         )}

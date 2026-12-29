@@ -37,6 +37,7 @@ export interface ServerReplays {
   toggleKeep: () => void;
   requestDelete: () => void;
   confirmDelete: () => void;
+  deleting: boolean;
   cancelDelete: () => void;
   deleteConfirmOpen: boolean;
   getShareCode: () => void;
@@ -87,6 +88,7 @@ export function useServerReplays(): ServerReplays {
   const [loading, setLoading] = useState(false);
   const [selection, setSelection] = useState<ServerReplaySelection | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deletingIds, setDeletingIds] = useState<readonly number[]>([]);
   const [shareCode, setShareCode] = useState<string | null>(null);
   const [submitPromptOpen, setSubmitPromptOpen] = useState(false);
   const [notice, setNotice] = useState<ReplayNotice | null>(null);
@@ -109,6 +111,7 @@ export function useServerReplays(): ServerReplays {
       requests.cancel();
       setLoading(false);
       setSelection(null);
+      setDeletingIds([]);
     }
   }, [availability, refresh, requests]);
 
@@ -223,19 +226,32 @@ export function useServerReplays(): ServerReplays {
     );
   }, [selectedMatch, webClient, failed, t]);
 
+  // A share code can bring a deleted match back, and it can then be deleted again.
+  useReduxEffect<ReturnType<typeof server.Actions.replayDeleteMatch>['payload']>(({ payload }) => {
+    setDeletingIds((ids) => ids.filter((id) => id !== payload.gameId));
+  }, server.Types.REPLAY_DELETE_MATCH, []);
+
+  const deleting = selectedMatch !== undefined && deletingIds.includes(selectedMatch.gameId);
+
   const requestDelete = useCallback(() => {
-    if (selectedMatch) {
+    if (selectedMatch && !deleting) {
       setDeleteConfirmOpen(true);
     }
-  }, [selectedMatch]);
+  }, [selectedMatch, deleting]);
 
   const confirmDelete = useCallback(() => {
     setDeleteConfirmOpen(false);
-    if (!selectedMatch) {
+    if (!selectedMatch || deleting) {
       return;
     }
-    webClient.request.session.replayDeleteMatch(selectedMatch.gameId, failed(t('Replays.server.deleteFailed')));
-  }, [selectedMatch, webClient, failed, t]);
+    const { gameId } = selectedMatch;
+    const onFailure = failed(t('Replays.server.deleteFailed'));
+    setDeletingIds((ids) => [...ids, gameId]);
+    webClient.request.session.replayDeleteMatch(gameId, (responseCode, failure) => {
+      setDeletingIds((ids) => ids.filter((id) => id !== gameId));
+      onFailure(responseCode, failure);
+    });
+  }, [selectedMatch, deleting, webClient, failed, t]);
 
   const getShareCode = useCallback(() => {
     if (!selectedMatch) {
@@ -288,6 +304,7 @@ export function useServerReplays(): ServerReplays {
     toggleKeep,
     requestDelete,
     confirmDelete,
+    deleting,
     cancelDelete: () => setDeleteConfirmOpen(false),
     deleteConfirmOpen,
     getShareCode,

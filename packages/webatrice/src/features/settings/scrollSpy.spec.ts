@@ -1,4 +1,4 @@
-import { isModalOpen, isTypingTarget, sectionAt } from './scrollSpy';
+import { isTypingTarget, sectionAt } from './scrollSpy';
 
 const tops = [
   { id: 'general', top: 0 },
@@ -42,16 +42,5 @@ describe('isTypingTarget', () => {
     expect(isTypingTarget(editable)).toBe(true);
     expect(isTypingTarget(document.createElement('button'))).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
-  });
-});
-
-describe('isModalOpen', () => {
-  it('sees an open modal dialog', () => {
-    expect(isModalOpen()).toBe(false);
-    const dialog = document.createElement('div');
-    dialog.setAttribute('aria-modal', 'true');
-    document.body.append(dialog);
-    expect(isModalOpen()).toBe(true);
-    dialog.remove();
   });
 });

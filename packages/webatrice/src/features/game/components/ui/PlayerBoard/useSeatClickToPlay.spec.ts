@@ -176,6 +176,27 @@ describe('useSeatClickToPlay', () => {
     expect(update(new Map()).get('Island')).toMatchObject({ typeLine: 'Basic Land — Island' });
   });
 
+  it('still plays a card whose lookup fails, as one it doesn\'t know', async () => {
+    vi.mocked(lookupCard).mockRejectedValueOnce(new Error('offline'));
+    const custom = card(33, 'Custom card');
+    const { result, moveCards } = setup({ handDisplayList: [custom] });
+    result.current.onCardDoubleClick('hand', custom, click);
+    await waitFor(() => expect(moveCards.mock.calls).toEqual([[ZoneName.HAND, [33], { zone: ZoneName.STACK, index: 'end' }]]));
+  });
+
+  it('sends nothing when the card\'s type arrives long after the click', async () => {
+    const lookup = Promise.withResolvers<Awaited<ReturnType<typeof lookupCard>>>();
+    vi.mocked(lookupCard).mockReturnValueOnce(lookup.promise);
+    const island = card(33, 'Island');
+    const { result, moveCards } = setup({ handDisplayList: [island] });
+    result.current.onCardDoubleClick('hand', island, click);
+    const now = performance.now();
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(now + 60_000);
+    await act(async () => lookup.resolve({ found: true, source: 'scryfall', name: 'Island', typeLine: 'Land', printings: [] }));
+    clock.mockRestore();
+    expect(moveCards).not.toHaveBeenCalled();
+  });
+
   it('sends nothing when the seat unmounts while the card is still being looked up', async () => {
     let resolveLookup!: (value: Awaited<ReturnType<typeof lookupCard>>) => void;
     vi.mocked(lookupCard).mockReturnValueOnce(new Promise((resolve) => {

@@ -46,10 +46,6 @@ export function keepsTabNavigation(target: EventTarget | null): boolean {
   return target.matches(CONTROL_SELECTOR) || isImplicitScrollerStop(target);
 }
 
-export function isModalOpen(doc: Document = document): boolean {
-  return doc.querySelector('[aria-modal="true"]') !== null;
-}
-
 export function isTabNavigationKey(event: KeyboardEvent): boolean {
   return event.code === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey;
 }

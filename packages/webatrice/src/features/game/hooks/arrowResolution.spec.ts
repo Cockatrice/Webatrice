@@ -28,24 +28,33 @@ describe('planArrow', () => {
   });
 });
 
+const FROM_TABLE = { playerId: 1, zone: ZoneName.TABLE };
+
 describe('planAttach', () => {
   it('attaches every source to a card, and cancels on a source or a player', () => {
-    expect(planAttach(1, [10, 11], card(1, ZoneName.TABLE, 12))).toEqual({
+    expect(planAttach(FROM_TABLE, [10, 11], card(1, ZoneName.TABLE, 12))).toEqual({
       kind: 'attach', sourcePlayerId: 1, sourceCardIds: [10, 11], target: { playerId: 1, cardId: 12 },
     });
-    expect(planAttach(1, [10, 11], card(1, ZoneName.TABLE, 11)).kind).toBe('none');
-    expect(planAttach(1, [10, 11], card(2, ZoneName.TABLE, 11)).kind).toBe('attach');
-    expect(planAttach(1, [10], player(2)).kind).toBe('none');
+    expect(planAttach(FROM_TABLE, [10, 11], card(1, ZoneName.TABLE, 11)).kind).toBe('none');
+    expect(planAttach(FROM_TABLE, [10, 11], card(2, ZoneName.TABLE, 11)).kind).toBe('attach');
+    expect(planAttach(FROM_TABLE, [10], player(2)).kind).toBe('none');
   });
 
   it('cancels on a card that is attached itself (desktop ArrowAttachItem::attachCards)', () => {
-    expect(planAttach(1, [10], { kind: 'card', playerId: 2, zone: ZoneName.TABLE, cardId: 12, attached: true }).kind).toBe('none');
-    expect(planAttach(1, [10], { kind: 'card', playerId: 2, zone: ZoneName.TABLE, cardId: 12, attached: false }).kind).toBe('attach');
+    const target = card(2, ZoneName.TABLE, 12);
+    expect(planAttach(FROM_TABLE, [10], { ...target, attached: true } as ArrowTarget).kind).toBe('none');
+    expect(planAttach(FROM_TABLE, [10], { ...target, attached: false } as ArrowTarget).kind).toBe('attach');
+  });
+
+  it.each([ZoneName.STACK, ZoneName.GRAVE, ZoneName.EXILE])('plays a card from %s before attaching it', (zone) => {
+    expect(planAttach({ playerId: 1, zone }, [40, 41], card(2, ZoneName.TABLE, 20))).toEqual({
+      kind: 'playThenAttach', sourcePlayerId: 1, sourceZone: zone, sourceCardIds: [40, 41], target: { playerId: 2, cardId: 20 },
+    });
   });
 
   it('cancels on a card outside the battlefield', () => {
-    expect(planAttach(1, [10], card(2, ZoneName.STACK, 21)).kind).toBe('none');
-    expect(planAttach(1, [10], card(1, ZoneName.GRAVE, 12)).kind).toBe('none');
+    expect(planAttach(FROM_TABLE, [10], card(2, ZoneName.STACK, 21)).kind).toBe('none');
+    expect(planAttach(FROM_TABLE, [10], card(1, ZoneName.GRAVE, 12)).kind).toBe('none');
   });
 });
 
@@ -64,6 +73,7 @@ describe('sendArrowPlan', () => {
   function ports() {
     const commands = {
       attach: vi.fn(),
+      playAndAttach: vi.fn(),
       unattach: vi.fn(),
       createArrow: vi.fn(),
       playAndCreateArrow: vi.fn(),
@@ -77,10 +87,12 @@ describe('sendArrowPlan', () => {
     const { commands, commandsFor } = ports();
     sendArrowPlan(planArrow({ ...TABLE_CARD, playerId: 2 }, player(1), 1), commandsFor, ArrowColor.BLUE);
     sendArrowPlan(planArrow(HAND_CARD, player(2), 1), commandsFor);
-    sendArrowPlan(planAttach(1, [10, 11], card(2, ZoneName.TABLE, 20)), commandsFor);
+    sendArrowPlan(planAttach(FROM_TABLE, [10, 11], card(2, ZoneName.TABLE, 20)), commandsFor);
+    sendArrowPlan(planAttach({ playerId: 1, zone: ZoneName.GRAVE }, [40, 41], card(2, ZoneName.TABLE, 20)), commandsFor);
     sendArrowPlan({ kind: 'none' }, commandsFor);
 
-    expect(commandsFor.mock.calls).toEqual([[2], [1], [1]]);
+    expect(commandsFor.mock.calls).toEqual([[2], [1], [1], [1]]);
+    expect(commands.playAndAttach).toHaveBeenCalledExactlyOnceWith([40, 41], ZoneName.GRAVE, { playerId: 2, cardId: 20 });
     expect(commands.createArrow).toHaveBeenCalledWith(10, ZoneName.TABLE, player(1), ArrowColor.BLUE);
     expect(commands.playAndCreateArrow).toHaveBeenCalledWith(30, player(2), ArrowColor.RED);
     expect(commands.attach.mock.calls).toEqual([[10, { playerId: 2, cardId: 20 }], [11, { playerId: 2, cardId: 20 }]]);

@@ -1,55 +1,32 @@
-import type { FocusEvent } from 'react';
-import FormControl from '@mui/material/FormControl';
-import InputLabel from '@mui/material/InputLabel';
-import MenuItem from '@mui/material/MenuItem';
-import Select, { SelectChangeEvent } from '@mui/material/Select';
+import { useId, type SelectHTMLAttributes } from 'react';
 
-import './SelectField.css';
-
-export interface SelectFieldOption<V extends string | number = string | number> {
-  value: V;
+export interface SelectFieldOption {
+  value: string;
   label: string;
 }
 
-interface SelectFieldProps<V extends string | number = string | number> {
-  value: V;
-  onChange: (e: SelectChangeEvent<V>) => void;
-  onBlur?: (e: FocusEvent<HTMLElement>) => void;
-  name?: string;
+interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id' | 'className'> {
   label: string;
-  options: SelectFieldOption<V>[];
+  options: SelectFieldOption[];
 }
 
-const SelectField = <V extends string | number = string | number>({
-  value,
-  onChange,
-  onBlur,
-  name,
-  label,
-  options,
-}: SelectFieldProps<V>) => {
-  const id = `${label}-select-field`;
-  const labelId = `${id}-label`;
-
+const SelectField = ({ label, options, ...rest }: SelectFieldProps) => {
+  const id = useId();
   return (
-    <FormControl variant="outlined" margin="dense" className="select-field">
-      <InputLabel id={labelId}>{label}</InputLabel>
-      <Select
-        labelId={labelId}
+    <div>
+      <label htmlFor={id} className="block text-xs font-medium text-text-muted mb-1">{label}</label>
+      <select
+        {...rest}
         id={id}
-        label={label}
-        name={name}
-        value={value}
-        onChange={onChange}
-        onBlur={onBlur}
+        className={[
+          'w-full px-3 py-2 rounded-md text-sm text-text-primary bg-bg-elevated transition-colors',
+          'border border-border-control hover:border-text-muted focus:outline-none focus:ring-1 focus:border-accent focus:ring-accent',
+          'disabled:cursor-not-allowed disabled:opacity-60',
+        ].join(' ')}
       >
-        {options.map(option => (
-          <MenuItem value={option.value} key={option.value}>
-            {option.label}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
+        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </div>
   );
 };
 

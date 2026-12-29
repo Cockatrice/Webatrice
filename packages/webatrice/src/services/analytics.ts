@@ -1,9 +1,7 @@
 // Runtime analytics configuration is optional. Until a fresh measurement ID
 // arrives, trackEvent drops events and no Google script is loaded.
 
-export type AnalyticsEventName =
-  | 'deck_opened'
-  | 'game_deck_submitted';
+export type AnalyticsEventName = 'deck_opened';
 
 function gtag(...args: unknown[]) {
   window.dataLayer!.push(args);

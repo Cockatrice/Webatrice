@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
+import { isModalOpen } from '@app/hooks';
+
 import type { ArrowTarget } from '../components/ui/PlayerBoard/playerBoard.types';
 import { useTargetCommandsFor } from '../components/ui/GameBoardCell/usePlayerTargetCommands';
 import { createPendingPointerStore, type PendingPointer, type PendingPointerStore } from './pendingPointerStore';
@@ -45,7 +47,7 @@ export function usePendingTarget(gameId: number | undefined): PendingTargetPicke
     const { source } = current;
     const plan: ArrowPlan = current.kind === 'arrow'
       ? planArrow(source, target, localPlayerId)
-      : planAttach(source.playerId, [source.cardId, ...current.extraSourceIds], target);
+      : planAttach(source, [source.cardId, ...current.extraSourceIds], target);
     sendArrowPlan(plan, targetCommandsFor);
     setPending(null);
     return true;
@@ -57,7 +59,7 @@ export function usePendingTarget(gameId: number | undefined): PendingTargetPicke
       return undefined;
     }
     const onClick = (e: MouseEvent) => {
-      if (e.button !== 0) {
+      if (e.button !== 0 || isModalOpen()) {
         return;
       }
       const target = arrowTargetAt(e.target instanceof Element ? e.target : null);
@@ -80,7 +82,7 @@ export function usePendingTarget(gameId: number | undefined): PendingTargetPicke
       return undefined;
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('.MuiDialog-root[role="dialog"]')) {
+      if (e.key === 'Escape' && !isModalOpen()) {
         e.preventDefault();
         setPending(null);
       }

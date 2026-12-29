@@ -10,6 +10,7 @@ import { ConfirmDialog, PromptDialog } from '@app/dialogs';
 import GameLobby from './GameLobby';
 import GameErrorBoundary from './GameErrorBoundary';
 import { useCurrentGame } from './hooks/useCurrentGame';
+import { ChatHandoverProvider } from './components/ChatLog/chatHandover';
 import GameArrowOverlay from './components/arrows/GameArrowOverlay/GameArrowOverlay';
 import TurnBar from './components/TurnBar/TurnBar';
 import GameDock from './components/GameDock/GameDock';
@@ -26,10 +27,10 @@ import IncomingRevealDialog from './dialogs/IncomingRevealDialog/IncomingRevealD
 import TallyOverlay from './components/TallyOverlay/TallyOverlay';
 import CreateTokenDialog from './dialogs/CreateTokenDialog/CreateTokenDialog';
 import MoveTopUntilDialog from './dialogs/MoveTopUntilDialog/MoveTopUntilDialog';
-import DeckSelectDialog from './dialogs/DeckSelectDialog/DeckSelectDialog';
 import GameInfoDialog from './dialogs/GameInfoDialog/GameInfoDialog';
 import RollDieDialog from './dialogs/RollDieDialog/RollDieDialog';
 import ZoneViewDialog from './dialogs/ZoneViewDialog/ZoneViewDialog';
+import { useBoardFocus } from './hooks/useBoardFocus';
 import { useGame } from './hooks/useGame';
 import { CardRegistryContext } from './utils/CardRegistry/CardRegistryContext';
 import { keepFocusOnBoardPress } from './utils/keepChatFocus';
@@ -54,6 +55,8 @@ import './Game.css';
  *     GameLobby handles deck selection, ready toggling, and host
  *     force-start (via kick).
  *   • Started: the existing battlefield renders below in GameBoard.
+ * GameBoard is keyed by game: selections, open card views, picks and commands
+ * waiting for card details name cards by ids that another game reuses.
  * The gate lives outside useGame() so the heavy game infra (DND
  * sensors, card registry, board layout memoization, arrow overlay)
  * doesn't initialize while we're still lobbying — cheap since
@@ -63,11 +66,13 @@ function Game() {
   const params = useParams<{ gameId?: string }>();
   const parsed = params.gameId != null ? Number(params.gameId) : NaN;
   const routeGameId = Number.isFinite(parsed) ? parsed : undefined;
-  const { game, isStarted } = useCurrentGame(routeGameId);
+  const { gameId, game, isStarted } = useCurrentGame(routeGameId);
 
   return (
     <GameErrorBoundary gameId={routeGameId}>
-      {game && !isStarted && routeGameId != null ? <GameLobby gameId={routeGameId} /> : <GameBoard />}
+      <ChatHandoverProvider>
+        {game && !isStarted && routeGameId != null ? <GameLobby gameId={routeGameId} /> : <GameBoard key={gameId} />}
+      </ChatHandoverProvider>
     </GameErrorBoundary>
   );
 }
@@ -130,6 +135,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
     dialogs,
     dnd,
   } = g;
+  useBoardFocus({ gameId, boardRef, layout, readOnly });
 
   const { width: sidebarWidth, setWidth: setSidebarWidth } = useSidebarWidth();
   const dock = useDockState();
@@ -283,7 +289,6 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
 
                                       <GameArrowOverlay containerRef={gameRef} layoutVersion={layout} dragPreview={arrows.dragPreview} />
 
-                                      {!readOnly && <DeckSelectDialog />}
 
                                       {dialogs.zoneViews.map((v) => (
                                         <ZoneViewDialog

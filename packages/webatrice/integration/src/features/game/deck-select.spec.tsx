@@ -1,4 +1,5 @@
-import { act, waitFor, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
+import { Route, Routes } from 'react-router-dom';
 import { create } from '@bufbuild/protobuf';
 import { describe, expect, it } from 'vitest';
 
@@ -12,15 +13,15 @@ import { store } from '../../helpers/setup';
 import { games } from '@cockatrice/datatrice';
 
 import { Game } from '@app/features/game';
+import { RouteEnum } from '@app/types';
 import { renderFeatureScreen } from '../helpers';
 import { buildEventGameJoined, registerGameBoardHooks } from './helpers';
-import { testI18n } from '../../../../src/__test-utils__/renderWithProviders';
 
 registerGameBoardHooks();
 
 describe('Game deck select', () => {
-  it('auto-opens the DeckSelectDialog when a game is joined and not started', async () => {
-    renderFeatureScreen(<Game />);
+  it('shows the lobby when a game is joined and not started', async () => {
+    renderFeatureScreen(<Routes><Route path={RouteEnum.GAME} element={<Game />} /></Routes>, '/game/42');
 
     act(() => {
       store.dispatch(games.Actions.gameJoined({ data: buildEventGameJoined({ gameId: 42, localPlayerId: 1, hostId: 1 }), }));
@@ -43,8 +44,6 @@ describe('Game deck select', () => {
       }), }));
     });
 
-    await waitFor(() => {
-      expect(screen.getByRole('textbox', { name: testI18n.t('DeckSelectDialog.deckList') })).toBeInTheDocument();
-    });
+    expect(await screen.findByTestId('game-lobby')).toBeInTheDocument();
   });
 });

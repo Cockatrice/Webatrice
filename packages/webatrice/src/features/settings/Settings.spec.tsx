@@ -4,7 +4,9 @@ import { renderWithProviders, connectedState } from '../../__test-utils__';
 import { getPreferencesSnapshot, getSettings, settingsStore } from '../../hooks/useSettings';
 import { shortcuts } from '../../store';
 import { DEFAULT_PLAYMAT_SETTINGS, setPlaymatSettings } from '@app/hooks';
+import { Language, LanguageNative } from '@app/types';
 import { soundEngine } from '../../services';
+import { incompleteLanguages } from '../../../scripts/incomplete-languages.mjs';
 import Settings from './Settings';
 
 const renderSettings = async () => {
@@ -325,6 +327,19 @@ describe('Settings', () => {
       fireEvent.change(screen.getByLabelText(/SettingsGeneral\.language\.label/), { target: { value: 'de' } });
     });
     expect(getPreferencesSnapshot().language).toBe('de');
+  });
+
+  it('labels exactly the languages whose shipped files lack a text', async () => {
+    await renderSettings();
+
+    const incomplete = incompleteLanguages(process.cwd());
+    const options = within(screen.getByLabelText(/SettingsGeneral\.language\.label/)).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'SettingsGeneral.language.followBrowser',
+      ...Object.values(Language).map((language) =>
+        LanguageNative[language] + (incomplete.includes(language) ? ' (Common.languageIncomplete)' : '')),
+    ]);
+    expect(options[1]).toHaveTextContent(/^English - US$/);
   });
 
   it('edits the picture download URLs on the Card Sources section, outside "Restore defaults"', async () => {

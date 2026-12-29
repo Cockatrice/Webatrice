@@ -394,13 +394,15 @@ describe('Game seat shortcuts', () => {
     expect(game.gameSay).not.toHaveBeenCalled();
   });
 
-  it('seats install no keydown listener of their own', async () => {
+  it.each([2, 4])('%i seats install no keydown listener of their own', async (seatCount) => {
     const add = vi.spyOn(window, 'addEventListener');
     const remove = vi.spyOn(window, 'removeEventListener');
-    const { unmount } = await renderGame();
+    const seats = Array.from({ length: seatCount }, (_, i) => ({ playerId: i + 1, deckCount: 40 }));
+    const { unmount } = await renderGame({ seats });
 
+    // One each for the shortcuts, clearing the selection, and F6 from the board (useBoardFocus).
     const keydownAdds = add.mock.calls.filter(([type]) => type === 'keydown');
-    expect(keydownAdds).toHaveLength(2);
+    expect(keydownAdds).toHaveLength(3);
 
     unmount();
     for (const [, listener] of keydownAdds) {

@@ -431,12 +431,11 @@ describe('useGameArrowInteractions', () => {
     });
   });
 
-  it('ESC does not cancel while a MUI dialog is open', () => {
+  it('ESC does not cancel while a dialog is open', () => {
     const { result } = setup();
 
     const dialog = document.createElement('div');
-    dialog.className = 'MuiDialog-root';
-    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
     document.body.appendChild(dialog);
 
     act(() => {

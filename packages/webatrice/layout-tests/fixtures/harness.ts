@@ -2,7 +2,16 @@ import type { Page, Route } from '@playwright/test';
 
 // Not a global declaration: app code shares this type check and must not see it.
 export type LayoutWindow = typeof window & {
-  layoutHarness: { openChats: (open: number, minimised?: number) => void; closeChats: () => void; say: (message: string) => void };
+  layoutHarness: {
+    openChats: (open: number, minimised?: number) => void;
+    closeChats: () => void;
+    say: (message: string) => void;
+    notice: (title: string, message: string) => void;
+    startGame: () => void;
+    resync: () => void;
+    setTurn: (playerId: number, phase: number) => void;
+    gameCommands: string[];
+  };
 };
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -35,18 +44,19 @@ async function stubExternal(route: Route): Promise<void> {
 export interface HarnessOptions {
   players?: number;
   as?: 'player' | 'spectator';
-  route?: 'game' | 'home' | 'room' | 'deck';
+  route?: 'game' | 'home' | 'room' | 'deck' | 'people';
+  lobby?: boolean;
   previewMode?: 'image' | 'text' | 'both';
 }
 
 export async function openHarness(page: Page, options: HarnessOptions = {}): Promise<void> {
-  const { players = 4, as = 'player', route = 'game', previewMode = 'image' } = options;
+  const { players = 4, as = 'player', route = 'game', lobby = false, previewMode = 'image' } = options;
   await page.route((url) => !LOCAL_HOSTS.has(url.hostname), stubExternal);
   await page.addInitScript((mode) => {
     window.localStorage.setItem('webatrice.cardPreviewMode', mode);
   }, previewMode);
-  await page.goto(`/layout-tests/harness.html?players=${players}&as=${as}&route=${route}`);
-  if (route === 'game') {
+  await page.goto(`/layout-tests/harness.html?players=${players}&as=${as}&route=${route}${lobby ? '&lobby=1' : ''}`);
+  if (route === 'game' && !lobby) {
     await page.locator('[data-battlefield-owner]').first().waitFor({ timeout: 90_000 });
   } else {
     await page.locator('#root nav, #root main').first().waitFor({ timeout: 90_000 });
@@ -72,6 +82,15 @@ export async function openChats(page: Page, open: number, minimised = 0): Promis
 export async function closeChats(page: Page): Promise<void> {
   await page.evaluate(() => (window as LayoutWindow).layoutHarness.closeChats());
   await settle(page);
+}
+
+export async function gameCommands(page: Page): Promise<string[]> {
+  return page.evaluate(() => [...(window as LayoutWindow).layoutHarness.gameCommands]);
+}
+
+export async function startGame(page: Page): Promise<void> {
+  await page.evaluate(() => (window as LayoutWindow).layoutHarness.startGame());
+  await page.locator('[data-battlefield-owner]').first().waitFor();
 }
 
 export async function showCardInPreview(page: Page): Promise<void> {

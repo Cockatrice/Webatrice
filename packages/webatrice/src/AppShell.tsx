@@ -6,7 +6,9 @@ import './AppShell.css';
 
 import { GameLinkJoinHost, RouteErrorBoundary, ToastProvider } from '@app/components';
 import { ReportUserProvider } from '@app/dialogs';
-import { useAdminLockSession, useApplyLanguagePreference, useDocumentLanguage, useSyncLocaleToStore } from '@app/hooks';
+import {
+  useAdminLockSession, useApplyLanguagePreference, useDocumentLanguage, useNativePickerEscape, useSyncLocaleToStore,
+} from '@app/hooks';
 import { handleBeforeUnload, loadPersistedLastRoute } from '@app/services';
 import { ShortcutProvider } from '@app/feature-widgets/shortcuts';
 import { ModerationProvider } from '@app/feature-widgets/moderation';
@@ -35,6 +37,7 @@ function AppShell() {
   useAdminLockSession();
   useDocumentLanguage();
   useApplyLanguagePreference();
+  useNativePickerEscape();
   const liveServer = useLiveServerEndpoint();
 
   useEffect(() => {

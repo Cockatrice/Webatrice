@@ -152,4 +152,24 @@ describe('ResetPasswordForm', () => {
     });
     expect(screen.getByRole('alert')).toHaveTextContent('ResetPasswordForm.error');
   });
+
+  test('clears the error on a new attempt, so a second failure is announced again', async () => {
+    const { store } = renderWithProviders(<ResetPasswordForm onSubmit={vi.fn()} />, { preloadedState: disconnectedState });
+    const fail = () => act(() => {
+      store.dispatch({ type: server.Types.RESET_PASSWORD_FAILED, payload: {} });
+    });
+    const submit = () => act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'ResetPasswordForm.label.reset' }));
+    });
+
+    fail();
+    await submit();
+    expect(screen.getByText('ResetPasswordForm.error')).toBeInTheDocument();
+
+    fillValid();
+    await submit();
+    expect(screen.queryByText('ResetPasswordForm.error')).not.toBeInTheDocument();
+    fail();
+    expect(screen.getByRole('alert')).toHaveTextContent('ResetPasswordForm.error');
+  });
 });

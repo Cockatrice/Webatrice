@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
-import DialogTitle from '@mui/material/DialogTitle';
+
+import { Button } from '@app/components';
+import { DialogShell } from '@app/dialogs';
 
 export interface ReplayShareCodeDialogProps {
   code: string | null;
@@ -34,17 +31,20 @@ function ReplayShareCodeDialog({ code, onClose }: ReplayShareCodeDialogProps) {
   };
 
   return (
-    <Dialog open={code != null} onClose={close} aria-labelledby="replay-share-code-title">
-      <DialogTitle id="replay-share-code-title">{t('Replays.share.codeTitle')}</DialogTitle>
-      <DialogContent>
-        <DialogContentText>{t('Replays.share.codeMessage')}</DialogContentText>
-        <code className="replays-share-code" data-testid="replay-share-code">{code}</code>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={copy}>{copied ? t('Replays.share.copied') : t('Replays.share.copy')}</Button>
-        <Button variant="contained" onClick={close}>{t('Replays.share.ok')}</Button>
-      </DialogActions>
-    </Dialog>
+    <DialogShell
+      isOpen={code != null}
+      handleClose={close}
+      title={t('Replays.share.codeTitle')}
+      footer={(
+        <>
+          <Button data-autofocus onClick={copy}>{copied ? t('Replays.share.copied') : t('Replays.share.copy')}</Button>
+          <Button variant="primary" onClick={close}>{t('Replays.share.ok')}</Button>
+        </>
+      )}
+    >
+      <p>{t('Replays.share.codeMessage')}</p>
+      <code className="mt-2 block break-all text-text-primary" data-testid="replay-share-code">{code}</code>
+    </DialogShell>
   );
 }
 

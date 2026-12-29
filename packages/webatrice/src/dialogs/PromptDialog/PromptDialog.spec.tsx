@@ -129,7 +129,8 @@ describe('PromptDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: /ok/i }));
 
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText('required')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('required');
+    expect(screen.getByLabelText('Cards')).toHaveAccessibleDescription('required');
   });
 
   it('clears the validator error once the user starts typing again', () => {

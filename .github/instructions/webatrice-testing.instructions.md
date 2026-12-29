@@ -27,6 +27,10 @@ Vitest + Testing Library + jsdom. [src/setupTests.ts](../../packages/webatrice/s
 - Mounting `<Game />` costs more than anything a test then does with it. For a table of small outcomes, reuse one mounted board while the store is unchanged, as the shortcut batches in `Game.cardOps.characterization.spec.tsx` do. Assert each outcome with `expect.soft` and name the row.
 - Never wait in real time for a timer. `vi.useFakeTimers().setTimerTickMode('nextTimerAsync')` jumps to the next timer, while `shouldAdvanceTime: true` waits for it. Testing Library's `waitFor` can't run on that clock, so use `vi.waitFor` there.
 
+## Browser layout tests
+
+[layout-tests/](../../packages/webatrice/layout-tests/) runs the real app on sample data without a server, and `layoutHarness.gameCommands` lists the game commands it would have sent. Use it for focus, keyboard and layout behaviour that jsdom can't show: `npm run -w @cockatrice/webatrice test:layout -- --project=chromium board-focus`. CI runs only the tests tagged `@smoke`, in Chromium.
+
 ## Shared scaffolding
 
 [src/__test-utils__/](../../packages/webatrice/src/__test-utils__/) provides render helpers, a mock-client builder, and global guards. Prefer these over hand-rolling providers — the integration suite depends on injecting pre-built `WebClient` instances through them.
@@ -37,7 +41,7 @@ Vitest runs a spec's `afterEach` before Testing Library's automatic cleanup. Cal
 
 Store slices have co-located `__mocks__/fixtures.ts` files exposing `make*` factories that build protobuf messages via `create(Schema, overrides)`. Reuse them instead of hand-rolling proto objects.
 
-Only the `Game.cardOps.characterization`, `Game.menuMoves`, and `Game.seatPrompts` specs import `./__test-utils__/mockGameNavigationAndDock` before `Game`. Keep navigation and chat mounted for keyboard and focus tests. Leave this mock out of global setup.
+Only the `Game.cardOps.characterization`, `Game.menuMoves`, `Game.pileCardMenu`, and `Game.seatPrompts` specs import `./__test-utils__/mockGameNavigationAndDock` before `Game`. Keep navigation and chat mounted for keyboard and focus tests. Leave this mock out of global setup.
 
 ## Integration suite specifics
 

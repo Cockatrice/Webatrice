@@ -12,6 +12,7 @@ import {
   resolveHandOrZoneCardMenu,
   selectedHiddenZoneCards,
   type HandOrZoneCardMenuDeps,
+  type PlayCardMeta,
 } from './handCardMenu.actions';
 
 const menuShortcut = (id: ActionId) => ({ shortcut: `<${id}>`, keyShortcuts: '' });
@@ -42,6 +43,10 @@ const libraryViewMenu = (cardId: string, zone: string = ZoneName.DECK): SeatCard
   columnCardIds: ['21'],
 });
 
+const knowing = (cardMeta: (name: string) => PlayCardMeta | undefined): Pick<HandOrZoneCardMenuDeps, 'withCardMeta'> => ({
+  withCardMeta: (_zone, cards, send) => send([...cards], cardMeta),
+});
+
 function makeDeps(overrides: Partial<HandOrZoneCardMenuDeps> = {}): HandOrZoneCardMenuDeps {
   return {
     t,
@@ -56,7 +61,7 @@ function makeDeps(overrides: Partial<HandOrZoneCardMenuDeps> = {}): HandOrZoneCa
     setHandSelection: vi.fn(),
     selectedCardKeys: new Set(),
     setSelectedCardKeys: vi.fn(),
-    cardMeta: (name) => META[name],
+    ...knowing((name) => META[name]),
     deckSize: 40,
     moveCards: vi.fn(),
     revealCards: vi.fn(),
@@ -125,7 +130,7 @@ describe('resolveHandOrZoneCardMenu', () => {
   it('moves each target onto the battlefield in its own row, with its P/T and cipt', () => {
     const deps = makeDeps({
       handSelection: { zone: 'hand', ids: new Set(['10', '11', '12']) },
-      cardMeta: (name) => ({ ...META[name], ...(name === 'Grizzly Bears' && { pt: '2/2' }), ...(name === 'Island' && { cipt: true }) }),
+      ...knowing((name) => ({ ...META[name], ...(name === 'Grizzly Bears' && { pt: '2/2' }), ...(name === 'Island' && { cipt: true }) })),
     });
     click(itemsOf(deps), 'Move to', 'Table');
     expect(vi.mocked(deps.moveCards!).mock.calls).toEqual([
@@ -181,7 +186,7 @@ describe('resolveHandOrZoneCardMenu', () => {
   });
 
   it('plays a creature with its printed P/T', () => {
-    const deps = makeDeps({ cardMeta: () => ({ typeLine: 'Creature — Bear', pt: '2/2' }) });
+    const deps = makeDeps(knowing(() => ({ typeLine: 'Creature — Bear', pt: '2/2' })));
     click(itemsOf(deps), 'Play');
     expect(deps.moveCards).toHaveBeenCalledWith(
       ZoneName.HAND,

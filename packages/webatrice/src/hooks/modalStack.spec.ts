@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/react';
 
-import { registerModal } from './modalStack';
+import { isModalOpen, registerModal } from './modalStack';
 
 it('refreshes isolation for sibling additions but not modal descendant changes', async () => {
   const root = document.createElement('main');
@@ -65,4 +65,14 @@ it('leaves exempt siblings such as the toast region live and focusable while a m
     toasts.remove();
     modal.remove();
   }
+});
+
+it('reports a modal, but not a floating panel', () => {
+  const dialog = document.createElement('div');
+  dialog.setAttribute('role', 'dialog');
+  document.body.append(dialog);
+  expect(isModalOpen()).toBe(false);
+  dialog.setAttribute('aria-modal', 'true');
+  expect(isModalOpen()).toBe(true);
+  dialog.remove();
 });

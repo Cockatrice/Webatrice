@@ -277,7 +277,7 @@ export default function GameLobby({ gameId }: { gameId: number }) {
                         'hover:bg-border-subtle text-text-primary text-sm font-medium board-motion transition-colors',
                       ].join(' ')}
                     >
-                      <Upload size={13} /> {t('DeckSelectDialog.chooseFile')}
+                      <Upload size={13} /> {t('GameLobby.upload.chooseFile')}
                     </button>
                     {uploadError && (
                       <div

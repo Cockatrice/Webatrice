@@ -1,6 +1,5 @@
 import { StrictMode, useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { combineReducers } from '@reduxjs/toolkit';
 import { create } from '@bufbuild/protobuf';
 import { createStore, rooms, server } from '@cockatrice/datatrice';
@@ -33,17 +32,12 @@ vi.mock('./AppShellRoutes', () => ({ default: function SessionDraft() {
   return <input aria-label="session draft" value={draft} onChange={(event) => setDraft(event.target.value)} />;
 } }));
 
-const theme = createTheme({ components: {
-  MuiButtonBase: { defaultProps: { disableRipple: true } },
-  MuiDialog: { defaultProps: { transitionDuration: 0 } },
-} });
-
 function setup() {
   const store = createStore<RootState>({ reducer: combineReducers(rootReducerMap), preloadedState: connectedState });
   render(
     <StrictMode>
       <DatatriceProvider store={store}>
-        <WebClientContext value={createMockWebClient()}><ThemeProvider theme={theme}><AppShell /></ThemeProvider></WebClientContext>
+        <WebClientContext value={createMockWebClient()}><AppShell /></WebClientContext>
       </DatatriceProvider>
     </StrictMode>,
   );
@@ -74,7 +68,7 @@ it.each([false, true])('keeps a ban notice across disconnect and store reset (sa
   expect(screen.getByLabelText('session draft')).toHaveValue('');
   act(() => store.dispatch(server.Actions.clearStore()));
   expect(screen.getByText(/Banned: repeated abuse/)).toBeVisible();
-  fireEvent.click(screen.getByRole('button'));
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
   expect(screen.queryByText(/Banned: repeated abuse/)).not.toBeInTheDocument();
   act(() => store.dispatch(server.Actions.updateStatus({
     status: { state: WebsocketTypes.StatusEnum.LOGGED_IN, description: null },
@@ -93,9 +87,9 @@ it('keeps command failures before and during disconnection until each is dismiss
   });
   expect(screen.getByText('CommandFailureNotices.createGame.title')).toBeVisible();
   act(() => store.dispatch(server.Actions.clearStore()));
-  fireEvent.click(screen.getByRole('button'));
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
   expect(screen.getByText('CommandFailure.disconnected')).toBeVisible();
-  fireEvent.click(screen.getByRole('button'));
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
@@ -108,7 +102,7 @@ it('keeps a shutdown reason received in the same batch as disconnection', () => 
   expect(screen.getByText(/Maintenance/)).toBeVisible();
   act(() => store.dispatch(server.Actions.clearStore()));
   expect(screen.getByText(/Maintenance/)).toBeVisible();
-  fireEvent.click(screen.getByRole('button'));
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
@@ -138,7 +132,7 @@ it('retains the connection-closed reason when a later socket status replaces it'
     store.dispatch(server.Actions.clearStore());
   });
   expect(screen.getByText('You are banned until tomorrow')).toBeVisible();
-  fireEvent.click(screen.getByRole('button'));
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
 import { ZoneName } from '@cockatrice/sockatrice';
 
+import { isModalOpen } from '@app/hooks';
 import { rgbaToCss, type ColorRGBA } from '@app/types';
 import type { ArrowTarget } from '../components/ui/PlayerBoard/playerBoard.types';
 import { makeCardKey, makePlayerKey, parseCardKey, type CardRegistry } from '../utils/CardRegistry/CardRegistryContext';
@@ -114,7 +115,7 @@ export function useArrowDrag({ containerRef, cardRegistry, onDrop }: UseArrowDra
       return undefined;
     }
     const handler = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('.MuiDialog-root[role="dialog"]')) {
+      if (e.key !== 'Escape' || isModalOpen()) {
         return;
       }
       setDrag(null);

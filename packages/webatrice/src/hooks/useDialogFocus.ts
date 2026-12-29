@@ -60,10 +60,61 @@ export function focusFallback(element: HTMLElement) {
     element.setAttribute('tabindex', '-1');
     element.addEventListener('blur', () => element.removeAttribute('tabindex'), { once: true });
   }
-  element.focus();
+  // The landmark surrounds the control that was in use, so it is already in view.
+  element.focus({ preventScroll: true });
 }
 
 let handedOver: HTMLElement | null = null;
+
+interface OpenDialog {
+  element: HTMLElement;
+  modal: boolean;
+  opener: HTMLElement | null;
+  fallback: HTMLElement | null;
+}
+
+const openDialogs = new Set<OpenDialog>();
+
+// Enter held down must not answer the dialog it opened, nor use the button behind the dialog it answered.
+function ignoreHeldEnter(): () => void {
+  let held = false;
+  let closed = false;
+  const onKeyDown = (event: globalThis.KeyboardEvent) => {
+    if (event.key !== 'Enter') {
+      return;
+    }
+    // A new press after the dialog closed: the release of the old one went to another window.
+    if (closed && !event.repeat) {
+      stop();
+      return;
+    }
+    held = true;
+    if (event.repeat && !(event.target instanceof Element && event.target.closest('textarea,[contenteditable="true"]'))) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+  const onKeyUp = (event: globalThis.KeyboardEvent) => {
+    if (event.key === 'Enter') {
+      held = false;
+      if (closed) {
+        stop();
+      }
+    }
+  };
+  const stop = () => {
+    document.removeEventListener('keydown', onKeyDown, true);
+    document.removeEventListener('keyup', onKeyUp, true);
+  };
+  document.addEventListener('keydown', onKeyDown, true);
+  document.addEventListener('keyup', onKeyUp, true);
+  return () => {
+    closed = true;
+    if (!held) {
+      stop();
+    }
+  };
+}
 
 export interface DialogFocusOptions {
   isOpen: boolean;
@@ -101,10 +152,13 @@ export function useDialogFocus({
       ?? (active && active !== document.body && !element.contains(active) ? active : handedOver);
     handedOver = null;
     const fallback = opener ? (returnFocusToRef.current ?? closestLandmark)(opener) : null;
+    const dialog: OpenDialog = { element, modal, opener, fallback };
+    openDialogs.add(dialog);
     const releaseModal = isolate ? registerModal(element) : undefined;
+    const allowEnter = modal ? ignoreHeldEnter() : undefined;
     if (moveFocusInRef.current && !element.contains(document.activeElement)) {
       const content = element.querySelector<HTMLElement>('[data-dialog-content]');
-      const target = element.querySelector<HTMLElement>('[data-autofocus]')
+      const target = element.querySelector<HTMLElement>('[data-autofocus]:not(:disabled)')
         ?? (content && tabbableElements(content)[0])
         ?? tabbableElements(element)[0]
         ?? element;
@@ -129,28 +183,39 @@ export function useDialogFocus({
 
     return () => {
       releaseModal?.();
+      allowEnter?.();
       element.removeEventListener('focusout', onFocusOut);
       observer.disconnect();
       focusedBefore.current = null;
+      const { opener, fallback } = dialog;
+      openDialogs.delete(dialog);
+      // A dialog opened from this one and still open now returns to where this one came from.
+      for (const other of openDialogs) {
+        if (opener && element.contains(other.opener)) {
+          Object.assign(other, { opener, fallback });
+        }
+      }
       const current = document.activeElement;
       const ours = current == null || current === document.body || element.contains(current);
-      if (!opener) {
-        return;
-      }
-      if (!opener.isConnected) {
-        if (ours && fallback?.isConnected) {
-          focusFallback(fallback);
+      if (ours) {
+        opener?.focus();
+        // The opener may be gone, or disabled by the answer.
+        if (document.activeElement === document.body || document.activeElement === null) {
+          const under = [...openDialogs].filter((other) => other.modal && other.element.isConnected).at(-1)?.element;
+          if (fallback?.isConnected && (!under || under.contains(fallback))) {
+            focusFallback(fallback);
+          } else {
+            under?.focus({ preventScroll: true });
+          }
         }
-      } else if (ours) {
-        opener.focus();
-      } else if (current.closest('[aria-modal="true"]')) {
+      } else if (opener?.isConnected && current.closest('[aria-modal="true"]')) {
         handedOver = opener;
         queueMicrotask(() => {
           handedOver = null;
         });
       }
     };
-  }, [isOpen, isolate]);
+  }, [isOpen, isolate, modal]);
 
   const ref = useCallback((element: HTMLElement | null) => {
     container.current = element;

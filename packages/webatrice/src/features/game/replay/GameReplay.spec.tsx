@@ -242,6 +242,25 @@ describe('GameBoard in read-only mode', () => {
     return allRequestSpies(webClient).filter((spy) => spy.mock.calls.length > 0);
   }
 
+  it('puts focus on the board, where F6 leaves and the arrows still skip through the recording', async () => {
+    const webClient = createMockWebClient();
+    await act(async () => renderWithProviders(
+      <GameReadOnlyProvider value>
+        <GameBoard gameId={REPLAY_GAME_ID} />
+      </GameReadOnlyProvider>,
+      { preloadedState: boardState(), webClient, gameId: undefined },
+    ));
+    const battlefield = document.activeElement as HTMLElement;
+    expect(battlefield).toHaveAttribute('data-battlefield-owner');
+    expect(battlefield).toHaveAccessibleName();
+    expect(fireEvent.keyDown(battlefield, { key: 'ArrowRight', code: 'ArrowRight' })).toBe(true);
+    expect(battlefield).toHaveFocus();
+    fireEvent.keyDown(battlefield, { key: 'F6', code: 'F6' });
+    expect(battlefield).not.toHaveFocus();
+    expect(document.body).not.toHaveFocus();
+    Object.values(webClient.request.game).forEach((command) => expect(command).not.toHaveBeenCalled());
+  });
+
   it('lets no press, click or menu on the board reach a game command', async () => {
     expect(await hammerBoard(true)).toEqual([]);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();

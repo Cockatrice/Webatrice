@@ -526,6 +526,7 @@ describe('a hand card moved onto the battlefield', () => {
     const { game } = renderGame();
     openContextMenu(cardEl(SHOCK.id, 'hand'));
     chooseMenuPath('Move to', 'Table');
+    await act(async () => {});
     await expectStableWire(game, [[...SHOCK_TO_TABLE, 'options']]);
   });
 });

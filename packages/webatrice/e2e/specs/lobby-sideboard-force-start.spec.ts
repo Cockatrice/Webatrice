@@ -29,7 +29,7 @@ test('sideboard swap before ready, then host force start kicks the unready playe
   await Promise.all([hostGame.deckSelect.waitForOpen(), joinerGame.deckSelect.waitForOpen()]);
 
   await hostGame.deckSelect.loadDeckFile(DECK_PATH);
-  await hostGame.deckSelect.submitDeck();
+  await hostGame.deckSelect.waitForDeck();
   await expect(hostGame.deckSelect.deckView).toBeVisible();
 
   await hostGame.deckSelect.unlockSideboard();

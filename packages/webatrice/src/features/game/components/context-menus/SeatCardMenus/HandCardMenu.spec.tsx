@@ -13,6 +13,7 @@ const SPEC: SeatGameSpec = {
 
 function renderMenu() {
   return renderReadySeatCell(SPEC, 1, {
+    cardVisualState: { canActFor: () => true },
     gameDialogs: {
       seatCardMenu: {
         kind: 'pile',
@@ -29,10 +30,12 @@ function renderMenu() {
   });
 }
 
-describe('PileCardMenu', () => {
-  it('offers the zone-view card menu: arrow, clone, select all / column', async () => {
+describe('HandCardMenu on a graveyard card', () => {
+  it('offers desktop\'s graveyard card menu', async () => {
     await renderMenu();
-    expect(menuLabels(openMenus()[0])).toEqual(['Draw arrow...', 'Clone', 'Select All', 'Select Column']);
+    expect(menuLabels(openMenus()[0])).toEqual([
+      'Play', 'Play Face Down', 'Clone', 'Move to', 'Attach to card...', 'Draw arrow...', 'Select All', 'Select Column',
+    ]);
   });
 
   it('clones the clicked card onto the own battlefield', async () => {

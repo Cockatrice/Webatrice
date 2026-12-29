@@ -1,6 +1,5 @@
 import { StrictMode } from 'react';
 import { act, render, screen } from '@testing-library/react';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { combineReducers } from '@reduxjs/toolkit';
 import { createStore, server } from '@cockatrice/datatrice';
 import { DatatriceProvider, WebClientContext } from '@cockatrice/datatrice/react';
@@ -28,11 +27,6 @@ vi.mock('./feature-widgets/shortcuts/useShortcutsHydration', () => ({ useShortcu
 vi.mock('./feature-widgets/shortcuts/useShortcutsPersistence', () => ({ useShortcutsPersistence: () => {} }));
 vi.mock('./AppShellRoutes', () => ({ default: () => null }));
 
-const theme = createTheme({ components: {
-  MuiButtonBase: { defaultProps: { disableRipple: true } },
-  MuiDialog: { defaultProps: { transitionDuration: 0 } },
-} });
-
 const link = 'cockatrice://joingame?hostname=localhost&port=4747&roomid=1&gameid=7';
 
 it.each(['disconnect', 'clear-store', 'new-login'] as const)(
@@ -43,7 +37,7 @@ it.each(['disconnect', 'clear-store', 'new-login'] as const)(
     });
     const webClient = createMockWebClient();
     render(<StrictMode><DatatriceProvider store={store}><WebClientContext value={webClient}>
-      <ThemeProvider theme={theme}><AppShell /></ThemeProvider>
+      <AppShell />
     </WebClientContext></DatatriceProvider></StrictMode>);
     act(() => requestGameLinkJoin(link));
     expect(screen.getByRole('dialog')).toHaveTextContent('GameLink.confirm.title');

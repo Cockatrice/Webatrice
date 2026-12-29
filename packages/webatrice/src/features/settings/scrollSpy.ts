@@ -32,9 +32,5 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable === true;
 }
 
-export function isModalOpen(doc: Document = document): boolean {
-  return doc.querySelector('[aria-modal="true"]') !== null;
-}
-
 export const sectionDomId = (id: string) => `settings-section-${id}`;
 export const groupDomId = (id: string) => `settings-group-${id}`;

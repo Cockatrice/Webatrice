@@ -47,6 +47,10 @@ const AREAS = [
   [/^(features|feature-widgets|feature-wrappers)\/(moderation|administration|reports|logs|staff)\//, 'moderation'],
 ];
 
+// Popups and dialogs that nearly every screen opens, and the focus rules under them.
+const SHARED_OVERLAYS = new RegExp('^(components/(AnchoredPopover|Menu|FlagPicker)/'
+  + '|dialogs/(DialogShell|AlertDialog|ConfirmDialog|PromptDialog)/|hooks/(useDialogFocus|modalStack)\\.)');
+
 // Library code that opens, keeps or ends the connection to a server.
 const CONNECTION_CODE = new RegExp('^packages/(sockatrice/src/(WebClient\\.ts|services/|commands/authentication/'
   + '|commands/session/(connect|disconnect|ping)\\.|events/session/(connectionClosed|serverIdentification)\\.'
@@ -68,6 +72,9 @@ export function journeysFor(paths) {
     } else if (source && !/\.spec\.tsx?$|(^|\/)__(mocks|test-utils)__\//.test(source)) {
       const areas = AREAS.filter(([pattern]) => pattern.test(source)).map(([, name]) => name);
       (areas.length ? areas : ['smoke']).forEach((name) => chosen.add(name));
+      if (SHARED_OVERLAYS.test(source)) {
+        chosen.add('account').add('connection').add('rooms');
+      }
     } else if (CONNECTION_CODE.test(path) && !path.endsWith('.spec.ts')) {
       chosen.add('smoke').add('connection');
       if (path.includes('/commands/authentication/')) {
