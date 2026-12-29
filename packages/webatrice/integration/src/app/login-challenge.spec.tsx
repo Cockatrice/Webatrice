@@ -340,7 +340,8 @@ describe('challenge-response login from the sign-in screen', () => {
           value: create(Response_LoginSchema, { userInfo: create(ServerInfo_UserSchema, { name: 'alice' }) }),
         })));
       });
-      await waitFor(() => expect(knownHostsStore.peek()?.selectedHost.hashedPassword === verifier).toBe(true));
+      expect(await screen.findByLabelText(/saved password/i)).toHaveValue('');
+      expect(knownHostsStore.peek()?.selectedHost.hashedPassword === verifier).toBe(true);
       expect((await HostDTO.get(hostId))?.hashedPassword === verifier).toBe(true);
       expect(snapshots).toEqual([{ loginId: expect.any(Number), options: { missingFeatures: [] } }]);
       const receive = vi.fn();

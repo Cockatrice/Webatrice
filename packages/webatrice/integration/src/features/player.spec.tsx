@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 
 import { Player } from '@app/features/player';
@@ -58,15 +58,15 @@ describe('Player (integration)', () => {
 
     const sent = findLastSessionCommand(Command_Message_ext);
     expect(sent.value).toMatchObject({ userName: 'bob', message: 'you there?' });
-    deliverMessage(buildResponseMessage(buildResponse({
+    act(() => deliverMessage(buildResponseMessage(buildResponse({
       cmdId: sent.cmdId,
       responseCode: Response_ResponseCode.RespNameNotFound,
-    })));
+    }))));
 
     expect(await screen.findByText('PrivateChat.notice.recipientOffline')).toBeInTheDocument();
     expect(input).toHaveValue('you there?');
 
-    deliverMessage(buildSessionEventMessage(Event_UserLeft_ext, create(Event_UserLeftSchema, { name: 'bob' })));
+    act(() => deliverMessage(buildSessionEventMessage(Event_UserLeft_ext, create(Event_UserLeftSchema, { name: 'bob' }))));
     expect(await screen.findByText('PrivateChat.notice.userLeft')).toBeInTheDocument();
     expect(screen.getByTestId('private-chat-presence')).toHaveTextContent('PrivateChat.presence.offline');
     expect(screen.getByRole('button', { name: 'Common.action.send' })).toBeDisabled();
