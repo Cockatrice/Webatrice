@@ -108,6 +108,11 @@ test('card files import, new sets are asked about, and sets can be reordered fro
     await page.keyboard.press('End');
     await expect(tab('Custom tokens')).toBeFocused();
     await expect(tab('Import cards')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('button', { name: 'Done' })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(tab('Import cards')).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Enter');
     await expect(dialog.getByRole('tabpanel', { name: 'Manage sets' })).toBeVisible();
@@ -129,6 +134,7 @@ test('card files import, new sets are asked about, and sets can be reordered fro
 
     await page.getByRole('button', { name: user.username, exact: true }).click();
     await page.getByRole('menuitem', { name: 'Import cards' }).click();
+    await expect(tab('Import cards')).toBeFocused();
     await tab('Manage sets').click();
     await expect(codes).toHaveText([second, first, ...rest]);
     await expect(dialog.getByRole('checkbox', { name: second })).not.toBeChecked();

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { tabIds, Tabs } from '@app/components';
@@ -18,17 +18,15 @@ export interface CardImportDialogProps {
   initialTab?: CardDatabaseTab;
 }
 
-const CardImportDialog = ({ handleClose, isOpen, initialTab = 'import' }: CardImportDialogProps) => {
+const CardImportDialog = ({ isOpen, ...props }: CardImportDialogProps) => (
+  isOpen ? <OpenCardImportDialog {...props} /> : null
+);
+
+const OpenCardImportDialog = ({ handleClose, initialTab = 'import' }: Omit<CardImportDialogProps, 'isOpen'>) => {
   const { t } = useTranslation();
   const [tab, setTab] = useState<CardDatabaseTab>(initialTab);
   const tabsId = useId();
   const ids = tabIds(tabsId, tab);
-
-  useEffect(() => {
-    if (isOpen) {
-      setTab(initialTab);
-    }
-  }, [isOpen, initialTab]);
 
   const viewSets = () => {
     setTab('sets');
@@ -37,7 +35,7 @@ const CardImportDialog = ({ handleClose, isOpen, initialTab = 'import' }: CardIm
 
   return (
     <DialogShell
-      isOpen={isOpen}
+      isOpen
       handleClose={handleClose}
       title={t('CardImportDialog.title')}
       maxWidth="max-w-[900px]"
