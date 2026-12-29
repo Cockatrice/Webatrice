@@ -43,7 +43,7 @@ describe('SettingRow', () => {
       control: {
         kind: 'select',
         key: 'language',
-        options: [{ value: 'de', label: 'Deutsch', note: 'languageIncomplete' }, { value: 'pl', label: 'Polski' }],
+        options: [{ value: 'de', label: 'Deutsch', note: 'incomplete' }, { value: 'pl', label: 'Polski' }],
       },
     };
     render(<SettingRow entry={entry} />);

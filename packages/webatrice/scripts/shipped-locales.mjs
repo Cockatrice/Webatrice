@@ -63,6 +63,9 @@ export function shippedLocaleVersions(root) {
   return Object.fromEntries(shippedLanguages(root).map((language) => [language, localeVersion(shippedText(root, language))]));
 }
 
+// The languages whose shipped file has a text from ai-translations.
+export const aiLanguages = (root) => shippedLanguages(root).filter((language) => shippedAiKeys(root, language).length > 0);
+
 export default function shippedLocalesPlugin() {
   let config;
   return {

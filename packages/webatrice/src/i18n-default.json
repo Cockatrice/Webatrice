@@ -283,6 +283,8 @@
     },
     "languagePicker": "Language",
     "languageIncomplete": "Partly in English",
+    "languageAi": "Includes AI translations",
+    "languageIncompleteAndAi": "Partly in English, includes AI translations",
     "languages": {
       "en_US": "English - US",
       "de": "German",

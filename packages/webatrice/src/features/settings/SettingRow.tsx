@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { CommittedInput } from '@app/components';
 import { LoadingState, usePreferences, useSettings } from '@app/hooks';
 import type { Preferences } from '@app/types';
-import { cx } from '@app/utils';
+import { LANGUAGE_NOTE_KEYS, cx } from '@app/utils';
 
 import { SelectBox, Switch, fieldBox, focusRing, textField } from './controls/fields';
 import Highlight from './Highlight';
-import { OPTION_NOTE_KEYS, type SettingControl, type SettingEntry } from './registry';
+import { type SettingControl, type SettingEntry } from './registry';
 
 interface SettingRowProps {
   entry: SettingEntry;
@@ -112,7 +112,7 @@ function BuiltInControl({ id, control, preferences, disabled, describedBy, onCha
           {control.options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.labelKey ? t(option.labelKey) : (option.label ?? option.value)}
-              {option.note && ` (${t(OPTION_NOTE_KEYS[option.note])})`}
+              {option.note && ` (${t(LANGUAGE_NOTE_KEYS[option.note])})`}
             </option>
           ))}
         </SelectBox>

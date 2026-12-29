@@ -6,7 +6,9 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flatten } from './import-desktop-translations.mjs';
 import { incompleteLanguages } from './incomplete-languages.mjs';
-import shippedLocalesPlugin, { localeVersion, shippedAiKeys, shippedLocale, shippedLocaleVersions } from './shipped-locales.mjs';
+import shippedLocalesPlugin, {
+  aiLanguages, localeVersion, shippedAiKeys, shippedLocale, shippedLocaleVersions,
+} from './shipped-locales.mjs';
 
 describe('shipped locales', () => {
   let root;
@@ -61,6 +63,7 @@ describe('shipped locales', () => {
       expect(shippedLocale(root, 'fr')).toEqual({ Help: 'Aide', Deck: { save: 'Enregistrer', open: 'Ouvrir le deck' }, New: 'Nouveau' });
       expect(shippedAiKeys(root, 'fr')).toEqual(['New']);
       expect(shippedAiKeys(root, 'tok')).toEqual([]);
+      expect(aiLanguages(root)).toEqual(['fr']);
       expect(incompleteLanguages(root)).toEqual(['tok']);
     });
 
@@ -68,6 +71,7 @@ describe('shipped locales', () => {
       await write('public/locales/fr/translation.json', { Help: 'Aide', New: 'Neuf' });
       expect(shippedLocale(root, 'fr').New).toBe('Neuf');
       expect(shippedAiKeys(root, 'fr')).toEqual([]);
+      expect(aiLanguages(root)).toEqual([]);
     });
 
     it('corrects a wrong Transifex text ahead of desktop, until that text or our English changes', async () => {
