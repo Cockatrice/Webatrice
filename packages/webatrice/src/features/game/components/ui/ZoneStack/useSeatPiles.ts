@@ -37,9 +37,11 @@ function usePile(pile: PileName, count: number, top: { name: string } | null | u
   const [anchor, setAnchor] = useState<MenuAnchor | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const zone = { library: t('ZoneStack.library'), graveyard: t('ZoneStack.graveyard'), exile: t('ZoneStack.exile') }[pile];
+  // The tray may show a shortened library name. Screen readers and tooltips get the full one.
+  const fullZone = pile === 'library' ? t('ZoneLabel.title.deck') : zone;
   const label = top
-    ? t('ZoneStack.pileWithTop', { zone, count, top: top.name })
-    : t('ZoneStack.pile', { zone, count });
+    ? t('ZoneStack.pileWithTop', { zone: fullZone, count, top: top.name })
+    : t('ZoneStack.pile', { zone: fullZone, count });
   if (!items) {
     return { zone, label, pileProps: { role: 'img', 'aria-label': label } satisfies HTMLAttributes<HTMLDivElement>, popup: null };
   }
@@ -64,7 +66,7 @@ function usePile(pile: PileName, count: number, top: { name: string } | null | u
     },
   };
   const popup = anchor
-    ? createElement(ContextMenuPopup, { items, anchor, label: zone, onClose: () => setAnchor(null), triggerRef })
+    ? createElement(ContextMenuPopup, { items, anchor, label: fullZone, onClose: () => setAnchor(null), triggerRef })
     : null;
   return { zone, label, pileProps, popup };
 }
