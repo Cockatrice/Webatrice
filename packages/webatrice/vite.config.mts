@@ -101,7 +101,6 @@ export default defineConfig({
       '@emotion/react',
       '@emotion/styled',
       '@dnd-kit/core',
-      '@dnd-kit/utilities',
       '@reduxjs/toolkit',
       'react-redux',
       'react',
