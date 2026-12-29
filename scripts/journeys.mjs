@@ -4,7 +4,9 @@
 //
 //   node scripts/journeys.mjs smoke            can someone sign in, join a room and play?
 //   node scripts/journeys.mjs game decks       the journeys for the areas you changed
-//   node scripts/journeys.mjs stop             remove the server and its data
+//   node scripts/journeys.mjs stop             remove the server and its data. Do this after a
+//                                              Servatrice or seed change, which an existing
+//                                              database never picks up.
 //
 //   --browser=webkit    use another browser
 //   --server-running    skip starting the server, when the stack from this repository's
@@ -35,15 +37,23 @@ export const JOURNEYS = {
 const AREAS = [
   [/^(features|feature-widgets)\/(login|account|known-hosts)\//, 'account'],
   [/^services\/session\//, 'account'],
-  [/^services\/session\//, 'connection'],
+  [/^(services\/session\/|features\/server\/Reconnecting|clientOptions\.ts|feature-wrappers\/.*useConnectionState)/, 'connection'],
   [/^(features|feature-widgets)\/(rooms|server|people|player|chat-dock|user-games|game-invite)\//, 'rooms'],
   [/^features\/game\//, 'game'],
-  [/^(features|feature-widgets)\/shortcuts\//, 'game'],
+  [/^(features|feature-widgets|store)\/shortcuts\//, 'game'],
   [/^(features|services)\/(decks|cards|scryfall|cardDatabase)\//, 'decks'],
   [/^(features|feature-widgets|services)\/(replays|replay-player|replay)\//, 'replays'],
   [/^features\/game\/replay\//, 'replays'],
   [/^(features|feature-widgets|feature-wrappers)\/(moderation|administration|reports|logs|staff)\//, 'moderation'],
 ];
+
+// Library code that opens, keeps or ends the connection to a server.
+const CONNECTION_CODE = new RegExp('^packages/(sockatrice/src/(WebClient\\.ts|services/|commands/authentication/'
+  + '|commands/session/(connect|disconnect|ping)\\.|events/session/(connectionClosed|serverIdentification)\\.'
+  + '|utils/(connectionState|terminateSocket|buildWebSocketUrl)\\.)|datatrice/src/store/server/.*connection)');
+
+// The local test server itself. Changes need a fresh database.
+export const SERVER_STACK = /^(docker\/servatrice\/|\.env\.e2e$|packages\/webatrice\/\.env\.e2e$)/;
 
 // The journeys worth running for these changed paths. App code outside a known
 // area is shared, so it gets the smoke set.
@@ -58,8 +68,13 @@ export function journeysFor(paths) {
     } else if (source && !/\.spec\.tsx?$|(^|\/)__(mocks|test-utils)__\//.test(source)) {
       const areas = AREAS.filter(([pattern]) => pattern.test(source)).map(([, name]) => name);
       (areas.length ? areas : ['smoke']).forEach((name) => chosen.add(name));
-    } else if (path.startsWith('packages/sockatrice/src/services/') && !path.endsWith('.spec.ts')) {
+    } else if (CONNECTION_CODE.test(path) && !path.endsWith('.spec.ts')) {
       chosen.add('smoke').add('connection');
+      if (path.includes('/commands/authentication/')) {
+        chosen.add('account');
+      }
+    } else if (SERVER_STACK.test(path)) {
+      chosen.add('smoke');
     } else if (/^packages\/((sockatrice|datatrice)\/src|webatrice\/(e2e|public)|webatrice\/index\.html)(\/|$)/.test(path) && !path.endsWith('.spec.ts')) {
       chosen.add('smoke');
     }
