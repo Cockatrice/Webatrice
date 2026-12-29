@@ -2,7 +2,12 @@ import type { Page, Route } from '@playwright/test';
 
 // Not a global declaration: app code shares this type check and must not see it.
 export type LayoutWindow = typeof window & {
-  layoutHarness: { openChats: (open: number, minimised?: number) => void; closeChats: () => void; say: (message: string) => void };
+  layoutHarness: {
+    openChats: (open: number, minimised?: number) => void;
+    closeChats: () => void;
+    say: (message: string) => void;
+    notice: (title: string, message: string) => void;
+  };
 };
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);

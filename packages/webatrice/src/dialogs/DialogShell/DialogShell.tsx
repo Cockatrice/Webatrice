@@ -76,7 +76,7 @@ const DialogShell = ({
         ].join(' ')}
       >
         <header className="shrink-0 flex items-start justify-between gap-3 px-5 py-4 border-b border-border-subtle">
-          <div className="min-w-0">
+          <div className="min-w-0 max-h-[30vh] overflow-y-auto [overflow-wrap:anywhere]">
             <h2 id={titleId} className="font-modern text-lg font-semibold text-text-primary">{title}</h2>
             {description && (
               <p id={descriptionId} className="mt-1 text-xs text-text-secondary">{description}</p>
