@@ -1,6 +1,7 @@
 import { Settings2 } from 'lucide-react';
 
 import { Language, LanguageNative, StartupTab, type Preferences } from '@app/types';
+import { languageNote } from '@app/utils';
 
 import DebugLogButton from '../controls/DebugLogButton';
 import StartupServerSelect from '../controls/StartupServerSelect';
@@ -29,7 +30,7 @@ export const generalSection: SettingsSection = {
               ...Object.values(Language).map((language): SelectOption => ({
                 value: language,
                 label: LanguageNative[language],
-                note: __INCOMPLETE_LANGUAGES__.includes(language) ? 'languageIncomplete' : undefined,
+                note: languageNote(language),
               })),
             ],
           },

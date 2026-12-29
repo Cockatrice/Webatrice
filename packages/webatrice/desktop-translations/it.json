@@ -59,7 +59,6 @@
   "CardDatabaseOverview.newSets.view": "Vedi set",
   "CardDatabaseOverview.message.spoilersUpToDate": "Gli spoiler sono aggiornati.",
   "CardImportDialog.title": "Database carte",
-  "CardImportDialog.close": "Chiudi",
   "CardImportForm.steps.finished": "Finito",
   "CardImportForm.button.save": "Salva",
   "CardSourcesSettings.label.url": "Indirizzo:",

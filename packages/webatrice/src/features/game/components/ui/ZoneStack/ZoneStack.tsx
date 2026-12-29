@@ -63,7 +63,6 @@ const LargeZoneBox = forwardRef<
         },
         ref,
       ) {
-        const { t } = useTranslation();
         const draggable = !!onPointerDown;
         const { setHoveredCard } = useCardPreviewActions();
         const image = useGameCardImage(topCard);
@@ -87,11 +86,7 @@ const LargeZoneBox = forwardRef<
                 cursor: draggable ? 'grab' : undefined,
                 touchAction: draggable ? 'none' : undefined,
               }}
-              title={
-                topCard
-                  ? t('ZoneStack.pileWithTop', { zone: label, count, top: topCard.name })
-                  : t('ZoneStack.pile', { zone: label, count })
-              }
+              title={label}
             >
               {topCard && (
                 <CardImage
@@ -137,7 +132,6 @@ const CardBackZone = forwardRef<
     pileProps?: HTMLAttributes<HTMLDivElement>;
       }
       >(function CardBackZone({ label, count, onPointerDown, topCard, pileProps }, ref) {
-        const { t } = useTranslation();
         const draggable = !!onPointerDown;
         return (
           <div className="flex w-full justify-center">
@@ -154,9 +148,7 @@ const CardBackZone = forwardRef<
                 cursor: draggable ? 'grab' : undefined,
                 touchAction: draggable ? 'none' : undefined,
               }}
-              title={topCard
-                ? t('ZoneStack.pileWithTop', { zone: label, count, top: topCard.name })
-                : t('ZoneStack.pile', { zone: label, count })}
+              title={label}
             >
               {topCard ? (
               // Face-up top card via the shared Card renderer (which reads
@@ -277,7 +269,7 @@ function SeatPiles({ playerId, library, graveyard, exile }: { playerId: number }
       <div>
         <CardBackZone
           ref={library.ref}
-          label={library.zoneLabel}
+          label={library.label}
           count={library.count}
           pileProps={library.pileProps}
           topCard={library.topCard}
@@ -290,7 +282,7 @@ function SeatPiles({ playerId, library, graveyard, exile }: { playerId: number }
           <LargeZoneBox
             ref={graveyard.ref}
             icon={Skull}
-            label={graveyard.zoneLabel}
+            label={graveyard.label}
             count={graveyard.count}
             topCard={graveyard.topCard}
             arrowAnchorPlayerId={playerId}
@@ -304,7 +296,7 @@ function SeatPiles({ playerId, library, graveyard, exile }: { playerId: number }
           <LargeZoneBox
             ref={exile.ref}
             icon={Sparkles}
-            label={exile.zoneLabel}
+            label={exile.label}
             count={exile.count}
             topCard={exile.topCard}
             arrowAnchorPlayerId={playerId}

@@ -217,7 +217,8 @@ export function formatCardsRevealed(
 
 export function formatZoneDumped(game: Enriched.GameEntry, playerId: number, data: Event_DumpZone): LogEntry {
   return entry('zoneDumped', {
-    actor: logPlayer(game, playerId), owner: logPlayer(game, data.zoneOwnerId), zoneName: data.zoneName, count: data.numberCards,
+    actor: logPlayer(game, playerId), owner: logPlayer(game, data.zoneOwnerId),
+    zoneName: data.zoneName, count: data.numberCards, isReversed: data.isReversed,
   });
 }
 

@@ -89,6 +89,15 @@ describe('formatCardMoved', () => {
     expect(msg?.text).toBe('Alice puts Bolt into play from their hand.');
   });
 
+  it.each([
+    ['hand', 'hand'], ['grave', 'graveyard'], ['sb', 'sideboard'],
+  ])('names the owner when a card leaves another player\'s %s', (startZone, name) => {
+    const msg = formatCardMoved(game, 1, create(Event_MoveCardSchema, {
+      cardId: 5, cardName: 'Bolt', startPlayerId: 2, startZone, targetPlayerId: 2, targetZone: 'rfg', newCardId: -1,
+    }), { resolvedCardName: 'Bolt' });
+    expect(msg?.text).toBe(`Alice exiles Bolt from Bob's ${name}.`);
+  });
+
   it('logs hand → stack as "plays" (Cockatrice parity)', () => {
     const msg = formatCardMoved(game, 1, create(Event_MoveCardSchema, {
       cardId: 5, cardName: 'Bolt',
@@ -528,6 +537,11 @@ describe('formatCounterSet', () => {
       .toBe('Alice sets counter counter to 5 (+5).');
   });
 
+  it('shows a counter called "constructor" by that name', () => {
+    expect(formatCounterSet(game, 1, create(Event_SetCounterSchema, { counterId: 7, value: 5 }), 'constructor', 0).text)
+      .toBe('Alice sets counter constructor to 5 (+5).');
+  });
+
   it('translates mana counter letters to display names (r → Red)', () => {
     expect(formatCounterSet(game, 1, create(Event_SetCounterSchema, { counterId: 2, value: 3 }), 'r', 1).text)
       .toBe('Alice sets counter Red to 3 (+2).');
@@ -578,6 +592,16 @@ describe('formatZoneShuffled / formatZoneDumped / formatZonePropertiesChanged', 
       zoneOwnerId: 1, zoneName: 'deck', numberCards: 1, isReversed: false,
     }));
     expect(msg.text).toBe('Alice is looking at the top 1 card of their library.');
+  });
+  it('says when the cards come from the bottom', () => {
+    const own = formatZoneDumped(game, 1, create(Event_DumpZoneSchema, {
+      zoneOwnerId: 1, zoneName: 'deck', numberCards: 3, isReversed: true,
+    }));
+    expect(own.text).toBe('Alice is looking at the bottom 3 cards of their library.');
+    expect(own.params).toMatchObject({ zoneName: 'deck', count: 3, isReversed: true });
+    expect(formatZoneDumped(game, 1, create(Event_DumpZoneSchema, {
+      zoneOwnerId: 2, zoneName: 'deck', numberCards: 1, isReversed: true,
+    })).text).toBe('Alice is looking at the bottom 1 card of Bob\'s library.');
   });
   it('dumpZone with numberCards=-1 → "looking at their library" (full zone)', () => {
     const msg = formatZoneDumped(game, 1, create(Event_DumpZoneSchema, {

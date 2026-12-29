@@ -27,11 +27,12 @@ const SPEC: SeatGameSpec = {
 };
 
 describe('ZoneStack', () => {
-  it('updates the pile name and count when the UI language changes', async () => {
+  it('updates the pile name and count when the UI language changes, and says the library name in full', async () => {
     renderSeatCell(SPEC);
     testI18n.addResourceBundle('fr', 'translation', {
+      ZoneLabel: { title: { deck: 'Bibliothèque' } },
       ZoneStack: {
-        library: 'Bibliothèque',
+        library: 'Biblio',
         pile: '{zone}, {count, plural, one {# carte} other {# cartes}}',
       },
     });
@@ -41,6 +42,7 @@ describe('ZoneStack', () => {
       });
       const library = screen.getByRole('button', { name: 'Bibliothèque, 40 cartes' });
       expect(library).toHaveAttribute('title', 'Bibliothèque, 40 cartes');
+      expect(openContextMenu(library)).toHaveAccessibleName('Bibliothèque');
     } finally {
       await act(async () => {
         await testI18n.changeLanguage('en-US');

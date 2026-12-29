@@ -16,6 +16,8 @@ export type { CxArg } from './cx';
 export { DefaultHosts, getHostKey, getHostPort } from './HostService';
 export { getBrowserSupport } from './browserSupport';
 export type { BrowserFeature, BrowserSupport } from './browserSupport';
+export { LANGUAGE_NOTE_KEYS, languageNote } from './languageNote';
+export type { LanguageNote } from './languageNote';
 export { LANGUAGE_STORAGE_KEY, resolveSupportedLanguage, toBcp47, toSupportedLanguage } from './locale';
 export { getRoomPermissionDisplay } from './roomPermission';
 export { formatChatHistoryTime } from './chatTime';

@@ -4,31 +4,53 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const readJson = (root, file) => JSON.parse(readFileSync(path.join(root, file), 'utf8'));
-const textAt = (catalog, key) => key.split('.').reduce((node, part) => node?.[part], catalog);
+const isBlank = (text) => typeof text !== 'string' || !text.trim();
 
-function setText(catalog, key, text) {
-  const parts = key.split('.');
-  const last = parts.pop();
-  parts.reduce((node, part) => (node[part] ??= {}), catalog)[last] = text;
+const readOptional = (root, file) => existsSync(path.join(root, file)) ? readJson(root, file) : {};
+
+function desktopTexts(root, language) {
+  const desktop = Object.entries(readOptional(root, `desktop-translations/${language}.json`));
+  const { texts } = desktop.length ? readJson(root, 'desktop-translations/source.json') : {};
+  return Object.fromEntries(desktop.map(([key, text]) => [key, { english: texts[key], text }]));
 }
 
-// Our own translations, with desktop Cockatrice's filling the gaps.
-// A desktop translation counts only while our English is still the text it was matched to.
-export function shippedLocale(root, language) {
-  const locale = readJson(root, `public/locales/${language}/translation.json`);
-  const desktopFile = `desktop-translations/${language}.json`;
-  if (!existsSync(path.join(root, desktopFile))) {
-    return locale;
-  }
-  const english = readJson(root, 'src/i18n-default.json');
-  const { texts } = readJson(root, 'desktop-translations/source.json');
-  for (const [key, text] of Object.entries(readJson(root, desktopFile))) {
-    if (!textAt(locale, key)?.trim() && textAt(english, key) === texts[key]) {
-      setText(locale, key, text);
+// Our own Transifex translations first, then desktop Cockatrice's, then AI ones.
+// A desktop or AI translation counts only while our English is still the text it was made from.
+// An AI one can also correct a Transifex text, for as long as that is still exactly the wrong text it names.
+function mergeTexts(root, language) {
+  const desktop = desktopTexts(root, language);
+  const ai = readOptional(root, `ai-translations/${language}.json`);
+  const aiKeys = [];
+  // Follows the shape of our English, because some names contain a dot themselves ("game.untapAll").
+  const fill = (english, translated, prefix) => {
+    for (const [name, value] of Object.entries(english)) {
+      const key = prefix + name;
+      if (typeof value === 'object') {
+        const filled = fill(value, typeof translated[name] === 'object' ? translated[name] : {}, `${key}.`);
+        if (Object.keys(filled).length) {
+          translated[name] = filled;
+        }
+      } else {
+        const sources = isBlank(translated[name]) ? [desktop[key], ai[key]]
+          : translated[name] === ai[key]?.corrects ? [ai[key]] : [];
+        const found = sources.find((entry) => entry?.english === value);
+        if (found) {
+          translated[name] = found.text;
+        }
+        if (found && found === ai[key]) {
+          aiKeys.push(key);
+        }
+      }
     }
-  }
-  return locale;
+    return translated;
+  };
+  const locale = fill(readJson(root, 'src/i18n-default.json'), readJson(root, `public/locales/${language}/translation.json`), '');
+  return { locale, aiKeys };
 }
+
+export const shippedLocale = (root, language) => mergeTexts(root, language).locale;
+// The texts players see from ai-translations, because nobody has translated them or the translation is wrong.
+export const shippedAiKeys = (root, language) => mergeTexts(root, language).aiKeys;
 
 const shippedText = (root, language) => JSON.stringify(shippedLocale(root, language));
 const shippedLanguages = (root) => readdirSync(path.join(root, 'public/locales'), { withFileTypes: true })
@@ -40,6 +62,9 @@ export const localeVersion = (content) => createHash('sha256').update(content).d
 export function shippedLocaleVersions(root) {
   return Object.fromEntries(shippedLanguages(root).map((language) => [language, localeVersion(shippedText(root, language))]));
 }
+
+// The languages whose shipped file has a text from ai-translations.
+export const aiLanguages = (root) => shippedLanguages(root).filter((language) => shippedAiKeys(root, language).length > 0);
 
 export default function shippedLocalesPlugin() {
   let config;

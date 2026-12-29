@@ -7,6 +7,7 @@ import { DEFAULT_PLAYMAT_SETTINGS, setPlaymatSettings } from '@app/hooks';
 import { Language, LanguageNative } from '@app/types';
 import { soundEngine } from '../../services';
 import { incompleteLanguages } from '../../../scripts/incomplete-languages.mjs';
+import { aiLanguages } from '../../../scripts/shipped-locales.mjs';
 import Settings from './Settings';
 
 const renderSettings = async () => {
@@ -329,15 +330,18 @@ describe('Settings', () => {
     expect(getPreferencesSnapshot().language).toBe('de');
   });
 
-  it('labels exactly the languages whose shipped files lack a text', async () => {
+  it('labels exactly the languages whose shipped files lack a text or include AI ones', async () => {
     await renderSettings();
 
     const incomplete = incompleteLanguages(process.cwd());
+    const ai = aiLanguages(process.cwd());
+    const note = (language: Language) => ai.includes(language)
+      ? incomplete.includes(language) ? ' (Common.languageIncompleteAndAi)' : ' (Common.languageAi)'
+      : incomplete.includes(language) ? ' (Common.languageIncomplete)' : '';
     const options = within(screen.getByLabelText(/SettingsGeneral\.language\.label/)).getAllByRole('option');
     expect(options.map((option) => option.textContent)).toEqual([
       'SettingsGeneral.language.followBrowser',
-      ...Object.values(Language).map((language) =>
-        LanguageNative[language] + (incomplete.includes(language) ? ' (Common.languageIncomplete)' : '')),
+      ...Object.values(Language).map((language) => LanguageNative[language] + note(language)),
     ]);
     expect(options[1]).toHaveTextContent(/^English - US$/);
   });

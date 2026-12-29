@@ -53,7 +53,6 @@
   "CardDatabaseOverview.newSets.view": "Ver ediciones",
   "CardDatabaseOverview.message.spoilersUpToDate": "Los spoilers ya están actualizados.",
   "CardImportDialog.title": "Base de datos de cartas",
-  "CardImportDialog.close": "Cerrar",
   "CardImportForm.steps.finished": "Completado",
   "CardImportForm.button.save": "Guardar",
   "CardSourcesSettings.label.url": "URL:",

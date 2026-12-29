@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { Language, LanguageNative } from '@app/types';
 import { incompleteLanguages } from '../../../scripts/incomplete-languages.mjs';
+import { aiLanguages } from '../../../scripts/shipped-locales.mjs';
 import LanguageDropdown from './LanguageDropdown';
 
 const mockChoose = vi.fn();
@@ -53,14 +54,15 @@ describe('LanguageDropdown', () => {
     expect(mockChoose).not.toHaveBeenCalled();
   });
 
-  test('labels exactly the languages whose shipped files lack a text', () => {
+  test('labels exactly the languages whose shipped files lack a text or include AI ones', () => {
     render(<LanguageDropdown />);
     open();
 
-    const labelled = Object.values(Language).filter((language) =>
-      screen.getByRole('option', { name: new RegExp(LanguageNative[language]) }).textContent?.includes('Common.languageIncomplete'));
-    expect(labelled.sort()).toEqual(incompleteLanguages(process.cwd()));
-    expect(labelled).not.toContain(Language.en_US);
+    const labelled = (note: RegExp) => Object.values(Language).filter((language) =>
+      note.test(screen.getByRole('option', { name: new RegExp(LanguageNative[language]) }).textContent ?? '')).sort();
+    expect(labelled(/Common\.languageIncomplete/)).toEqual(incompleteLanguages(process.cwd()));
+    expect(labelled(/Common\.language(IncompleteAnd)?Ai/)).toEqual(aiLanguages(process.cwd()));
+    expect(labelled(/Common\.language(Incomplete|Ai)/)).not.toContain(Language.en_US);
   });
 
   test('reads the label out with the option and leaves complete languages plain', () => {
@@ -72,6 +74,17 @@ describe('LanguageDropdown', () => {
     expect(screen.getByText('Common.languageIncomplete')).toBeVisible();
     expect(screen.getByRole('option', { name: 'Polski (Common.languages.pl)' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'English - US (Common.languages.en_US)' })).toBeInTheDocument();
+  });
+
+  test('says when a language includes AI translations, complete or not', () => {
+    vi.stubGlobal('__INCOMPLETE_LANGUAGES__', [Language.fr]);
+    vi.stubGlobal('__AI_LANGUAGES__', [Language.fr, Language.it]);
+    render(<LanguageDropdown />);
+    open();
+
+    expect(screen.getByRole('option', { name: 'Français (Common.languages.fr) Common.languageIncompleteAndAi' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Italiano (Common.languages.it) Common.languageAi' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Polski (Common.languages.pl)' })).toBeInTheDocument();
   });
 
   test('says when the current language is incomplete while closed, until its file is complete', () => {
