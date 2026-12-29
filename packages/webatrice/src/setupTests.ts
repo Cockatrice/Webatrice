@@ -1,4 +1,6 @@
 import './polyfills';
+import type { Setting } from './types/settings';
+import type { SettingDTO } from './services/dexie/DexieDTOs/SettingDTO';
 
 import '@testing-library/jest-dom/vitest';
 
@@ -8,7 +10,7 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
     observe() {}
     unobserve() {}
     disconnect() {}
-  } as any;
+  };
 }
 
 // jsdom doesn't implement Element.scrollIntoView; ScrollToBottomOnChanges uses it.
@@ -36,19 +38,23 @@ vi.mock('dexie', () => {
       equalsIgnoreCase: () => whereTerminator,
     }),
   };
-  const settingsRows = new Map<string, any>();
-  let settingsClass: any;
+  const settingsRows = new Map<string, Setting>();
+  let settingsClass: typeof SettingDTO | undefined;
   let settingsWrites = Promise.resolve<unknown>(undefined);
-  const copySetting = (row: any) => row
-    ? Object.assign(Object.create(settingsClass?.prototype ?? Object.prototype), structuredClone(row))
-    : undefined;
+  const copySetting = (row: Setting | undefined) => {
+    if (!row) {
+      return undefined;
+    }
+    const target: object = Object.create(settingsClass?.prototype ?? Object.prototype);
+    return Object.assign(target, structuredClone(row));
+  };
   const settingsTable = {
     ...fakeTable,
-    mapToClass: (ctor: any) => {
+    mapToClass: (ctor: typeof SettingDTO) => {
       settingsClass = ctor;
     },
     get: (user: string) => Promise.resolve(copySetting(settingsRows.get(user))),
-    put: (row: any) => {
+    put: (row: Setting) => {
       settingsRows.set(row.user, structuredClone(row));
       return Promise.resolve(row.user);
     },
