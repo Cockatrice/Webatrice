@@ -1,5 +1,6 @@
+import { isUint8Array } from 'node:util/types';
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
-import { server } from '@cockatrice/datatrice';
+import { isSerializable, server } from '@cockatrice/datatrice';
 import { ServerInfo_User_UserLevelFlag as Flag } from '@cockatrice/sockatrice/generated';
 
 import { rootReducerMap, shortcuts } from '@app/store';
@@ -11,6 +12,10 @@ const PNG = new Uint8Array([137, 80, 78, 71, 1, 2, 3]);
 function setup(options: { batchSize?: number; intervalMs?: number } = {}) {
   const store = configureStore({
     reducer: combineReducers(rootReducerMap),
+    middleware: (getDefault) => getDefault({
+      // The action reducer's structuredClone creates byte arrays outside Vitest's VM.
+      serializableCheck: { isSerializable: (value: unknown) => isSerializable(value) || isUint8Array(value) },
+    }),
     preloadedState: {
       ...connectedState,
       shortcuts: shortcuts.shortcutsSlice.getInitialState(),
