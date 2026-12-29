@@ -9,6 +9,8 @@ import serviceWorkerPlugin from './scripts/service-worker-plugin.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const srcPath = (...segments: string[]) => path.resolve(__dirname, 'src', ...segments);
 
+const boardStyles = /\/src\/index\.css\?inline(?:&|$)/;
+
 const packageVersion: string = JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')).version;
 function lastCommitDate(): string {
   try {
@@ -32,7 +34,17 @@ function lastCommitDate(): string {
 // (`vitest.integration.config.mts`); tests that need a real browser against a
 // real Servatrice belong in the e2e suite (`playwright.config.ts`).
 export default defineConfig({
-  plugins: [react(), serviceWorkerPlugin()],
+  plugins: [
+    react(),
+    serviceWorkerPlugin(),
+    {
+      name: 'board-motion-styles',
+      configureVitest({ defineCacheKeyGenerator }) {
+        // The disk cache sees index.css alone. Imported CSS and Tailwind's source scan also change its output.
+        defineCacheKeyGenerator(({ id }) => boardStyles.test(id) ? false : undefined);
+      },
+    },
+  ],
   define: {
     __WEBATRICE_VERSION__: JSON.stringify(packageVersion),
     __WEBATRICE_BUILD_DATE__: JSON.stringify(lastCommitDate()),
@@ -150,6 +162,8 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    // Compile the app stylesheet once per run for both board motion specs.
+    css: { include: [boardStyles] },
     environment: 'jsdom',
     // Both sockatrice and datatrice now ship self-contained tsup builds
     // (explicit `.js` extensions on every internal import), so vitest's
