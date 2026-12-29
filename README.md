@@ -101,6 +101,18 @@ Webatrice ships with Google Analytics disabled. To enable it, put your measureme
 
 If your deployment writes `env.js`, switch to `env.json` for releases that ship it. Clear the unused file on upgrades and rollbacks. The [Deploy workflow](.github/workflows/deploy.yml) handles both formats automatically.
 
+## Report a bug or suggest an idea
+
+[Open an issue](https://github.com/Cockatrice/Webatrice/issues/new/choose) and pick a form. You need a GitHub account to submit one, but not to use or test Webatrice. Issues are public, so leave out passwords and private chat.
+
+## How work is planned
+
+[GitHub Issues](https://github.com/Cockatrice/Webatrice/issues) is the shared plan. The current goal is a [milestone](https://github.com/Cockatrice/Webatrice/milestones), and open issues outside it are the backlog.
+
+- **Triage.** Reports from the forms start with `needs triage`. Remove the label once the report is accepted, or close it as a duplicate or as not planned and say why.
+- **Planned work.** Give each piece of planned work an issue, and close it from the pull request with `Closes #123`. Small fixes can go straight to a pull request.
+- **Desktop differences.** [Cockatrice parity](docs/cockatrice-parity.md) records what differs from the desktop client. Link the issue that will close a gap.
+
 ## Further reading
 
 - [Webatrice architecture and conventions](.github/instructions/webatrice.instructions.md)

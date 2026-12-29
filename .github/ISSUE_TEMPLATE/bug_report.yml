@@ -1,0 +1,50 @@
+name: "🐛 Bug report"
+description: Something in Webatrice is broken or behaves unexpectedly
+type: Bug
+labels: ["needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing Webatrice. Reports are public, so leave out passwords, email addresses and private chat.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Say what you expected as well. You can drag screenshots into this box.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?
+      description: List what you did, step by step. If it only happened once, say so.
+      placeholder: |
+        1. Open a game with two players
+        2. Select two cards
+        3. Click ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Webatrice version
+      description: Shown on the sign-in screen and in Settings.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: Firefox 140 on Windows 11
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Where in the app?
+      placeholder: Game board, deck editor, a room ...
+  - type: textarea
+    id: debug-log
+    attributes:
+      label: Debug log
+      description: Optional. Open Debug log from the sign-in screen or the user menu and copy it here. Read it first and remove anything private.
+      render: text

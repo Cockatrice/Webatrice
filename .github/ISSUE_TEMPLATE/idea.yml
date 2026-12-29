@@ -1,0 +1,12 @@
+name: "💭 Idea"
+description: Share a rough thought or an impression from testing
+type: Feature
+labels: ["idea", "needs triage"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's on your mind?
+      description: It doesn't need to be worked out. Say what prompted it if you can.
+    validations:
+      required: true
