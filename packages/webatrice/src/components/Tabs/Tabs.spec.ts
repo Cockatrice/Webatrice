@@ -1,6 +1,6 @@
 import { tabKeyTarget } from '@app/utils';
 
-import { staffTabIds } from './staffTabs';
+import { tabIds } from './tabIds';
 
 describe('tabKeyTarget', () => {
   it('moves with the arrows, wrapping at both ends, and jumps with Home and End', () => {
@@ -17,8 +17,8 @@ describe('tabKeyTarget', () => {
   });
 });
 
-describe('staffTabIds', () => {
+describe('tabIds', () => {
   it('ties each tab to the one panel', () => {
-    expect(staffTabIds('logs', 'game')).toEqual({ tab: 'logs-tab-game', panel: 'logs-panel' });
+    expect(tabIds('logs', 'game')).toEqual({ tab: 'logs-tab-game', panel: 'logs-panel' });
   });
 });

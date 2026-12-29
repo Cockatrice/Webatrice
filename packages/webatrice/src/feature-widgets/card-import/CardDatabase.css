@@ -13,6 +13,14 @@
   gap: 8px;
 }
 
+/* Long labels wrap on a phone instead of running off the side. */
+.cardDatabase-actions button,
+.cardDatabase-note button {
+  height: auto;
+  min-height: 36px;
+  white-space: normal;
+}
+
 .cardDatabase-actions.is-end {
   justify-content: flex-end;
 }
@@ -75,6 +83,11 @@
   height: 360px;
   border: 1px solid rgb(var(--border-strong));
   min-width: 0;
+}
+
+.cardDatabase-setTable .virtual-list {
+  flex: 1;
+  min-height: 0;
 }
 
 .cardDatabase-setRow {

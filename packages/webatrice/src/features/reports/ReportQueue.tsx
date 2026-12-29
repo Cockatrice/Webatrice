@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { BarChart3, Film, Gavel, LogIn, RefreshCw, UserCheck } from 'lucide-react';
 
 import { rooms } from '@cockatrice/datatrice';
-import { Button, IconButton, TextInput } from '@app/components';
+import { Button, IconButton, Tabs, TextInput } from '@app/components';
 import { AlertDialog, PromptDialog } from '@app/dialogs';
-import { StaffConsole, StaffDrawer, StaffHeader, StaffTabs, StaffToolGuard } from '@app/feature-wrappers/staff';
+import { StaffConsole, StaffDrawer, StaffHeader, StaffToolGuard } from '@app/feature-wrappers/staff';
 import { useAppDispatch, useAppSelector } from '@app/store';
 
 import { ReportCategoryTag, ReportStatusBadge } from './components/ReportBadges';
@@ -59,7 +59,7 @@ const ReportQueueContent = () => {
           )}
         />
         {statsShown && <ReportStatsDetails />}
-        <StaffTabs
+        <Tabs
           label={t('Reports.queue.filter')}
           value={q.view}
           onChange={q.setView}

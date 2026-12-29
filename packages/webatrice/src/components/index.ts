@@ -24,6 +24,8 @@ export { CardRelatedLinks, relatedCardKey } from './CardRelatedLinks/CardRelated
 export type { RelatedCardKind, NavigatedCard } from './CardRelatedLinks/CardRelatedLinks';
 export { default as CheckboxField } from './CheckboxField/CheckboxField';
 export { default as SelectField } from './SelectField/SelectField';
+export { Tabs } from './Tabs/Tabs';
+export { tabIds } from './Tabs/tabIds';
 export { default as ScrollToBottomOnChanges } from './ScrollToBottomOnChanges/ScrollToBottomOnChanges';
 export { useMentionCompleter } from './MentionCompleter/useMentionCompleter';
 export type { MentionCompleter, MentionCompleterOptions } from './MentionCompleter/useMentionCompleter';

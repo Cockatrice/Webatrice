@@ -16,7 +16,7 @@ Keep all four packages until nothing imports Material UI, because its styling en
 
 | Package | Declared by | Current use | Alternative and checks |
 |---|---|---|---|
-| `@mui/icons-material` | Webatrice | [Close](../packages/webatrice/src/feature-widgets/card-import/CardImportDialog.tsx) and [four set ordering arrows](../packages/webatrice/src/feature-widgets/card-import/ManageSets.tsx). | Small. Lucide has equivalents. Remove the Vite prebundle entry with the package. Test labels, keyboard operation and disabled states at both ends of the list. |
+| `@mui/icons-material` | Webatrice | Nothing imports it now. | Small. Remove it with its [Vite](../packages/webatrice/vite.config.mts) prebundle entry. |
 | `lucide-react` | Webatrice | Icons throughout the app, including [the game lobby](../packages/webatrice/src/features/game/GameLobby.tsx). | Large. Maintaining our own SVG set would mean checking size, alignment and accessible names across screens. |
 | `@mui/material` | Webatrice | Remaining controls, [dialogs](../packages/webatrice/src/features/game/dialogs/CreateTokenDialog/CreateTokenDialog.tsx) and theme. [ESLint](../packages/webatrice/eslint.config.mjs) requires a separate import path for each component. | Large. Our own controls cover many cases. Check focus and keyboard handling. |
 | `@emotion/react`, `@emotion/styled` | Webatrice | MUI marks both peers optional in the [lockfile](../package-lock.json). Its current engine uses them for theme context, CSS and styled components. [Boot](../packages/webatrice/src/boot.tsx) sets injection order. | Large. Emotion goes with the last Material UI component. Until then, check computed colors and [class overrides](../packages/webatrice/src/styles/mui-overrides.css) in both color schemes. |

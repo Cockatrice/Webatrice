@@ -5,9 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { z } from 'zod';
 
-import Button from '@mui/material/Button';
-
-import { InputField } from '@app/components';
+import { Button, InputField } from '@app/components';
 import { useGridRows } from '@app/hooks';
 import { isValidPictureUrlTemplate, PICTURE_URL_PLACEHOLDERS } from '@app/services';
 
@@ -93,7 +91,7 @@ const CardSourcesSettings = ({ labelId, describedBy }: CardSourcesSettingsProps)
         >
           {t('CardSourcesSettings.button.down')}
         </Button>
-        <Button disabled={selected === null} color="error" onClick={sources.removeSelected}>
+        <Button disabled={selected === null} variant="danger" onClick={sources.removeSelected}>
           {t('CardSourcesSettings.button.remove')}
         </Button>
         <Button onClick={resetAll}>{t('CardSourcesSettings.button.reset')}</Button>

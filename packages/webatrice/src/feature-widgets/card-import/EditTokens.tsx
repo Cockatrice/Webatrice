@@ -3,9 +3,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 
-import Button from '@mui/material/Button';
-
-import { InputField, SelectField } from '@app/components';
+import { Button, InputField, SelectField } from '@app/components';
 import { useGridRows } from '@app/hooks';
 import type { Token } from '@app/services';
 
@@ -96,8 +94,8 @@ const TokenDataForm = ({ token, onSubmit, onRemove }: TokenDataFormProps) => {
         )}
       />
       <div className="cardDatabase-actions">
-        <Button color="error" onClick={onRemove}>{t('EditTokens.button.remove')}</Button>
-        <Button type="submit" variant="contained" disabled={!formState.isDirty || formState.isSubmitting}>
+        <Button variant="danger" onClick={onRemove}>{t('EditTokens.button.remove')}</Button>
+        <Button type="submit" variant="primary" disabled={!formState.isDirty || formState.isSubmitting}>
           {t('EditTokens.button.apply')}
         </Button>
       </div>
@@ -165,9 +163,10 @@ const EditTokens = () => {
               />
             )}
           />
-          <Button type="submit" disabled={editor.loading || isSubmitting}>{t('EditTokens.button.add')}</Button>
+          <Button type="submit" className="self-start" disabled={editor.loading || isSubmitting}>{t('EditTokens.button.add')}</Button>
         </form>
         <Button
+          className="mt-3"
           disabled={editor.tokens.length === 0}
           onClick={() => saveTextFile('TK.xml', editor.exportXml())}
         >

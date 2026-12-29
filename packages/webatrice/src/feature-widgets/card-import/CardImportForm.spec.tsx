@@ -147,9 +147,9 @@ describe('CardImportForm', () => {
   it('shows the loading spinner when loading', () => {
     hoisted.useCardImportForm.mockReturnValue({ ...baseHook, loading: true });
 
-    const { container } = renderWithProviders(<CardImportForm onSubmit={vi.fn()} />);
+    renderWithProviders(<CardImportForm onSubmit={vi.fn()} />);
 
-    expect(container.querySelector('.loading')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
 
   it('forwards dropped files to handleLocalFiles', () => {

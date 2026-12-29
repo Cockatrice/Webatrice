@@ -60,7 +60,7 @@ describe('CardImportDialog', () => {
     const handleClose = vi.fn();
     renderWithProviders(<CardImportDialog isOpen handleClose={handleClose} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'CardImportDialog.close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Common.action.close' }));
     expect(handleClose).toHaveBeenCalled();
   });
 });
