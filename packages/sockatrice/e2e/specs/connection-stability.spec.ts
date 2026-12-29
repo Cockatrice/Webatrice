@@ -13,16 +13,18 @@ import { AuthenticationCommands, WebClient } from '../../dist/index.js';
 import { WebsocketTypes } from '../../dist/types/index.js';
 import { generateUniqueUser, waitForStatus } from '../helpers/e2e-client';
 
-const SOAK_DURATION_MS = 60_000;
+// Servatrice drops a client it has not heard from for 15s, so 40s covers that
+// window more than twice.
+const SOAK_DURATION_MS = 40_000;
 const POLL_INTERVAL_MS = 1_000;
-// 60s soak + 25s login wait + slack. The e2e suite's global testTimeout is
+// 40s soak + 25s login wait + slack. The e2e suite's global testTimeout is
 // 30s, so this per-test override is required (the fast register-and-login
 // spec keeps the default 30s budget).
 const TEST_TIMEOUT_MS = 120_000;
 
 describe('connection-stability', () => {
   it(
-    'holds a logged-in connection for one minute with no reconnects',
+    'holds a logged-in connection well past the idle limit with no reconnects',
     async () => {
       const user = generateUniqueUser();
 
@@ -45,7 +47,7 @@ describe('connection-stability', () => {
       // Keep-alive is asserted *indirectly*: if the client stopped sending
       // pings, Servatrice's max_player_inactivity_time (~15s) would close the
       // connection and flip status away from LOGGED_IN. At the e2e keepalive
-      // of 5s, a 60s hold spans ~12 ping/pong cycles, so "stayed LOGGED_IN
+      // of 5s, a 40s hold spans ~8 ping/pong cycles, so "stayed LOGGED_IN
       // for the whole window" is itself proof that pings kept flowing.
       // (Protocol-level keep-alive correctness is owned by the unit and
       // integration suites; the client never closes on missed pongs.)

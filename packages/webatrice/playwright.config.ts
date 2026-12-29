@@ -39,7 +39,8 @@ export default defineConfig({
     baseURL: BASE_URL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    // Recording every passing test costs 15-50% more CPU, so record the retry.
+    video: 'on-first-retry',
   },
   projects: [
     {
@@ -52,7 +53,13 @@ export default defineConfig({
     },
     {
       name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
+      use: {
+        ...devices['Desktop Safari'],
+        // WebKit paints on an emulated GPU here. The preset's 2x pixels and one
+        // paint thread per core double its CPU use without testing anything more.
+        deviceScaleFactor: 1,
+        launchOptions: { env: { ...process.env, LP_NUM_THREADS: '1' } },
+      },
     },
   ],
   webServer: {
