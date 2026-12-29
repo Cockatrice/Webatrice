@@ -63,6 +63,26 @@ describe('Game board arrangement', () => {
     expect(game.shuffle).toHaveBeenCalled();
   });
 
+  it('keeps the selection through a press on any tray action, and clears it on the empty hand', async () => {
+    await renderBoard();
+    const tray = screen.getByTestId('board-tray');
+    const forest = cardEl(30, 'hand');
+    fireEvent.keyDown(forest, { key: ' ' });
+    expect(forest).toHaveAttribute('data-selected');
+
+    const actions = within(within(tray).getByRole('group', { name: 'Quick actions' })).getAllByRole('button');
+    expect(actions).toHaveLength(6);
+    for (const action of actions) {
+      fireEvent.pointerDown(action, { button: 0 });
+      expect.soft(forest, action.textContent).toHaveAttribute('data-selected');
+      fireEvent.pointerUp(window);
+    }
+
+    fireEvent.pointerDown(within(tray).getByTestId('hand-zone-1'), { button: 0 });
+    expect(forest).not.toHaveAttribute('data-selected');
+    fireEvent.pointerUp(window);
+  });
+
   it('keeps the library, graveyard and exile piles in the tray as menu buttons', async () => {
     await renderBoard();
     const tray = screen.getByTestId('board-tray');

@@ -254,6 +254,11 @@ export class GamePage {
     return board.locator('[data-card][data-zone="battlefield"]');
   }
 
+  async selectedCardIds(): Promise<(string | null)[]> {
+    return this.page.locator('[data-card][data-selected]')
+      .evaluateAll((cards) => cards.map((card) => card.getAttribute('data-card-id')));
+  }
+
   async zoneStackCount(zoneName: PileZone, board: Locator = this.localTray): Promise<number> {
     return Number(await this.zoneStack(zoneName, board).getAttribute('data-pile-count'));
   }
