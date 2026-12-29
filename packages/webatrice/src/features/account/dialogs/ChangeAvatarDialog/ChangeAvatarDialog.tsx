@@ -1,13 +1,11 @@
-import { useMemo, type ChangeEvent } from 'react';
+import { useMemo, useRef, type ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { z } from 'zod';
 
-import Button from '@mui/material/Button';
-import Typography from '@mui/material/Typography';
-
+import { Button } from '@app/components';
 import { DialogShell } from '@app/dialogs';
 
 import { MAX_AVATAR_DIMENSION } from './encodeAvatar';
@@ -32,6 +30,7 @@ interface ChangeAvatarDialogProps {
 
 const ChangeAvatarForm = ({ handleClose }: { handleClose: () => void }) => {
   const { t } = useTranslation();
+  const fileInput = useRef<HTMLInputElement>(null);
   const { preview, pending, decoding, error, pick, submit } = useChangeAvatar(handleClose);
   const resolver = useMemo(() => zodResolver(buildChangeAvatarFormSchema(t)), [t]);
 
@@ -63,25 +62,26 @@ const ChangeAvatarForm = ({ handleClose }: { handleClose: () => void }) => {
       </div>
       <div className="flex items-center justify-between gap-3">
         <span>{t('ChangeAvatarDialog.instructions')}</span>
-        <Button component="label" variant="outlined" disabled={pending}>
+        <Button className="shrink-0" disabled={pending} onClick={() => fileInput.current?.click()}>
           {t('ChangeAvatarDialog.browse')}
-          <input
-            type="file"
-            accept={ACCEPTED_TYPES}
-            hidden
-            disabled={pending}
-            aria-label={t('ChangeAvatarDialog.browse')}
-            onChange={onFileChange}
-          />
         </Button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept={ACCEPTED_TYPES}
+          hidden
+          disabled={pending}
+          aria-label={t('ChangeAvatarDialog.browse')}
+          onChange={onFileChange}
+        />
       </div>
       <span className="text-xs text-text-muted">
         {t('ChangeAvatarDialog.hint', { size: MAX_AVATAR_DIMENSION })}
       </span>
-      {error && <Typography color="error" role="alert">{error}</Typography>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
       <div className="flex justify-end gap-2">
-        <Button onClick={handleClose}>{t('AccountDialogs.label.cancel')}</Button>
-        <Button type="submit" variant="contained" color="primary" disabled={pending || decoding}>
+        <Button variant="quiet" onClick={handleClose}>{t('AccountDialogs.label.cancel')}</Button>
+        <Button type="submit" variant="primary" disabled={pending || decoding}>
           {t('AccountDialogs.label.ok')}
         </Button>
       </div>

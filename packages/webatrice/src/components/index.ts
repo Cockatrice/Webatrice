@@ -21,7 +21,6 @@ export { ManaSymbol, ManaSymbols, SymbolText } from './ManaSymbols/ManaSymbols';
 export { isManaToken, manaCostTokens } from './ManaSymbols/manaTokens';
 export { CardRelatedLinks, relatedCardKey } from './CardRelatedLinks/CardRelatedLinks';
 export type { RelatedCardKind, NavigatedCard } from './CardRelatedLinks/CardRelatedLinks';
-export { default as ThreePaneLayout } from './ThreePaneLayout/ThreePaneLayout';
 export { default as CheckboxField } from './CheckboxField/CheckboxField';
 export { default as SelectField } from './SelectField/SelectField';
 export { default as ScrollToBottomOnChanges } from './ScrollToBottomOnChanges/ScrollToBottomOnChanges';

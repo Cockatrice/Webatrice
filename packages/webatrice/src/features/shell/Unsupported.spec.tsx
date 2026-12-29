@@ -7,7 +7,7 @@ describe('Unsupported', () => {
   it('renders the unsupported-browser message', () => {
     renderWithProviders(<Unsupported />, { preloadedState: disconnectedState });
 
-    expect(screen.getByText('Unsupported.title')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Unsupported.title' })).toBeInTheDocument();
     expect(screen.getByText('Unsupported.subtitle1')).toBeInTheDocument();
     expect(screen.getByText('Unsupported.subtitle2')).toBeInTheDocument();
   });

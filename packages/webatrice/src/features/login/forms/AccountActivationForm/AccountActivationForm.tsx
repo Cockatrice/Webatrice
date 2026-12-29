@@ -3,10 +3,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 
-import Button from '@mui/material/Button';
-import Typography from '@mui/material/Typography';
-
-import { InputField } from '@app/components';
+import { Button, InputField } from '@app/components';
 import { useCommandFailureMessage, useReduxEffect } from '@app/hooks';
 import { server } from '@cockatrice/datatrice';
 import type { WebsocketTypes } from '@cockatrice/sockatrice/types';
@@ -60,12 +57,10 @@ const AccountActivationForm = ({ onSubmit }: AccountActivationFormProps) => {
       </div>
 
       {errorMessage && (
-        <div className="AccountActivationForm-error">
-          <Typography color="error">{errorMessage}</Typography>
-        </div>
+        <p role="alert" className="AccountActivationForm-item text-danger">{errorMessage}</p>
       )}
 
-      <Button className="AccountActivationForm-submit rounded tall" color="primary" variant="contained" type="submit">
+      <Button type="submit" variant="primary" className="w-full">
         {t('AccountActivationForm.label.activate')}
       </Button>
     </form>

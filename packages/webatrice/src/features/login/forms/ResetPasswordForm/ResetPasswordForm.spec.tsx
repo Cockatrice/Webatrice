@@ -150,6 +150,6 @@ describe('ResetPasswordForm', () => {
     act(() => {
       store.dispatch({ type: server.Types.RESET_PASSWORD_FAILED, payload: {} });
     });
-    expect(screen.getByText('ResetPasswordForm.error')).toBeTruthy();
+    expect(screen.getByRole('alert')).toHaveTextContent('ResetPasswordForm.error');
   });
 });

@@ -135,7 +135,7 @@ describe('RegisterForm', () => {
         },
       },
     });
-    expect(screen.getByText('Server says no')).toBeTruthy();
+    expect(screen.getByRole('alert')).toHaveTextContent('Server says no');
   });
 
   // NOTE: the REGISTRATION_REQUIRES_EMAIL → email-required path is not covered

@@ -1,11 +1,8 @@
-import Typography from '@mui/material/Typography';
 import { useTranslation } from 'react-i18next';
 
 import { DialogShell } from '@app/dialogs';
 
 import AccountActivationForm, { AccountActivationFormValues } from '../../forms/AccountActivationForm/AccountActivationForm';
-
-import './AccountActivationDialog.css';
 
 interface AccountActivationDialogProps {
   isOpen: boolean;
@@ -22,9 +19,9 @@ const AccountActivationDialog = ({ handleClose, isOpen, onSubmit }: AccountActiv
       handleClose={handleClose}
       title={t('AccountActivationDialog.title')}
     >
-      <div className="content">
-        <Typography variant='subtitle1'>{ t('AccountActivationDialog.subtitle1') }</Typography>
-        <Typography variant='subtitle1'>{ t('AccountActivationDialog.subtitle2') }</Typography>
+      <div className="mb-5">
+        <p>{t('AccountActivationDialog.subtitle1')}</p>
+        <p>{t('AccountActivationDialog.subtitle2')}</p>
       </div>
 
       <AccountActivationForm onSubmit={onSubmit} />
