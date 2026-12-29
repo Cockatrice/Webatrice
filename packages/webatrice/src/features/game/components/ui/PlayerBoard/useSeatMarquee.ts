@@ -205,9 +205,12 @@ export function useSeatMarquee({ playerId, handRef, stackRef, setSelection, clea
     // "clicked empty background" would clear the marquee selection
     // BEFORE the item's click handler fires, causing the item to
     // rebuild against a stale (null) selection.
+    // The tray's quick actions keep the selection, as their shortcuts and
+    // desktop's menu actions do.
     if (
       target?.closest('[data-card]') ||
       target?.closest('[data-drag-source]') ||
+      target?.closest('[data-tray-action]') ||
       target?.closest('[role="menu"]')
     ) {
       return;

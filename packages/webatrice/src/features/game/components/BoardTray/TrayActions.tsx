@@ -55,6 +55,7 @@ export default function TrayActions() {
           <button
             key={id}
             type="button"
+            data-tray-action
             disabled={disabled}
             onClick={run[id]}
             aria-keyshortcuts={keys.keyShortcuts || undefined}

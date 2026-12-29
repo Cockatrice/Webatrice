@@ -4,6 +4,7 @@ import { expect, test } from '../fixtures/test';
 
 import { GamePage } from '../pages';
 import { registerAndJoinFirstRoom } from '../fixtures/flows';
+import { t } from '../fixtures/i18n';
 import { randomSuffix } from '../fixtures/users';
 
 // Single-player flow exercising BULK card actions against real Servatrice — the
@@ -57,6 +58,56 @@ test('bulk tap and bulk move act on every selected battlefield card', async ({ n
   await game.moveViaCardMenu(game.cardsOnBoard().last(), 'grave');
   await expect.poll(() => game.zoneStackCount('grave')).toBe(2);
   await expect(game.cardsOnBoard()).toHaveCount(0);
+
+  await game.leaveGame();
+});
+
+test('clicking Roll Die in the tray keeps the selected cards, as Ctrl+I does', async ({ newContext }) => {
+  test.setTimeout(180_000);
+  const page = await (await newContext()).newPage();
+  const session = await registerAndJoinFirstRoom(page);
+
+  await session.rooms.createGame(`roll-${randomSuffix()}`, { maxPlayers: 1 });
+  const game = new GamePage(page);
+  await game.loadDeck(DECK_PATH);
+  await game.setReady();
+  await game.waitForBoard();
+  for (let onBoard = 1; onBoard <= 3; onBoard++) {
+    await game.drawCard();
+    await game.playCardFromHand('Forest');
+    await expect(game.cardsOnBoard()).toHaveCount(onBoard);
+  }
+
+  // Leave one card out, so the check covers which cards stay selected, not only how many.
+  // The three Forests share a stack that shows only each card's corner.
+  const corner = { x: 6, y: 6 };
+  await game.cardsOnBoard().nth(2).click({ position: corner });
+  await game.cardsOnBoard().nth(0).click({ position: corner, modifiers: ['Control'] });
+  const selected = await game.selectedCardIds();
+  expect(selected).toHaveLength(2);
+
+  const rollDie = game.localTray.getByRole('button', { name: t('BoardTray.action.rollDie') });
+  const dialog = page.getByRole('dialog', { name: t('RollDieDialog.title') });
+  const openers = [() => rollDie.click(), () => page.keyboard.press('Control+i')];
+  const closers = [
+    () => page.keyboard.press('Escape'),
+    () => dialog.getByRole('button', { name: t('Common.action.cancel') }).click(),
+  ];
+  for (const open of openers) {
+    for (const close of closers) {
+      await open();
+      await expect(dialog).toBeVisible();
+      expect(await game.selectedCardIds()).toEqual(selected);
+      await close();
+      await expect(dialog).toBeHidden();
+      await expect(rollDie).toBeFocused();
+      expect(await game.selectedCardIds()).toEqual(selected);
+    }
+  }
+
+  // A press on the empty board still clears the selection.
+  await game.localBoard.locator('[data-battlefield-owner]').click({ position: { x: 4, y: 4 } });
+  await expect.poll(() => game.selectedCardIds()).toEqual([]);
 
   await game.leaveGame();
 });
