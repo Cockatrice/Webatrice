@@ -5,6 +5,7 @@ These texts were translated by AI, not by a person. They fill gaps so that playe
 **How they are made.** One AI translates from our English, using a guide to the wording and Magic terms of that language. A second AI checks the result. A text goes in only when both are confident it is right. Anything doubtful stays in English. Nobody who speaks the language has checked them unless a line below says so.
 
 - French (`fr.json`): December 2026. Reviewed in full by a second AI, with a last pass by a third for consistent terms. It also corrects mistakes in the French from Transifex and desktop.
+- German (`de.json`): December 2026. Made and reviewed the same way, with corrections to the German from Transifex and desktop.
 
 **When they are used.** For each text the app takes the first of these that exists:
 
