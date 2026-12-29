@@ -1,8 +1,10 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { IntlMessageFormat } from 'intl-messageformat';
-import { describe, expect, it } from 'vitest';
-import { matchTranslations, readMessages, tidy } from './import-desktop-translations.mjs';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { flatten, importTranslations, matchesKey, matchTranslations, readMessages, tidy } from './import-desktop-translations.mjs';
 
 const NO_RULES = { skip: {}, wrongOnDesktop: {}, context: {} };
 const message = (english, text, context = 'Menu') => ({ english, text, context });
@@ -76,11 +78,73 @@ describe('matchTranslations', () => {
   });
 });
 
+describe('importTranslations', () => {
+  let root;
+  const write = (file, json) => {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), JSON.stringify(json));
+  };
+  const state = () => Object.fromEntries(readdirSync(path.join(root, 'desktop-translations')).sort()
+    .map((file) => [file, JSON.parse(readFileSync(path.join(root, 'desktop-translations', file), 'utf8'))]));
+  // Desktop at a new commit, where each language says "<language> new" unless told otherwise.
+  const desktop = (answers = {}) => async (url) => {
+    if (url.includes('/commits/')) {
+      return JSON.stringify({ sha: 'new' });
+    }
+    const [, app, language] = /(cockatrice|oracle)_(\w+)\.ts$/.exec(url);
+    const answer = `${app}_${language}` in answers ? answers[`${app}_${language}`] : `${language} new`;
+    if (answer instanceof Error) {
+      throw answer;
+    }
+    const save = `<message><source>Save</source><translation>${answer}</translation></message>`;
+    return answer && `<TS><context><name>Menu</name>${save}</context></TS>`;
+  };
+  const gone = (language) => ({ [`cockatrice_${language}`]: undefined, [`oracle_${language}`]: undefined });
+
+  beforeEach(() => {
+    root = mkdtempSync(path.join(os.tmpdir(), 'webatrice-import-'));
+    write('src/i18n-default.json', { Deck: { save: 'Save' } });
+    ['de', 'en_US', 'fr', 'tok'].forEach((language) => write(`public/locales/${language}/translation.json`, {}));
+    write('desktop-translations/rules.json', NO_RULES);
+    write('desktop-translations/source.json', { commit: 'old', texts: { 'Deck.save': 'Save' } });
+    ['de', 'fr'].forEach((language) => write(`desktop-translations/${language}.json`, { 'Deck.save': `${language} old` }));
+  });
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it('updates every language and the recorded commit together', async () => {
+    const report = await importTranslations(root, 'master', desktop(gone('tok')));
+    expect(state()).toMatchObject({
+      'de.json': { 'Deck.save': 'De new' }, 'fr.json': { 'Deck.save': 'Fr new' }, 'source.json': { commit: 'new' },
+    });
+    expect(report).toContain('tok: not on desktop');
+  });
+
+  it.each([
+    ['a later download fails', { ...gone('tok'), cockatrice_fr: new Error('503') }, /503/],
+    ['a later file is cut short', { ...gone('tok'), cockatrice_fr: '</translation>' }, /./],
+    ['a language is gone from desktop', { ...gone('tok'), ...gone('fr') }, /cockatrice_fr\.ts or \S*oracle_fr\.ts, but fr was/],
+    ['one of its files is gone', { ...gone('tok'), oracle_fr: undefined }, /has no oracle\/translations\/oracle_fr\.ts, but fr/],
+  ])('changes nothing when %s', async (_, answers, message) => {
+    const before = state();
+    await expect(importTranslations(root, 'master', desktop(answers))).rejects.toThrow(message);
+    expect(state()).toEqual(before);
+  });
+});
+
 describe('the imported translations', () => {
   const read = (file) => JSON.parse(readFileSync(new URL(`../desktop-translations/${file}`, import.meta.url), 'utf8'));
   const files = readdirSync(new URL('../desktop-translations', import.meta.url))
     .filter((file) => !['rules.json', 'source.json'].includes(file));
   const { commit, texts } = read('source.json');
+
+  it('has no rule for a key that is gone', () => {
+    const { skip, wrongOnDesktop, context } = read('rules.json');
+    const patterns = [skip, ...Object.values(wrongOnDesktop)].flatMap((reasons) => Object.values(reasons).flat())
+      .concat(Object.keys(context));
+    const keys = Object.keys(flatten(JSON.parse(readFileSync(new URL('../src/i18n-default.json', import.meta.url), 'utf8'))));
+    const unmatched = patterns.filter((pattern) => !keys.some((key) => matchesKey(pattern, key)));
+    expect(unmatched, 'Rename these in desktop-translations/rules.json, or remove them if the text is gone').toEqual([]);
+  });
 
   it('records the desktop commit', () => {
     expect(commit).toMatch(/^[0-9a-f]{40}$/);

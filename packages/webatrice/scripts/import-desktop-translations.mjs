@@ -46,7 +46,7 @@ export function tidy(text, english, language) {
     + (ending === '.' && /[?!？！]$/.test(words) ? '' : local);
 }
 
-const matchesKey = (pattern, key) => new RegExp(`^${pattern.replaceAll('.', '\\.').replaceAll('*', '.+')}$`).test(key);
+export const matchesKey = (pattern, key) => new RegExp(`^${pattern.replaceAll('.', '\\.').replaceAll('*', '.+')}$`).test(key);
 
 // Several words identical to the English were marked finished on desktop without being translated.
 const isCopy = ({ english, text }) => /\s/.test(wording(english)) && sameWording(english) === sameWording(text);
@@ -104,44 +104,57 @@ async function download(url) {
   return response.text();
 }
 
-async function main() {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Writes nothing until every language has been read, so a failed import can't leave a mix of desktop versions.
+export async function importTranslations(root, ref, fetchText = download) {
   const directory = path.join(root, 'desktop-translations');
   const read = (file) => JSON.parse(readFileSync(path.join(directory, file), 'utf8'));
-  const write = (file, json) => writeFileSync(path.join(directory, file), `${JSON.stringify(json, null, 2)}\n`);
   const previous = existsSync(path.join(directory, 'source.json')) ? read('source.json') : { texts: {} };
-  const ref = process.argv[2] ?? previous.commit;
-  const { sha: commit } = JSON.parse(await download(`https://api.github.com/repos/${PROJECT}/commits/${ref}`));
+  const { sha: commit } = JSON.parse(await fetchText(`https://api.github.com/repos/${PROJECT}/commits/${ref ?? previous.commit}`));
   const english = flatten(JSON.parse(readFileSync(path.join(root, 'src/i18n-default.json'), 'utf8')));
   const rules = read('rules.json');
+  const imported = {};
   const matched = {};
+  const report = [];
   for (const language of readdirSync(path.join(root, 'public/locales')).filter((name) => name !== 'en_US')) {
-    const files = await Promise.all(FILES.map((file) =>
-      download(`https://raw.githubusercontent.com/${PROJECT}/${commit}/${file}_${language}.ts`)));
-    if (files.every((file) => file === undefined)) {
-      console.log(`${language}: not on desktop`);
+    const names = FILES.map((file) => `${file}_${language}.ts`);
+    const files = await Promise.all(names.map((name) =>
+      fetchText(`https://raw.githubusercontent.com/${PROJECT}/${commit}/${name}`)));
+    const missing = names.filter((_, index) => files[index] === undefined);
+    if (missing.length && existsSync(path.join(directory, `${language}.json`))) {
+      throw new Error(`Desktop ${commit} has no ${missing.join(' or ')}, but ${language} was imported before. `
+        + `Nothing was changed. To drop the language, delete desktop-translations/${language}.json first.`);
+    }
+    if (missing.length === names.length) {
+      report.push(`${language}: not on desktop`);
       continue;
     }
     const { texts, contexts, leftOut } = matchTranslations(english, files.filter(Boolean).flatMap(readMessages), language, rules);
-    write(`${language}.json`, texts);
+    imported[language] = texts;
     Object.assign(matched, contexts);
-    console.log(`${language}: ${Object.keys(texts).length} texts. Left out: ${Object.entries(leftOut)
+    report.push(`${language}: ${Object.keys(texts).length} texts. Left out: ${Object.entries(leftOut)
       .map(([reason, keys]) => `${keys.length} ${reason}`).join(', ')}`);
   }
   const keys = Object.keys(english).filter((key) => key in matched);
-  write('source.json', {
+  const source = {
     project: `https://github.com/${PROJECT}`,
     commit,
     license: 'GPL-2.0',
     files: FILES.map((file) => `${file}_<language>.ts`),
     texts: Object.fromEntries(keys.map((key) => [key, english[key]])),
-  });
+  };
+  for (const [name, json] of Object.entries({ ...imported, source })) {
+    writeFileSync(path.join(directory, `${name}.json`), `${JSON.stringify(json, null, 2)}\n`);
+  }
   const added = keys.filter((key) => previous.texts[key] !== english[key]);
-  console.log(`${added.length} new matches. Check that each means the same on desktop, and read the changed translations.`
-    + ' List any that are wrong in desktop-translations/rules.json.');
-  added.forEach((key) => console.log(`  ${key} | ${english[key]} | ${matched[key].join(', ')}`));
+  return [
+    ...report,
+    `${added.length} new matches. Check that each means the same on desktop, and read the changed translations.`
+      + ' List any that are wrong in desktop-translations/rules.json.',
+    ...added.map((key) => `  ${key} | ${english[key]} | ${matched[key].join(', ')}`),
+  ];
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  await main();
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  console.log((await importTranslations(root, process.argv[2])).join('\n'));
 }
