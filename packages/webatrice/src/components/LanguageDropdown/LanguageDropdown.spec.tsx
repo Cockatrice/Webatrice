@@ -1,13 +1,15 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { Language, LanguageNative } from '@app/types';
+import { incompleteLanguages } from '../../../scripts/incomplete-languages.mjs';
 import LanguageDropdown from './LanguageDropdown';
 
 const mockChoose = vi.fn();
+let mockCurrent = Language.en_US;
 
 vi.mock('@app/hooks', async (importOriginal) => ({
   ...await importOriginal<typeof import('@app/hooks')>(),
-  useLanguagePreference: () => ({ current: Language.en_US, choose: mockChoose }),
+  useLanguagePreference: () => ({ current: mockCurrent, choose: mockChoose }),
 }));
 
 vi.mock('react-i18next', () => ({
@@ -16,6 +18,11 @@ vi.mock('react-i18next', () => ({
 
 describe('LanguageDropdown', () => {
   const open = () => fireEvent.click(screen.getByRole('combobox', { name: 'Common.languagePicker' }));
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    mockCurrent = Language.en_US;
+  });
 
   test('offers every shipped catalogue under its native name', () => {
     render(<LanguageDropdown />);
@@ -44,5 +51,51 @@ describe('LanguageDropdown', () => {
     fireEvent.click(screen.getByRole('option', { name: /English - US/ }));
 
     expect(mockChoose).not.toHaveBeenCalled();
+  });
+
+  test('labels exactly the languages whose shipped files lack a text', () => {
+    render(<LanguageDropdown />);
+    open();
+
+    const labelled = Object.values(Language).filter((language) =>
+      screen.getByRole('option', { name: new RegExp(LanguageNative[language]) }).textContent?.includes('Common.languageIncomplete'));
+    expect(labelled.sort()).toEqual(incompleteLanguages(process.cwd()));
+    expect(labelled).not.toContain(Language.en_US);
+  });
+
+  test('reads the label out with the option and leaves complete languages plain', () => {
+    vi.stubGlobal('__INCOMPLETE_LANGUAGES__', [Language.de]);
+    render(<LanguageDropdown />);
+    open();
+
+    expect(screen.getByRole('option', { name: 'Deutsch (Common.languages.de) Common.languageIncomplete' })).toBeInTheDocument();
+    expect(screen.getByText('Common.languageIncomplete')).toBeVisible();
+    expect(screen.getByRole('option', { name: 'Polski (Common.languages.pl)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'English - US (Common.languages.en_US)' })).toBeInTheDocument();
+  });
+
+  test('says when the current language is incomplete while closed, until its file is complete', () => {
+    vi.stubGlobal('__INCOMPLETE_LANGUAGES__', [Language.de]);
+    mockCurrent = Language.de;
+    const { rerender } = render(<LanguageDropdown />);
+    const field = screen.getByRole('combobox', { name: 'Common.languagePicker' });
+    expect(field).toHaveTextContent('Deutsch (Common.languages.de), Common.languageIncomplete');
+
+    vi.stubGlobal('__INCOMPLETE_LANGUAGES__', []);
+    rerender(<LanguageDropdown key="complete" />);
+    expect(screen.getByRole('combobox', { name: 'Common.languagePicker' })).toHaveTextContent(/^Deutsch \(Common\.languages\.de\)$/);
+  });
+
+  test('still jumps to an incomplete language by its name', () => {
+    vi.stubGlobal('__INCOMPLETE_LANGUAGES__', [Language.pl]);
+    render(<LanguageDropdown />);
+    open();
+
+    const field = screen.getByRole('combobox', { name: 'Common.languagePicker' });
+    for (const key of 'pol') {
+      fireEvent.keyDown(field, { key });
+    }
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(mockChoose).toHaveBeenCalledWith(Language.pl);
   });
 });

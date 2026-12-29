@@ -4,6 +4,7 @@
 declare const __WEBATRICE_VERSION__: string;
 declare const __WEBATRICE_BUILD_DATE__: string;
 declare const __WEBATRICE_COMMIT__: string;
+declare const __INCOMPLETE_LANGUAGES__: readonly string[];
 declare const __SOUND_ALIASES__: Readonly<Record<string, string>>;
 
 // Ambient globals. This file has no imports/exports, so it's already global

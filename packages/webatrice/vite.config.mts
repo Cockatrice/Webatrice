@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { incompleteLanguages } from './scripts/incomplete-languages.mjs';
 import serviceWorkerPlugin, { soundAliases } from './scripts/service-worker-plugin.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -46,6 +47,7 @@ export default defineConfig({
     },
   ],
   define: {
+    __INCOMPLETE_LANGUAGES__: JSON.stringify(incompleteLanguages(__dirname)),
     __SOUND_ALIASES__: JSON.stringify(soundAliases(path.join(__dirname, 'public'))),
     __WEBATRICE_VERSION__: JSON.stringify(packageVersion),
     __WEBATRICE_BUILD_DATE__: JSON.stringify(lastCommit('%cd')),
