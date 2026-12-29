@@ -4,6 +4,7 @@ import { isModalOpen } from '@app/hooks';
 
 import { focusPastZone } from '../components/ui/SeatCard/useCardFocus';
 import type { GameBoardLayout } from './useGameBoardLayout';
+import { isFocusLost, useFocusHome } from './useFocusHome';
 
 const BOARD_SURFACE = '[data-game-board], [data-testid="board-tray"]';
 const CARD = '[data-card-id]';
@@ -15,34 +16,20 @@ interface BoardFocusArgs {
   readOnly: boolean;
 }
 
-function isFocusLost(active: Element | null): boolean {
-  return active == null || active === document.body || active.matches('main');
-}
-
 // F6 leaves from here: anywhere on the board Tab can't leave, as it means Next Phase there.
 function isBoardSurface(active: Element): active is HTMLElement {
   return active instanceof HTMLElement && active.tabIndex < 0 && active.closest(BOARD_SURFACE) != null;
 }
 
 /**
- * Puts a player who would otherwise have no focus on their own battlefield when the board appears, and lets F6 and
- * Shift+F6 leave the board or a lost focus. Watchers have no seat, so they land on the one drawn nearest them.
+ * Puts a player who would otherwise have no focus on their own battlefield, and lets F6 and Shift+F6 leave the board or
+ * a lost focus. Watchers, and players who have conceded, have no seat, so they land on the one drawn nearest them.
  */
 export function useBoardFocus({ gameId, boardRef, layout, readOnly }: BoardFocusArgs): void {
   const landingId = (layout.cells.find((cell) => cell.isLocal) ?? layout.cells[0])?.playerId;
   const landingIdRef = useRef(landingId);
   landingIdRef.current = landingId;
-  const shownGameId = landingId == null ? undefined : gameId;
-
-  useEffect(() => {
-    if (shownGameId == null) {
-      return;
-    }
-    // The page is replaced with the game, tabs included, so focus on the tab that opened it is lost too.
-    if (isFocusLost(document.activeElement) && !isModalOpen()) {
-      landing(boardRef.current, landingIdRef.current)?.focus({ preventScroll: true });
-    }
-  }, [shownGameId, boardRef]);
+  useFocusHome(landingId == null ? undefined : gameId, () => landing(boardRef.current, landingIdRef.current));
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

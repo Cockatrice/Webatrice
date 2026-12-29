@@ -1,11 +1,12 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
-import { StrictMode } from 'react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { StrictMode, useState } from 'react';
 import { create } from '@bufbuild/protobuf';
 import { Link, Route, Routes } from 'react-router-dom';
 import { games } from '@cockatrice/datatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
 import { Event_GameStateChangedSchema } from '@cockatrice/sockatrice/generated';
 
+import { AlertDialog } from '@app/dialogs';
 import { ShortcutProvider } from '@app/feature-widgets/shortcuts';
 import { shortcuts } from '@app/store';
 import { RouteEnum } from '@app/types';
@@ -153,6 +154,97 @@ describe('focus when the board appears', () => {
       fireEvent.click(other);
     });
     expect(battlefieldEl(2)).toHaveFocus();
+  });
+});
+
+describe('focus when what had it goes', () => {
+  const CAROL = { playerId: 3, name: 'Carol', deckCount: 40 };
+  const three = { seats: [...SPEC.seats, CAROL] };
+  type Store = Awaited<ReturnType<typeof renderRoutes>>['store'];
+  const concede = (store: Store, playerId: number) => act(async () => {
+    const { players, seatOrder } = store.getState().games.games[1];
+    const player = players[playerId];
+    store.dispatch(games.Actions.gamePlayersReplaced({
+      gameId: 1,
+      players: { ...players, [playerId]: { ...player, properties: { ...player.properties, conceded: true } } },
+      order: seatOrder,
+    }));
+  });
+  const settle = () => act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+
+  it.each([
+    ['their own, landing where a watcher would', 1, 2],
+    ['another player\'s, landing on their own', 2, 1],
+  ])('leaves a battlefield whose player concedes: %s', async (_label, conceding, landing) => {
+    const { store, sent } = await renderRoutes(three);
+    act(() => battlefieldEl(conceding).focus());
+    await concede(store, conceding);
+    await waitFor(() => expect(battlefieldEl(landing)).toHaveFocus());
+    expect(sent()).toEqual([]);
+  });
+
+  it('stays in chat, and on nothing after a click on an empty part of the page', async () => {
+    const { store } = await renderRoutes(three);
+    act(() => battlefieldEl(2).focus());
+    act(() => chat().focus());
+    await concede(store, 2);
+    await settle();
+    expect(chat()).toHaveFocus();
+
+    act(() => battlefieldEl(1).focus());
+    await act(async () => battlefieldEl(1).blur());
+    await concede(store, 1);
+    await settle();
+    expect(document.body).toHaveFocus();
+  });
+
+  it('goes to the lobby when the game ends', async () => {
+    const { store } = await renderRoutes();
+    await act(async () => {
+      store.dispatch(games.Actions.gameStateChanged({
+        gameId: 1, data: create(Event_GameStateChangedSchema, { gameStarted: false }),
+      }));
+    });
+    expect(screen.getByTestId('game-lobby')).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveFocus();
+  });
+
+  it('comes to the battlefield when a dialog that was open as the game appeared closes', async () => {
+    let close!: () => void;
+    function Notice() {
+      const [isOpen, setOpen] = useState(true);
+      close = () => setOpen(false);
+      return <AlertDialog isOpen={isOpen} title="Restart soon" message="" onDismiss={close} />;
+    }
+    const { start } = await renderRoutes({ started: false }, { outside: <Notice /> });
+    await start();
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: /OK/ })).toHaveFocus();
+    await act(async () => close());
+    await waitFor(() => expect(battlefieldEl(1)).toHaveFocus());
+  });
+
+  it('waits for a dialog that is still returning focus to its opener', async () => {
+    let open!: (next: boolean) => void;
+    function Notice() {
+      const [isOpen, setOpen] = useState(false);
+      open = setOpen;
+      return <AlertDialog isOpen={isOpen} title="Restart soon" message="" onDismiss={() => setOpen(false)} />;
+    }
+    await renderRoutes({}, { outside: <Notice /> });
+    act(() => chat().focus());
+    await act(async () => open(true));
+    expect(chat()).not.toHaveFocus();
+    // React can take a dialog out of the page some time before it runs the effect that returns focus.
+    const layer = screen.getByRole('dialog').closest('[data-modal-layer]')!;
+    layer.remove();
+    await settle();
+    expect(document.body).toHaveFocus();
+    document.body.append(layer);
+    await act(async () => open(false));
+    await settle();
+    expect(chat()).toHaveFocus();
   });
 });
 
