@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { incompleteLanguages } from './incomplete-languages.mjs';
-import shippedLocalesPlugin, { shippedLocale } from './shipped-locales.mjs';
+import shippedLocalesPlugin, { localeVersion, shippedLocale, shippedLocaleVersions } from './shipped-locales.mjs';
 
 describe('shipped locales', () => {
   let root;
@@ -43,6 +43,14 @@ describe('shipped locales', () => {
     expect(incompleteLanguages(root)).toEqual(['fr', 'tok']);
   });
 
+  it('gives a language a new version when its shipped text changes, and leaves the others alone', async () => {
+    const before = shippedLocaleVersions(root);
+    await write('src/i18n-default.json', { Deck: { save: 'Save changes', open: 'Open deck' }, Help: 'Help' });
+    const after = shippedLocaleVersions(root);
+    expect(after.fr).not.toBe(before.fr);
+    expect(after.tok).toBe(before.tok);
+  });
+
   it('ships the same file from a build and the dev server', async () => {
     await write('build/locales/fr/translation.json', {});
     await write('build/locales/tok/translation.json', {});
@@ -51,6 +59,7 @@ describe('shipped locales', () => {
     await plugin.writeBundle({ dir: path.join(root, 'build') });
     const built = await readFile(path.join(root, 'build/locales/fr/translation.json'), 'utf8');
     expect(JSON.parse(built)).toEqual(shippedLocale(root, 'fr'));
+    expect(localeVersion(built)).toBe(shippedLocaleVersions(root).fr);
 
     let serve;
     plugin.configureServer({ middlewares: { use: (handler) => {

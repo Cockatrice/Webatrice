@@ -4,6 +4,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
+import { localeVersion } from './shipped-locales.mjs';
 
 export async function listFiles(directory, prefix = '') {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -37,12 +38,27 @@ export function soundAliases(directory) {
   return aliases;
 }
 
+const LOCALE_FILE = /^locales\/([^/]+)\/translation\.json$/;
+
+export function localeVersions(directory) {
+  const locales = path.join(directory, 'locales');
+  return Object.fromEntries((existsSync(locales) ? readdirSync(locales).sort() : [])
+    .map((language) => [language, localeVersion(readFileSync(path.join(locales, language, 'translation.json')))]));
+}
+
+// Must be the exact URL the app requests, or the preloaded copy is never used.
+export function precacheUrl(base, file, versions) {
+  const language = LOCALE_FILE.exec(file)?.[1];
+  return `${base}${file}${language ? `?v=${versions[language]}` : ''}`;
+}
+
 export function shouldPrecache(file, aliases = {}) {
   if (Object.hasOwn(aliases, file)) {
     return false;
   }
-  // The worker keeps a language's file once it's used, so players only download their own.
-  return file === 'index.html' || /\.(?:js|css|woff2?|ttf|otf|mp3|ogg|wav)$/i.test(file);
+  return file === 'index.html'
+    || /\.(?:js|css|woff2?|ttf|otf|mp3|ogg|wav)$/i.test(file)
+    || LOCALE_FILE.test(file);
 }
 
 export default function serviceWorkerPlugin() {
@@ -67,6 +83,10 @@ export default function serviceWorkerPlugin() {
       if (JSON.stringify(aliases) !== (config.define?.__SOUND_ALIASES__ ?? '{}')) {
         throw new Error('Built sounds do not match the playback URLs used by the app');
       }
+      const versions = localeVersions(directory);
+      if (JSON.stringify(versions) !== (config.define?.__LOCALE_VERSIONS__ ?? '{}')) {
+        throw new Error('Built language files do not match the versions the app asks for');
+      }
       const precache = files.filter((file) => shouldPrecache(file, aliases));
       let bytes = 0;
       for (const file of files) {
@@ -79,7 +99,7 @@ export default function serviceWorkerPlugin() {
       const manifest = {
         base, hash: hash.digest('hex').slice(0, 16), bytes,
         soundAliases: aliases,
-        precache: precache.map((file) => `${base}${file}`),
+        precache: precache.map((file) => precacheUrl(base, file, versions)),
         publicFiles: files.filter((file) => !file.startsWith('assets/') && file !== 'index.html')
           .map((file) => `${base}${file}`),
       };

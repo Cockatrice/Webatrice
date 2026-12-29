@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -29,6 +30,17 @@ export function shippedLocale(root, language) {
   return locale;
 }
 
+const shippedText = (root, language) => JSON.stringify(shippedLocale(root, language));
+const shippedLanguages = (root) => readdirSync(path.join(root, 'public/locales'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+
+export const localeVersion = (content) => createHash('sha256').update(content).digest('hex').slice(0, 8);
+
+// The app asks for each language file by this version, and the service worker preloads the same URL.
+export function shippedLocaleVersions(root) {
+  return Object.fromEntries(shippedLanguages(root).map((language) => [language, localeVersion(shippedText(root, language))]));
+}
+
 export default function shippedLocalesPlugin() {
   let config;
   return {
@@ -44,16 +56,13 @@ export default function shippedLocalesPlugin() {
           return;
         }
         response.setHeader('Content-Type', 'application/json');
-        response.end(JSON.stringify(shippedLocale(config.root, language)));
+        response.end(shippedText(config.root, language));
       });
     },
     // Vite has copied public/ by now, and the service worker reads the result later, in closeBundle.
     async writeBundle({ dir }) {
-      const languages = readdirSync(path.join(config.root, 'public/locales'));
-      await Promise.all(languages.map((language) => writeFile(
-        path.join(dir, `locales/${language}/translation.json`),
-        JSON.stringify(shippedLocale(config.root, language)),
-      )));
+      await Promise.all(shippedLanguages(config.root).map((language) =>
+        writeFile(path.join(dir, `locales/${language}/translation.json`), shippedText(config.root, language))));
     },
   };
 }

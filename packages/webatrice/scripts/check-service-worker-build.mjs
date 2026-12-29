@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { listFiles, shouldPrecache, soundAliases } from './service-worker-plugin.mjs';
+import { listFiles, localeVersions, precacheUrl, shouldPrecache, soundAliases } from './service-worker-plugin.mjs';
 
 export async function checkServiceWorkerBuild(directory, base) {
   const manifest = JSON.parse(await readFile(path.join(directory, 'sw-manifest.json'), 'utf8'));
@@ -12,13 +12,15 @@ export async function checkServiceWorkerBuild(directory, base) {
     .filter((file) => !['sw.js', 'sw-manifest.json', 'env.json'].includes(file));
   const aliases = soundAliases(directory);
   assert.deepEqual(manifest.soundAliases, aliases);
-  assert.deepEqual(manifest.precache, files.filter((file) => shouldPrecache(file, aliases)).map((file) => `${base}${file}`));
+  const versions = localeVersions(directory);
+  assert.deepEqual(manifest.precache, files.filter((file) => shouldPrecache(file, aliases))
+    .map((file) => precacheUrl(base, file, versions)));
   assert.deepEqual(manifest.publicFiles, files.filter((file) => !file.startsWith('assets/') && file !== 'index.html')
     .map((file) => `${base}${file}`));
   let bytes = 0;
   for (const url of manifest.precache) {
     assert.ok(url.startsWith(base));
-    bytes += (await readFile(path.join(directory, url.slice(base.length)))).byteLength;
+    bytes += (await readFile(path.join(directory, url.slice(base.length).split('?')[0]))).byteLength;
     assert.ok(worker.includes(url), `Worker is missing ${url}`);
   }
   assert.equal(manifest.bytes, bytes);

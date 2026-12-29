@@ -9,7 +9,8 @@ class I18nBackend {
     namespace: string,
     callback: (error: unknown, data: unknown) => void,
   ) {
-    fetch(`${I18nBackend.BASE_URL}/${language}/${namespace}.json`)
+    // The version changes with the file, so an older service worker can't answer with the file it kept for an older app.
+    fetch(`${I18nBackend.BASE_URL}/${language}/${namespace}.json?v=${__LOCALE_VERSIONS__[language]}`)
       .then(resp => (resp.ok ? resp.json() : {}))
       .then(json => callback(null, json))
       .catch(error => callback(error, null));
