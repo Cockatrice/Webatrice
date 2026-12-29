@@ -179,8 +179,9 @@ jobs:
       - name: Datatrice integration tests
         run: npm run -w @cockatrice/datatrice test:integration:coverage
 
-  # The app has no coverage threshold and collecting coverage nearly doubles its
-  # test time, so CI runs the same specs without it. Use `test:coverage` locally.
+  # The app has no coverage threshold to enforce and collecting coverage makes
+  # these specs 30-45% slower, so CI runs them without it. The libraries, which
+  # do have thresholds, keep it.
   app-unit:
     name: App unit tests (${{ matrix.shard }}/2)
     needs: [changes]
@@ -285,7 +286,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { browser: chromium }
+          - { browser: chromium, part: ' 1/2', args: '--shard=1/2' }
+          - { browser: chromium, part: ' 2/2', args: '--shard=2/2', layouts: true }
           - { browser: firefox, part: ' 1/2', args: '--shard=1/2' }
           - { browser: firefox, part: ' 2/2', args: '--shard=2/2' }
           - { browser: webkit, part: ' 1/2', args: '--shard=1/2' }
@@ -343,7 +345,7 @@ jobs:
           docker compose -p webatrice-e2e logs --no-color || true
 
       - name: Check representative layouts
-        if: success() && matrix.browser == 'chromium'
+        if: matrix.layouts
         run: npm run -w @cockatrice/webatrice test:layout -- --project=chromium --grep @smoke
 
       - name: Upload Playwright report on failure
