@@ -58,7 +58,7 @@ A returning player with Auto Connect and a saved login may see a [read-only Home
 ## Further reading
 
 - The [services guide](services.md) lists external requests, the data sent and failure handling.
-- The [dependency register](dependencies.md) covers package roles and trade-offs, including [Material UI](dependencies.md#material-ui).
+- The [dependency register](dependencies.md) covers package roles and trade-offs, including [our own controls](dependencies.md#our-own-controls).
 - [Build and automation](automation.md) covers protocol generation, tests, [Dependabot](automation.md#dependabot), releases and deployment.
 
 ## Rendering the diagrams

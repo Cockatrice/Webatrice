@@ -17,9 +17,7 @@ export interface DialogShellProps {
   className?: string;
   contentClassName?: string;
   /** Tailwind max-width class, e.g. "max-w-lg". Defaults to "max-w-md"
-   *  so login / small-form dialogs sit around 448px wide. Callers who
-   *  want the pre-redo `xs`/`sm`/`md` breakpoints should pass the
-   *  matching Tailwind class. */
+   *  so login / small-form dialogs sit around 448px wide. */
   maxWidth?: string;
   returnFocusTo?: ReturnFocusTo;
 }

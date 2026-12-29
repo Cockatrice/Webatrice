@@ -100,11 +100,6 @@ export default defineConfig({
   },
   optimizeDeps: {
     include: [
-      '@mui/material',
-      '@mui/material/styles',
-      '@mui/icons-material',
-      '@emotion/react',
-      '@emotion/styled',
       '@dnd-kit/core',
       '@reduxjs/toolkit',
       'react-redux',
@@ -137,9 +132,6 @@ export default defineConfig({
           }
           if (!id.includes('node_modules')) {
             return undefined;
-          }
-          if (id.includes('@mui') || id.includes('@emotion')) {
-            return 'vendor-mui';
           }
           if (id.includes('@dnd-kit')) {
             return 'vendor-dnd';

@@ -2,7 +2,6 @@ import { renderHook, waitFor } from '@testing-library/react';
 
 vi.mock('../../hooks/useSettings');
 vi.mock('../../feature-widgets/known-hosts/useKnownHosts');
-// Stub the KnownHosts UI so importing the widget barrel doesn't drag MUI in.
 vi.mock('../../feature-widgets/known-hosts/KnownHosts', () => ({ default: () => null }));
 
 let useAutoLoginModule: typeof import('./useAutoLogin');

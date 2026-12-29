@@ -26,9 +26,6 @@ import { useDeckSummaryInvalidation } from './features/decks/hooks/useDeckSummar
 import { SessionScope } from './SessionScope';
 import { useGuestGameUnloadRisk } from './hooks/useGuestGameUnloadRisk';
 
-// CssBaseline removed: it was MUI's global body reset (font, color,
-// background, box-sizing, anchor styles). The equivalent rules now
-// live in index.css so we control them without MUI's opinions.
 function AppShell() {
   useGuestGameUnloadRisk();
   useDeckSummaryInvalidation();

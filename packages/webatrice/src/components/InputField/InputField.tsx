@@ -3,9 +3,7 @@ import { AlertCircle } from 'lucide-react';
 
 // Value/change/focus/blur are our own strict signatures; everything
 // else (autoComplete, name, disabled, autoFocus, placeholder, min,
-// max, step, pattern, etc.) is passthrough via InputHTMLAttributes,
-// which matches the pre-Tailwind version's caller surface (that one
-// extended MUI TextFieldProps for the same reason).
+// max, step, pattern, etc.) is passthrough via InputHTMLAttributes.
 export interface InputFieldProps
   extends Omit<
     InputHTMLAttributes<HTMLInputElement>,

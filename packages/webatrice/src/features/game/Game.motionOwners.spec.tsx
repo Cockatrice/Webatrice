@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
 import { PREFERENCE_DEFAULTS } from '@app/types';
-import AppThemeProvider from '../../components/AppThemeProvider/AppThemeProvider';
+import AppTheme from '../../components/AppTheme/AppTheme';
 import { renderWithProviders } from '../../__test-utils__';
 import { mountBoardStyles } from '../../__test-utils__/boardStyles';
 import { getSettings, settingsStore } from '../../hooks/useSettings';
@@ -58,13 +58,13 @@ async function renderOwners() {
   };
   state.games!.games![1]!.players![2]!.zones![ZoneName.HAND]!.revealedCards = state.games!.incomingReveal.cards;
   await act(async () => {
-    renderWithProviders(<AppThemeProvider>
+    renderWithProviders(<AppTheme>
       <PhaseTrack />
       <ZoneViewPanel title="Zone view" library={[{ id: '1', name: 'Island', scryfallId: '' }]}
         onClose={() => {}} selectedIds={new Set()} onSelectedIdsChange={() => {}} />
       <ZoneRevealPanel title="Reveal view" cards={[{ id: '3', name: 'Mountain', scryfallId: '' }]} onClose={() => {}} />
       <IncomingRevealDialog />
-    </AppThemeProvider>, { preloadedState: state });
+    </AppTheme>, { preloadedState: state });
   });
 }
 

@@ -1,7 +1,7 @@
 import { act, cleanup, screen } from '@testing-library/react';
 import { makeCard } from '@cockatrice/datatrice/testing';
 import { PREFERENCE_DEFAULTS } from '@app/types';
-import AppThemeProvider from '../../components/AppThemeProvider/AppThemeProvider';
+import AppTheme from '../../components/AppTheme/AppTheme';
 import { renderWithProviders } from '../../__test-utils__';
 import { mountBoardStyles } from '../../__test-utils__/boardStyles';
 import { getSettings, settingsStore } from '../../hooks/useSettings';
@@ -46,7 +46,7 @@ describe('production board motion wiring', () => {
         tapAnimation: false, arrowDrawAnimation: false, lifeCounterAnimations: false, battlefieldFlash: false,
       }) : {}));
     await act(async () => {
-      renderWithProviders(<AppThemeProvider><Game /></AppThemeProvider>, {
+      renderWithProviders(<AppTheme><Game /></AppTheme>, {
         preloadedState: buildSeatGameState({ localPlayerId: 1, seats: [
           { playerId: 1, table: [makeCard({ id: 10, name: 'Island' })], hand: [makeCard({ id: 20, name: 'Opt' })] },
           { playerId: 2 },

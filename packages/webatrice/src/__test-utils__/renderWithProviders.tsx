@@ -8,29 +8,10 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import ICU from 'i18next-icu';
 import { DndContext } from '@dnd-kit/core';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
 import type { WebsocketTypes } from '@cockatrice/sockatrice/types';
 import type { WebClient } from '@cockatrice/sockatrice';
 import { createStore } from '@cockatrice/datatrice';
 import { DatatriceProvider, WebClientProvider } from '@cockatrice/datatrice/react';
-
-const testTheme = createTheme({
-  transitions: {
-    duration: {
-      shortest: 0, shorter: 0, short: 0,
-      standard: 0, complex: 0,
-      enteringScreen: 0, leavingScreen: 0,
-    },
-    create: () => 'none',
-  },
-  components: {
-    MuiButtonBase: { defaultProps: { disableRipple: true } },
-    MuiDialog: { defaultProps: { transitionDuration: 0 } },
-    MuiMenu: { defaultProps: { transitionDuration: 0 } },
-    MuiPopover: { defaultProps: { transitionDuration: 0 } },
-    MuiTooltip: { defaultProps: { enterDelay: 0, leaveDelay: 0 } },
-  },
-});
 
 import { rootReducerMap, type RootState } from '../store';
 import * as settings from '../hooks/useSettings';
@@ -258,38 +239,36 @@ export function renderWithProviders(
       <DatatriceProvider store={store}>
         <WebClientProvider config={TEST_CLIENT_CONFIG} options={TEST_CLIENT_OPTIONS} client={webClient}>
           <I18nextProvider i18n={testI18n}>
-            <ThemeProvider theme={testTheme}>
-              <ToastProvider>
-                <MemoryRouter initialEntries={[route]}>
-                  <DndContext
-                    accessibility={{
-                      screenReaderInstructions: { draggable: '' },
-                    }}
-                  >
-                    <GameIdProvider value={gameId}>
-                      <GamePendingTarget>
-                        <CardVisualStateProvider
-                          arrowSourceKey={visualState.arrowSourceKey}
-                          arrowTargetKey={visualState.arrowTargetKey}
-                          selectedCardKeys={visualState.selectedCardKeys}
-                          canActFor={visualState.canActFor}
-                        >
-                          <GameDialogActionsProvider value={dialogActions}>
-                            <CardPreviewProvider store={previewStore}>
-                              <GameDialogsProvider value={dialogs}>
-                                <LobbyDeckStateProvider>
-                                  {children}
-                                </LobbyDeckStateProvider>
-                              </GameDialogsProvider>
-                            </CardPreviewProvider>
-                          </GameDialogActionsProvider>
-                        </CardVisualStateProvider>
-                      </GamePendingTarget>
-                    </GameIdProvider>
-                  </DndContext>
-                </MemoryRouter>
-              </ToastProvider>
-            </ThemeProvider>
+            <ToastProvider>
+              <MemoryRouter initialEntries={[route]}>
+                <DndContext
+                  accessibility={{
+                    screenReaderInstructions: { draggable: '' },
+                  }}
+                >
+                  <GameIdProvider value={gameId}>
+                    <GamePendingTarget>
+                      <CardVisualStateProvider
+                        arrowSourceKey={visualState.arrowSourceKey}
+                        arrowTargetKey={visualState.arrowTargetKey}
+                        selectedCardKeys={visualState.selectedCardKeys}
+                        canActFor={visualState.canActFor}
+                      >
+                        <GameDialogActionsProvider value={dialogActions}>
+                          <CardPreviewProvider store={previewStore}>
+                            <GameDialogsProvider value={dialogs}>
+                              <LobbyDeckStateProvider>
+                                {children}
+                              </LobbyDeckStateProvider>
+                            </GameDialogsProvider>
+                          </CardPreviewProvider>
+                        </GameDialogActionsProvider>
+                      </CardVisualStateProvider>
+                    </GamePendingTarget>
+                  </GameIdProvider>
+                </DndContext>
+              </MemoryRouter>
+            </ToastProvider>
           </I18nextProvider>
         </WebClientProvider>
       </DatatriceProvider>

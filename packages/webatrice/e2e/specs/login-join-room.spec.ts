@@ -8,9 +8,9 @@ import { E2E_HOST_LABEL, registerAndReachRooms } from '../fixtures/flows';
 // added IndexedDB reload-and-rehydrate step that no other e2e exercises.
 //
 // (A separate "login screen mounts" smoke test used to live here; the
-// same surface — host picker visible, Add-Host dialog opens, MUI Select
-// pruning workaround — is exercised every time `LoginPage.addHost()`
-// runs as part of the prologue below.)
+// same surface — host picker visible, Add-Host dialog opens — is
+// exercised every time `LoginPage.addHost()` runs as part of the
+// prologue below.)
 
 test('register, login, known-host persisted, re-login', async ({ page }) => {
   const { login, rooms, user } = await registerAndReachRooms(page);

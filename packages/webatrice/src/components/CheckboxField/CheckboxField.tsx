@@ -19,8 +19,7 @@ export interface CheckboxFieldProps {
  * Tailwind checkbox with visible checked/unchecked states. Native
  * `<input type=checkbox>` is visually-hidden (peer) so keyboard focus,
  * screen readers, and form libraries all still work; the box painted
- * on top uses our accent when checked. Same prop contract as the
- * pre-redo MUI-wrapping version so callers don't need to change.
+ * on top uses our accent when checked.
  */
 const CheckboxField = ({
   value,

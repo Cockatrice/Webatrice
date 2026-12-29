@@ -15,8 +15,7 @@ describe('AddUserForm', () => {
     renderWithProviders(<AddUserForm label="Add to Buddies" onSubmit={vi.fn()} />, {
       preloadedState: disconnectedState,
     });
-    // MUI renders the label twice (visible label + notched-outline legend).
-    expect(screen.getAllByText('Add to Buddies').length).toBeGreaterThan(0);
+    expect(screen.getByText('Add to Buddies')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Account.addUser.submit' })).toBeInTheDocument();
   });
 

@@ -33,12 +33,7 @@ export function useThemeName(): ThemeName {
   return ready ? resolveThemeName(preference) : bootThemeName();
 }
 
-export interface AppliedTheme {
-  scheme: ColorScheme;
-  themeName: ThemeName;
-}
-
-export function useApplyColorScheme(): AppliedTheme {
+export function useApplyColorScheme(): void {
   const scheme = useColorScheme();
   const themeName = useThemeName();
   const ready = useSettings().status === LoadingState.READY;
@@ -54,6 +49,4 @@ export function useApplyColorScheme(): AppliedTheme {
       writeBootThemeName(themeName);
     }
   }, [ready, mode, themeName]);
-
-  return { scheme, themeName };
 }

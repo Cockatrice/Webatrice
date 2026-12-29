@@ -5,12 +5,9 @@
 @import './styles/design-system.css';
 @import './styles/thin-scrollbar.css';
 @import './styles/board-motion.css';
-@import './styles/mui-overrides.css';
 
-/* Tailwind preflight is on: this emits the button/anchor/heading/
-   box-sizing reset that MUI's CssBaseline used to provide. Bare
-   `<button>` / `<a>` / `<h1>` elements now start neutral so our
-   utility classes aren't fighting user-agent defaults. */
+/* Tailwind preflight is on: it resets buttons, links, headings and box
+   sizing, so our utility classes aren't fighting user-agent defaults. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -23,8 +20,6 @@ body,
 
 body {
   margin: 0;
-  /* Body reset. Owned here (not by MUI CssBaseline, which was removed)
-     so the fancy palette + Inter typography apply on every page. */
   font-family: var(--font-body);
   font-size: var(--fs-ui);
   line-height: var(--lh-ui);
@@ -41,21 +36,14 @@ body {
    override `background-color` on autofill); `-webkit-text-fill-color`
    themes the text, and the 600000s transition defers the autofill
    paint long enough that it never actually renders.
-   `!important` is required to beat MUI OutlinedInput's own rules, and
    `-internal-autofill-selected`/`-previewed` cover Chrome's newer
-   autofill states (post-90). Repeat the block with `.MuiOutlinedInput-
-   input` prefix so we also win over MUI's higher-specificity input
-   selectors — otherwise MUI's blue focus-ring wrapper leaks through. */
+   autofill states (post-90). */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active,
 input:-internal-autofill-selected,
-input:-internal-autofill-previewed,
-.MuiOutlinedInput-input:-webkit-autofill,
-.MuiOutlinedInput-input:-webkit-autofill:hover,
-.MuiOutlinedInput-input:-webkit-autofill:focus,
-.MuiOutlinedInput-input:-internal-autofill-selected {
+input:-internal-autofill-previewed {
   -webkit-box-shadow: 0 0 0 1000px rgb(var(--bg-elevated)) inset !important;
   -webkit-text-fill-color: rgb(var(--text-primary)) !important;
   background-color: transparent !important;
@@ -90,8 +78,4 @@ a {
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
-}
-
-.disabled-link {
-  pointer-events: none;
 }

@@ -95,5 +95,5 @@ export function keepPlaced(place: () => void): () => void {
 
 // Everything outside an open dialog is inert, so a popup opened from one must join its layer.
 export function popupLayer(opener: Element | null): HTMLElement {
-  return opener?.closest<HTMLElement>('[data-modal-layer],.MuiModal-root') ?? document.body;
+  return opener?.closest<HTMLElement>('[data-modal-layer]') ?? document.body;
 }

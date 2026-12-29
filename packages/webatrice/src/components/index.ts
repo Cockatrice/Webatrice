@@ -1,5 +1,5 @@
 export { AnchoredPopover, type PopoverAnchor } from './AnchoredPopover/AnchoredPopover';
-export { default as AppThemeProvider } from './AppThemeProvider/AppThemeProvider';
+export { default as AppTheme } from './AppTheme/AppTheme';
 export { default as Card } from './Card/Card';
 export { default as CardDetails } from './CardDetails/CardDetails';
 export { default as CardImage } from './CardImage/CardImage';
