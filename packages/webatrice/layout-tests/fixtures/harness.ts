@@ -1,5 +1,10 @@
 import type { Page, Route } from '@playwright/test';
 
+// Not a global declaration: app code shares this type check and must not see it.
+export type LayoutWindow = typeof window & {
+  layoutHarness: { openChats: (open: number, minimised?: number) => void; closeChats: () => void; say: (message: string) => void };
+};
+
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 const escapeXml = (text: string) => text.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -60,12 +65,12 @@ export async function settle(page: Page): Promise<void> {
 }
 
 export async function openChats(page: Page, open: number, minimised = 0): Promise<void> {
-  await page.evaluate(([o, m]) => window.layoutHarness.openChats(o, m), [open, minimised] as const);
+  await page.evaluate(([o, m]) => (window as LayoutWindow).layoutHarness.openChats(o, m), [open, minimised] as const);
   await settle(page);
 }
 
 export async function closeChats(page: Page): Promise<void> {
-  await page.evaluate(() => window.layoutHarness.closeChats());
+  await page.evaluate(() => (window as LayoutWindow).layoutHarness.closeChats());
   await settle(page);
 }
 
@@ -76,10 +81,4 @@ export async function showCardInPreview(page: Page): Promise<void> {
   await page.mouse.move(2, 2);
   await page.waitForTimeout(600);
   await settle(page);
-}
-
-declare global {
-  interface Window {
-    layoutHarness: { openChats: (open: number, minimised?: number) => void; closeChats: () => void; say: (message: string) => void };
-  }
 }

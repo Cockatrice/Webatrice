@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openHarness, settle } from '../fixtures/harness';
+import { openHarness, settle, type LayoutWindow } from '../fixtures/harness';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -17,7 +17,7 @@ test('chat keeps its log name, wrapped links, and scrolls down on arrival even f
     element.scrollTop = 0;
   });
   await settle(page);
-  await page.evaluate(() => window.layoutHarness.say('arrival with a long line '.repeat(30)));
+  await page.evaluate(() => (window as LayoutWindow).layoutHarness.say('arrival with a long line '.repeat(30)));
   await settle(page);
   await expect.poll(() => log.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThan(2);
   const last = log.locator('.message').last();
