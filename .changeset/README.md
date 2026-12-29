@@ -22,6 +22,8 @@ This is interactive: pick which package(s) changed, pick the bump level (patch /
 
 After CI passes on a push to `master` in `Cockatrice/Webatrice`, `changesets.yml` checks the tested commit against its first parent. Adding or editing a changeset triggers the versioning action. Editing this README or deleting a changeset alone skips it. Maintainers can also run **Changesets Version PR** manually on upstream `master`.
 
+**If the version workflow reports that `master` advanced**, the commit at workflow start differs from the one CI tested. The action would reset its branch to that newer commit before running the version script. The workflow stops before the job with write access starts. Wait for CI to pass on the latest `master`, then run [Changesets Version PR](../.github/workflows/changesets.yml) manually on `master`. Rerunning the failed workflow keeps the original commits.
+
 With pending changesets, the action opens or updates a **Version Packages** PR that
 
 - bumps the relevant package versions
@@ -68,11 +70,11 @@ After a successful check, applying creates one random `webatrice-check-*.txt` fi
 
 ## Cross-package coordination
 
-The cascade Changesets runs is **range-aware**:
+Changesets checks the declared dependency ranges before bumping a dependent package.
 
-- **Sockatrice patch** → no downstream auto-bump (datatrice and webatrice ranges still satisfy; consumers transparently get the new sockatrice via npm).
-- **Sockatrice minor or major that breaks downstream ranges** → downstream gets bumped automatically. For datatrice (peerDep), the bump level depends on the `onlyUpdatePeerDependentsWhenOutOfRange` flag (set in `config.json`, see below).
-- **Datatrice changes** never cascade upstream to sockatrice.
+- A Sockatrice patch or minor within Datatrice’s peer range leaves Datatrice’s version and peer range alone unless Datatrice has changes of its own.
+- A Sockatrice minor or major outside that range requires a Datatrice major, even if another changeset requests only a Datatrice patch or minor. A wider peer range that already accepts the new version avoids the promotion.
+- Webatrice gets a patch when a library leaves its dependency range, unless Webatrice already has a larger bump. Datatrice changes never bump Sockatrice.
 
 If a single conceptual change spans multiple packages (e.g. a new proto field that you want surfaced in datatrice's `Enriched.*` types AND consumed by webatrice in the same release), **author one changeset that lists all the affected packages**:
 
@@ -94,17 +96,13 @@ Early versions of this config grouped all three packages with `linked: [["@cocka
 
 `linked: []` avoids that. Each package's version reflects only its own changes plus range-breaking upstream changes.
 
-## Why the `onlyUpdatePeerDependentsWhenOutOfRange` flag
+## Checking Changesets upgrades
 
-Changesets' default `shouldBumpMajor` rule is range-blind: any non-patch bump of a peerDep target promotes the peer-dependent to **major**, regardless of whether the new version still satisfies the dep range. With datatrice peerDepping sockatrice at `^4.0.0`, that means a sockatrice minor (e.g. 4.1.0) would force datatrice to major (5.0.0) — wrong, since `^4.0.0` still satisfies 4.1.0.
+We use `@changesets/cli` `~2.31.1` with `changesets/action` v1. In CLI 2, `onlyUpdatePeerDependentsWhenOutOfRange` in [config.json](config.json) prevents an in-range Sockatrice minor from forcing a Datatrice major. Keep this experimental option under review when upgrading the CLI.
 
-Setting `___experimentalUnsafeOptions_WILL_CHANGE_IN_PATCH.onlyUpdatePeerDependentsWhenOutOfRange: true` makes the check range-aware: datatrice only escalates to major when sockatrice's new version actually exits the dep range (i.e. on sockatrice major). This matches the semver policy below.
+[Action v2](https://github.com/changesets/action/releases/tag/v2.0.0) requires CLI 3. [CLI 3 changed the peer bump rule](https://github.com/changesets/changesets/pull/2090). A Sockatrice major on its own can produce a Datatrice patch. A combined plan that already requests both majors hides the regression. [Dependabot](../.github/dependabot.yml) skips major upgrades of the action so maintainers can review the pair together.
 
-The flag is "experimental" by name but has been stable since `@changesets/cli@2.6.0` (Aug 2020). The Changesets v4 roadmap ([discussion #1473](https://github.com/changesets/changesets/discussions/1473)) plans to make this behavior the default. `@changesets/cli` is tilde-pinned to `~2.31.1` so minor upgrades require a CHANGELOG review.
-
-**On any `@changesets/cli` minor or major upgrade**, re-verify with `npx changeset status --verbose` that bump levels still match this policy. If the flag becomes default or is renamed, update the config accordingly.
-
-[Dependabot](../.github/dependabot.yml) skips major upgrades of `changesets/action` while this repository uses CLI v2. Before lifting the restriction, migrate the CLI and versioning action together. Check that a standalone Sockatrice major still produces a Datatrice major. CLI 3 can produce a patch in this case, even when the combined release plan looks correct. [Action v2](https://github.com/changesets/action/releases/tag/v2.0.0) requires CLI v3 and changes the token, publish command and output names.
+After installing dependencies, run `node --test scripts/version-packages.test.mjs` from the repository root. The [tests](../scripts/version-packages.test.mjs) run `npm run version-packages` in temporary workspaces with separate changesets. They check the versions, internal ranges, lockfile and changelog headings without consuming any changesets in your checkout.
 
 ## Semver policy
 
