@@ -21,6 +21,7 @@ describe('findProblem', () => {
     ['Minimum per <0>site</0>', 'Minimum selon <0>site</0>'],
     ['<1 min', '<1 min'],
     ['{who, select, me {You} other {{name}}}', '{who, select, me {Toi} other {{name}}}'],
+    ['Restricted: {level}', '{level, select, vip {Réservé aux VIP} other {Réservé : {level}}}'],
   ])('accepts %j as %j', (english, text) => {
     expect(findProblem(english, text, 'fr')).toBeUndefined();
   });

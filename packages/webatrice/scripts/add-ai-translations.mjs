@@ -59,7 +59,8 @@ export function findProblem(english, text, language) {
   if (!sameItems(ours.names, theirs.names)) {
     return `has the variables [${[...theirs.names]}], not [${[...ours.names]}]`;
   }
-  if (!sameItems(ours.choices, theirs.choices)) {
+  // A translation may add a select, for example to translate a word the English shows as it came.
+  if (!ours.choices.isSubsetOf(theirs.choices)) {
     return `has the select options [${[...theirs.choices]}], not [${[...ours.choices]}]`;
   }
   if (!sameItems(tagsIn(english), tagsIn(text)) || !tagsAreClosed(text)) {
