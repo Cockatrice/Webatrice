@@ -1,7 +1,6 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { usePreference } from '@app/hooks';
-import { lookupCard } from '@app/services';
 
 import type { SeatSelection } from '../../../hooks/useSeatSelection';
 import { playCardMove } from '../../context-menus/CardContextMenu/handCardMenu.actions';
@@ -11,7 +10,7 @@ import type {
   PlayerCardViewModel,
   PlayerZoneCommands,
 } from './playerBoard.types';
-import { seatCardMetaFromLookup, type SeatCardMeta } from './useSeatCardMetadata';
+import { loadCardMeta, type SeatCardMeta } from './useSeatCardMetadata';
 
 export type ClickToPlayZone = 'hand' | 'stack' | 'battlefield';
 
@@ -62,32 +61,13 @@ export function useSeatClickToPlay({
     };
   }, []);
 
-  const metaOf = async (name: string): Promise<SeatCardMeta> => {
-    const cached = cardMetaByName.get(name);
-    if (cached?.tableRow != null || cached?.typeLine) {
-      return cached;
-    }
-    const meta = seatCardMetaFromLookup(await lookupCard(name));
-    if (meta.typeLine || meta.pt) {
-      setCardMetaByName((prev) => {
-        if (prev.get(name)?.typeLine) {
-          return prev;
-        }
-        const next = new Map(prev);
-        next.set(name, { ...prev.get(name), ...meta });
-        return next;
-      });
-    }
-    return { ...cached, ...meta };
-  };
-
   const playCard = async (zone: 'hand' | 'stack', card: PlayerCardViewModel, faceDown: boolean) => {
     const cardId = Number(card.id);
     if (!Number.isFinite(cardId)) {
       return;
     }
     const from = zone === 'hand' ? ZoneName.HAND : ZoneName.STACK;
-    const meta = faceDown ? undefined : await metaOf(card.name);
+    const meta = faceDown ? undefined : await loadCardMeta(card.name, cardMetaByName, setCardMetaByName);
     if (!mounted.current) {
       return;
     }

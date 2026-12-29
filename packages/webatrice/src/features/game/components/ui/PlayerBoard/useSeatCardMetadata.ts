@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   cardOverride,
   cleanScryfallName,
+  lookupCard,
   lookupCards,
   type LookupCardFace,
   type LookupResult,
@@ -66,6 +67,34 @@ export function seatCardMetaFromLookup(r: LookupResult, name = r.name): SeatCard
     layout: r.layout,
     faces: r.faces,
   };
+}
+
+export const isCardTypeKnown = (meta: SeatCardMeta | undefined): boolean =>
+  meta?.tableRow != null || !!meta?.typeLine;
+
+/** What a card needs to be played by type, waiting for it if it hasn't arrived. An unknown card or a failed lookup gives an empty type. */
+export async function loadCardMeta(
+  name: string,
+  cardMetaByName: ReadonlyMap<string, SeatCardMeta>,
+  setCardMetaByName: Dispatch<SetStateAction<Map<string, SeatCardMeta>>>,
+): Promise<SeatCardMeta> {
+  const cached = cardMetaByName.get(name);
+  if (cached && isCardTypeKnown(cached)) {
+    return cached;
+  }
+  const lookup = await lookupCard(name).catch(() => null);
+  const meta: SeatCardMeta = lookup ? seatCardMetaFromLookup(lookup) : { typeLine: '' };
+  if (meta.typeLine || meta.pt) {
+    setCardMetaByName((prev) => {
+      if (prev.get(name)?.typeLine) {
+        return prev;
+      }
+      const next = new Map(prev);
+      next.set(name, { ...prev.get(name), ...meta });
+      return next;
+    });
+  }
+  return { ...cached, ...meta };
 }
 
 const NO_OTHER_CARDS: readonly (readonly { name: string }[])[] = [];

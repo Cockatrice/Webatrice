@@ -2,10 +2,12 @@ import './__test-utils__/mockGameNavigationAndDock';
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { ZoneName } from '@cockatrice/sockatrice';
+import { games } from '@cockatrice/datatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
 import { createMockWebClient } from '../../__test-utils__';
 import { usePreference } from '../../hooks/useSettings';
+import { lookupCard, lookupCards } from '../../services/cards/catalog/lookup';
 import { PREFERENCE_DEFAULTS, type PreferenceKey } from '../../types';
 import { renderGameView } from './__test-utils__/renderGameView';
 import {
@@ -51,7 +53,7 @@ const VIEW: Record<Pile, ['Graveyard' | 'Exile', string]> = {
 
 async function openPile(zone: Pile, { owner = 1, spec }: { owner?: number; spec?: Partial<SeatGameSpec> } = {}) {
   const webClient = createMockWebClient();
-  await renderGameView(<Game />, {
+  const { store } = await renderGameView(<Game />, {
     preloadedState: buildSeatGameState({
       localPlayerId: 1,
       seats: [1, 2].map((playerId) => ({
@@ -74,7 +76,7 @@ async function openPile(zone: Pile, { owner = 1, spec }: { owner?: number; spec?
     openContextMenu(card(id));
     chooseMenuPath(...path);
   };
-  return { game: webClient.request.game, card, select, choose };
+  return { game: webClient.request.game, card, select, choose, store };
 }
 
 type GameRequests = ReturnType<typeof createMockWebClient>['request']['game'];
@@ -265,5 +267,84 @@ describe('who may move graveyard and exile cards', () => {
       }) }),
       expect.objectContaining({ judgeTargetId: 2, value: expect.objectContaining({ zoneName: ZoneName.DECK, ...range }) }),
     ]]]);
+  });
+});
+
+describe('cards whose type has not arrived yet', () => {
+  type Lookup = Awaited<ReturnType<typeof lookupCard>>;
+  const openUnknownPile = async () => {
+    const answers = new Map<string, PromiseWithResolvers<Lookup>>();
+    vi.mocked(lookupCard).mockImplementation((name) => {
+      const answer = answers.get(name) ?? Promise.withResolvers<Lookup>();
+      answers.set(name, answer);
+      return answer.promise;
+    });
+    vi.mocked(lookupCards).mockResolvedValue(new Map());
+    const pile = await openPile(ZoneName.GRAVE);
+    const answer = (name: string, card: object) =>
+      act(async () => answers.get(name)!.resolve({ found: true, source: 'scryfall', name, printings: [], ...card } as Lookup));
+    const fail = (name: string) => act(async () => answers.get(name)!.reject(new Error('offline')));
+    return { ...pile, answer, fail };
+  };
+  const catalog = vi.mocked(lookupCard).getMockImplementation()!;
+  const catalogs = vi.mocked(lookupCards).getMockImplementation()!;
+  afterEach(() => {
+    vi.mocked(lookupCard).mockImplementation(catalog);
+    vi.mocked(lookupCards).mockImplementation(catalogs);
+  });
+
+  it('waits, then plays each card where its type goes', async () => {
+    const { game, select, choose, answer } = await openUnknownPile();
+    select(GATE, SHOCK);
+    choose(GATE, 'Play');
+    await answer('Shock', { typeLine: 'Instant', tableRow: 3 });
+    expect(moves(game)).toEqual([]);
+    await answer('Gate', { typeLine: 'Land — Gate', tableRow: 0, cipt: true });
+    expect(moves(game)).toEqual([
+      move(ZoneName.GRAVE, [{ cardId: SHOCK }], ZoneName.STACK, { x: -1, y: 0 }),
+      move(ZoneName.GRAVE, [{ cardId: GATE, tapped: true }], ZoneName.TABLE, { x: -1, y: 2 }),
+    ]);
+  });
+
+  it('waits before choosing battlefield rows, keeping the order shown', async () => {
+    const { game, select, choose, answer } = await openUnknownPile();
+    select(BEAR, GATE);
+    choose(GATE, 'Move to', 'Table');
+    await answer('Gate', { typeLine: 'Land — Gate', tableRow: 0 });
+    expect(moves(game)).toEqual([]);
+    await answer('Bear', { typeLine: 'Creature — Bear', tableRow: 2, power: '2', toughness: '2' });
+    expect(moves(game)).toEqual([
+      move(ZoneName.GRAVE, [{ cardId: BEAR, pt: '2/2' }], ZoneName.TABLE, { x: -1, y: 0 }),
+      move(ZoneName.GRAVE, [{ cardId: GATE }], ZoneName.TABLE, { x: -1, y: 2 }),
+    ]);
+  });
+
+  it('still plays a card nobody knows, and one whose lookup fails', async () => {
+    const { game, select, choose, answer, fail } = await openUnknownPile();
+    select(BEAR, AURA);
+    choose(BEAR, 'Play');
+    await answer('Bear', { found: false, source: 'unknown' });
+    await fail('Aura');
+    expect(moves(game)).toEqual([
+      move(ZoneName.GRAVE, [{ cardId: AURA }], ZoneName.STACK, { x: -1, y: 0 }),
+      move(ZoneName.GRAVE, [{ cardId: BEAR }], ZoneName.STACK, { x: -1, y: 0 }),
+    ]);
+  });
+
+  it('plays face down at once, and leaves out a card that has since gone', async () => {
+    const { game, select, choose, answer, store } = await openUnknownPile();
+    choose(SHOCK, 'Play Face Down');
+    expect(moves(game)).toHaveLength(1);
+    select(GATE, AURA);
+    choose(GATE, 'Play');
+    act(() => {
+      store.dispatch(games.Actions.cardMovedBetweenZones({
+        gameId: 1, fromPlayerId: 1, fromZone: ZoneName.GRAVE, fromCardId: AURA, toPlayerId: 1, toZone: ZoneName.EXILE,
+        card: makeCard({ id: AURA, name: 'Aura' }),
+      }));
+    });
+    await answer('Aura', { typeLine: 'Enchantment — Aura', tableRow: 1 });
+    await answer('Gate', { typeLine: 'Land — Gate', tableRow: 0 });
+    expect(moves(game).slice(1)).toEqual([move(ZoneName.GRAVE, [{ cardId: GATE }], ZoneName.TABLE, { x: -1, y: 2 })]);
   });
 });

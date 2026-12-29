@@ -176,6 +176,14 @@ describe('useSeatClickToPlay', () => {
     expect(update(new Map()).get('Island')).toMatchObject({ typeLine: 'Basic Land — Island' });
   });
 
+  it('still plays a card whose lookup fails, as one it doesn\'t know', async () => {
+    vi.mocked(lookupCard).mockRejectedValueOnce(new Error('offline'));
+    const custom = card(33, 'Custom card');
+    const { result, moveCards } = setup({ handDisplayList: [custom] });
+    result.current.onCardDoubleClick('hand', custom, click);
+    await waitFor(() => expect(moveCards.mock.calls).toEqual([[ZoneName.HAND, [33], { zone: ZoneName.STACK, index: 'end' }]]));
+  });
+
   it('sends nothing when the seat unmounts while the card is still being looked up', async () => {
     let resolveLookup!: (value: Awaited<ReturnType<typeof lookupCard>>) => void;
     vi.mocked(lookupCard).mockReturnValueOnce(new Promise((resolve) => {

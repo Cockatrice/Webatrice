@@ -25,6 +25,8 @@ export interface PlayCardMeta extends PlayedCardMeta, CardPlacementMeta {
   typeLine: string;
 }
 
+type CardMetaOf = (name: string) => PlayCardMeta | undefined;
+
 export function playCardMove(
   cardId: number,
   meta: PlayCardMeta | undefined,
@@ -50,7 +52,7 @@ export function playCardMove(
 
 export function playCardMoves(
   cards: readonly { id: string; name: string }[],
-  cardMeta: (name: string) => PlayCardMeta | undefined,
+  cardMeta: CardMetaOf,
   options: { faceDown: boolean; playToStack?: boolean },
 ): { card: SeatMoveCard; to: SeatMoveDestination }[] {
   return [...cards]
@@ -92,7 +94,12 @@ export interface HandOrZoneCardMenuDeps {
   setHandSelection: (next: SeatSelection | null) => void;
   selectedCardKeys: ReadonlySet<string>;
   setSelectedCardKeys: (next: ReadonlySet<string>) => void;
-  cardMeta: (name: string) => PlayCardMeta | undefined;
+  /** Sends once the cards' types are known, leaving out any that have left the zone in the meantime. */
+  withCardMeta: (
+    zone: string,
+    cards: readonly PlayerCardViewModel[],
+    send: (cards: PlayerCardViewModel[], cardMeta: CardMetaOf) => void,
+  ) => void;
   deckSize: number;
   playToStack?: boolean;
   moveCards?: (from: string, cards: readonly SeatMoveCard[], to: SeatMoveDestination) => void;
@@ -150,17 +157,17 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
     fn();
     deps.close();
   };
-  const moveTargets = (to: SeatMoveDestination) => {
+  const moveTargets = (to: SeatMoveDestination, cards = targets, cardMeta: CardMetaOf = () => undefined) => {
     if (deps.moveCards) {
-      moveSelectedCards(deps.moveCards, zone, targets, to, deps.cardMeta);
+      moveSelectedCards(deps.moveCards, zone, cards, to, cardMeta);
     }
   };
   const selectInView = (ids: readonly string[]) => deps.setSelectedCardKeys(new Set(ids.map(viewKey)));
-  const play = (faceDown: boolean) => run(() => {
-    for (const { card, to } of playCardMoves(targets, deps.cardMeta, { faceDown, playToStack: deps.playToStack })) {
+  const play = (cards: readonly PlayerCardViewModel[], cardMeta: CardMetaOf, faceDown: boolean) => {
+    for (const { card, to } of playCardMoves(cards, cardMeta, { faceDown, playToStack: deps.playToStack })) {
       deps.moveCards?.(zone, [card], to);
     }
-  });
+  };
 
   const items = buildHandOrZoneCardMenu({
     t: deps.t,
@@ -168,8 +175,8 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
     source: menu.kind,
     canModify: deps.canModify,
     revealTargets: deps.revealTargets,
-    onPlay: play(false),
-    onPlayFaceDown: play(true),
+    onPlay: run(() => deps.withCardMeta(zone, targets, (cards, cardMeta) => play(cards, cardMeta, false))),
+    onPlayFaceDown: run(() => play(targets, () => undefined, true)),
     onReveal: (targetPlayerId) => run(() => {
       if (targetIds.length > 0) {
         deps.revealCards?.(zone, targetPlayerId, targetIds);
@@ -192,7 +199,7 @@ export function resolveHandOrZoneCardMenu(deps: HandOrZoneCardMenuDeps): SeatCar
           }
           return;
         case 'table':
-          return moveTargets({ zone: ZoneName.TABLE });
+          return deps.withCardMeta(zone, targets, (cards, cardMeta) => moveTargets({ zone: ZoneName.TABLE }, cards, cardMeta));
         case 'hand':
           return moveTargets({ zone: ZoneName.HAND });
         case 'grave':
