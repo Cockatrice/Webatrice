@@ -8,40 +8,28 @@ describe('CockatriceXmlParser', () => {
     }
 
     it('parses simple child elements into key-value pairs', () => {
-      const result = parseFragment('<card><name value="Soldier" /></card>') as { name: { value: string } };
-      expect(result.name.value).toBe('Soldier');
+      const result = parseFragment('<card><name value="Soldier" /></card>');
+      expect(result.name).toEqual({ value: 'Soldier' });
     });
 
     it('parses nested elements recursively', () => {
-      const result = parseFragment('<card><prop><cmc value="2" /></prop></card>') as { prop: { value: { cmc: { value: string } } } };
-      expect(result.prop.value).toHaveProperty('cmc');
-      expect(result.prop.value.cmc.value).toBe('2');
+      const result = parseFragment('<card><prop><cmc value="2" /></prop></card>');
+      expect(result.prop).toEqual({ value: { cmc: { value: '2' } } });
     });
 
     it('includes XML attributes alongside value', () => {
       const xml = '<card><set value="M21" picURL="http://img.png" /></card>';
-      const result = parseFragment(xml) as { set: { value: string; picURL: string } };
-      expect(result.set.value).toBe('M21');
-      expect(result.set.picURL).toBe('http://img.png');
+      expect(parseFragment(xml).set).toEqual({ value: 'M21', picURL: 'http://img.png' });
     });
 
     it('converts duplicate tag names into an array preserving all values', () => {
-      const result = parseFragment(
-        '<card><related value="Token A" /><related value="Token B" /></card>'
-      ) as { related: { value: string }[] };
-      expect(Array.isArray(result.related)).toBe(true);
-      expect(result.related).toHaveLength(2);
-      expect(result.related[0].value).toBe('Token A');
-      expect(result.related[1].value).toBe('Token B');
+      const result = parseFragment('<card><related value="Token A" /><related value="Token B" /></card>');
+      expect(result.related).toEqual([{ value: 'Token A' }, { value: 'Token B' }]);
     });
 
     it('appends to existing array for 3+ duplicate tag names', () => {
-      const result = parseFragment(
-        '<card><set value="A" /><set value="B" /><set value="C" /></card>'
-      ) as { set: { value: string }[] };
-      expect(Array.isArray(result.set)).toBe(true);
-      expect(result.set).toHaveLength(3);
-      expect(result.set.map(s => s.value)).toEqual(['A', 'B', 'C']);
+      const result = parseFragment('<card><set value="A" /><set value="B" /><set value="C" /></card>');
+      expect(result.set).toEqual([{ value: 'A' }, { value: 'B' }, { value: 'C' }]);
     });
 
     it('decodes XML entities and CDATA into leaf text', () => {
@@ -148,6 +136,19 @@ describe('CockatriceXmlParser', () => {
       expect(result.info!.importedAt).toBeTruthy();
     });
 
+    it('keeps only scalar source metadata, including whitespace', () => {
+      const { info } = cockatriceXmlParser.parseSource(`
+        <cockatrice_carddatabase version="4"><info>
+          <author> Oracle </author><sourceVersion><b>1</b></sourceVersion>
+          <sourceUrl><a>home</a></sourceUrl><createdAt><year>2019</year></createdAt>
+        </info></cockatrice_carddatabase>
+      `);
+      expect(info.author).toBe(' Oracle ');
+      expect(info.sourceVersion).toBeUndefined();
+      expect(info.sourceUrl).toBeUndefined();
+      expect(info.createdAt).toBeUndefined();
+    });
+
     it('parses <formats> into typed Format objects', () => {
       const result = cockatriceXmlParser.parse(cockatriceXml);
       expect(result.formats).toHaveLength(1);
@@ -202,27 +203,21 @@ describe('CockatriceXmlParser', () => {
       const result = cockatriceXmlParser.parse(cockatriceXml);
       const counterspell = result.cards![0];
       // dynamic format-{name} elements survive
-      expect((counterspell.prop!.value as Record<string, { value: string }>)['format-commander'].value).toBe('legal');
+      expect(counterspell.prop?.value['format-commander']).toEqual({ value: 'legal' });
     });
 
     it('captures <set> attributes (picurl, num, rarity, uuid) on the printing', () => {
       const result = cockatriceXmlParser.parse(cockatriceXml);
       const counterspell = result.cards![0];
       // Single <set> stays an object (parser only collapses on duplicates)
-      const printing = counterspell.set as unknown as { value: string; picurl: string; num: string; rarity: string; uuid: string };
-      expect(printing.value).toBe('LEA');
-      expect(printing.picurl).toBe('https://example/counterspell.png');
-      expect(printing.num).toBe('50');
-      expect(printing.rarity).toBe('uncommon');
-      expect(printing.uuid).toBe('abc');
+      expect(counterspell.set).toEqual({
+        value: 'LEA', picurl: 'https://example/counterspell.png', num: '50', rarity: 'uncommon', uuid: 'abc',
+      });
     });
 
     it('captures <related> attach attribute for transform/meld relations', () => {
       const result = cockatriceXmlParser.parse(cockatriceXml);
-      const counterspell = result.cards![0];
-      const related = counterspell.related as unknown as { value: string; attach: string };
-      expect(related.value).toBe('Back Half Name');
-      expect(related.attach).toBe('transform');
+      expect(result.cards![0].related).toEqual({ value: 'Back Half Name', attach: 'transform' });
     });
 
     it('treats <card> children of legacy <cockatrice_tokens> root as tokens', () => {

@@ -1,10 +1,20 @@
-import { AllowedCount, Card, CardSourceRecords, Format, FormatException, Info, Set, Token, XmlNode } from '../dexie/types';
+import type {
+  AllowedCount, Card, CardSourceRecords, Format, FormatException, Info, Set, Token, XmlFields, XmlNode, XmlSiblings,
+} from '../dexie/types';
+
+type ParsedNode = XmlNode<string | XmlFields>;
+
 export interface ParsedCockatriceXml {
   info?: Info;
   formats?: Format[];
   sets?: Set[];
   cards?: Card[];
   tokens?: Token[];
+}
+
+// Optional XML fields can repeat or contain child nodes. Leave whitespace handling to each reader.
+export function xmlText(node: XmlSiblings<XmlNode<unknown>> | undefined): string | undefined {
+  return !Array.isArray(node) && typeof node?.value === 'string' ? node.value : undefined;
 }
 
 class CockatriceXmlParser {
@@ -60,7 +70,7 @@ class CockatriceXmlParser {
     const setsEl = this.directChild(root, 'sets');
     if (setsEl) {
       const sets = this.directChildren(setsEl, 'set').map(el => {
-        const set = this.parseElement(el) as unknown as Set;
+        const set = this.parseElement(el);
         this.requireName(set);
         return set;
       });
@@ -82,19 +92,21 @@ class CockatriceXmlParser {
       const tokenByName = new Map<string, boolean>();
 
       cardElements.forEach(el => {
-        const parsed = (isV3 ? this.parseV3Card(el) : this.parseElement(el)) as unknown as Card;
-        if (this.hasNoName(parsed)) {
+        const fields = isV3 ? this.parseV3Card(el) : this.parseElement(el);
+        if (this.hasNoName(fields)) {
           return;
         }
-        this.requireName(parsed);
-        const printings = Array.isArray(parsed.set) ? parsed.set : parsed.set ? [parsed.set] : [];
+        this.requireName(fields);
+        const printings = Array.isArray(fields.set) ? fields.set : fields.set ? [fields.set] : [];
         if (printings.some(printing => typeof printing.value !== 'string' || !printing.value.trim())) {
           throw new Error('Cockatrice XML contains an invalid printing');
         }
+        // Keep optional fields and extensions exactly as the source supplied them.
+        const parsed: Card = fields;
         const isToken = tokenByName.get(parsed.name.value) ?? (isLegacyTokenRoot || parsed.token?.value === '1');
         tokenByName.set(parsed.name.value, isToken);
         if (isToken) {
-          tokens.push(parsed as unknown as Token);
+          tokens.push(parsed);
         } else {
           cards.push(parsed);
         }
@@ -111,19 +123,19 @@ class CockatriceXmlParser {
     return result;
   }
 
-  private requireName(record: { name?: XmlNode<string> }): void {
-    if (typeof record.name?.value !== 'string' || !record.name.value.trim()) {
+  private requireName(record: XmlFields): asserts record is XmlFields & { name: XmlNode<string> } {
+    if (Array.isArray(record.name) || typeof record.name?.value !== 'string' || !record.name.value.trim()) {
       throw new Error('Cockatrice XML contains a record without a valid name');
     }
   }
 
-  private hasNoName(record: { name?: XmlNode<string> }): boolean {
-    return record.name === undefined || (typeof record.name.value === 'string' && !record.name.value.trim());
+  private hasNoName({ name }: XmlFields): boolean {
+    return name === undefined || (!Array.isArray(name) && typeof name.value === 'string' && !name.value.trim());
   }
 
-  private parseV3Card(el: Element): Record<string, unknown> {
+  private parseV3Card(el: Element): XmlFields {
     const card = this.parseElement(el);
-    const properties: Record<string, unknown> = {};
+    const properties: XmlFields = {};
     for (const field of ['manacost', 'cmc', 'type', 'pt', 'loyalty']) {
       if (card[field] !== undefined) {
         properties[field] = card[field];
@@ -143,23 +155,24 @@ class CockatriceXmlParser {
     delete card.colors;
     card.prop = { value: properties };
 
-    const normalizePrinting = (printing: Record<string, unknown>) => Object.fromEntries(
-      Object.entries(printing).map(([key, value]) => [key === 'value' ? key : key.toLowerCase(), value]),
-    );
+    const normalizePrinting = ({ value, ...attributes }: ParsedNode): ParsedNode => ({
+      value,
+      ...Object.fromEntries(Object.entries(attributes).map(([key, attr]) => [key.toLowerCase(), attr])),
+    });
     if (Array.isArray(card.set)) {
       card.set = card.set.map(normalizePrinting);
     } else if (card.set) {
-      card.set = normalizePrinting(card.set as Record<string, unknown>);
+      card.set = normalizePrinting(card.set);
     }
     return card;
   }
 
   // @critical Output shape (leaf = `{ value, ...attrs }`, siblings collapse to arrays) is load-bearing — Dexie indexes `name.value`.
-  parseElement(dom: Element): Record<string, unknown> {
-    return Array.from(dom.children).reduce<Record<string, unknown>>((attributes, child) => {
+  parseElement(dom: Element): XmlFields {
+    return Array.from(dom.children).reduce<XmlFields>((attributes, child) => {
       const value = child.children.length ? this.parseElement(child) : child.textContent ?? '';
 
-      let parsedAttributes: Record<string, unknown> = { value };
+      let parsedAttributes: ParsedNode = { value };
 
       if (child.attributes.length) {
         const childAttributes = Array.from(child.attributes).reduce<Record<string, string>>((acc, { name, value: attrValue }) => {
@@ -186,14 +199,14 @@ class CockatriceXmlParser {
   }
 
   private parseInfo(infoEl: Element): Info {
-    const flat = this.parseElement(infoEl) as Record<string, XmlNode<string> | undefined>;
+    const fields = this.parseElement(infoEl);
     return {
       id: 'singleton',
       source: 'oracle-local-fs',
-      author: flat.author?.value,
-      createdAt: flat.createdAt?.value,
-      sourceUrl: flat.sourceUrl?.value,
-      sourceVersion: flat.sourceVersion?.value,
+      author: xmlText(fields.author),
+      createdAt: xmlText(fields.createdAt),
+      sourceUrl: xmlText(fields.sourceUrl),
+      sourceVersion: xmlText(fields.sourceVersion),
       importedAt: new Date().toISOString(),
     };
   }
@@ -203,7 +216,7 @@ class CockatriceXmlParser {
     if (!formatName.trim()) {
       throw new Error('Cockatrice XML contains a format without a valid name');
     }
-    const fields = this.parseElement(formatEl) as Record<string, unknown>;
+    const fields = this.parseElement(formatEl);
 
     const minDeckSize = this.toInt(fields.minDeckSize);
     const maxDeckSize = this.toInt(fields.maxDeckSize);

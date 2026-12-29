@@ -1,4 +1,7 @@
-import type { TFunction } from 'i18next';
+import { createInstance } from 'i18next';
+
+import { cockatriceXmlParser } from '../../services/cardDatabase/CockatriceXmlParser';
+import { writeCockatriceXml } from '../../services/cardDatabase/CockatriceXmlWriter';
 
 import {
   applyTokenData,
@@ -8,7 +11,7 @@ import {
   readTokenData,
 } from './customTokens';
 
-const t = ((key: string) => key) as unknown as TFunction;
+const t = await createInstance().init({ lng: 'cimode', resources: {} });
 
 describe('customTokens', () => {
   it('creates a TK token typed Token, like DlgEditTokens::actAddToken', () => {
@@ -36,9 +39,91 @@ describe('customTokens', () => {
     expect(readTokenData(cleared).color).toBe('c');
   });
 
+  it('opens a custom token with nested XML using empty fields and colorless defaults', () => {
+    const { tokens } = cockatriceXmlParser.parseSource(`
+      <cockatrice_tokens><card><name>Spirit</name><text><b>Flying</b></text>
+        <prop><colors><b>W</b></colors><pt><b>1/1</b></pt></prop>
+      </card></cockatrice_tokens>
+    `);
+    expect(readTokenData(tokens[0])).toEqual({ color: 'c', pt: '', annotation: '' });
+    expect(applyTokenData(tokens[0], readTokenData(tokens[0]))).toBe(tokens[0]);
+  });
+
   it('reads unknown color strings as colorless', () => {
     expect(readTokenData({ name: { value: 'X' }, prop: { value: { colors: { value: 'Q' } } } }).color).toBe('c');
   });
+
+  it.each([
+    '<prop><colors><b>G</b></colors><pt><b>5/5</b></pt></prop>',
+    '<prop><colors>Q</colors><pt>1/1</pt><pt note="other">2/2</pt></prop>',
+    '<prop><colors>W</colors></prop><prop source="custom"><type>Spirit</type></prop>',
+    '<prop>custom</prop>',
+    '',
+  ])('keeps optional properties when editing only the annotation: %s', (properties) => {
+    const { tokens: [token] } = cockatriceXmlParser.parseSource(`
+      <cockatrice_tokens><card><name>Spirit</name><text lang="en">Flying</text>${properties}</card></cockatrice_tokens>
+    `);
+    const edited = applyTokenData(token, { ...readTokenData(token), annotation: '' });
+    expect(edited).toEqual({ ...token, text: { lang: 'en', value: '' } });
+    expect(Object.hasOwn(edited, 'prop')).toBe(Boolean(properties));
+    expect(token.text?.value).toBe('Flying');
+  });
+
+  it('replaces a nested P/T on request and leaves repeated text and colors intact', () => {
+    const { tokens: [token] } = cockatriceXmlParser.parseSource(`
+      <cockatrice_tokens><card><name>Spirit</name><text>A</text><text>B</text>
+        <prop><colors>W</colors><colors>U</colors><pt><b>1/1</b></pt></prop>
+      </card></cockatrice_tokens>
+    `);
+    const edited = applyTokenData(token, { ...readTokenData(token), pt: '2/2' });
+    expect(edited).toEqual({ ...token, prop: { value: { ...token.prop?.value, pt: { value: '2/2' } } } });
+    expect(readTokenData(token).pt).toBe('');
+  });
+
+  it('edits the last occurrence like desktop without exposing earlier values on clear', () => {
+    const { tokens: [token] } = cockatriceXmlParser.parseSource(`
+      <cockatrice_tokens><card><name>Spirit</name><text>A</text><text>B</text>
+        <prop><pt>1/1</pt></prop><prop><colors>G</colors><colors>U</colors><pt>2/2</pt></prop>
+      </card></cockatrice_tokens>
+    `);
+    expect(readTokenData(token)).toEqual({ color: 'u', pt: '2/2', annotation: 'B' });
+    const edited = applyTokenData(token, { color: 'c', pt: '', annotation: 'Flying' });
+    expect(edited.text).toEqual([{ value: 'A' }, { value: 'Flying' }]);
+    expect(edited.prop).toEqual([
+      { value: { pt: { value: '1/1' } } },
+      { value: { colors: [{ value: 'G' }, { value: '' }] } },
+    ]);
+    expect(readTokenData(edited)).toEqual({ color: 'c', pt: '', annotation: 'Flying' });
+  });
+
+  it.each(['', '<prop/>', '<prop>  </prop>'])('adds properties to an empty token: %s', (properties) => {
+    const { tokens: [token] } = cockatriceXmlParser.parseSource(`
+      <cockatrice_tokens><card><name>Spirit</name>${properties}</card></cockatrice_tokens>
+    `);
+    const edited = applyTokenData(token, { color: 'w', pt: '1/1', annotation: '' });
+    expect(edited).not.toHaveProperty('text');
+    expect(edited).toEqual({
+      name: { value: 'Spirit' },
+      prop: { value: { colors: { value: 'W' }, pt: { value: '1/1' } } },
+    });
+  });
+
+  it.each(['', '<text>Flying</text>', '<prop><pt>1/1</pt></prop>'])(
+    'inserts missing fields before printings in v4 order, starting with %s',
+    (fields) => {
+      const { tokens: [token] } = cockatriceXmlParser.parseSource(`
+        <cockatrice_carddatabase version="4"><cards><card>
+          <name>Spirit</name>${fields}<set num="3">TK</set><token>1</token>
+        </card></cards></cockatrice_carddatabase>
+      `);
+      const edited = applyTokenData(token, { color: 'c', pt: '1/1', annotation: 'Flying' });
+      const xml = writeCockatriceXml({ cards: [edited] });
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      expect(Array.from(doc.querySelectorAll('card > *'), node => node.tagName))
+        .toEqual(['name', 'text', 'prop', 'set', 'token']);
+      expect(cockatriceXmlParser.parseSource(xml).tokens).toEqual([edited]);
+    },
+  );
 
   it('validates the new token name and field lengths', () => {
     expect(buildAddTokenSchema(t).safeParse({ name: '  ' }).success).toBe(false);

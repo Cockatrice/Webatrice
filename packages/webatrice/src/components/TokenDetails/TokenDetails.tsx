@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { TokenDTO } from '@app/services';
+import { cardProperties, xmlText, type TokenDTO } from '@app/services';
 
 import Token from '../Token/Token';
 
@@ -12,7 +12,8 @@ interface TokenProps {
 
 const TokenDetails = ({ token }: TokenProps) => {
   const { t } = useTranslation();
-  const props = token?.prop?.value;
+  const { pt, colors, maintype, type } = cardProperties(token ?? {});
+  const text = xmlText(token?.text);
 
   return (
     <div className='tokenDetails'>
@@ -21,7 +22,7 @@ const TokenDetails = ({ token }: TokenProps) => {
       </div>
 
       {
-        token && props && (
+        token && token.prop?.value && (
           <div>
             <div className='tokenDetails-attributes'>
               <div className='tokenDetails-attribute'>
@@ -29,39 +30,39 @@ const TokenDetails = ({ token }: TokenProps) => {
                 <span className='tokenDetails-attribute__value'>{token.name?.value}</span>
               </div>
 
-              {props.pt?.value && (
+              {pt && (
                 <div className='tokenDetails-attribute'>
                   <span className='tokenDetails-attribute__label'>{t('CardDetails.label.pt')}</span>
-                  <span className='tokenDetails-attribute__value'>{props.pt.value}</span>
+                  <span className='tokenDetails-attribute__value'>{pt}</span>
                 </div>
               )}
 
-              {props.colors?.value && (
+              {colors && (
                 <div className='tokenDetails-attribute'>
                   <span className='tokenDetails-attribute__label'>{t('CardDetails.label.colors')}</span>
-                  <span className='tokenDetails-attribute__value'>{props.colors.value}</span>
+                  <span className='tokenDetails-attribute__value'>{colors}</span>
                 </div>
               )}
 
-              {props.maintype?.value && (
+              {maintype && (
                 <div className='tokenDetails-attribute'>
                   <span className='tokenDetails-attribute__label'>{t('CardDetails.label.mainType')}</span>
-                  <span className='tokenDetails-attribute__value'>{props.maintype.value}</span>
+                  <span className='tokenDetails-attribute__value'>{maintype}</span>
                 </div>
               )}
 
-              {props.type?.value && (
+              {type && (
                 <div className='tokenDetails-attribute'>
                   <span className='tokenDetails-attribute__label'>{t('CardDetails.label.type')}</span>
-                  <span className='tokenDetails-attribute__value'>{props.type.value}</span>
+                  <span className='tokenDetails-attribute__value'>{type}</span>
                 </div>
               )}
             </div>
 
-            {token.text?.value && (
+            {text && (
               <div className='tokenDetails-text'>
                 <div className='tokenDetails-text__current'>
-                  {token.text.value}
+                  {text}
                 </div>
               </div>
             )}

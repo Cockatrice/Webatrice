@@ -40,15 +40,16 @@ interface TokenDataFormProps {
 
 const TokenDataForm = ({ token, onSubmit, onRemove }: TokenDataFormProps) => {
   const { t } = useTranslation();
-  const resolver = useMemo(() => zodResolver(buildTokenDataSchema(t)), [t]);
+  const original = useMemo(() => readTokenData(token), [token]);
+  const resolver = useMemo(() => zodResolver(buildTokenDataSchema(t, original)), [t, original]);
   const { control, handleSubmit, reset, formState } = useForm<TokenData>({
-    defaultValues: readTokenData(token),
+    defaultValues: original,
     resolver,
   });
 
   useEffect(() => {
-    reset(readTokenData(token));
-  }, [token, reset]);
+    reset(original);
+  }, [original, reset]);
 
   const colorOptions = TOKEN_COLORS.map((color) => ({
     value: color,
@@ -74,7 +75,12 @@ const TokenDataForm = ({ token, onSubmit, onRemove }: TokenDataFormProps) => {
         name="pt"
         control={control}
         render={({ field, fieldState }) => (
-          <InputField {...field} label={t('EditTokens.label.pt')} error={fieldState.error?.message} touched={fieldState.isTouched} />
+          <InputField
+            {...field}
+            label={t('EditTokens.label.pt')}
+            error={fieldState.error?.message}
+            touched={fieldState.isTouched || formState.isSubmitted}
+          />
         )}
       />
       <Controller
@@ -85,7 +91,7 @@ const TokenDataForm = ({ token, onSubmit, onRemove }: TokenDataFormProps) => {
             {...field}
             label={t('EditTokens.label.annotation')}
             error={fieldState.error?.message}
-            touched={fieldState.isTouched}
+            touched={fieldState.isTouched || formState.isSubmitted}
           />
         )}
       />

@@ -146,6 +146,13 @@ export class TokenNameConflictError extends Error {}
 
 
 
+export class StaleTokenError extends Error {}
+
+// Include attributes, nested fields and the order used by the XML writer.
+export function sameToken(a: Token, b: Token | undefined): boolean {
+  return b !== undefined && JSON.stringify(a) === JSON.stringify(b);
+}
+
 class CardDatabaseService {
 
   private parsedCache = new Map<string, { importedAt: string; records: CardSourceRecords }>();
@@ -206,7 +213,14 @@ class CardDatabaseService {
 
   async listSources(): Promise<CardSource[]> {
 
-    return sortSourcesByLoadOrder(await CardSourceDTO.getAll());
+    // Older imports could store nested XML in the metadata used by the overview and update check.
+    const sources = sortSourcesByLoadOrder(await CardSourceDTO.getAll());
+    return sources.map(({ sourceVersion, author, createdAt, ...source }) => ({
+      ...source,
+      ...(typeof sourceVersion === 'string' && { sourceVersion }),
+      ...(typeof author === 'string' && { author }),
+      ...(typeof createdAt === 'string' && { createdAt }),
+    }));
 
   }
 
@@ -630,7 +644,7 @@ class CardDatabaseService {
 
   async saveCustomTokens(
 
-    changed: readonly Token[], removedNames: readonly string[] = [], mode: 'upsert' | 'add' | 'update' = 'upsert',
+    changed: readonly Token[], removedNames: readonly string[] = [], mode: 'upsert' | 'add' | { original: Token } = 'upsert',
 
   ): Promise<Token[]> {
 
@@ -640,6 +654,13 @@ class CardDatabaseService {
 
       const byName = new Map(current.map(token => [token.name.value, token]));
 
+      // Only the editor supplies a snapshot. File imports deliberately replace tokens by name.
+      const checkOriginal = (name: string) => {
+        if (typeof mode === 'object' && !sameToken(mode.original, byName.get(name))) {
+          throw new StaleTokenError(name);
+        }
+      };
+
       for (const token of changed) {
 
         if (mode === 'add' && await this.isNameTaken(token.name.value)) {
@@ -648,11 +669,7 @@ class CardDatabaseService {
 
         }
 
-        if (mode === 'update' && !byName.has(token.name.value)) {
-
-          throw new Error('The token was removed');
-
-        }
+        checkOriginal(token.name.value);
 
         byName.set(token.name.value, token);
 
@@ -660,6 +677,7 @@ class CardDatabaseService {
 
       for (const name of removedNames) {
 
+        checkOriginal(name);
         byName.delete(name);
 
       }

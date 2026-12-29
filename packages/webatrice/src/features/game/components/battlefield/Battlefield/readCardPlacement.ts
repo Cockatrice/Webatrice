@@ -1,4 +1,4 @@
-import { CardDTO, lookupCard } from '@app/services';
+import { CardDTO, lookupCard, xmlText } from '@app/services';
 
 import { parseTableRow, type CardPlacementMeta, type PlayedCardMeta } from './cardPlacement';
 
@@ -7,9 +7,9 @@ export async function readCardPlacement(name: string): Promise<CardPlacementMeta
   if (entry) {
     const prop = entry.prop?.value ?? {};
     return {
-      tableRow: parseTableRow(entry.tablerow?.value),
-      typeLine: prop.type?.value,
-      pt: prop.pt?.value || undefined,
+      tableRow: parseTableRow(xmlText(entry.tablerow)),
+      typeLine: xmlText(prop.type),
+      pt: xmlText(prop.pt) || undefined,
       cipt: entry.cipt?.value === '1',
     };
   }

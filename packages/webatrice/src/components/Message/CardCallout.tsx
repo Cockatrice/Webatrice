@@ -2,6 +2,8 @@ import { useId } from 'react';
 import Paper from '@mui/material/Paper';
 import Popper from '@mui/material/Popper';
 
+import { xmlText } from '@app/services';
+
 import CardDetails from '../CardDetails/CardDetails';
 import TokenDetails from '../TokenDetails/TokenDetails';
 
@@ -24,7 +26,7 @@ const CardCallout = ({ name }: CardCalloutProps) => {
   const summaryId = useId();
   const showPreview = open && Boolean(card || token);
   const props = (card ?? token)?.prop?.value;
-  const summary = [props?.type?.value || props?.maintype?.value, props?.pt?.value].filter(Boolean).join(', ');
+  const summary = [xmlText(props?.type) || xmlText(props?.maintype), xmlText(props?.pt)].filter(Boolean).join(', ');
 
   return (
     <span className='callout'>

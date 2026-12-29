@@ -1,24 +1,23 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
-vi.mock('@app/services', () => ({
-  CardDTO: { get: vi.fn() },
-  TokenDTO: { get: vi.fn() },
-}));
-vi.mock('../TokenDetails/TokenDetails', () => ({
-  default: ({ token }: { token: { name: { value: string } } }) => <div data-testid="preview">{token.name.value}</div>,
-}));
-
-import { CardDTO, TokenDTO } from '@app/services';
+import { CardDTO, TokenDTO, cockatriceXmlParser, type Card, type Token } from '@app/services';
 import CardCallout from './CardCallout';
+
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('@app/hooks', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@app/hooks')>()),
+  useCardImageUrls: () => [],
+}));
 
 const SAPROLING = {
   name: { value: 'Saproling' },
+  text: { value: ' Rules ' },
   prop: { value: { type: { value: 'Token Creature — Saproling' }, pt: { value: '1/1' } } },
 };
 
-async function renderCallout(token: object = SAPROLING) {
-  vi.mocked(CardDTO.get).mockResolvedValue(undefined as never);
-  vi.mocked(TokenDTO.get).mockResolvedValue(token as never);
+async function renderCallout({ token, card }: { token?: Token; card?: Card } = { token: SAPROLING }) {
+  vi.spyOn(CardDTO, 'get').mockResolvedValue(card);
+  vi.spyOn(TokenDTO, 'get').mockResolvedValue(token);
   render(<CardCallout name="Saproling" />);
   await act(async () => {});
   return screen.getByRole('button', { name: 'Saproling' });
@@ -29,10 +28,11 @@ describe('CardCallout', () => {
     const name = await renderCallout();
 
     act(() => name.focus());
-    expect(screen.getByTestId('preview')).toBeInTheDocument();
+    expect(screen.getByAltText('Saproling')).toBeInTheDocument();
 
+    expect(screen.getByText('Rules').textContent).toBe(' Rules ');
     act(() => name.blur());
-    expect(screen.queryByTestId('preview')).not.toBeInTheDocument();
+    expect(screen.queryByAltText('Saproling')).not.toBeInTheDocument();
   });
 
   it('describes the focused name with the card\'s type line and P/T', async () => {
@@ -44,11 +44,54 @@ describe('CardCallout', () => {
   });
 
   it('adds no description when the card has no type line or P/T', async () => {
-    const name = await renderCallout({ name: { value: 'Saproling' } });
+    const name = await renderCallout({ token: { name: { value: 'Saproling' } } });
 
     act(() => name.focus());
 
     expect(name).not.toHaveAttribute('aria-describedby');
+  });
+
+  it.each(['card', 'token'])('previews a %s with nested rules text without changing the source', async (kind) => {
+    const { cards, tokens } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><card>
+        <name>Saproling</name><token>${kind === 'token' ? 1 : 0}</token><text><b>Rules</b></text>
+        <prop><maintype>Token</maintype><pt>1/1</pt></prop>
+      </card></cockatrice_carddatabase>
+    `);
+    const name = await renderCallout({ token: tokens[0], card: cards[0] });
+    act(() => name.focus());
+
+    expect(name).toHaveAccessibleDescription('Token, 1/1');
+    expect(screen.getByText('CardDetails.label.pt')).toBeInTheDocument();
+    expect(screen.getByText('1/1')).toBeInTheDocument();
+    expect(screen.queryByText('Rules')).not.toBeInTheDocument();
+    expect((cards[0] ?? tokens[0]).text).toEqual({ value: { b: { value: 'Rules' } } });
+  });
+
+  it('falls back to the main type when the type and P/T are nested XML', async () => {
+    const { tokens } = cockatriceXmlParser.parseSource(`
+      <cockatrice_tokens><card><name>Saproling</name>
+        <prop><type><b>Creature</b></type><maintype>Token</maintype><pt><b>1/1</b></pt></prop>
+      </card></cockatrice_tokens>
+    `);
+    const name = await renderCallout({ token: tokens[0] });
+    act(() => name.focus());
+    expect(name).toHaveAccessibleDescription('Token');
+    expect(screen.queryByText('CardDetails.label.type')).not.toBeInTheDocument();
+    expect(screen.queryByText('CardDetails.label.pt')).not.toBeInTheDocument();
+  });
+
+  it('shows the formatted mana cost and trims only the card rules text', async () => {
+    const { cards } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><card><name>Saproling</name><text> Rules </text>
+        <prop><manacost>{2}{G}</manacost><colors> G </colors></prop>
+      </card></cockatrice_carddatabase>
+    `);
+    const name = await renderCallout({ card: cards[0] });
+    act(() => name.focus());
+    expect(screen.getByText('2G')).toBeInTheDocument();
+    expect(screen.getByText('G').textContent).toBe(' G ');
+    expect(screen.getByText('Rules').textContent).toBe('Rules');
   });
 
   it('hides the preview on Escape without moving focus', async () => {
@@ -57,7 +100,7 @@ describe('CardCallout', () => {
 
     fireEvent.keyDown(name, { key: 'Escape' });
 
-    expect(screen.queryByTestId('preview')).not.toBeInTheDocument();
+    expect(screen.queryByAltText('Saproling')).not.toBeInTheDocument();
     expect(name).toHaveFocus();
   });
 
@@ -65,9 +108,9 @@ describe('CardCallout', () => {
     const name = await renderCallout();
 
     fireEvent.mouseEnter(name);
-    expect(screen.getByTestId('preview')).toBeInTheDocument();
+    expect(screen.getByAltText('Saproling')).toBeInTheDocument();
 
     fireEvent.mouseLeave(name);
-    expect(screen.queryByTestId('preview')).not.toBeInTheDocument();
+    expect(screen.queryByAltText('Saproling')).not.toBeInTheDocument();
   });
 });

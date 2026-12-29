@@ -1,3 +1,4 @@
+import { cockatriceXmlParser } from '../../../../services/cardDatabase/CockatriceXmlParser';
 import { sortHandCards, type HandSortCard } from './sortHandCards';
 import type { HandSortKey } from './gameDialogs.types';
 
@@ -37,6 +38,17 @@ describe('sortHandCards desktop comparison', () => {
       entry(3, 'Beta', { cmc: '0', manacost: '{X}{X}' }),
       entry(4, 'Gamma', { cmc: '1', manacost: '{2/W}' }),
     ], 'manacost')).toEqual([3, 4, 2, 1]);
+  });
+
+  it('sorts nested XML like missing properties without losing valid colors', () => {
+    const { cards } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><card><name>Zulu</name>
+        <prop><cmc><n>9</n></cmc><maintype><b>Land</b></maintype><colors>W</colors></prop>
+      </card></cockatrice_carddatabase>
+    `);
+    const hand = [{ ...entry(1, 'Zulu'), metadata: cards[0] }, entry(2, 'Alpha', { cmc: '0', colors: 'U' })];
+    expect(sortHandCards(hand, 'manacost')).toEqual([1, 2]);
+    expect(sortHandCards(hand, 'maintype')).toEqual([2, 1]);
   });
 
   it('preserves desktop string padding even for fractional and longer custom values', () => {

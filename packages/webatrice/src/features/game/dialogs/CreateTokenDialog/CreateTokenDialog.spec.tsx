@@ -1,5 +1,6 @@
 import { screen, fireEvent } from '@testing-library/react';
 
+import { cockatriceXmlParser, dexieService } from '@app/services';
 import { renderGameView } from '../../__test-utils__/renderGameView';
 import type { GameDialogs } from '../../hooks/useGameDialogs';
 import CreateTokenDialog from './CreateTokenDialog';
@@ -38,6 +39,16 @@ describe('CreateTokenDialog', () => {
       faceDown: false,
       providerId: '',
     });
+  });
+
+  it('keeps a token selectable when its type contains nested XML', async () => {
+    const { tokens } = cockatriceXmlParser.parseSource(`
+      <cockatrice_tokens><card><name>Wolf</name><prop><type><b>Creature</b></type></prop></card></cockatrice_tokens>
+    `);
+    vi.spyOn(dexieService.tokens, 'toArray').mockResolvedValueOnce(tokens);
+    await render();
+    fireEvent.click(screen.getByRole('button', { name: 'Wolf' }));
+    expect(screen.getByLabelText('Name')).toHaveValue('Wolf');
   });
 
   it('requires a non-empty name', async () => {

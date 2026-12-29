@@ -115,6 +115,30 @@ describe('EditTokens', () => {
     expect(hook.removeSelected).toHaveBeenCalled();
   });
 
+  it.each([
+    ['annotation', 'Annotation', 'P/T', '2/2'],
+    ['pt', 'P/T', 'Annotation', 'Flying'],
+  ])('preserves a long imported %s but rejects an equally long replacement', async (key, label, other, value) => {
+    const data = { color: 'w' as const, pt: '', annotation: '', [key]: 'x'.repeat(256) };
+    const selected = applyTokenData(createCustomToken('Spirit'), data);
+    const hook = makeHook({ selected, tokens: [selected] });
+    hoisted.useEditTokens.mockReturnValue(hook);
+    renderWithProviders(<EditTokens />);
+
+    const save = screen.getByRole('button', { name: 'EditTokens.button.apply' });
+    fireEvent.change(screen.getByLabelText(other), { target: { value } });
+    fireEvent.click(save);
+    await waitFor(() => expect(hook.updateSelected).toHaveBeenCalledWith(
+      { ...data, [key === 'pt' ? 'annotation' : 'pt']: value },
+      expect.anything(),
+    ));
+
+    fireEvent.change(screen.getByLabelText(label), { target: { value: 'y'.repeat(256) } });
+    fireEvent.click(save);
+    expect(await screen.findByText('EditTokens.validation.tooLong')).toBeVisible();
+    expect(hook.updateSelected).toHaveBeenCalledTimes(1);
+  });
+
   it('exports TK.xml', () => {
     const createObjectURL = vi.fn(() => 'blob:tk');
     const revokeObjectURL = vi.fn();

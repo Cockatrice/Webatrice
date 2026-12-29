@@ -1,7 +1,9 @@
 import { ScryfallImageSize } from '@cockatrice/datatrice';
 
-import { resolvePrintingImageUrls, sortBySetPreference, type CardDataPreferences } from '../../cardDatabase';
-import { dexieService, type Card, type CardInSet, type RelatedCard } from '../../dexie';
+import {
+  cardProperties, printingsOf, resolvePrintingImageUrls, sortBySetPreference, xmlText, type CardDataPreferences,
+} from '../../cardDatabase';
+import { dexieService, type Card, type CardInSet, type RelatedCard, type XmlFields } from '../../dexie';
 import { getScryfallUrlById } from '../../scryfall';
 import { primaryImageUri } from './imageCandidates';
 import type { LookupResult, PrintingSummary, RelatedCardRef } from './types';
@@ -25,8 +27,8 @@ export async function bulkGetFromDexie(names: string[]): Promise<Array<Card | un
 export function dexieToLookup(card: Card, preferences?: CardDataPreferences): LookupResult {
   const prop = card.prop?.value ?? {};
   const sets = preferences
-    ? sortBySetPreference(normalizeSets(card.set), (s) => s.value, preferences.setPreferences)
-    : normalizeSets(card.set);
+    ? sortBySetPreference(printingsOf(card), (s) => s.value, preferences.setPreferences)
+    : printingsOf(card);
   const printings: PrintingSummary[] = sets.map((s) => {
     const imageUris = pickImageUris(card, s, preferences);
     return {
@@ -38,48 +40,25 @@ export function dexieToLookup(card: Card, preferences?: CardDataPreferences): Lo
     };
   });
 
-  // Cockatrice merges related + reverse-related into one flat list
-  // (card_info.h:249 `getAllRelatedCards`). Keeping the origin lets
-  // callers filter if they want, but the default menu render treats
-  // both directions the same. Dedupe by name so a card that appears
-  // in both directions doesn't render twice.
-  //
-  // Both fields go through normalizeRelated because the Cockatrice
-  // XML parser collapses single-occurrence repeated tags to a scalar
-  // object rather than a one-element array (see
-  // CockatriceXmlParser.parseElement lines 95-101). A card with a
-  // single `<related>Bird</related>` (Swan Song) lands as
-  // `related: {value: "Bird"}` — iterating that as an array of
-  // RelatedCard would silently produce zero token items.
+  // Desktop merges both directions (CardInfo::getAllRelatedCards). Keep the
+  // first reference to each name, so a forward relation wins a duplicate.
   const relatedList: RelatedCardRef[] = [];
   const seenNames = new Set<string>();
-  for (const entry of normalizeRelated(card.related)) {
-    if (!entry.value || seenNames.has(entry.value)) {
-      continue;
+  for (const origin of ['related', 'reverse-related'] as const) {
+    for (const entry of normalizeRelated(card[origin])) {
+      if (typeof entry.value !== 'string' || !entry.value || seenNames.has(entry.value)) {
+        continue;
+      }
+      seenNames.add(entry.value);
+      relatedList.push({
+        name: entry.value,
+        count: entry.count,
+        attach: entry.attach,
+        persistent: entry.persistent,
+        exclude: entry.exclude,
+        origin,
+      });
     }
-    seenNames.add(entry.value);
-    relatedList.push({
-      name: entry.value,
-      count: entry.count,
-      attach: entry.attach,
-      persistent: entry.persistent,
-      exclude: entry.exclude,
-      origin: 'related',
-    });
-  }
-  for (const entry of normalizeRelated(card['reverse-related'])) {
-    if (!entry.value || seenNames.has(entry.value)) {
-      continue;
-    }
-    seenNames.add(entry.value);
-    relatedList.push({
-      name: entry.value,
-      count: entry.count,
-      attach: entry.attach,
-      persistent: entry.persistent,
-      exclude: entry.exclude,
-      origin: 'reverse-related',
-    });
   }
 
   return {
@@ -94,37 +73,28 @@ export function dexieToLookup(card: Card, preferences?: CardDataPreferences): Lo
     power: readStringProp(prop.power),
     toughness: readStringProp(prop.toughness),
     ...(card.cipt?.value === '1' && { cipt: true }),
-    ...readTableRow(card.tablerow?.value),
+    ...readTableRow(card.tablerow),
     printings,
     related: relatedList.length > 0 ? relatedList : undefined,
-    text: card.text?.value || undefined,
+    text: xmlText(card.text) || undefined,
     landscape: card.landscapeOrientation?.value === '1' || undefined,
-    properties: readProperties(prop),
+    properties: cardProperties(card),
     legalities: readLegalities(prop),
   };
 }
 
-function readTableRow(raw: string | undefined): { tableRow?: number } {
-  const value = raw?.trim();
+function readTableRow(node: unknown): { tableRow?: number } {
+  const value = readStringProp(node);
   return value && /^\d+$/.test(value) ? { tableRow: Number(value) } : {};
 }
 
-function readProperties(prop: Record<string, { value?: unknown } | undefined>): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [key, node] of Object.entries(prop)) {
-    if (typeof node?.value === 'string') {
-      out[key] = node.value;
-    }
-  }
-  return out;
-}
-
-function readLegalities(prop: Record<string, { value?: unknown } | undefined>): Record<string, string> | undefined {
+function readLegalities(prop: XmlFields): Record<string, string> | undefined {
   let out: Record<string, string> | undefined;
   for (const [key, node] of Object.entries(prop)) {
-    if (key.startsWith('format-') && typeof node?.value === 'string') {
+    const value = xmlText(node);
+    if (key.startsWith('format-') && value !== undefined) {
       out ??= {};
-      out[key.slice('format-'.length)] = node.value;
+      out[key.slice('format-'.length)] = value;
     }
   }
   return out;
@@ -153,25 +123,7 @@ function pickImageUris(
   return [...new Set(urls)];
 }
 
-function normalizeSets(setField: CardInSet | CardInSet[] | undefined): CardInSet[] {
-  // Cockatrice XML collapses single-element repeated tags to a
-  // scalar; `set` can be one printing or many. Signature is broader
-  // than Card['set'] so token records (whose `set` is optional) can
-  // reuse the same helper.
-  if (!setField) {
-    return [];
-  }
-  return Array.isArray(setField) ? setField : [setField];
-}
-
-// Same collapse quirk as `normalizeSets` — the Card type declares
-// `related?: RelatedCard[]` but the XML parser produces a single
-// object when there's only one `<related>` sibling. Cast is safe
-// because the parser always yields objects with `.value` even when
-// it lies about the collection shape.
-function normalizeRelated(
-  field: RelatedCard[] | RelatedCard | undefined,
-): RelatedCard[] {
+function normalizeRelated(field: Card['related']): RelatedCard[] {
   if (!field) {
     return [];
   }

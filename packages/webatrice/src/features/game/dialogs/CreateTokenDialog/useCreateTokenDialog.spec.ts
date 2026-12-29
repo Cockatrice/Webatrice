@@ -1,9 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
+import { TokenDTO, cockatriceXmlParser, type Token } from '@app/services';
+
 import { CREATE_TOKEN_DEFAULT_COLOR, type UseCreateTokenDialogArgs, useCreateTokenDialog } from './useCreateTokenDialog';
 
 const hoisted = vi.hoisted(() => ({
-  toArray: vi.fn(() => Promise.resolve([])),
+  toArray: vi.fn<() => Promise<TokenDTO[]>>(() => Promise.resolve([])),
   annotateTokens: false,
   overrides: {} as Record<string, string>,
 }));
@@ -14,9 +16,14 @@ vi.mock('@app/hooks', async (importOriginal) => ({
   usePreference: (key: string) => (key === 'annotateTokens' ? hoisted.annotateTokens : undefined),
 }));
 
-vi.mock('@app/services', () => ({
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+
+vi.mock('@app/services', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@app/services')>()),
   dexieService: { tokens: { toArray: hoisted.toArray } },
 }));
+
+const tokenDTO = (token: Token): TokenDTO => Object.assign(new TokenDTO(), token);
 
 function renderOpenDialog(options: Omit<UseCreateTokenDialogArgs, 'isOpen'>) {
   return act(async () => renderHook(() => useCreateTokenDialog({ ...options, isOpen: true })));
@@ -38,7 +45,8 @@ describe('useCreateTokenDialog', () => {
     act(() => result.current.handleSubmit());
     expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Soldier', providerId }));
 
-    act(() => result.current.selectPredefinedToken({ name: { value: 'Soldier' }, set: [{ value: 'SET', uuid: 'other' }] } as never));
+    const soldier = tokenDTO({ name: { value: 'Soldier' }, set: [{ value: 'SET', uuid: 'other' }] });
+    act(() => result.current.selectPredefinedToken(soldier));
     act(() => result.current.handleSubmit());
     expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Soldier', providerId }));
   });
@@ -136,8 +144,8 @@ describe('useCreateTokenDialog', () => {
 
   it('loads available tokens from dexieService once when opened and filters by search', async () => {
     hoisted.toArray.mockResolvedValueOnce([
-      { name: { value: 'Soldier' } },
-      { name: { value: 'Zombie' } },
+      tokenDTO({ name: { value: 'Soldier' } }),
+      tokenDTO({ name: { value: 'Zombie' } }),
     ]);
 
     const { result } = renderHook(() => useCreateTokenDialog({ isOpen: true, onSubmit: vi.fn() }));
@@ -151,34 +159,50 @@ describe('useCreateTokenDialog', () => {
   });
 
   describe('picking a token from the database', () => {
-    const treasure = {
+    const treasure = tokenDTO({
       name: { value: 'Treasure' },
       text: { value: 'Sacrifice this artifact: Add one mana of any color.' },
       prop: { value: { pt: { value: '' } } },
-    };
+    });
 
     it('fills in its rules text as the annotation with "Annotate card text on tokens" on', async () => {
       hoisted.annotateTokens = true;
       const { result } = await renderOpenDialog({ onSubmit: vi.fn() });
-      act(() => result.current.selectPredefinedToken(treasure as never));
+      act(() => result.current.selectPredefinedToken(treasure));
       expect(result.current.annotation).toBe('Sacrifice this artifact: Add one mana of any color.');
+    });
+
+    it('ignores nested XML while preserving the spaces and limits of valid fields', async () => {
+      hoisted.annotateTokens = true;
+      const long = ' ' + 'x'.repeat(260);
+      const { tokens } = cockatriceXmlParser.parseSource(`
+        <cockatrice_tokens>
+          <card><name>First</name><text><b>Rules</b></text><prop><colors>WU</colors><pt>${long}</pt></prop></card>
+          <card><name>Second</name><text>${long}</text><prop><colors><b>W</b></colors><pt><b>2/2</b></pt></prop></card>
+        </cockatrice_tokens>
+      `);
+      const { result } = await renderOpenDialog({ onSubmit: vi.fn() });
+      act(() => result.current.selectPredefinedToken(tokenDTO(tokens[0])));
+      expect(result.current).toMatchObject({ name: 'First', color: 'm', pt: long.slice(0, 255), annotation: '' });
+      act(() => result.current.selectPredefinedToken(tokenDTO(tokens[1])));
+      expect(result.current).toMatchObject({ name: 'Second', color: '', pt: '', annotation: long.slice(0, 255) });
     });
 
     it('leaves the annotation alone with the option off, as desktop does', async () => {
       const { result } = await renderOpenDialog({ onSubmit: vi.fn() });
       act(() => result.current.setAnnotation('mine'));
-      act(() => result.current.selectPredefinedToken(treasure as never));
+      act(() => result.current.selectPredefinedToken(treasure));
       expect(result.current.annotation).toBe('mine');
     });
 
     it.each(['M', 'm', 'WU'])('recognizes the literal %s color code as multicolor', async (colorCode) => {
-      const token = {
+      const token = tokenDTO({
         ...treasure,
         prop: { value: { colors: { value: colorCode }, pt: { value: '' } } },
-      };
+      });
       const { result } = await renderOpenDialog({ onSubmit: vi.fn() });
 
-      act(() => result.current.selectPredefinedToken(token as never));
+      act(() => result.current.selectPredefinedToken(token));
 
       expect(result.current.color).toBe('m');
     });

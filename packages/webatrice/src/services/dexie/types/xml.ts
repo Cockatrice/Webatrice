@@ -4,6 +4,13 @@ export interface XmlNode<V = string> {
   [attribute: string]: unknown;
 }
 
+// XML keeps one occurrence as a node and collects repeated siblings in order.
+export type XmlSiblings<T> = T | T[];
+
+export interface XmlFields {
+  [tag: string]: XmlSiblings<XmlNode<string | XmlFields>> | undefined;
+}
+
 export interface CardInSet extends XmlNode<string> {
   picurl?: string;
   picURL?: string;
@@ -23,6 +30,5 @@ export interface RelatedCard extends XmlNode<string> {
   persistent?: string;
 }
 
-export interface CardProperties {
-  value: Record<string, XmlNode<string>>;
-}
+// The v4 cardPropertyGroup allows arbitrary children, including nested and repeated tags.
+export type CardProperties = XmlNode<XmlFields>;

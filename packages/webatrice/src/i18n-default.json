@@ -686,7 +686,9 @@
     "selectHint": "Select a token to edit it.",
     "error": {
       "load": "Could not read your tokens: {error}",
-      "save": "Could not save your tokens: {error}"
+      "save": "Could not save your tokens: {error}",
+      "stale": "This token changed or was removed. Nothing was saved. Copy any edits you want to keep, then reopen Custom tokens to load the latest data.",
+      "propertyText": "Nothing was saved. Changing the color or P/T would erase text in the imported properties. You can still edit the annotation on its own."
     }
   },
   "ManageSets": {

@@ -1,4 +1,4 @@
-import { CardDTO, SetDTO } from '@app/services';
+import { CardDTO, SetDTO, xmlText } from '@app/services';
 
 export interface CardPrinting {
   providerId: string;
@@ -21,7 +21,7 @@ export async function loadCardPrintings(cardName: string): Promise<CardPrinting[
       continue;
     }
     const set = await SetDTO.get(printing.value).catch(() => undefined);
-    const setName = set?.longname?.value || printing.value;
+    const setName = xmlText(set?.longname) || printing.value;
     printings.push({
       providerId: printing.uuid,
       label: printing.num ? `${setName} #${printing.num}` : setName,

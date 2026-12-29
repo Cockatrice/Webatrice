@@ -1,6 +1,10 @@
+import { makeCard } from '@cockatrice/datatrice/testing';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { Card } from '@app/services';
+import { createMockWebClient } from '../../../__test-utils__/mockWebClient';
+import { cockatriceXmlParser } from '../../../services/cardDatabase/CockatriceXmlParser';
 import { CardDTO } from '../../../services/dexie/DexieDTOs/CardDTO';
 import { autoPlayCard, playCardViaTableRow } from './playCard';
 
@@ -12,21 +16,27 @@ vi.mock('../../../services/cards/catalog/lookup', async () =>
   (await import('../__test-utils__/unknownCardCatalog')).unknownCardCatalog());
 
 function makeWebClient() {
-  const moveCard = vi.fn();
-  return { webClient: { request: { game: { moveCard } } } as never, moveCard };
+  const webClient = createMockWebClient();
+  return { webClient, moveCard: vi.mocked(webClient.request.game.moveCard) };
 }
 
 const baseArgs = {
   gameId: 1,
   sourceZone: ZoneName.HAND,
-  card: { id: 7, name: 'Bear' } as never,
+  card: makeCard({ id: 7, name: 'Bear' }),
   faceDown: false,
   isInverted: false,
 };
 
+const xmlCard = (row: string, fields: Partial<Card> = {}): Card => ({
+  name: { value: baseArgs.card.name },
+  tablerow: { value: row },
+  ...fields,
+});
+
 describe('playCardViaTableRow — owner routing + judge wrap', () => {
   it('plays an own card onto the local table, sent bare (no judge wrap)', async () => {
-    vi.mocked(CardDTO.get).mockResolvedValue({ tablerow: { value: '1' } } as never);
+    vi.mocked(CardDTO.get).mockResolvedValue(xmlCard('1'));
     const { webClient, moveCard } = makeWebClient();
 
     await playCardViaTableRow({ ...baseArgs, webClient, sourcePlayerId: 1 });
@@ -43,7 +53,7 @@ describe('playCardViaTableRow — owner routing + judge wrap', () => {
   });
 
   it('a judge plays a foreign card onto the owner table, wrapped in Command_Judge(target=owner)', async () => {
-    vi.mocked(CardDTO.get).mockResolvedValue({ tablerow: { value: '1' } } as never);
+    vi.mocked(CardDTO.get).mockResolvedValue(xmlCard('1'));
     const { webClient, moveCard } = makeWebClient();
 
     // sourcePlayerId is the card owner; judgeTargetId resolves to the same owner.
@@ -61,7 +71,7 @@ describe('playCardViaTableRow — owner routing + judge wrap', () => {
   });
 
   it('routes an instant (tablerow=3) to the owner stack with the judge wrap', async () => {
-    vi.mocked(CardDTO.get).mockResolvedValue({ tablerow: { value: '3' } } as never);
+    vi.mocked(CardDTO.get).mockResolvedValue(xmlCard('3'));
     const { webClient, moveCard } = makeWebClient();
 
     await playCardViaTableRow({ ...baseArgs, webClient, sourcePlayerId: 2, judgeTargetId: 2 });
@@ -89,7 +99,7 @@ describe('autoPlayCard — "Play all nonlands onto the stack"', () => {
     ['2', false, ZoneName.TABLE],
     ['3', false, ZoneName.STACK],
   ])('tablerow %s from hand with playToStack=%s goes to %s, as desktop PlayerActions::playCard', async (tablerow, playToStack, zone) => {
-    vi.mocked(CardDTO.get).mockResolvedValue({ tablerow: { value: tablerow } } as never);
+    vi.mocked(CardDTO.get).mockResolvedValue(xmlCard(tablerow));
     const { webClient, moveCard } = makeWebClient();
 
     await expect(autoPlayCard({ ...baseArgs, webClient, sourcePlayerId: 1, playToStack })).resolves.toBe(zone);
@@ -98,7 +108,7 @@ describe('autoPlayCard — "Play all nonlands onto the stack"', () => {
   });
 
   it('defaults to playing nonlands onto the stack', async () => {
-    vi.mocked(CardDTO.get).mockResolvedValue({ tablerow: { value: '1' } } as never);
+    vi.mocked(CardDTO.get).mockResolvedValue(xmlCard('1'));
     const { webClient } = makeWebClient();
 
     await expect(autoPlayCard({ ...baseArgs, webClient, sourcePlayerId: 1 })).resolves.toBe(ZoneName.STACK);
@@ -118,7 +128,7 @@ describe('playCardViaTableRow — row placement (card-database policy)', () => {
     ['x', true, ZoneName.TABLE, 1],
     [undefined, false, ZoneName.TABLE, 1],
   ])('tablerow %j (inverted: %s) plays to %s row %i', async (raw, isInverted, zone, y) => {
-    vi.mocked(CardDTO.get).mockResolvedValue((raw === undefined ? undefined : { tablerow: { value: raw } }) as never);
+    vi.mocked(CardDTO.get).mockResolvedValue(raw === undefined ? undefined : xmlCard(raw));
     const { webClient, moveCard } = makeWebClient();
 
     await playCardViaTableRow({ ...baseArgs, isInverted, webClient, sourcePlayerId: 1 });
@@ -128,14 +138,26 @@ describe('playCardViaTableRow — row placement (card-database policy)', () => {
 });
 
 describe('playCardViaTableRow / autoPlayCard — the played card\'s fields', () => {
-  const cardsToMove = (moveCard: ReturnType<typeof vi.fn>) => moveCard.mock.calls[0][1].cardsToMove;
+  const cardsToMove = (moveCard: ReturnType<typeof makeWebClient>['moveCard']) => moveCard.mock.calls[0][1].cardsToMove;
+
+  it('uses default placement and omits nested P/T when XML metadata is not text', async () => {
+    const { cards } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><card><name>Bear</name><cipt>1</cipt>
+        <tablerow><n>2</n></tablerow><prop><type><b>Creature</b></type><pt><b>2/2</b></pt></prop>
+      </card></cockatrice_carddatabase>
+    `);
+    vi.mocked(CardDTO.get).mockResolvedValueOnce(cards[0]);
+    const { webClient, moveCard } = makeWebClient();
+    await playCardViaTableRow({ ...baseArgs, webClient, sourcePlayerId: 1 });
+    expect(moveCard.mock.calls[0][1]).toMatchObject({ targetZone: ZoneName.TABLE, y: 1 });
+    expect(cardsToMove(moveCard)).toEqual({ card: [{ cardId: 7, faceDown: false, tapped: true }] });
+  });
 
   it('lands on the battlefield with the printed P/T, tapped when cipt', async () => {
-    vi.mocked(CardDTO.get).mockResolvedValue({
-      tablerow: { value: '0' },
+    vi.mocked(CardDTO.get).mockResolvedValue(xmlCard('0', {
       cipt: { value: '1' },
       prop: { value: { pt: { value: '0/3' } } },
-    } as never);
+    }));
     const { webClient, moveCard } = makeWebClient();
 
     await autoPlayCard({ ...baseArgs, webClient, sourcePlayerId: 1 });
@@ -144,18 +166,16 @@ describe('playCardViaTableRow / autoPlayCard — the played card\'s fields', () 
   });
 
   it('reads only the pt property, as desktop CardInfo::getPowTough, and sends no P/T face down or onto the stack', async () => {
-    vi.mocked(CardDTO.get).mockResolvedValueOnce({
-      tablerow: { value: '1' },
+    vi.mocked(CardDTO.get).mockResolvedValueOnce(xmlCard('1', {
       prop: { value: { power: { value: '2' }, toughness: { value: '2' } } },
-    } as never);
+    }));
     const split = makeWebClient();
     await playCardViaTableRow({ ...baseArgs, webClient: split.webClient, sourcePlayerId: 1 });
     expect(cardsToMove(split.moveCard)).toEqual({ card: [{ cardId: 7, faceDown: false }] });
 
-    vi.mocked(CardDTO.get).mockResolvedValue({
-      tablerow: { value: '1' },
+    vi.mocked(CardDTO.get).mockResolvedValue(xmlCard('1', {
       prop: { value: { pt: { value: '2/2' } } },
-    } as never);
+    }));
     const table = makeWebClient();
     await playCardViaTableRow({ ...baseArgs, webClient: table.webClient, sourcePlayerId: 1 });
     expect(cardsToMove(table.moveCard)).toEqual({ card: [{ cardId: 7, faceDown: false, pt: '2/2' }] });

@@ -17,6 +17,7 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemText from '@mui/material/ListItemText';
 import { useTranslation } from 'react-i18next';
 
+import { xmlText } from '@app/services';
 import { useGameDialogsContext } from '../../components/ui/GameDialogsContext';
 import {
   MAX_ANNOTATION_LEN,
@@ -132,7 +133,7 @@ function CreateTokenDialog() {
                       >
                         <ListItemText
                           primary={tokenName}
-                          secondary={token.prop?.value?.type?.value}
+                          secondary={xmlText(token.prop?.value?.type)}
                         />
                       </ListItemButton>
                     );

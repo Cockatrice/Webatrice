@@ -1,36 +1,50 @@
-import type { Card, Set, Token, XmlNode } from '../dexie/types';
+import type { Card, Set, Token, XmlFields, XmlNode } from '../dexie/types';
 
 function escapeXml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/\r/g, '&#13;');
 }
 
-function writeNode(tag: string, node: XmlNode<unknown>, indent: string): string {
+function escapeAttribute(value: string): string {
+  // XML also normalizes literal tabs and line feeds to spaces in attributes.
+  return escapeXml(value).replace(/\t/g, '&#9;').replace(/\n/g, '&#10;');
+}
+
+function writeNode(tag: string, node: XmlNode<string | XmlFields>, indent: string): string {
   const attrs = Object.entries(node)
-    .filter(([key, value]) => key !== 'value' && typeof value === 'string')
-    .map(([key, value]) => ` ${key}="${escapeXml(value as string)}"`)
+    .map(([key, value]) => key !== 'value' && typeof value === 'string' ? ` ${key}="${escapeAttribute(value)}"` : '')
     .join('');
   const { value } = node;
   if (value !== null && typeof value === 'object') {
-    const children = writeChildren(value as Record<string, unknown>, `${indent}  `);
+    const children = writeChildren(value, `${indent}  `);
     return `${indent}<${tag}${attrs}>\n${children}${indent}</${tag}>\n`;
   }
   return `${indent}<${tag}${attrs}>${escapeXml(String(value ?? ''))}</${tag}>\n`;
 }
 
-function writeChildren(record: Record<string, unknown>, indent: string): string {
+function writeChildren(record: XmlFields, indent: string): string {
   return Object.entries(record)
-    .filter(([, value]) => value !== undefined)
-    .flatMap(([tag, value]) => (Array.isArray(value) ? value : [value]).map((node) => writeNode(tag, node as XmlNode<unknown>, indent)))
+    .flatMap(([tag, value]) => {
+      if (value === undefined) {
+        return [];
+      }
+      const nodes = Array.isArray(value) ? value : [value];
+      return nodes.map(node => writeNode(tag, node, indent));
+    })
     .join('');
 }
 
+function writeRecords(tag: string, records: Readonly<Set | Card | Token>[]): string {
+  return records.map(value => writeNode(tag, { value }, '    ')).join('');
+}
+
 export function writeCockatriceXml({ sets = [], cards = [] }: { sets?: Set[]; cards?: Array<Card | Token> }): string {
-  const setXml = sets.map((set) => writeNode('set', { value: set as unknown as Record<string, unknown> }, '    ')).join('');
-  const cardXml = cards.map((card) => writeNode('card', { value: card as unknown as Record<string, unknown> }, '    ')).join('');
+  const setXml = writeRecords('set', sets);
+  const cardXml = writeRecords('card', cards);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>\n',
     '<cockatrice_carddatabase version="4">\n',

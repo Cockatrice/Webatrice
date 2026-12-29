@@ -2,13 +2,15 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { renderWithProviders } from '../../__test-utils__';
 
-const hoisted = vi.hoisted(() => ({ useCardImportForm: vi.fn() }));
+import type { useCardImportForm } from './useCardImportForm';
+
+const hoisted = vi.hoisted(() => ({ useCardImportForm: vi.fn<typeof useCardImportForm>() }));
 
 vi.mock('./useCardImportForm', () => ({ useCardImportForm: hoisted.useCardImportForm }));
 
 import CardImportForm from './CardImportForm';
 
-const baseHook = {
+const baseHook: ReturnType<typeof useCardImportForm> = {
   loading: false,
   activeStep: 0,
   steps: [
@@ -16,13 +18,13 @@ const baseHook = {
     { key: 'reviewAndSave', label: 'CardImportForm.steps.reviewAndSave' },
     { key: 'finished', label: 'CardImportForm.steps.finished' },
   ],
-  review: null as never,
-  result: null as never,
-  answerUnknownSets: vi.fn(),
-  error: null as string | null,
+  review: null,
+  result: null,
+  answerUnknownSets: vi.fn().mockResolvedValue(undefined),
+  error: null,
   handleBack: vi.fn(),
-  handleLocalFiles: vi.fn(),
-  handleLocalSave: vi.fn(),
+  handleLocalFiles: vi.fn().mockResolvedValue(undefined),
+  handleLocalSave: vi.fn().mockResolvedValue(undefined),
 };
 
 describe('CardImportForm', () => {
@@ -48,6 +50,18 @@ describe('CardImportForm', () => {
     renderWithProviders(<CardImportForm onSubmit={vi.fn()} />);
 
     expect(screen.getByText('bad file')).toBeInTheDocument();
+  });
+
+  it('previews the set code when the imported long name contains nested XML', async () => {
+    const { useCardImportForm } = await vi.importActual<typeof import('./useCardImportForm')>('./useCardImportForm');
+    hoisted.useCardImportForm.mockImplementation(useCardImportForm);
+    const xml = `<cockatrice_carddatabase version="4"><sets>
+      <set><name>LEA</name><longname><b>Alpha</b></longname></set>
+    </sets></cockatrice_carddatabase>`;
+    const { container } = renderWithProviders(<CardImportForm onSubmit={vi.fn()} />);
+    fireEvent.change(container.querySelector('input[type="file"]'), { target: { files: [new File([xml], 'cards.xml')] } });
+
+    expect(await screen.findByText('LEA')).toBeInTheDocument();
   });
 
   it('renders the review step with a save button and a back button', () => {
@@ -77,7 +91,7 @@ describe('CardImportForm', () => {
 
   it('wires the review step save and back buttons to the hook handlers', () => {
     const handleBack = vi.fn();
-    const handleLocalSave = vi.fn();
+    const handleLocalSave = vi.fn().mockResolvedValue(undefined);
     hoisted.useCardImportForm.mockReturnValue({
       ...baseHook,
       activeStep: 1,
@@ -139,7 +153,7 @@ describe('CardImportForm', () => {
   });
 
   it('forwards dropped files to handleLocalFiles', () => {
-    const handleLocalFiles = vi.fn();
+    const handleLocalFiles = vi.fn().mockResolvedValue(undefined);
     hoisted.useCardImportForm.mockReturnValue({ ...baseHook, handleLocalFiles });
 
     const { container } = renderWithProviders(<CardImportForm onSubmit={vi.fn()} />);
