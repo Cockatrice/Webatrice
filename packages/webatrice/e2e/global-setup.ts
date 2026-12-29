@@ -1,5 +1,5 @@
-// Playwright global setup. Polls the Servatrice WebSocket port until the
-// server is accepting binary frames before any spec runs. The first message
+// Playwright global setup. Polls each worker's Servatrice WebSocket port until
+// every server is accepting binary frames before any spec runs. The first message
 // Servatrice emits on a new connection is its `Event_ServerIdentification`,
 // so its advertised version also supplies capability checks to the specs.
 //
@@ -8,17 +8,19 @@
 // but `up -d` returns as soon as the containers exist — not when the binary
 // is ready to accept clients. Hence the additional poll here.
 
+import type { FullConfig } from '@playwright/test';
 import WebSocket from 'ws';
 import { fromBinary, getExtension, hasExtension } from '@bufbuild/protobuf';
 
-const E2E_WS_URL = 'ws://localhost:4748';
+import { serversFor } from './fixtures/server';
+
 const READINESS_TIMEOUT_MS = 120_000;
 const POLL_INTERVAL_MS = 1_000;
 
-async function probe(): Promise<string | null> {
+async function probe(url: string): Promise<string | null> {
   const { Event_ServerIdentification_ext, ServerMessageSchema } = await import('@cockatrice/sockatrice/generated');
   return new Promise((resolve) => {
-    const ws = new WebSocket(E2E_WS_URL);
+    const ws = new WebSocket(url);
     let settled = false;
     const done = (version: string | null) => {
       if (settled) {
@@ -47,24 +49,34 @@ async function probe(): Promise<string | null> {
   });
 }
 
-export default async function globalSetup(): Promise<void> {
-  const deadline = Date.now() + READINESS_TIMEOUT_MS;
+async function waitForServer(port: number, deadline: number): Promise<string> {
+  const url = `ws://localhost:${port}`;
   while (Date.now() < deadline) {
-    const version = await probe();
+    const version = await probe(url);
     if (version) {
-      const { server, ServerCapability } = await import('@cockatrice/datatrice');
-      process.env.SERVATRICE_ADVERTISED_VERSION = version;
-      process.env.SERVATRICE_CAPABILITIES = Object.values(ServerCapability)
-        .filter((capability) => server.serverSupports(version, capability))
-        .join(',');
-      console.log(`E2e server: Servatrice ${version}`);
-      return;
+      return version;
     }
     await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
   }
   throw new Error(
-    `Servatrice did not become ready on ${E2E_WS_URL} within ${READINESS_TIMEOUT_MS}ms. ` +
+    `Servatrice did not become ready on ${url} within ${READINESS_TIMEOUT_MS}ms. ` +
     'Did `npm run test:e2e:up` finish? Check `npm run test:e2e:up` output and ' +
-    '`docker compose --env-file ../../.env.e2e --env-file .env.e2e -f ../../docker/servatrice/docker-compose.e2e.yml logs`.',
+    '`docker compose --env-file ../../.env.e2e --env-file .env.e2e -f ../../docker/servatrice/docker-compose.e2e.yml logs`. ' +
+    'A stack left from another version keeps its old database: run `npm run test:e2e:down` and start it again.',
   );
+}
+
+export default async function globalSetup({ workers }: Pick<FullConfig, 'workers'>): Promise<void> {
+  const deadline = Date.now() + READINESS_TIMEOUT_MS;
+  const versions = await Promise.all(serversFor(workers).map(({ port }) => waitForServer(port, deadline)));
+  const [version] = versions;
+  if (versions.some((other) => other !== version)) {
+    throw new Error(`E2e servers advertise different versions: ${versions.join(', ')}`);
+  }
+  const { server, ServerCapability } = await import('@cockatrice/datatrice');
+  process.env.SERVATRICE_ADVERTISED_VERSION = version;
+  process.env.SERVATRICE_CAPABILITIES = Object.values(ServerCapability)
+    .filter((capability) => server.serverSupports(version, capability))
+    .join(',');
+  console.log(`E2e servers: ${versions.length} x Servatrice ${version}`);
 }

@@ -32,6 +32,7 @@ runs:
           HEAD:tsconfig.base.json HEAD:scripts/declaration-imports.mjs \
           HEAD:.github/actions/build-libraries/action.yml | sha256sum)
         echo "key=lib-dists-${{ runner.os }}-${digest%% *}" >> "$GITHUB_OUTPUT"
+        echo "vendor=$(git rev-parse HEAD:vendor/cockatrice)" >> "$GITHUB_OUTPUT"
 
     - name: Restore library dists cache
       if: inputs.cache == 'true'
@@ -44,10 +45,20 @@ runs:
           packages/datatrice/dist
         key: ${{ steps.key.outputs.key }}
 
-    # When cache is disabled the Restore step is skipped, so cache-hit is the
+    # A library change makes every job rebuild at once. The protocol files only
+    # change with the pinned commit, so don't clone Cockatrice in each of them.
+    - name: Restore protocol files
+      if: inputs.cache == 'true' && steps.cache.outputs.cache-hit != 'true'
+      id: protocol
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: vendor/cockatrice/libcockatrice_protocol
+        key: cockatrice-protocol-${{ steps.key.outputs.vendor }}
+
+    # When cache is disabled the Restore steps are skipped, so cache-hit is the
     # empty string and every build step below runs — a fresh build from source.
     - name: Init vendor submodule (sparse)
-      if: steps.cache.outputs.cache-hit != 'true'
+      if: steps.cache.outputs.cache-hit != 'true' && steps.protocol.outputs.cache-hit != 'true'
       shell: bash
       run: npm run assets:submodule
 

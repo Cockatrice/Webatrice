@@ -17,7 +17,11 @@ jobs:
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
+      tested: ${{ steps.reuse.outputs.tested }}
       appGate: ${{ steps.filter.outputs.appGate }}
       datatriceGate: ${{ steps.filter.outputs.datatriceGate }}
       sockatriceGate: ${{ steps.filter.outputs.sockatriceGate }}
@@ -26,7 +30,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          fetch-depth: 2
+          # Comparing a merge with its branch needs their shared history.
+          fetch-depth: ${{ github.event_name == 'push' && '0' || '2' }}
           persist-credentials: false
 
       - name: Setup Node
@@ -35,27 +40,29 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      - name: Test CI routing and release checks
-        run: node --test scripts/ci-changes.test.mjs scripts/release-checks.test.mjs scripts/workspace-lock.test.mjs
-
-      - name: Test deployment offline
-        run: python3 -B scripts/test-deploy.py
-
-      - name: Check workspace versions and ranges in package-lock.json
-        run: node scripts/workspace-lock.mjs --check
-
       - name: Filter changed paths
         id: filter
         env:
           BEFORE: ${{ github.event.before }}
         run: node scripts/ci-changes.mjs >> "$GITHUB_OUTPUT"
 
-  path-case:
-    name: Path case
+      # Merging an up-to-date branch puts the exact files its pull request
+      # tested on master. Reuse that pass instead of testing them again.
+      - name: Look for a pull request run that tested these files
+        id: reuse
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ci-reuse.mjs >> "$GITHUB_OUTPUT"
+
+  repository:
+    name: Repository checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
@@ -66,18 +73,29 @@ jobs:
       - name: Check path case
         run: npm run check:path-case
 
-      - name: Test path case guard
-        run: node --test scripts/check-path-case.test.mjs
+      - name: Test path case, CI routing, local check and release scripts
+        run: >-
+          node --test scripts/check-path-case.test.mjs scripts/ci-changes.test.mjs scripts/ci-reuse.test.mjs
+          scripts/check.test.mjs scripts/journeys.test.mjs
+          scripts/release-checks.test.mjs scripts/workspace-lock.test.mjs
 
-  typecheck:
-    name: Typecheck (Node ${{ matrix.node_version }})
+      - name: Test deployment offline
+        run: python3 -B scripts/test-deploy.py
+
+      - name: Check workspace versions and ranges in package-lock.json
+        run: node scripts/workspace-lock.mjs --check
+
+      - name: Check Transifex configuration
+        run: python3 scripts/check-transifex.py
+
+  static:
+    name: Lint and typecheck
     needs: [changes]
-    if: needs.changes.outputs.appGate != 'false' || (github.event_name == 'pull_request' && needs.changes.outputs.changesetTouched != 'false')
+    if: >-
+      needs.changes.outputs.tested != 'true' &&
+      (needs.changes.outputs.appGate != 'false' ||
+       (github.event_name == 'pull_request' && needs.changes.outputs.changesetTouched != 'false'))
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node_version: ['24']
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -87,12 +105,23 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
-          node-version: ${{ matrix.node_version }}
+          node-version: 24
           cache: npm
           cache-dependency-path: package-lock.json
 
       - name: Install packages
         uses: ./.github/actions/install-packages
+
+      # "Install packages" has just regenerated src/i18n-default.json, so a diff
+      # here means the committed rollup is stale.
+      - name: Check the committed translations rollup
+        run: |
+          git diff --exit-code -- packages/webatrice/src/i18n-default.json \
+            || { echo '::error::src/i18n-default.json is stale; run `npm run -w @cockatrice/webatrice translate` and commit it'; exit 1; }
+
+      # Missing and orphan keys, ICU syntax and locale folders.
+      - name: Webatrice i18n check
+        run: npm run -w @cockatrice/webatrice i18n:check
 
       - name: Test package versioning
         run: node --test scripts/version-packages.test.mjs
@@ -106,74 +135,18 @@ jobs:
         if: github.event_name == 'pull_request' && needs.changes.outputs.changesetTouched != 'false'
         run: npx changeset status --since=origin/master
 
-      - name: Init vendor submodule (sparse)
-        run: npm run assets:submodule
-
-      - name: Generate proto bindings
-        run: npm run -w @cockatrice/sockatrice proto:generate
-
-
-      - name: Typecheck
-        run: npm run typecheck
-
-  lint:
-    name: Lint (Node ${{ matrix.node_version }})
-    needs: [changes]
-    if: needs.changes.outputs.appGate != 'false'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node_version: ['24']
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      - name: Check Transifex configuration
-        run: python3 scripts/check-transifex.py
-
-      - name: Setup Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
-        with:
-          node-version: ${{ matrix.node_version }}
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Install packages
-        uses: ./.github/actions/install-packages
-
       - name: Build libraries
         uses: ./.github/actions/build-libraries
 
-      - name: Sockatrice lint
-        if: needs.changes.outputs.sockatriceGate != 'false'
-        run: npm run -w @cockatrice/sockatrice lint
+      # The libraries are already built, so --only skips Turbo's build step.
+      - name: Lint and typecheck every workspace
+        run: npx turbo run lint typecheck --only --continue
 
-      - name: Datatrice lint
-        if: needs.changes.outputs.datatriceGate != 'false'
-        run: npm run -w @cockatrice/datatrice lint
-
-      - name: Webatrice lint
-        run: npm run -w @cockatrice/webatrice lint
-
-      # Missing and orphan keys, ICU syntax and locale folders. "Install packages"
-      # has just regenerated src/i18n-default.json, so a diff here means the
-      # committed rollup is stale.
-      - name: Webatrice i18n check
-        run: |
-          git diff --exit-code -- packages/webatrice/src/i18n-default.json \
-            || { echo '::error::src/i18n-default.json is stale; run `npm run -w @cockatrice/webatrice translate` and commit it'; exit 1; }
-          npm run -w @cockatrice/webatrice i18n:check
-
-  test:
-    name: Unit tests (Node ${{ matrix.node_version }})
+  libraries:
+    name: Library tests
     needs: [changes]
-    if: needs.changes.outputs.appGate != 'false'
+    if: needs.changes.outputs.tested != 'true' && needs.changes.outputs.datatriceGate != 'false'
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node_version: ['24']
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -181,12 +154,14 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
-          node-version: ${{ matrix.node_version }}
+          node-version: 24
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Install packages
+      - name: Install packages (skip prebuild)
         uses: ./.github/actions/install-packages
+        with:
+          prebuild-webatrice: 'false'
 
       - name: Build libraries
         uses: ./.github/actions/build-libraries
@@ -195,22 +170,28 @@ jobs:
         if: needs.changes.outputs.sockatriceGate != 'false'
         run: npm run -w @cockatrice/sockatrice test:coverage
 
+      - name: Sockatrice integration tests
+        if: needs.changes.outputs.sockatriceGate != 'false'
+        run: npm run -w @cockatrice/sockatrice test:integration:coverage
+
       - name: Datatrice unit tests
-        if: needs.changes.outputs.datatriceGate != 'false'
         run: npm run -w @cockatrice/datatrice test:coverage
 
-      - name: App unit tests
-        run: npm run -w @cockatrice/webatrice test:coverage
+      - name: Datatrice integration tests
+        run: npm run -w @cockatrice/datatrice test:integration:coverage
 
-  integration:
-    name: Integration tests (Node ${{ matrix.node_version }})
+  # The app has no coverage threshold to enforce and collecting coverage makes
+  # these specs 30-45% slower, so CI runs them without it. The libraries, which
+  # do have thresholds, keep it.
+  app-unit:
+    name: App unit tests (${{ matrix.shard }}/2)
     needs: [changes]
-    if: needs.changes.outputs.appGate != 'false'
+    if: needs.changes.outputs.tested != 'true' && needs.changes.outputs.appGate != 'false'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        node_version: ['24']
+        shard: [1, 2]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -218,7 +199,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
-          node-version: ${{ matrix.node_version }}
+          node-version: 24
           cache: npm
           cache-dependency-path: package-lock.json
 
@@ -228,27 +209,48 @@ jobs:
       - name: Build libraries
         uses: ./.github/actions/build-libraries
 
-      - name: Sockatrice integration tests
-        if: needs.changes.outputs.sockatriceGate != 'false'
-        run: npm run -w @cockatrice/sockatrice test:integration:coverage
+      - name: App unit tests
+        run: npm run -w @cockatrice/webatrice test -- --maxWorkers=4 --shard=${{ matrix.shard }}/2
 
-      - name: Datatrice integration tests
-        if: needs.changes.outputs.datatriceGate != 'false'
-        run: npm run -w @cockatrice/datatrice test:integration:coverage
+  app-integration:
+    name: App integration tests
+    needs: [changes]
+    if: needs.changes.outputs.tested != 'true' && needs.changes.outputs.appGate != 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install packages
+        uses: ./.github/actions/install-packages
+
+      - name: Build libraries
+        uses: ./.github/actions/build-libraries
 
       - name: App integration tests
-        run: npm run -w @cockatrice/webatrice test:integration:coverage
+        run: npm run -w @cockatrice/webatrice test:integration -- --maxWorkers=4
 
   # Expensive (Docker spinup); gated on sockatriceGate.
   sockatrice-e2e:
     name: Sockatrice e2e (Servatrice)
     needs: [changes]
-    if: needs.changes.outputs.sockatriceGate != 'false'
+    if: needs.changes.outputs.tested != 'true' && needs.changes.outputs.sockatriceGate != 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # The tests wait for the server, so it can pull and start meanwhile.
+      - name: Start Servatrice in the background
+        run: (npm run -w @cockatrice/sockatrice test:e2e:up > "$RUNNER_TEMP/servatrice-up.log" 2>&1 &)
 
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
@@ -266,33 +268,106 @@ jobs:
       - name: Build libraries
         uses: ./.github/actions/build-libraries
 
-      - name: Start Servatrice
-        run: npm run -w @cockatrice/sockatrice test:e2e:up
-
       - name: Run sockatrice e2e
         run: npm run -w @cockatrice/sockatrice test:e2e:run
-
 
       - name: Dump container logs on failure
         if: failure()
         run: |
-          echo "::group::servatrice logs"
-          docker logs sockatrice-e2e-servatrice-1 || true
-          echo "::endgroup::"
-          echo "::group::mysql logs"
-          docker logs sockatrice-e2e-mysql-1 || true
-          echo "::endgroup::"
-
-      - name: Tear down
-        if: always()
-        run: npm run -w @cockatrice/sockatrice test:e2e:down
+          cat "$RUNNER_TEMP/servatrice-up.log"
+          docker compose -p sockatrice-e2e logs --no-color || true
 
   app-e2e:
-    name: App e2e (${{ matrix.browser }})
+    name: App e2e (${{ matrix.browser }}${{ matrix.part }})
     needs: [changes]
-    if: needs.changes.outputs.appGate != 'false'
+    if: needs.changes.outputs.tested != 'true' && needs.changes.outputs.appGate != 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: chromium, part: ' 1/2', args: '--shard=1/2' }
+          - { browser: chromium, part: ' 2/2', args: '--shard=2/2', layouts: true }
+          - { browser: firefox, part: ' 1/2', args: '--shard=1/2' }
+          - { browser: firefox, part: ' 2/2', args: '--shard=2/2' }
+          - { browser: webkit, part: ' 1/2', args: '--shard=1/2' }
+          - { browser: webkit, part: ' 2/2', args: '--shard=2/2' }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # Playwright's global setup waits for the servers, so they can pull and
+      # start while the app builds. The runner is thrown away, so nothing stops them.
+      - name: Start Servatrice in the background (pulls ghcr.io/cockatrice/servatrice)
+        run: (npm run -w @cockatrice/webatrice test:e2e:up > "$RUNNER_TEMP/servatrice-up.log" 2>&1 &)
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # `webatrice build` below triggers prebuild via its lifecycle hook.
+      - name: Install packages (skip prebuild)
+        uses: ./.github/actions/install-packages
+        with:
+          prebuild-webatrice: 'false'
+
+      - name: Read the Playwright version
+        id: playwright
+        run: node -p "'version=' + require('@playwright/test/package.json').version" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ steps.playwright.outputs.version }}
+
+      # The runner image already has what Chromium and Firefox need. WebKit also
+      # needs system packages from Ubuntu's mirrors.
+      - name: Install Playwright browser
+        run: npx playwright install ${{ matrix.browser == 'webkit' && '--with-deps' || '' }} ${{ matrix.browser }}
+
+      - name: Build libraries
+        uses: ./.github/actions/build-libraries
+
+      - name: Build app
+        run: npm run -w @cockatrice/webatrice build
+
+      - name: Run Playwright tests
+        run: npm run -w @cockatrice/webatrice test:e2e:run -- --project=${{ matrix.browser }} ${{ matrix.args }}
+
+      - name: Dump container logs on failure
+        if: failure()
+        run: |
+          cat "$RUNNER_TEMP/servatrice-up.log"
+          docker compose -p webatrice-e2e logs --no-color || true
+
+      - name: Check representative layouts
+        if: matrix.layouts
+        run: npm run -w @cockatrice/webatrice test:layout -- --project=chromium --grep @smoke
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: playwright-report-${{ matrix.browser }}-${{ strategy.job-index }}
+          path: |
+            packages/webatrice/playwright-report/
+            packages/webatrice/test-results/
+          retention-days: 7
+
+  # Pull requests can only read caches saved on master. When master reuses a
+  # pull request's run, save new library builds, npm packages and browsers here.
+  # A cache is only a speedup, so a failure here must not hold up a release.
+  warm-caches:
+    name: Warm caches
+    needs: [changes]
+    if: needs.changes.outputs.tested == 'true' && needs.changes.outputs.datatriceGate == 'true'
+    runs-on: ubuntu-latest
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
@@ -308,66 +383,40 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      # `webatrice build` below triggers prebuild via its lifecycle hook.
+      # A step that times out fails the job, which is ignored above and saves no
+      # half-finished cache. A job that times out would cancel the run instead.
       - name: Install packages (skip prebuild)
+        timeout-minutes: 5
         uses: ./.github/actions/install-packages
         with:
           prebuild-webatrice: 'false'
 
+      - name: Build libraries
+        if: matrix.browser == 'chromium'
+        timeout-minutes: 5
+        uses: ./.github/actions/build-libraries
+
+      - name: Read the Playwright version
+        id: playwright
+        run: node -p "'version=' + require('@playwright/test/package.json').version" >> "$GITHUB_OUTPUT"
+
       - name: Cache Playwright browsers
+        id: browsers
+        timeout-minutes: 5
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ steps.playwright.outputs.version }}
 
-      - name: Install Playwright browsers
-        run: npm run -w @cockatrice/webatrice test:e2e:install-browsers:linux -- ${{ matrix.browser }}
-
-      - name: Build libraries
-        uses: ./.github/actions/build-libraries
-
-      - name: Build app
-        run: npm run -w @cockatrice/webatrice build
-
-      - name: Start Servatrice (pulls ghcr.io/cockatrice/servatrice)
-        run: npm run -w @cockatrice/webatrice test:e2e:up
-
-      - name: Run Playwright tests
-        run: npm run -w @cockatrice/webatrice test:e2e:run -- --project=${{ matrix.browser }}
-
-
-      - name: Dump container logs on failure
-        if: failure()
-        run: |
-          echo "::group::servatrice logs"
-          docker logs webatrice-e2e-servatrice-1 || true
-          echo "::endgroup::"
-          echo "::group::mysql logs"
-          docker logs webatrice-e2e-mysql-1 || true
-          echo "::endgroup::"
-
-      - name: Tear down
-        if: always()
-        run: npm run -w @cockatrice/webatrice test:e2e:down
-
-      - name: Check representative layouts
-        if: success() && matrix.browser == 'chromium'
-        run: npm run -w @cockatrice/webatrice test:layout -- --project=chromium --grep @smoke
-
-      - name: Upload Playwright report on failure
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: playwright-report-${{ matrix.browser }}
-          path: |
-            packages/webatrice/playwright-report/
-            packages/webatrice/test-results/
-          retention-days: 7
+      - name: Download the browser
+        if: steps.browsers.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        run: npx playwright install ${{ matrix.browser }}
 
   ci-success:
     name: CI Success
     if: always()
-    needs: [changes, path-case, typecheck, lint, test, integration, sockatrice-e2e, app-e2e]
+    needs: [changes, repository, static, libraries, app-unit, app-integration, sockatrice-e2e, app-e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any required job failed or was cancelled

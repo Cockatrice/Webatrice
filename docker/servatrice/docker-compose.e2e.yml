@@ -4,6 +4,10 @@
 #   * root `.env.e2e` carries SERVATRICE_IMAGE (shared image-tag pin)
 #   * per-package `packages/<pkg>/.env.e2e` carries COMPOSE_PROJECT_NAME +
 #     E2E_SERVATRICE_PORT (per-package values)
+#
+# Webatrice runs one Playwright worker per game server. Its env file also turns
+# on the `workers` profile, which adds three more Servatrices, each with its own
+# port and database, so parallel tests never share accounts, rooms or games.
 # Invocation shape from a package root:
 #   docker compose --env-file ../../.env.e2e --env-file .env.e2e \
 #     -f ../../docker/servatrice/docker-compose.e2e.yml ...
@@ -37,7 +41,22 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     # Schema first, then the judge seed as `zz-judge-seed.sql` so MySQL's
     # /docker-entrypoint-initdb.d runs it last (alphabetical), after the tables exist.
-    command: ["cp /usr/local/share/servatrice/servatrice.sql /init/servatrice.sql && cp /seed/judge-seed.sql /init/zz-judge-seed.sql"]
+    # Each extra worker database gets the same schema and seed. The schema file
+    # starts with a byte-order mark, which MySQL only accepts at the top.
+    command:
+      - |
+        set -e
+        cp /usr/local/share/servatrice/servatrice.sql /init/servatrice.sql
+        cp /seed/judge-seed.sql /init/zz-judge-seed.sql
+        for db in $$E2E_WORKER_DATABASES; do
+          {
+            echo "CREATE DATABASE $$db; GRANT ALL ON $$db.* TO 'servatrice'@'%'; USE $$db;"
+            sed '1s/^\xEF\xBB\xBF//' /init/servatrice.sql
+            cat /seed/judge-seed.sql
+          } > "/init/zz-worker-$$db.sql"
+        done
+    environment:
+      E2E_WORKER_DATABASES: ${E2E_WORKER_DATABASES:-}
     volumes:
       - servatrice_sql:/init
       - ./judge-seed.sql:/seed/judge-seed.sql:ro
@@ -58,8 +77,10 @@ services:
       - servatrice_sql:/docker-entrypoint-initdb.d:ro
       - mysql_data:/var/lib/mysql
 
-  servatrice:
+  servatrice: &servatrice-server
     <<: *servatrice-image
+    environment:
+      E2E_DATABASE: servatrice
     depends_on:
       - mysql
     ports:
@@ -71,9 +92,33 @@ services:
     # `sleep 2` gives mysqld a moment after the port opens to finish
     # accepting auth. Each package's global-setup additionally polls the
     # WebSocket port to avoid races.
-    entrypoint: "/bin/bash -c 'until (echo > /dev/tcp/mysql/3306) 2>/dev/null; do sleep 1; done; sleep 2; servatrice --config /tmp/servatrice.ini --log-to-console'"
+    entrypoint: "/bin/bash -c 'until (echo > /dev/tcp/mysql/3306) 2>/dev/null; do sleep 1; done; sleep 2; sed s/^database=.*/database=$$E2E_DATABASE/ /tmp/servatrice.ini > /tmp/worker.ini; exec servatrice --config /tmp/worker.ini --log-to-console'"
     volumes:
       - ./servatrice-e2e.ini:/tmp/servatrice.ini:ro
+
+  servatrice-1:
+    <<: *servatrice-server
+    profiles: [workers]
+    environment:
+      E2E_DATABASE: servatrice_1
+    ports:
+      - "${E2E_SERVATRICE_PORT_1:-0}:4748"
+
+  servatrice-2:
+    <<: *servatrice-server
+    profiles: [workers]
+    environment:
+      E2E_DATABASE: servatrice_2
+    ports:
+      - "${E2E_SERVATRICE_PORT_2:-0}:4748"
+
+  servatrice-3:
+    <<: *servatrice-server
+    profiles: [workers]
+    environment:
+      E2E_DATABASE: servatrice_3
+    ports:
+      - "${E2E_SERVATRICE_PORT_3:-0}:4748"
 
 volumes:
   mysql_data:

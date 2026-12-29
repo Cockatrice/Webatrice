@@ -1,5 +1,4 @@
 import type { Mock } from 'vitest';
-import { waitFor } from '@testing-library/react';
 
 import { dexieService } from '../../dexie';
 import { lookupCard, lookupCards, lookupCardsCached, lookupCardsForHydration, printingKey } from './lookup';
@@ -26,6 +25,8 @@ function cached(name: string, id = `default-${name}`): LookupResult {
 }
 
 beforeEach(() => {
+  // Skip the request pacing, which scheduler.spec.ts covers.
+  vi.useFakeTimers().setTimerTickMode('nextTimerAsync');
   vi.clearAllMocks();
   state.preferences = { ...state.preferences, cardOverrides: { Opt: 'pin-opt', Ponder: 'pin-ponder' } };
   stored = new Map(['Opt', 'Ponder'].map((name) => [name, cached(name)]));
@@ -128,7 +129,7 @@ it('returns local hydration before fetching missing pins together in the backgro
   const task = lookupCardsForHydration(['Opt', 'Ponder']).then((result) => {
     initial = result; return result;
   });
-  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+  await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
   try {
     expect(initial?.lookups.get(printingKey({ name: 'Opt' }))).toMatchObject({ pinnedPrintingId: 'pin-opt' });
   } finally {
@@ -175,7 +176,7 @@ it.each([
   }));
   const pending = path === 'memo' ? lookupCardsCached(['Opt'])
     : lookupCardsForHydration(['Opt']).then((result) => result.refreshed);
-  await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+  await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
   state.preferences = { ...state.preferences, cardOverrides: id ? { Opt: id } : {} };
   release({ ok: true, json: async () => ({ data: [{ name: 'Opt', id: 'default-Opt' }] }) } as Response);
   expect([...(await pending).values()][0]?.pinnedPrintingId).toBe(id);
