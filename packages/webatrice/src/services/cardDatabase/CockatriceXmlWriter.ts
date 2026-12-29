@@ -5,12 +5,18 @@ function escapeXml(text: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/\r/g, '&#13;');
+}
+
+function escapeAttribute(value: string): string {
+  // XML also normalizes literal tabs and line feeds to spaces in attributes.
+  return escapeXml(value).replace(/\t/g, '&#9;').replace(/\n/g, '&#10;');
 }
 
 function writeNode(tag: string, node: XmlNode<string | XmlFields>, indent: string): string {
   const attrs = Object.entries(node)
-    .map(([key, value]) => key !== 'value' && typeof value === 'string' ? ` ${key}="${escapeXml(value)}"` : '')
+    .map(([key, value]) => key !== 'value' && typeof value === 'string' ? ` ${key}="${escapeAttribute(value)}"` : '')
     .join('');
   const { value } = node;
   if (value !== null && typeof value === 'object') {

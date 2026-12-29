@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   cardDatabaseService,
   CUSTOM_TOKEN_SET,
+  StaleTokenError,
   TokenNameConflictError,
   writeCockatriceXml,
   type Card,
@@ -13,7 +14,7 @@ import { toCardDataError, type CardDataError } from './cardDataError';
 import { applyTokenData, createCustomToken, type TokenData } from './customTokens';
 
 export type AddTokenOutcome = 'added' | 'conflict';
-type TokenEditError = CardDataError | { key: 'propertyText'; detail?: never };
+type TokenEditError = CardDataError | { key: 'propertyText' | 'stale'; detail?: never };
 
 export interface EditTokens {
   loading: boolean;
@@ -30,12 +31,17 @@ export interface EditTokens {
 const byName = (a: Token, b: Token) => a.name.value.localeCompare(b.name.value);
 
 function tokenForExport(token: Token): Card {
-  if (token.token !== undefined) {
-    return token;
-  }
-  // Legacy <cockatrice_tokens> implies the flag. V4 needs it after relations and before display settings.
-  const { tablerow, cipt, upsidedown, landscapeOrientation, ...fields }: Card = token;
-  return { ...fields, token: { value: '1' }, tablerow, cipt, upsidedown, landscapeOrientation };
+  // V3 imports put prop last and display settings before the token flag. Write a v4 copy
+  // for every token, preserving explicit flags and supplying only the implicit legacy flag.
+  const {
+    name, text, prop, localizations, set, token: flag = { value: '1' },
+    tablerow, cipt, upsidedown, landscapeOrientation, ...relationsAndExtensions
+  }: Card & { localizations?: unknown } = token;
+  const card = {
+    name, text, prop, localizations, set, ...relationsAndExtensions,
+    token: flag, tablerow, cipt, upsidedown, landscapeOrientation,
+  };
+  return card;
 }
 
 export function useEditTokens(): EditTokens {
@@ -62,16 +68,21 @@ export function useEditTokens(): EditTokens {
     };
   }, []);
 
-  const persist = useCallback(async (changed: Token[], removed: string[] = [], mode: 'add' | 'update' | 'upsert' = 'upsert') => {
+  const persist = useCallback(async (changed: Token[], removed: string[], mode: 'add' | { original: Token }) => {
     setError(null);
     try {
       const saved = await cardDatabaseService.saveCustomTokens(changed, removed, mode);
       setTokens([...saved].sort(byName));
+      if (removed.length) {
+        setSelectedName(name => name && removed.includes(name) ? null : name);
+      }
     } catch (e) {
-      if (mode !== 'add' || !(e instanceof TokenNameConflictError)) {
+      if (e instanceof StaleTokenError) {
+        setError({ key: 'stale' });
+      } else if (mode !== 'add' || !(e instanceof TokenNameConflictError)) {
         setError(toCardDataError('save', e));
       }
-      if (mode !== 'update') {
+      if (mode === 'add') {
         throw e;
       }
     }
@@ -113,7 +124,7 @@ export function useEditTokens(): EditTokens {
       return;
     }
     if (updated !== selected) {
-      await persist([updated], [], 'update');
+      await persist([updated], [], { original: selected });
     }
   };
 
@@ -121,9 +132,7 @@ export function useEditTokens(): EditTokens {
     if (loading || !selected) {
       return;
     }
-    const name = selected.name.value;
-    setSelectedName(null);
-    await persist([], [name]);
+    await persist([], [selected.name.value], { original: selected });
   };
 
   return {

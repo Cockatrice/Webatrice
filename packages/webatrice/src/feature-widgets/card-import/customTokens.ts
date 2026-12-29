@@ -93,8 +93,15 @@ export const buildAddTokenSchema = (t: TFunction) => z.object({
 
 export type AddTokenValues = z.infer<ReturnType<typeof buildAddTokenSchema>>;
 
-export const buildTokenDataSchema = (t: TFunction) => z.object({
-  color: z.enum(TOKEN_COLORS),
-  pt: z.string().max(TOKEN_FIELD_MAX_LENGTH, t('EditTokens.validation.tooLong', { max: TOKEN_FIELD_MAX_LENGTH })),
-  annotation: z.string().max(TOKEN_FIELD_MAX_LENGTH, t('EditTokens.validation.tooLong', { max: TOKEN_FIELD_MAX_LENGTH })),
-});
+export const buildTokenDataSchema = (t: TFunction, original?: TokenData) => {
+  // Keep longer imported values intact when editing a different field.
+  const field = (stored?: string) => z.string().refine(
+    value => value === stored || value.length <= TOKEN_FIELD_MAX_LENGTH,
+    t('EditTokens.validation.tooLong', { max: TOKEN_FIELD_MAX_LENGTH }),
+  );
+  return z.object({
+    color: z.enum(TOKEN_COLORS),
+    pt: field(original?.pt),
+    annotation: field(original?.annotation),
+  });
+};

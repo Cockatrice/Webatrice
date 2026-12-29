@@ -1,4 +1,4 @@
-import type { CardSource, CardSourceRecords, Token } from '../dexie/types';
+import type { CardSource, CardSourceRecords } from '../dexie/types';
 import {
   emptyImportSummary,
   errorDetail,
@@ -9,7 +9,7 @@ import {
   type ImportSkipReason,
   type ImportSummary,
 } from '../imports';
-import { cardDatabaseService, CUSTOM_TOKEN_SET, type CardDatabaseSummary, type NewSourceInput } from './CardDatabaseService';
+import { cardDatabaseService, CUSTOM_TOKEN_SET, sameToken, type CardDatabaseSummary, type NewSourceInput } from './CardDatabaseService';
 import { MAX_IMPORT_BYTES, MAX_LOCAL_XML_BYTES } from './cardImportLimits';
 import { cockatriceXmlParser } from './CockatriceXmlParser';
 import { sourceIdFor, sourceKindForFile } from './mergeCardSources';
@@ -92,10 +92,6 @@ export async function scanCardSourceFiles(
   }
   scan.sources.sort(byPath);
   return scan;
-}
-
-function sameToken(a: Token, b: Token | undefined): boolean {
-  return b !== undefined && JSON.stringify(a) === JSON.stringify(b);
 }
 
 const CUSTOM_SETS_FOLDER = 'customsets';

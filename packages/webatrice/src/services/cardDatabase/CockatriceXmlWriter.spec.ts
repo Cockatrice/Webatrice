@@ -68,6 +68,21 @@ describe('writeCockatriceXml', () => {
     expect(xml).not.toContain('Spirit & Friend');
   });
 
+  it('preserves XML character references that would normalize as literal whitespace', () => {
+    const { tokens } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><cards><card>
+        <name>Spirit</name><text>Flying&#10;A &amp; B</text>
+        <prop><custom label="A&#10;B&#9;C&#13;D &amp;#10;">X&#13;Y</custom><pt>1/1</pt></prop>
+        <set>TK</set><token>1</token>
+      </card></cards></cockatrice_carddatabase>
+    `);
+    expect(tokens[0].prop?.value.custom).toEqual({ label: 'A\nB\tC\rD &#10;', value: 'X\rY' });
+
+    const xml = writeCockatriceXml({ cards: tokens });
+    expect(xml).toContain('<text>Flying\nA &amp; B</text>');
+    expect(cockatriceXmlParser.parseSource(xml).tokens).toEqual(tokens);
+  });
+
   it('repeats siblings stored as arrays', () => {
     const xml = writeCockatriceXml({ cards: [{ ...token, set: [{ value: 'TK' }, { value: 'M21' }] }] });
     expect(xml.match(/<set>/g)).toHaveLength(2);

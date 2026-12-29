@@ -175,9 +175,62 @@ describe('card data preservation (real Dexie)', () => {
     await act(() => result.current.updateSelected(readTokenData(token)));
     expect(result.current.error).toBeNull();
     await act(() => result.current.updateSelected({ ...readTokenData(token), pt: '2/2' }));
-    expect(result.current.error?.key).toBe('save');
+    expect(result.current.error?.key).toBe('stale');
     expect(result.current.selected).toEqual(token);
     expect(await cardDatabaseService.getCustomTokens()).toEqual([]);
+    unmount();
+  });
+
+  it('rejects a stale P/T edit after a second editor saves an annotation', async () => {
+    const original = createCustomToken('Spirit');
+    await cardDatabaseService.saveCustomTokens([original]);
+    const first = renderHook(() => useEditTokens());
+    const second = renderHook(() => useEditTokens());
+    await waitFor(() => {
+      expect(first.result.current.loading).toBe(false);
+      expect(second.result.current.loading).toBe(false);
+    });
+    act(() => {
+      first.result.current.select('Spirit');
+      second.result.current.select('Spirit');
+    });
+    const data = readTokenData(original);
+    await act(() => second.result.current.updateSelected({ ...data, annotation: 'Flying' }));
+    await act(() => first.result.current.updateSelected({ ...data, pt: '2/2' }));
+
+    const saved = { ...original, text: { value: 'Flying' } };
+    expect(await cardDatabaseService.getCustomTokens()).toEqual([saved]);
+    expect(first.result.current.error?.key).toBe('stale');
+    expect(first.result.current.selected).toEqual(original);
+    first.unmount();
+    second.unmount();
+    await cardDatabaseService.reload();
+    expect(await dexieService.tokens.toArray()).toEqual([saved]);
+  });
+
+  it.each(['update', 'remove'])('rejects a stale %s after a reimport changes only a printing attribute', async (action) => {
+    const source = (num: string) => `<cockatrice_tokens>
+      <card><name>Spirit</name><set num="${num}">TK</set></card>
+    </cockatrice_tokens>`;
+    const importToken = (num: string) => importCustomSetFiles([new File([source(num)], 'TK.xml')]);
+    await importToken('1');
+    const { result, unmount } = renderHook(() => useEditTokens());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => result.current.select('Spirit'));
+    const original = result.current.selected;
+    expect((await importToken('2')).imported).toEqual([{ name: 'TK.xml', replaced: true }]);
+
+    if (action === 'update') {
+      await act(() => result.current.updateSelected({ color: 'c', pt: '2/2', annotation: '' }));
+    } else {
+      await act(() => result.current.removeSelected());
+    }
+
+    const expected = cockatriceXmlParser.parseSource(source('2')).tokens;
+    expect(await cardDatabaseService.getCustomTokens()).toEqual(expected);
+    expect(await dexieService.tokens.toArray()).toEqual(expected);
+    expect(result.current.error?.key).toBe('stale');
+    expect(result.current.selected).toBe(original);
     unmount();
   });
 
