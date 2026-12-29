@@ -14,12 +14,14 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { CardAttribute } from '@cockatrice/sockatrice/generated';
 import { makeCard } from '@cockatrice/datatrice/testing';
-import { createMockWebClient, renderWithProviders } from '../../../../../__test-utils__';
+import { createMockWebClient } from '../../../../../__test-utils__';
+import { renderGameView } from '../../../__test-utils__/renderGameView';
 import {
   battlefieldEl,
   buildSeatGameState,
   cardEl,
   chooseMenuPath,
+  expectBeforeAndAfterCardLookups,
   dismissMenus,
   LIFE_COUNTER_ID,
   layoutBoxes,
@@ -67,9 +69,9 @@ function twoSeatGame(overrides: Partial<SeatGameSpec> = {}): SeatGameSpec {
   };
 }
 
-function renderSeats(spec: SeatGameSpec = twoSeatGame()) {
+async function renderSeats(spec: SeatGameSpec = twoSeatGame()) {
   const webClient = createMockWebClient();
-  const utils = renderWithProviders(<Game />, { preloadedState: buildSeatGameState(spec), webClient });
+  const utils = await renderGameView(<Game />, { preloadedState: buildSeatGameState(spec), webClient });
   return { ...utils, webClient, game: webClient.request.game };
 }
 
@@ -78,8 +80,8 @@ afterEach(() => {
 });
 
 describe('PlayerBoard characterization — seats and hidden zones', () => {
-  it('shows the local hand face-up and an opponent hand only as an authoritative count', () => {
-    renderSeats();
+  it('shows the local hand face-up and an opponent hand only as an authoritative count', async () => {
+    await renderSeats();
 
     expect(cardEl(SHOCK.id, 'hand')).toHaveAttribute('data-card-id', '30');
     expect(cardEl(OPT.id, 'hand')).toBeInTheDocument();
@@ -89,15 +91,15 @@ describe('PlayerBoard characterization — seats and hidden zones', () => {
     expect(screen.getByRole('img', { name: 'Hand, 5 cards' })).toBeInTheDocument();
   });
 
-  it('renders library counts from cardCount, never from the (empty) hidden order', () => {
-    renderSeats();
+  it('renders library counts from cardCount, never from the (empty) hidden order', async () => {
+    await renderSeats();
 
     expect(pileEl('Library', 0)).toHaveAttribute('title', 'Library, 40 cards');
     expect(pileEl('Library', 1)).toHaveAttribute('title', 'Library, 33 cards');
   });
 
-  it('renders public piles with their top card and every battlefield with owner and mirroring', () => {
-    renderSeats();
+  it('renders public piles with their top card and every battlefield with owner and mirroring', async () => {
+    await renderSeats();
 
     expect(pileEl('Graveyard', 0)).toHaveAttribute('title', 'Graveyard, 1 card, top: Duress');
     expect(pileEl('Graveyard', 1)).toHaveAttribute('title', 'Graveyard, 1 card, top: Thoughtseize');
@@ -109,15 +111,15 @@ describe('PlayerBoard characterization — seats and hidden zones', () => {
     expect(within(battlefieldEl(2)).getByTitle('Bear').closest('[data-card]')).toHaveAttribute('data-card-owner', '2');
   });
 
-  it('gives only the local seat an interactive life total', () => {
-    renderSeats();
+  it('gives only the local seat an interactive life total', async () => {
+    await renderSeats();
 
     expect(screen.getByRole('spinbutton', { name: 'P1\'s life' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'P2\'s life' })).not.toHaveAttribute('tabindex');
   });
 
-  it('shows a spectator no hand strip and no face-up hand cards', () => {
-    renderSeats(
+  it('shows a spectator no hand strip and no face-up hand cards', async () => {
+    await renderSeats(
       twoSeatGame({
         localPlayerId: 3,
         spectator: true,
@@ -137,7 +139,7 @@ describe('PlayerBoard characterization — seats and hidden zones', () => {
 
 describe('PlayerBoard characterization — menu trees', () => {
   it('own library menu', async () => {
-    renderSeats();
+    await renderSeats();
     expect(menuLabels(openContextMenu(pileEl('Library', 0)))).toEqual([
       'Draw card',
       'Draw cards...',
@@ -159,8 +161,8 @@ describe('PlayerBoard characterization — menu trees', () => {
     expect(openMenus()).toHaveLength(0);
   });
 
-  it('opponent library has no menu', () => {
-    renderSeats();
+  it('opponent library has no menu', async () => {
+    await renderSeats();
     act(() => {
       fireEvent.contextMenu(pileEl('Library', 1));
     });
@@ -168,7 +170,7 @@ describe('PlayerBoard characterization — menu trees', () => {
   });
 
   it('own and opponent graveyard / exile menus', async () => {
-    renderSeats();
+    await renderSeats();
     expect(menuLabels(openContextMenu(pileEl('Graveyard', 0)))).toEqual([
       'View graveyard',
       'Reveal random card to...',
@@ -181,8 +183,8 @@ describe('PlayerBoard characterization — menu trees', () => {
     await dismissMenus();
   });
 
-  it('own hand menu', () => {
-    renderSeats();
+  it('own hand menu', async () => {
+    await renderSeats();
     expect(menuLabels(openContextMenu(pileEl('Hand', 0)))).toEqual([
       'View hand',
       'Sort hand by...',
@@ -196,7 +198,7 @@ describe('PlayerBoard characterization — menu trees', () => {
   });
 
   it('own and opponent battlefield-card menus', async () => {
-    renderSeats();
+    await renderSeats();
     expect(menuLabels(openContextMenu(cardEl(BOLT.id, 'battlefield')))).toEqual([
       'Tap / Untap',
       'Skip untapping',
@@ -224,7 +226,7 @@ describe('PlayerBoard characterization — menu trees', () => {
   });
 
   it('own and opponent battlefield (player) menus', async () => {
-    renderSeats();
+    await renderSeats();
     expect(menuLabels(openContextMenu(battlefieldEl(1)))).toEqual([
       'Hand',
       'Library',
@@ -250,8 +252,8 @@ describe('PlayerBoard characterization — menu trees', () => {
 });
 
 describe('PlayerBoard characterization — commands from menus and dialogs', () => {
-  it('library menu: draw, shuffle, undo draw', () => {
-    const { game } = renderSeats();
+  it('library menu: draw, shuffle, undo draw', async () => {
+    const { game } = await renderSeats();
 
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath('Draw card');
@@ -266,8 +268,8 @@ describe('PlayerBoard characterization — commands from menus and dialogs', () 
     expect(game.undoDraw).toHaveBeenCalledWith(1);
   });
 
-  it('library menu: "Draw cards..." opens the draw dialog and sends its count', () => {
-    const { game } = renderSeats();
+  it('library menu: "Draw cards..." opens the draw dialog and sends its count', async () => {
+    const { game } = await renderSeats();
 
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath('Draw cards...');
@@ -279,8 +281,8 @@ describe('PlayerBoard characterization — commands from menus and dialogs', () 
     expect(screen.queryByRole('dialog', { name: 'Draw cards' })).not.toBeInTheDocument();
   });
 
-  it('library menu: reveal/lend to a player, and reveal to all omits playerId', () => {
-    const { game } = renderSeats();
+  it('library menu: reveal/lend to a player, and reveal to all omits playerId', async () => {
+    const { game } = await renderSeats();
 
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath('Reveal library to...', 'P2');
@@ -299,8 +301,8 @@ describe('PlayerBoard characterization — commands from menus and dialogs', () 
     });
   });
 
-  it('library menu: always-reveal toggles change the deck zone properties', () => {
-    const { game } = renderSeats();
+  it('library menu: always-reveal toggles change the deck zone properties', async () => {
+    const { game } = await renderSeats();
 
     openContextMenu(pileEl('Library', 0));
     chooseMenuPath('Always reveal top card');
@@ -317,24 +319,24 @@ describe('PlayerBoard characterization — commands from menus and dialogs', () 
     });
   });
 
-  it('graveyard menu: reveal random card uses the -2 random-card sentinel', () => {
-    const { game } = renderSeats();
+  it('graveyard menu: reveal random card uses the -2 random-card sentinel', async () => {
+    const { game } = await renderSeats();
 
     openContextMenu(pileEl('Graveyard', 0));
     chooseMenuPath('Reveal random card to...', 'All players');
     expect(game.revealCards).toHaveBeenLastCalledWith(1, { zoneName: ZoneName.GRAVE, cardId: [-2] });
   });
 
-  it('hand menu: same-size mulligan sends the current hand count', () => {
-    const { game } = renderSeats();
+  it('hand menu: same-size mulligan sends the current hand count', async () => {
+    const { game } = await renderSeats();
 
     openContextMenu(pileEl('Hand', 0));
     chooseMenuPath('Take mulligan (Same hand size)');
     expect(game.mulligan).toHaveBeenCalledWith(1, { number: 2 });
   });
 
-  it('battlefield menu: untap all uses the cardId=-1 whole-zone sentinel; flip coin is a d2', () => {
-    const { game } = renderSeats();
+  it('battlefield menu: untap all uses the cardId=-1 whole-zone sentinel; flip coin is a d2', async () => {
+    const { game } = await renderSeats();
 
     openContextMenu(battlefieldEl(1));
     chooseMenuPath('Untap all permanents');
@@ -351,7 +353,7 @@ describe('PlayerBoard characterization — commands from menus and dialogs', () 
   });
 
   it('battlefield menu: "Create token..." opens the seat token dialog and creates on the table', async () => {
-    const { game } = renderSeats();
+    const { game } = await renderSeats();
 
     openContextMenu(battlefieldEl(1));
     chooseMenuPath('Create token...');
@@ -368,11 +370,11 @@ describe('PlayerBoard characterization — commands from menus and dialogs', () 
     }));
   });
 
-  it('card menu: tap, turn over, clone and move-to address the clicked card', () => {
-    const { game } = renderSeats();
+  it('card menu: tap, turn over, clone and move-to address the clicked card', async () => {
+    const { game } = await renderSeats();
 
     openContextMenu(cardEl(BOLT.id, 'battlefield'));
-    chooseMenuPath('Tap / Untap');
+    await act(async () => chooseMenuPath('Tap / Untap'));
     expect(game.setCardAttr).toHaveBeenLastCalledWith(
       1,
       { zone: ZoneName.TABLE, cardId: BOLT.id, attribute: CardAttribute.AttrTapped, attrValue: '1' },
@@ -395,22 +397,25 @@ describe('PlayerBoard characterization — commands from menus and dialogs', () 
 
     openContextMenu(cardEl(BOLT.id, 'battlefield'));
     chooseMenuPath('Move to', 'Graveyard');
-    expect(game.moveCard).toHaveBeenLastCalledWith(
-      1,
-      expect.objectContaining({
-        startPlayerId: 1,
-        startZone: ZoneName.TABLE,
-        cardsToMove: { card: [{ cardId: BOLT.id }] },
-        targetPlayerId: 1,
-        targetZone: ZoneName.GRAVE,
-      }),
-      undefined,
-      expect.anything(),
-    );
+    await expectBeforeAndAfterCardLookups(() => {
+      expect(game.moveCard).toHaveBeenCalledTimes(1);
+      expect(game.moveCard).toHaveBeenLastCalledWith(
+        1,
+        expect.objectContaining({
+          startPlayerId: 1,
+          startZone: ZoneName.TABLE,
+          cardsToMove: { card: [{ cardId: BOLT.id }] },
+          targetPlayerId: 1,
+          targetZone: ZoneName.GRAVE,
+        }),
+        undefined,
+        expect.anything(),
+      );
+    });
   });
 
-  it('life total: left click +1, right click -1 through the life counter', () => {
-    const { game } = renderSeats();
+  it('life total: left click +1, right click -1 through the life counter', async () => {
+    const { game } = await renderSeats();
     const life = screen.getByRole('spinbutton', { name: 'P1\'s life' });
 
     fireEvent.click(life);
@@ -427,8 +432,8 @@ describe('PlayerBoard characterization — commands from menus and dialogs', () 
     );
   });
 
-  it('routes "Roll die..." to the game-level roll-die dialog', () => {
-    renderSeats();
+  it('routes "Roll die..." to the game-level roll-die dialog', async () => {
+    await renderSeats();
 
     openContextMenu(battlefieldEl(1));
     chooseMenuPath('Roll die...');
@@ -437,10 +442,10 @@ describe('PlayerBoard characterization — commands from menus and dialogs', () 
 });
 
 describe('PlayerBoard characterization — selection and bulk operations', () => {
-  it('a click below the drag threshold selects; ctrl-click adds; the card menu then targets the selection', () => {
-    const { game } = renderSeats();
+  it('a click below the drag threshold selects; ctrl-click adds; the card menu then targets the selection', async () => {
+    const { game } = await renderSeats();
 
-    pointerDrag(cardEl(BOLT.id, 'battlefield'), { x: 100, y: 100 }, { x: 102, y: 103 });
+    await pointerDrag(cardEl(BOLT.id, 'battlefield'), { x: 100, y: 100 }, { x: 102, y: 103 });
     act(() => {
       fireEvent.pointerDown(cardEl(OGRE.id, 'battlefield'), { button: 0, clientX: 50, clientY: 50 });
     });
@@ -462,12 +467,14 @@ describe('PlayerBoard characterization — selection and bulk operations', () =>
     );
   });
 
-  it('double-click taps the whole battlefield selection, sending the untapped cards', () => {
-    const { game } = renderSeats();
+  it('double-click taps the whole battlefield selection, sending the untapped cards', async () => {
+    const { game } = await renderSeats();
 
     openContextMenu(cardEl(BOLT.id, 'battlefield'));
     chooseMenuPath('Select All');
-    fireEvent.doubleClick(cardEl(OGRE.id, 'battlefield'));
+    await act(async () => {
+      fireEvent.doubleClick(cardEl(OGRE.id, 'battlefield'));
+    });
 
     const tapped = vi.mocked(game.setCardAttr).mock.calls
       .map(([, params]) => params)
@@ -486,8 +493,8 @@ describe('PlayerBoard characterization — drag and drop destinations', () => {
   const OPT_BOX = { left: 80, top: 500, width: 72, height: 100 };
   const STACK_CARD = makeCard({ id: 50, name: 'Counterspell' });
 
-  function renderLaidOut() {
-    const rendered = renderSeats(
+  async function renderLaidOut() {
+    const rendered = await renderSeats(
       twoSeatGame({
         seats: [
           {
@@ -522,12 +529,12 @@ describe('PlayerBoard characterization — drag and drop destinations', () => {
     return rendered;
   }
 
-  const lastMove = (game: ReturnType<typeof renderSeats>['game']) => vi.mocked(game.moveCard).mock.calls.at(-1)?.[1];
+  const lastMove = (game: Awaited<ReturnType<typeof renderSeats>>['game']) => vi.mocked(game.moveCard).mock.calls.at(-1)?.[1];
 
-  it('battlefield → own graveyard sends one TABLE→GRAVE move for the dragged card', () => {
-    const { game } = renderLaidOut();
+  it('battlefield → own graveyard sends one TABLE→GRAVE move for the dragged card', async () => {
+    const { game } = await renderLaidOut();
 
-    pointerDrag(cardEl(BOLT.id, 'battlefield'), { x: 50, y: 50 }, { x: 1000, y: 250 });
+    await pointerDrag(cardEl(BOLT.id, 'battlefield'), { x: 50, y: 50 }, { x: 1000, y: 250 });
 
     expect(game.moveCard).toHaveBeenCalledTimes(1);
     expect(lastMove(game)).toMatchObject({
@@ -541,10 +548,10 @@ describe('PlayerBoard characterization — drag and drop destinations', () => {
     });
   });
 
-  it('library pile → graveyard addresses the hidden top card positionally (cardId 0)', () => {
-    const { game } = renderLaidOut();
+  it('library pile → graveyard addresses the hidden top card positionally (cardId 0)', async () => {
+    const { game } = await renderLaidOut();
 
-    pointerDrag(pileEl('Library', 0), { x: 920, y: 220 }, { x: 1000, y: 250 });
+    await pointerDrag(pileEl('Library', 0), { x: 920, y: 220 }, { x: 1000, y: 250 });
 
     expect(game.moveCard).toHaveBeenCalledTimes(1);
     expect(lastMove(game)).toMatchObject({
@@ -555,29 +562,29 @@ describe('PlayerBoard characterization — drag and drop destinations', () => {
     });
   });
 
-  it('a release within four pixels is a click; five pixels is a drag', () => {
-    const { game } = renderLaidOut();
+  it('a release within four pixels is a click; five pixels is a drag', async () => {
+    const { game } = await renderLaidOut();
 
-    pointerDrag(pileEl('Library', 0), { x: 978, y: 250 }, { x: 982, y: 250 });
+    await pointerDrag(pileEl('Library', 0), { x: 978, y: 250 }, { x: 982, y: 250 });
     expect(game.moveCard).not.toHaveBeenCalled();
 
-    pointerDrag(pileEl('Library', 0), { x: 978, y: 250 }, { x: 983, y: 250 });
+    await pointerDrag(pileEl('Library', 0), { x: 978, y: 250 }, { x: 983, y: 250 });
     expect(game.moveCard).toHaveBeenCalledTimes(1);
     expect(lastMove(game)).toMatchObject({ startZone: ZoneName.DECK, targetZone: ZoneName.GRAVE });
   });
 
-  it('graveyard → graveyard is a same-zone no-op', () => {
-    const { game } = renderLaidOut();
+  it('graveyard → graveyard is a same-zone no-op', async () => {
+    const { game } = await renderLaidOut();
 
-    pointerDrag(pileEl('Graveyard', 0), { x: 990, y: 220 }, { x: 1020, y: 260 });
+    await pointerDrag(pileEl('Graveyard', 0), { x: 990, y: 220 }, { x: 1020, y: 260 });
 
     expect(game.moveCard).not.toHaveBeenCalled();
   });
 
-  it('hand → own battlefield snaps to a slot and takes the next free sub-slot of that stack', () => {
-    const { game } = renderLaidOut();
+  it('hand → own battlefield snaps to a slot and takes the next free sub-slot of that stack', async () => {
+    const { game } = await renderLaidOut();
 
-    pointerDrag(cardEl(SHOCK.id, 'hand'), { x: 10, y: 510 }, { x: 15, y: 20 });
+    await pointerDrag(cardEl(SHOCK.id, 'hand'), { x: 10, y: 510 }, { x: 15, y: 20 });
 
     expect(game.moveCard).toHaveBeenCalledTimes(1);
     expect(lastMove(game)).toMatchObject({
@@ -590,10 +597,10 @@ describe('PlayerBoard characterization — drag and drop destinations', () => {
     });
   });
 
-  it('hand → hand reorders to the post-removal insertion index', () => {
-    const { game } = renderLaidOut();
+  it('hand → hand reorders to the post-removal insertion index', async () => {
+    const { game } = await renderLaidOut();
 
-    pointerDrag(cardEl(SHOCK.id, 'hand'), { x: 10, y: 510 }, { x: 200, y: 550 });
+    await pointerDrag(cardEl(SHOCK.id, 'hand'), { x: 10, y: 510 }, { x: 200, y: 550 });
 
     expect(game.moveCard).toHaveBeenCalledTimes(1);
     expect(lastMove(game)).toMatchObject({
@@ -604,10 +611,10 @@ describe('PlayerBoard characterization — drag and drop destinations', () => {
     });
   });
 
-  it('hand → stack inserts at the index under the pointer; stack → stack is a no-op', () => {
-    const { game } = renderLaidOut();
+  it('hand → stack inserts at the index under the pointer; stack → stack is a no-op', async () => {
+    const { game } = await renderLaidOut();
 
-    pointerDrag(cardEl(SHOCK.id, 'hand'), { x: 10, y: 510 }, { x: 1150, y: 390 });
+    await pointerDrag(cardEl(SHOCK.id, 'hand'), { x: 10, y: 510 }, { x: 1150, y: 390 });
     expect(game.moveCard).toHaveBeenCalledTimes(1);
     expect(lastMove(game)).toMatchObject({
       startZone: ZoneName.HAND,
@@ -615,12 +622,12 @@ describe('PlayerBoard characterization — drag and drop destinations', () => {
       x: 1,
     });
 
-    pointerDrag(cardEl(STACK_CARD.id, 'stack'), { x: 1110, y: 10 }, { x: 1150, y: 390 });
+    await pointerDrag(cardEl(STACK_CARD.id, 'stack'), { x: 1110, y: 10 }, { x: 1150, y: 390 });
     expect(game.moveCard).toHaveBeenCalledTimes(1);
   });
 
-  it('opening the sideboard view dumps the hidden zone; a drop on it appends with x = -1', () => {
-    const { game } = renderLaidOut();
+  it('opening the sideboard view dumps the hidden zone; a drop on it appends with x = -1', async () => {
+    const { game } = await renderLaidOut();
 
     openContextMenu(battlefieldEl(1));
     chooseMenuPath('Sideboard', 'View sideboard');
@@ -639,7 +646,7 @@ describe('PlayerBoard characterization — drag and drop destinations', () => {
       [(el) => el === ownBf || el === ownBf.firstElementChild, BF_BOX],
     ]);
 
-    pointerDrag(cardEl(BOLT.id, 'battlefield'), { x: 50, y: 50 }, { x: 1400, y: 100 });
+    await pointerDrag(cardEl(BOLT.id, 'battlefield'), { x: 50, y: 50 }, { x: 1400, y: 100 });
     expect(lastMove(game)).toMatchObject({
       startZone: ZoneName.TABLE,
       cardsToMove: { card: [{ cardId: BOLT.id }] },
@@ -674,7 +681,7 @@ describe('PlayerBoard characterization — global listener cleanup', () => {
   it('releases drag and menu listeners when the interaction ends, and every listener on unmount', async () => {
     const windowLive = trackListeners(window);
     const documentLive = trackListeners(document);
-    const { unmount } = renderSeats();
+    const { unmount } = await renderSeats();
     const baseline = {
       pointermove: windowLive('pointermove'),
       pointerup: windowLive('pointerup'),
@@ -714,10 +721,10 @@ describe('PlayerBoard characterization — global listener cleanup', () => {
     }
   });
 
-  it('attaches the wheel-to-horizontal-scroll listeners as non-passive and removes them on unmount', () => {
+  it('attaches the wheel-to-horizontal-scroll listeners as non-passive and removes them on unmount', async () => {
     const add = vi.spyOn(HTMLElement.prototype, 'addEventListener');
     const remove = vi.spyOn(HTMLElement.prototype, 'removeEventListener');
-    const { unmount } = renderSeats();
+    const { unmount } = await renderSeats();
 
     const nonPassive = add.mock.calls
       .map((call, i) => ({ call, el: add.mock.contexts[i] }))

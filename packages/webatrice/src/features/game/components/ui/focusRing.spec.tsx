@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { makeCard, makePlayerEntry, makePlayerProperties, makeGameEntry } from '@cockatrice/datatrice/testing';
 
 import { makeStoreState, makeUser, renderWithProviders } from '../../../../__test-utils__';
-import { buildSeatGameState, renderSeatCell } from '../../__test-utils__/seatFixtures';
+import { buildSeatGameState, renderReadySeatCell } from '../../__test-utils__/seatFixtures';
 import ChatLog from '../ChatLog/ChatLog';
 import PhaseTrack from '../PhaseTrack/PhaseTrack';
 import PlayerList from '../right-sidebar/PlayerList/PlayerList';
@@ -19,8 +19,10 @@ describe('GAME_FOCUS_RING', () => {
     expect(RING.every((utility) => utility.startsWith('focus-visible:'))).toBe(true);
   });
 
-  it('marks the seat\'s life total, mana counters and hand button', () => {
-    renderSeatCell({ localPlayerId: 1, seats: [{ playerId: 1, name: 'Alice', hand: [makeCard({ id: 30, name: 'Forest' })] }] });
+  it('marks the seat\'s life total, mana counters and hand button', async () => {
+    await renderReadySeatCell({
+      localPlayerId: 1, seats: [{ playerId: 1, name: 'Alice', hand: [makeCard({ id: 30, name: 'Forest' })] }],
+    });
     expect(screen.getByRole('spinbutton', { name: 'Alice\'s life' })).toHaveClass(...RING);
     within(screen.getByRole('group', { name: 'Mana pool' })).getAllByRole('spinbutton')
       .forEach((pip) => expect(pip).toHaveClass(...RING));

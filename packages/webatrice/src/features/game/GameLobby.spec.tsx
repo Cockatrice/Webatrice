@@ -17,7 +17,13 @@ import {
   renderWithProviders,
 } from '../../__test-utils__';
 import { endSession } from '@app/services/session';
+import { getKnownHosts } from '@app/feature-widgets/known-hosts';
 import GameLobby from './GameLobby';
+
+// The invite controls subscribe to the live server endpoint on mount.
+beforeAll(async () => {
+  await getKnownHosts();
+});
 
 const DECK = `<?xml version="1.0" encoding="UTF-8"?>
 <cockatrice_deck version="1">
@@ -362,7 +368,7 @@ describe('GameLobby — sideboarding before ready (GAME-014)', () => {
 
   it('isolates plans and unloaded state between games with identical decks', () => {
     const state = lobbyState({ sideboardLocked: false });
-    state.games.games[2] = { ...state.games.games[1] };
+    state.games.games[2] = { ...state.games.games[1], info: { ...state.games.games[1].info, gameId: 2 } };
     const { rerender } = renderWithProviders(<GameLobby gameId={1} />, { preloadedState: state });
     fireEvent.click(screen.getByRole('button', { name: '2 Lightning Bolt' }));
     rerender(<GameLobby gameId={2} />);

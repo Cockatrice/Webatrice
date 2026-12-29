@@ -13,7 +13,8 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import { Phase } from '@cockatrice/datatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
 import { ArrowColor } from '@app/types';
-import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
+import { createMockWebClient } from '../../__test-utils__';
+import { renderGameView } from './__test-utils__/renderGameView';
 import {
   battlefieldEl,
   buildSeatGameState,
@@ -45,9 +46,9 @@ const BOLT = makeCard({ id: 10, name: 'Bolt', x: 0, y: 0 });
 const BEAR = makeCard({ id: 20, name: 'Bear', x: 0, y: 0 });
 const HAND = Array.from({ length: 7 }, (_, i) => makeCard({ id: 100 + i, name: `Card ${i}` }));
 
-function renderGame(overrides: Partial<SeatGameSpec> = {}) {
+async function renderGame(overrides: Partial<SeatGameSpec> = {}) {
   const webClient = createMockWebClient();
-  renderWithProviders(<Game />, {
+  await renderGameView(<Game />, {
     preloadedState: buildSeatGameState({
       localPlayerId: 1,
       seats: [
@@ -63,8 +64,8 @@ function renderGame(overrides: Partial<SeatGameSpec> = {}) {
 }
 
 describe('Game orchestration', () => {
-  it('Roll die: battlefield menu → RollDieDialog → rollDie', () => {
-    const game = renderGame();
+  it('Roll die: battlefield menu → RollDieDialog → rollDie', async () => {
+    const game = await renderGame();
 
     openContextMenu(battlefieldEl(1));
     chooseMenuPath('Roll die...');
@@ -76,8 +77,8 @@ describe('Game orchestration', () => {
     expect(game.rollDie).toHaveBeenCalledWith(1, { sides: 20, count: 2 });
   });
 
-  it('Kick: player list context menu (host) → kickFromGame with that player', () => {
-    const game = renderGame();
+  it('Kick: player list context menu (host) → kickFromGame with that player', async () => {
+    const game = await renderGame();
 
     fireEvent.click(screen.getByRole('tab', { name: /^Players/ }));
     fireEvent.contextMenu(screen.getByTestId('player-list-item-3'));
@@ -87,8 +88,8 @@ describe('Game orchestration', () => {
   });
 
   describe('Mulligan (choose hand size): hand menu → prompt → mulligan', () => {
-    function choose(value: string) {
-      const game = renderGame();
+    async function choose(value: string) {
+      const game = await renderGame();
       openContextMenu(pileEl('Hand', 0));
       chooseMenuPath('Take mulligan (Choose hand size)');
       expect(screen.getByText('0 and lower are in comparison to current hand size')).toBeInTheDocument();
@@ -97,24 +98,24 @@ describe('Game orchestration', () => {
       return game;
     }
 
-    it('translates a non-positive input relative to the hand size', () => {
-      expect(choose('-1').mulligan).toHaveBeenCalledWith(1, { number: 6 });
+    it('translates a non-positive input relative to the hand size', async () => {
+      expect((await choose('-1')).mulligan).toHaveBeenCalledWith(1, { number: 6 });
     });
 
-    it('passes a positive size through', () => {
-      expect(choose('4').mulligan).toHaveBeenCalledWith(1, { number: 4 });
+    it('passes a positive size through', async () => {
+      expect((await choose('4')).mulligan).toHaveBeenCalledWith(1, { number: 4 });
     });
 
-    it('rejects a size outside [-handSize, handSize + deckSize]', () => {
-      const game = choose('-99');
+    it('rejects a size outside [-handSize, handSize + deckSize]', async () => {
+      const game = await choose('-99');
       expect(game.mulligan).not.toHaveBeenCalled();
       expect(screen.getByText(/between -7 and 60/i)).toBeInTheDocument();
     });
   });
 
   describe('Draw arrow: card menu → click a target → createArrow', () => {
-    it('targets a card on another battlefield', () => {
-      const game = renderGame();
+    it('targets a card on another battlefield', async () => {
+      const game = await renderGame();
 
       openContextMenu(cardEl(BOLT.id, 'battlefield'));
       chooseMenuPath('Draw arrow...');
@@ -134,8 +135,8 @@ describe('Game orchestration', () => {
       });
     });
 
-    it('targets a player through their life total', () => {
-      const game = renderGame();
+    it('targets a player through their life total', async () => {
+      const game = await renderGame();
 
       openContextMenu(cardEl(BOLT.id, 'battlefield'));
       chooseMenuPath('Draw arrow...');
@@ -154,8 +155,8 @@ describe('Game orchestration', () => {
     });
   });
 
-  it('Concede: sidebar → confirm → concede', () => {
-    const game = renderGame();
+  it('Concede: sidebar → confirm → concede', async () => {
+    const game = await renderGame();
 
     fireEvent.click(screen.getByTitle('Concede this game'));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'GameLink.yes' }));
@@ -163,8 +164,8 @@ describe('Game orchestration', () => {
     expect(game.concede).toHaveBeenCalledWith(1);
   });
 
-  it('View sideboard: sidebar button → seat sideboard view dumps the hidden zone', () => {
-    const game = renderGame();
+  it('View sideboard: sidebar button → seat sideboard view dumps the hidden zone', async () => {
+    const game = await renderGame();
 
     fireEvent.click(screen.getByTitle('Open sideboard'));
 
@@ -177,8 +178,8 @@ describe('Game orchestration', () => {
     expect(screen.getByText('Sideboard — P1')).toBeInTheDocument();
   });
 
-  it('Game info: battlefield menu → GameInfoDialog', () => {
-    renderGame();
+  it('Game info: battlefield menu → GameInfoDialog', async () => {
+    await renderGame();
 
     openContextMenu(battlefieldEl(1));
     chooseMenuPath('Game info...');

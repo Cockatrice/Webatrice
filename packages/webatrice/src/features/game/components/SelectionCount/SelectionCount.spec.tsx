@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 
 import { getSettings, settingsStore } from '../../../../hooks/useSettings';
 import type { Preferences } from '../../../../types';
@@ -10,10 +10,6 @@ const setPreferences = async (patch: Partial<Preferences>) => {
     settingsStore.setValue(Object.assign(settings, patch));
   });
 };
-
-afterEach(() => {
-  settingsStore.reset();
-});
 
 describe('dragCountPlacement', () => {
   it('puts the count in the corner the pointer drags, inside the band', () => {
@@ -31,6 +27,15 @@ describe('dragCountPlacement', () => {
 });
 
 describe('DragSelectionCount', () => {
+  beforeEach(async () => {
+    await getSettings();
+  });
+
+  afterEach(() => {
+    cleanup();
+    settingsStore.reset();
+  });
+
   const band = { x1: 0, y1: 0, x2: 200, y2: 200 };
 
   it('shows how many cards the band selects', () => {

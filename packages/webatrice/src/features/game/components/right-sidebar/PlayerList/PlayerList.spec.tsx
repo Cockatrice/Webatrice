@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { ServerInfo_User_UserLevelFlag as Flag } from '@cockatrice/sockatrice/generated';
@@ -243,6 +243,7 @@ describe('PlayerList', () => {
     }
 
     afterEach(() => {
+      cleanup();
       setAdminLocked(false);
     });
 

@@ -4,7 +4,8 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import { games } from '@cockatrice/datatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
-import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
+import { createMockWebClient } from '../../__test-utils__';
+import { renderGameView } from './__test-utils__/renderGameView';
 import { buildSeatGameState, chooseMenuPath, openContextMenu, pileEl } from './__test-utils__/seatFixtures';
 import Game from './Game';
 
@@ -24,9 +25,9 @@ vi.mock('../../services/cards/catalog/lookup', () => {
   };
 });
 
-function renderSeats({ deckCount = 5 } = {}) {
+async function renderSeats({ deckCount = 5 } = {}) {
   const webClient = createMockWebClient();
-  const { store } = renderWithProviders(<Game />, {
+  const { store } = await renderGameView(<Game />, {
     preloadedState: buildSeatGameState({
       localPlayerId: 1,
       seats: [
@@ -39,10 +40,10 @@ function renderSeats({ deckCount = 5 } = {}) {
   return { game: webClient.request.game, store };
 }
 
-type Store = ReturnType<typeof renderSeats>['store'];
+type Store = Awaited<ReturnType<typeof renderSeats>>['store'];
 
-function lands(store: Store, id: number, name: string) {
-  act(() => {
+async function lands(store: Store, id: number, name: string) {
+  await act(async () => {
     store.dispatch(games.Actions.zoneCardCountAdjusted({ gameId: 1, playerId: 1, zoneName: ZoneName.DECK, delta: -1 }));
     store.dispatch(games.Actions.cardInsertedIntoZone({
       gameId: 1,
@@ -70,7 +71,7 @@ function start(dialog: HTMLElement, { filter, hits = '1', autoPlay = false }: { 
   });
 }
 
-type GameCalls = ReturnType<typeof renderSeats>['game'];
+type GameCalls = Awaited<ReturnType<typeof renderSeats>>['game'];
 
 function moves(game: GameCalls) {
   return vi.mocked(game.moveCard).mock.calls.map(([, p]) => [p.startZone, p.cardsToMove?.card?.map((c) => c.cardId), p.targetZone, p.x]);
@@ -79,8 +80,8 @@ function moves(game: GameCalls) {
 const REVEAL = [ZoneName.DECK, [0], ZoneName.STACK, -1];
 
 describe('put top cards on stack until', () => {
-  it('refuses an empty filter or a hit count outside 1–99, and Esc sends nothing', () => {
-    const { game } = renderSeats();
+  it('refuses an empty filter or a hit count outside 1–99, and Esc sends nothing', async () => {
+    const { game } = await renderSeats();
     const dialog = openDialog();
     const startButton = within(dialog).getByRole('button', { name: 'Start' });
     expect(within(dialog).getByText('Library size: 5')).toBeInTheDocument();
@@ -100,22 +101,22 @@ describe('put top cards on stack until', () => {
     expect(game.moveCard).not.toHaveBeenCalled();
   });
 
-  it('reveals one card at a time until the hits are found', () => {
-    const { game, store } = renderSeats();
+  it('reveals one card at a time until the hits are found', async () => {
+    const { game, store } = await renderSeats();
     start(openDialog(), { filter: 'Bolt', hits: '2' });
     expect(screen.queryByRole('dialog', { name: 'Put top cards on stack until…' })).not.toBeInTheDocument();
     expect(moves(game)).toEqual([REVEAL]);
 
-    lands(store, 100, 'Island');
+    await lands(store, 100, 'Island');
     expect(moves(game)).toEqual([REVEAL, REVEAL]);
-    lands(store, 101, 'Bolt');
+    await lands(store, 101, 'Bolt');
     expect(moves(game)).toEqual([REVEAL, REVEAL, REVEAL]);
-    lands(store, 102, 'Bolt');
+    await lands(store, 102, 'Bolt');
     expect(moves(game)).toHaveLength(3);
   });
 
-  it('sends no extra reveal when the state updates without a new stack card', () => {
-    const { game, store } = renderSeats();
+  it('sends no extra reveal when the state updates without a new stack card', async () => {
+    const { game, store } = await renderSeats();
     start(openDialog(), { filter: 'Bolt' });
 
     act(() => {
@@ -125,26 +126,26 @@ describe('put top cards on stack until', () => {
     expect(moves(game)).toEqual([REVEAL]);
   });
 
-  it('plays a hit to the battlefield with auto play', () => {
-    const { game, store } = renderSeats();
+  it('plays a hit to the battlefield with auto play', async () => {
+    const { game, store } = await renderSeats();
     start(openDialog(), { filter: 'Bolt', autoPlay: true });
 
-    lands(store, 101, 'Bolt');
+    await lands(store, 101, 'Bolt');
 
     expect(moves(game)).toEqual([REVEAL, [ZoneName.STACK, [101], ZoneName.TABLE, -1]]);
   });
 
-  it('stops when the library runs out', () => {
-    const { game, store } = renderSeats({ deckCount: 1 });
+  it('stops when the library runs out', async () => {
+    const { game, store } = await renderSeats({ deckCount: 1 });
     start(openDialog(), { filter: 'Bolt' });
 
-    lands(store, 100, 'Island');
+    await lands(store, 100, 'Island');
 
     expect(moves(game)).toEqual([REVEAL]);
   });
 
-  it('ignores stack cards it did not reveal', () => {
-    const { game, store } = renderSeats();
+  it('ignores stack cards it did not reveal', async () => {
+    const { game, store } = await renderSeats();
     act(() => {
       store.dispatch(games.Actions.cardInsertedIntoZone({
         gameId: 1, playerId: 1, zoneName: ZoneName.STACK, card: makeCard({ id: 90, name: 'Bolt' }),
@@ -152,7 +153,7 @@ describe('put top cards on stack until', () => {
     });
     start(openDialog(), { filter: 'Bolt' });
 
-    lands(store, 100, 'Island');
+    await lands(store, 100, 'Island');
 
     expect(moves(game)).toEqual([REVEAL, REVEAL]);
   });

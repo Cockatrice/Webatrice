@@ -1,9 +1,10 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { create } from '@bufbuild/protobuf';
 import { games } from '@cockatrice/datatrice';
 import { Event_SetCounterSchema } from '@cockatrice/sockatrice/generated';
 
+import { cardDataPreferencesStore } from '@app/hooks';
 import { getSettings, settingsStore } from '../../../../../hooks/useSettings';
 import { LIFE_COUNTER_ID, MANA_COUNTER_IDS, renderSeatCell, type SeatGameSpec } from '../../../__test-utils__/seatFixtures';
 
@@ -21,6 +22,10 @@ const SPEC: SeatGameSpec = {
 const lifePill = (name: string) => screen.getByLabelText(`${name}'s life`);
 
 describe('PlayerInfoPanel', () => {
+  beforeAll(async () => {
+    await cardDataPreferencesStore.whenReady();
+  });
+
   it('shows the player, the life total and the seven mana pool counters', () => {
     renderSeatCell(SPEC);
     expect(lifePill('Alice')).toHaveTextContent('Alice18');
@@ -115,7 +120,7 @@ describe('PlayerInfoPanel', () => {
       const { game } = renderSeatCell(SPEC);
       const green = screen.getByRole('spinbutton', { name: 'Green' });
       expect(green).toHaveAttribute('aria-valuenow', '0');
-      green.focus();
+      act(() => green.focus());
       await user.keyboard('{ArrowUp}{ArrowDown}');
       expect(vi.mocked(game.incCounter).mock.calls.map(([, params]) => params)).toEqual([
         { counterId: MANA_COUNTER_IDS.g, delta: 1 },
@@ -140,6 +145,7 @@ describe('PlayerInfoPanel', () => {
     });
 
     afterEach(() => {
+      cleanup();
       settingsStore.reset();
     });
 

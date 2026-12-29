@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import { deferCardImageLookup } from '../../../__test-utils__/cardImageLookup';
 import { getSettings, settingsStore } from '../../../../../hooks/useSettings';
 
 import Card from './SeatCard';
@@ -18,14 +19,11 @@ vi.mock('@app/hooks', async (importOriginal) => {
 
 vi.mock('../../../services/cardImages', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../services/cardImages')>()),
-  lookupGameCard: async (name: string) => ({ card: {
-    found: true, source: 'scryfall', name, typeLine: name.endsWith('Token') ? 'Token Creature' : 'Creature',
-    printings: [{ scryfallId: 'resolved-id' }],
-  } }),
+  lookupGameCard: (await import('../../../__test-utils__/cardImageLookup')).lookupGameCard,
 }));
 
 describe('SeatCard', () => {
-  it('rerenders only card faces whose shallow props change', () => {
+  it('rerenders only card faces whose shallow props change', async () => {
     const counters = [{ id: 0, value: 2 }];
     const Faces = ({ changedName, stableCounters }: { changedName: string; stableCounters: typeof counters }) => (
       <>
@@ -47,28 +45,34 @@ describe('SeatCard', () => {
 
     expect(cardFaceRender).toHaveBeenCalledOnce();
     expect(screen.getByText('3')).toBeInTheDocument();
+
+    // Count the two synchronous prop changes separately from the image updates.
+    await waitFor(() => expect(view.container.querySelectorAll('img[src*="cards.scryfall.io"]')).toHaveLength(2));
   });
 
-  it('draws its name, P/T and annotation in the over-art colours, whatever the theme', () => {
-    render(<Card name="Grizzly Bears" pt="2/2" basePT="2/2" annotation="token" />);
+  it('draws its name, P/T and annotation in the over-art colours, whatever the theme', async () => {
+    await act(async () => render(<Card name="Grizzly Bears" pt="2/2" basePT="2/2" annotation="token" />));
     for (const text of ['Grizzly Bears', '2/2', 'token']) {
       expect(screen.getByText(text)).toHaveClass('bg-over-art-backdrop', 'text-over-art-text');
     }
   });
 
-  it('names each counter in its tooltip, where the badge shows its type only as a colour', () => {
-    const { container } = render(<Card name="Grizzly Bears" counters={[{ id: 0, value: 2 }, { id: 3, value: 1 }]} />);
+  it('names each counter in its tooltip, where the badge shows its type only as a colour', async () => {
+    const { container } = await act(async () => render(
+      <Card name="Grizzly Bears" counters={[{ id: 0, value: 2 }, { id: 3, value: 1 }]} />,
+    ));
     expect(container.querySelector('.seat-card')?.getAttribute('title')?.split('\n')).toHaveLength(3);
   });
 
-  it('draws a modified P/T in desktop\'s orange, from its token', () => {
-    render(<Card name="Grizzly Bears" pt="3/3" basePT="2/2" />);
+  it('draws a modified P/T in desktop\'s orange, from its token', async () => {
+    await act(async () => render(<Card name="Grizzly Bears" pt="3/3" basePT="2/2" />));
     expect(screen.getByText('3/3')).toHaveClass('text-pt-modified');
     expect(screen.getByText('3/3')).not.toHaveClass('text-over-art-text');
   });
 
   describe('"Display card names on cards having a picture"', () => {
     afterEach(() => {
+      cleanup();
       settingsStore.reset();
     });
 
@@ -90,19 +94,21 @@ describe('SeatCard', () => {
 
     it('always names a face-down card, and a card whose picture is loading or failed to load', async () => {
       await namesOff();
-      const { container } = render(<Card name="Morph" id="12" faceDown />);
+      const faceDown = render(<Card name="Morph" id="12" faceDown />);
       expect(screen.getByText('# 12')).toBeInTheDocument();
 
-      container.remove();
-      const { container: loading } = render(<Card name="Grizzly Bears" />);
+      faceDown.unmount();
+      const { container: loading, unmount } = render(<Card name="Grizzly Bears" />);
       expect(screen.getByText('Grizzly Bears')).toBeInTheDocument();
       await waitFor(() => expect(loading.querySelector('img')?.getAttribute('src')).toContain('cards.scryfall.io'));
       fireEvent.load(loading.querySelector('img')!);
       expect(screen.queryByText('Grizzly Bears')).not.toBeInTheDocument();
 
-      loading.remove();
+      unmount();
       const { container: missing } = render(<Card name="Homemade Token" />);
+      await waitFor(() => expect(imgSrc(missing)).toContain('cards.scryfall.io'));
       fireEvent.error(missing.querySelector('img')!);
+      expect(imgSrc(missing)).not.toContain('cards.scryfall.io');
       expect(screen.getByText('Homemade Token')).toBeInTheDocument();
     });
   });
@@ -113,9 +119,14 @@ const ID = '0f1a2b3c-4d5e-4f60-8a7b-9c0d1e2f3a4b';
 const imgSrc = (container: HTMLElement) => container.querySelector('img')?.getAttribute('src');
 
 describe('SeatCard image', () => {
-  it('loads the chosen printing by Scryfall id', () => {
+  it('loads the chosen printing by Scryfall id', async () => {
+    const lookup = deferCardImageLookup();
+    const expected = `https://cards.scryfall.io/large/front/0/f/${ID}.jpg`;
     const { container } = render(<Card name="Rhino, Warrior Token" scryfallId={ID} />);
-    expect(imgSrc(container)).toBe(`https://cards.scryfall.io/large/front/0/f/${ID}.jpg`);
+    expect(imgSrc(container)).toBe(expected);
+    expect(lookup.request).toHaveBeenCalledWith('Rhino, Warrior Token');
+    await lookup.finish();
+    expect(imgSrc(container)).toBe(expected);
   });
 
   it('waits for metadata instead of using a name-only image request', async () => {

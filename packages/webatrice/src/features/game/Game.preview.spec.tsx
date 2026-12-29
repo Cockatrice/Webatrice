@@ -4,6 +4,7 @@ import { makeCard } from '@cockatrice/datatrice/testing';
 
 import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
 import { lookupCard, lookupCards } from '../../services/cards/catalog/lookup';
+import { renderGameView } from './__test-utils__/renderGameView';
 import { buildSeatGameState, cardEl, chooseMenuPath, openContextMenu, type SeatGameSpec } from './__test-utils__/seatFixtures';
 import Game from './Game';
 
@@ -63,8 +64,8 @@ describe('Game card preview', () => {
     ]));
   });
 
-  it('holds the middle-click zoom open until the middle button is released', () => {
-    renderWithProviders(<Game />, { preloadedState: buildSeatGameState(SPEC), webClient: createMockWebClient() });
+  it('holds the middle-click zoom open until the middle button is released', async () => {
+    await renderGameView(<Game />, { preloadedState: buildSeatGameState(SPEC), webClient: createMockWebClient() });
     const face = cardEl(BOLT.id, 'battlefield').querySelector('[title="Lightning Bolt"]')!;
     const zoomed = () => document.querySelector('.z-\\[1400\\]');
 

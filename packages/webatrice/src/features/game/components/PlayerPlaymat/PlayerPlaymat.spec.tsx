@@ -99,6 +99,7 @@ describe('PlayerPlaymat', () => {
 
     render({ isSelf: true });
     expect(screen.getByTestId('player-playmat')).toBeInTheDocument();
+    await waitFor(() => expect(image()).toHaveAttribute('src', expect.stringContaining(ISLAND_ID)));
   });
 });
 

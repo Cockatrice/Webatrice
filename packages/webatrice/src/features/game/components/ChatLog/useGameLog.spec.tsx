@@ -1,5 +1,5 @@
 import { createRef } from 'react';
-import { act, renderHook } from '@testing-library/react';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { combineReducers } from '@reduxjs/toolkit';
 import {
   GameMessage,
@@ -175,6 +175,7 @@ describe('useGameLog', () => {
     }
 
     afterEach(() => {
+      cleanup();
       setAdminLocked(false);
     });
 

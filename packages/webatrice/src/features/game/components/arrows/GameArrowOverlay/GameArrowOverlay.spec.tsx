@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { act, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 import { games } from '@cockatrice/datatrice';
 import { colorSchema, Event_CreateArrowSchema } from '@cockatrice/sockatrice/generated';
@@ -140,7 +140,12 @@ describe('GameArrowOverlay', () => {
   });
 
   describe('arrow draw animation', () => {
+    beforeEach(async () => {
+      await getSettings();
+    });
+
     afterEach(() => {
+      cleanup();
       settingsStore.reset();
     });
 

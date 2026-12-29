@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 import { games } from '@cockatrice/datatrice';
 import { ZoneName } from '@cockatrice/sockatrice';
@@ -16,7 +16,7 @@ import {
   LIFE_COUNTER_ID,
   menuLabels,
   openContextMenu,
-  renderSeatCell,
+  renderReadySeatCell,
   type SeatGameSpec,
 } from '../../../__test-utils__/seatFixtures';
 
@@ -36,8 +36,8 @@ const SPEC: SeatGameSpec = {
 };
 
 describe('Battlefield', () => {
-  it('renders the owner\'s board with each card addressable on the wire and tapped cards turned', () => {
-    renderSeatCell(SPEC);
+  it('renders the owner\'s board with each card addressable on the wire and tapped cards turned', async () => {
+    await renderReadySeatCell(SPEC);
     expect(battlefieldEl(1)).toBeInTheDocument();
     expect(cardEl(BOLT.id, 'battlefield')).toHaveAttribute('data-card-owner', '1');
     expect(cardEl(BOLT.id, 'battlefield')).toHaveAttribute('data-card-zone', ZoneName.TABLE);
@@ -45,39 +45,40 @@ describe('Battlefield', () => {
     expect(cardEl(BOLT.id, 'battlefield').style.transform).toBe('');
   });
 
-  it('gives the owner desktop\'s player menu on the board, and another viewer the pile views', () => {
-    renderSeatCell(SPEC);
+  it('gives the owner desktop\'s player menu on the board, and another viewer the pile views', async () => {
+    await renderReadySeatCell(SPEC);
     expect(menuLabels(openContextMenu(battlefieldEl(1))).slice(0, 5)).toEqual(['Hand', 'Library', 'Graveyard', 'Exile', 'Sideboard']);
   });
 
-  it('gives another viewer only the graveyard and exile views and Tally on that board', () => {
-    renderSeatCell(SPEC, 2);
+  it('gives another viewer only the graveyard and exile views and Tally on that board', async () => {
+    await renderReadySeatCell(SPEC, 2);
     expect(menuLabels(openContextMenu(battlefieldEl(2)))).toEqual(['Graveyard', 'Exile', 'Tally']);
   });
 
-  it('opens the seat\'s card menu on a card instead of the board menu', () => {
+  it('opens the seat\'s card menu on a card instead of the board menu', async () => {
     const openSeatCardMenu = vi.fn();
-    renderSeatCell(SPEC, 2, { gameDialogs: { openSeatCardMenu } });
+    await renderReadySeatCell(SPEC, 2, { gameDialogs: { openSeatCardMenu } });
     fireEvent.contextMenu(cardEl(BEAR.id, 'battlefield'), { clientX: 1, clientY: 2 });
     expect(openSeatCardMenu).toHaveBeenCalledWith({ kind: 'battlefield', playerId: 2, cardId: '20', x: 1, y: 2 });
   });
 
-  it('taps and untaps an own card on double-click', () => {
-    const { game } = renderSeatCell(SPEC);
-    fireEvent.doubleClick(cardEl(OGRE.id, 'battlefield'));
+  it('taps and untaps an own card on double-click', async () => {
+    const { game } = await renderReadySeatCell(SPEC);
+    await act(async () => fireEvent.doubleClick(cardEl(OGRE.id, 'battlefield')));
+    expect(cardEl(OGRE.id, 'battlefield').style.transform).toBe('');
     expect(vi.mocked(game.setCardAttr).mock.calls.map(([, params]) => params)).toEqual([
       { zone: ZoneName.TABLE, cardId: OGRE.id, attribute: CardAttribute.AttrTapped, attrValue: '0' },
     ]);
   });
 
-  it('does not tap another player\'s card', () => {
-    const { game } = renderSeatCell(SPEC, 2);
+  it('does not tap another player\'s card', async () => {
+    const { game } = await renderReadySeatCell(SPEC, 2);
     fireEvent.doubleClick(cardEl(BEAR.id, 'battlefield'));
     expect(game.setCardAttr).not.toHaveBeenCalled();
   });
 
   describe('damage wash', () => {
-    type Store = ReturnType<typeof renderSeatCell>['store'];
+    type Store = Awaited<ReturnType<typeof renderReadySeatCell>>['store'];
     const setLife = (store: Store, value: number) => act(() => {
       store.dispatch(games.Actions.counterSet({
         gameId: 1,
@@ -88,19 +89,20 @@ describe('Battlefield', () => {
     const wash = () => screen.queryByTestId('value-flash-damage');
 
     afterEach(() => {
+      cleanup();
       settingsStore.reset();
     });
 
-    it('washes the table on a loss and not on a gain', () => {
-      const { store } = renderSeatCell(SPEC);
+    it('washes the table on a loss and not on a gain', async () => {
+      const { store } = await renderReadySeatCell(SPEC);
       setLife(store, 25);
       expect(wash()).not.toBeInTheDocument();
       setLife(store, 22);
       expect(wash()).toBeInTheDocument();
     });
 
-    it('keeps a running wash through a gain, as desktop\'s shimmer keeps decaying', () => {
-      const { store } = renderSeatCell(SPEC);
+    it('keeps a running wash through a gain, as desktop\'s shimmer keeps decaying', async () => {
+      const { store } = await renderReadySeatCell(SPEC);
       setLife(store, 15);
       const running = wash();
       setLife(store, 16);
@@ -110,14 +112,14 @@ describe('Battlefield', () => {
     it('stays still with "Battlefield flash on damage" off', async () => {
       const settings = await getSettings();
       settingsStore.setValue(Object.assign(settings, { animationsChosen: true, battlefieldFlash: false }));
-      const { store } = renderSeatCell(SPEC);
+      const { store } = await renderReadySeatCell(SPEC);
       setLife(store, 12);
       expect(wash()).not.toBeInTheDocument();
     });
 
-    it('skips the wash and the tap animation for a replay rewind', () => {
+    it('skips the wash and the tap animation for a replay rewind', async () => {
       let rewinds = 0;
-      const { store } = renderSeatCell(SPEC, 1, { rewindCount: () => rewinds });
+      const { store } = await renderReadySeatCell(SPEC, 1, { rewindCount: () => rewinds });
       expect(cardEl(OGRE.id, 'battlefield').style.transition).toBe('transform 150ms ease-out');
 
       rewinds++;
@@ -141,17 +143,18 @@ describe('Battlefield', () => {
     });
 
     afterEach(() => {
+      cleanup();
       settingsStore.reset();
     });
 
-    it('draws the table\'s zone background where there is no playmat', () => {
-      renderSeatCell({ ...SPEC, server31: true });
+    it('draws the table\'s zone background where there is no playmat', async () => {
+      await renderReadySeatCell({ ...SPEC, server31: true });
       expect(screen.getByTestId('zone-background-table')).toBeInTheDocument();
       expect(screen.queryByTestId('player-playmat')).not.toBeInTheDocument();
     });
 
-    it('draws only the playmat where there is one, as desktop does', () => {
-      renderSeatCell({ ...SPEC, server31: true, seats: [{ ...SPEC.seats[0], playmat }, SPEC.seats[1]] });
+    it('draws only the playmat where there is one, as desktop does', async () => {
+      await renderReadySeatCell({ ...SPEC, server31: true, seats: [{ ...SPEC.seats[0], playmat }, SPEC.seats[1]] });
       expect(screen.getByTestId('player-playmat')).toBeInTheDocument();
       expect(screen.queryByTestId('zone-background-table')).not.toBeInTheDocument();
     });

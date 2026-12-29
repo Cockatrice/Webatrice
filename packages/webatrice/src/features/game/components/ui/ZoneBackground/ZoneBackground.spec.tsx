@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 
 import { cardDataPreferencesStore } from '@app/hooks';
 import { CardDTO } from '@app/services';
@@ -10,12 +10,14 @@ const island = { cardName: 'Island', cardProviderId: 'uuid-1', params: { marginP
 
 describe('ZoneBackground', () => {
   beforeEach(async () => {
+    await getSettings();
     await cardDataPreferencesStore.whenReady();
     cardDataPreferencesStore.setValue({ pictureUrlTemplates: [], setPreferences: new Map(), setLongNames: new Map() });
     vi.spyOn(CardDTO, 'get').mockResolvedValue(undefined);
   });
 
   afterEach(() => {
+    cleanup();
     settingsStore.reset();
     vi.restoreAllMocks();
   });

@@ -10,7 +10,7 @@ import { usePreferences } from '../../../../../hooks/useSettings';
 import { lookupCard } from '../../../../../services/cards/catalog/lookup';
 import type { Preferences } from '../../../../../types';
 import {
-  buildSeatGameState, cardEl, chooseMenuPath, menuLabels, openContextMenu, renderSeatCell, type SeatGameSpec,
+  buildSeatGameState, cardEl, chooseMenuPath, menuLabels, openContextMenu, renderReadySeatCell, renderSeatCell, type SeatGameSpec,
 } from '../../../__test-utils__/seatFixtures';
 import { createMockWebClient, renderWithProviders } from '../../../../../__test-utils__';
 import Game from '../../../Game';
@@ -49,8 +49,8 @@ afterEach(() => {
 });
 
 describe('HandZone', () => {
-  it('exposes rebound hand submenu shortcuts to assistive technology', () => {
-    const { store } = renderSeatCell(SPEC);
+  it('exposes rebound hand submenu shortcuts to assistive technology', async () => {
+    const { store } = await renderReadySeatCell(SPEC);
     act(() => {
       store.dispatch(shortcuts.Actions.setOverride({ actionId: 'game.sortHandByType', sequences: ['Ctrl+Shift+KeyY', 'Alt+KeyZ'] }));
     });
@@ -61,8 +61,8 @@ describe('HandZone', () => {
     expect(item).toHaveAttribute('aria-keyshortcuts', 'Control+Shift+Y Alt+Z');
   });
 
-  it('shows the owner their hand faces and its count', () => {
-    renderSeatCell(SPEC);
+  it('shows the owner their hand faces and its count', async () => {
+    await renderReadySeatCell(SPEC);
     expect(handButton()).toHaveAttribute('title', 'Hand — 2 cards');
     expect(cardEl(FOREST.id, 'hand')).toBeInTheDocument();
     expect(cardEl(SHOCK.id, 'hand')).toBeInTheDocument();
@@ -76,8 +76,8 @@ describe('HandZone', () => {
     expect(screen.queryByTestId('hand-zone-2')).not.toBeInTheDocument();
   });
 
-  it('opens the hand menu from the hand button', () => {
-    renderSeatCell(SPEC);
+  it('opens the hand menu from the hand button', async () => {
+    await renderReadySeatCell(SPEC);
     expect(menuLabels(openContextMenu(handButton())).slice(0, 2)).toEqual(['View hand', 'Sort hand by...']);
   });
 
@@ -99,8 +99,8 @@ describe('HandZone', () => {
   describe('from the keyboard', () => {
     const BUTTON_RECT = { left: 40, top: 300, right: 96, bottom: 356, width: 56, height: 56, x: 40, y: 300 };
 
-    it('names the button by the hand size and says it opens a menu', () => {
-      renderSeatCell(SPEC);
+    it('names the button by the hand size and says it opens a menu', async () => {
+      await renderReadySeatCell(SPEC);
       const button = screen.getByRole('button', { name: 'Hand — 2 cards' });
       expect(button).toHaveAttribute('aria-haspopup', 'menu');
       expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -175,14 +175,14 @@ describe('HandZone', () => {
   });
 
   it('centres the hand row by default and starts it at the left when left justified', async () => {
-    renderSeatCell(SPEC);
+    await renderReadySeatCell(SPEC);
     const row = () => cardEl(FOREST.id, 'hand').parentElement!;
     expect(row()).toHaveClass('m-auto');
     expect(row().style.marginLeft).toBe('');
     cleanup();
 
     setPreferences({ leftJustifiedHand: true });
-    renderSeatCell(SPEC);
+    await renderReadySeatCell(SPEC);
 
     expect(row()).not.toHaveClass('m-auto');
     expect(row()).toHaveClass('mr-auto');
@@ -209,7 +209,7 @@ describe('HandZone', () => {
 
     it('stacks the cards in order and brings the hovered one to the front in CSS, re-rendering nothing', async () => {
       setPreferences({ horizontalHand: false });
-      renderSeatCell(SPEC);
+      await renderReadySeatCell(SPEC);
       const slot = (id: number) => cardEl(id, 'hand').parentElement!;
       expect(slot(FOREST.id).style.zIndex).toBe('0');
       expect(slot(SHOCK.id).style.zIndex).toBe('1');

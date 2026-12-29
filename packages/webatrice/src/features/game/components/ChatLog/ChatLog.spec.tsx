@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import { games } from '@cockatrice/datatrice';
 
 import { renderWithProviders } from '../../../../__test-utils__';
@@ -24,7 +24,12 @@ function renderLog() {
 }
 
 describe('ChatLog', () => {
+  beforeEach(async () => {
+    await getSettings();
+  });
+
   afterEach(() => {
+    cleanup();
     settingsStore.reset();
   });
 

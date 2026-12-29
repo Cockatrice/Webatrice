@@ -1,5 +1,5 @@
 import { ZoneName } from '@cockatrice/sockatrice';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { games, type GamesState } from '@cockatrice/datatrice';
@@ -13,6 +13,7 @@ import {
 import { CardAttribute } from '@cockatrice/sockatrice/generated';
 
 import { allActionIds, defaults, ShortcutScope } from '@app/feature-widgets/shortcuts';
+import { getSettings } from '../../../hooks/useSettings';
 import { makeReduxWebClientHookWrapper } from '../../../__test-utils__/makeHookWrapper';
 
 interface ShortcutRegistration {
@@ -179,10 +180,14 @@ function fire(actionId: string) {
   if (!reg) {
     throw new Error(`No registration for ${actionId}`);
   }
-  reg.handler();
+  act(() => reg.handler());
 }
 
 describe('useGameShortcuts', () => {
+  beforeAll(async () => {
+    await getSettings();
+  });
+
   it('exposes the GAME-scope shortcut registrations expected by the provider', () => {
     setup();
 

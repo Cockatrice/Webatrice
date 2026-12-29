@@ -3,7 +3,7 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
 import { lookupCard } from '../../../../../services/cards/catalog/lookup';
-import { cardEl, renderSeatCell, type SeatGameSpec } from '../../../__test-utils__/seatFixtures';
+import { cardEl, renderReadySeatCell, renderSeatCell, type SeatGameSpec } from '../../../__test-utils__/seatFixtures';
 
 vi.mock('../../../../../services/cards/catalog/lookup', async () =>
   (await import('../../../__test-utils__/unknownCardCatalog')).unknownCardCatalog());
@@ -28,15 +28,15 @@ afterEach(() => {
 });
 
 describe('StackColumn', () => {
-  it('lists the stack\'s cards, addressable as arrow sources and targets', () => {
-    renderSeatCell(SPEC);
+  it('lists the stack\'s cards, addressable as arrow sources and targets', async () => {
+    await renderReadySeatCell(SPEC);
     expect(cardEl(SHOCK.id, 'stack')).toHaveAttribute('data-card-zone', ZoneName.STACK);
     expect(cardEl(BEAR.id, 'stack')).toHaveAttribute('data-card-owner', '1');
   });
 
-  it('opens the seat\'s stack card menu on right-click, on any seat', () => {
+  it('opens the seat\'s stack card menu on right-click, on any seat', async () => {
     const openSeatCardMenu = vi.fn();
-    renderSeatCell(SPEC, 2, { gameDialogs: { openSeatCardMenu } });
+    await renderReadySeatCell(SPEC, 2, { gameDialogs: { openSeatCardMenu } });
     fireEvent.contextMenu(cardEl(60, 'stack'), { clientX: 5, clientY: 6 });
     expect(openSeatCardMenu).toHaveBeenCalledWith({ kind: 'stack', playerId: 2, cardId: '60', x: 5, y: 6 });
   });
@@ -76,8 +76,8 @@ describe('StackColumn', () => {
     });
   });
 
-  it('plays nothing from another player\'s stack', () => {
-    const { game } = renderSeatCell(SPEC, 2);
+  it('plays nothing from another player\'s stack', async () => {
+    const { game } = await renderReadySeatCell(SPEC, 2);
     fireEvent.doubleClick(cardEl(60, 'stack'));
     expect(game.moveCard).not.toHaveBeenCalled();
   });

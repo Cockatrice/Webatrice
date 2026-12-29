@@ -3,7 +3,8 @@ import { act, fireEvent } from '@testing-library/react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
-import { createMockWebClient, renderWithProviders } from '../../__test-utils__';
+import { createMockWebClient } from '../../__test-utils__';
+import { renderGameView } from './__test-utils__/renderGameView';
 import {
   battlefieldEl,
   buildSeatGameState,
@@ -43,9 +44,9 @@ const GRAVE_BOX = { left: 981, top: 200, width: 80, height: 110 };
 const STACK_BOX = { left: 1100, top: 0, width: 100, height: 400 };
 const HAND_BOX = { left: 0, top: 500, width: 800, height: 120 };
 
-function renderLaidOut() {
+async function renderLaidOut() {
   const webClient = createMockWebClient();
-  renderWithProviders(<Game />, {
+  await renderGameView(<Game />, {
     preloadedState: buildSeatGameState({
       localPlayerId: 1,
       seats: [
@@ -93,7 +94,7 @@ function trackWindowListeners() {
 
 const ghosts = () => document.querySelectorAll('[data-drag-ghost]');
 
-function dragThrough(
+async function dragThrough(
   source: Element,
   from: { x: number; y: number },
   to: { x: number; y: number },
@@ -106,7 +107,7 @@ function dragThrough(
     fireEvent.pointerMove(window, { clientX: to.x, clientY: to.y });
   });
   during();
-  act(() => {
+  await act(async () => {
     fireEvent.pointerUp(window, { button: 0, clientX: to.x, clientY: to.y });
   });
 }
@@ -125,11 +126,11 @@ describe('seat drags on the game DnD coordinator', () => {
       { startZone: ZoneName.TABLE, targetZone: ZoneName.GRAVE }],
     ['stack → graveyard', COUNTER.id, 'stack', { x: 1110, y: 10 }, { x: 1000, y: 250 },
       { startZone: ZoneName.STACK, targetZone: ZoneName.GRAVE }],
-  ] as const)('%s: one command, one sensor listener, ghost and cursor cleaned up', (_label, cardId, zone, from, to, move) => {
-    const game = renderLaidOut();
+  ] as const)('%s: one command, one sensor listener, ghost and cursor cleaned up', async (_label, cardId, zone, from, to, move) => {
+    const game = await renderLaidOut();
     const live = trackWindowListeners();
 
-    dragThrough(cardEl(cardId, zone), from, to, () => {
+    await dragThrough(cardEl(cardId, zone), from, to, () => {
       expect(live('pointermove')).toBe(1);
       expect(live('pointerup')).toBe(1);
       expect(ghosts()).toHaveLength(1);
@@ -144,11 +145,11 @@ describe('seat drags on the game DnD coordinator', () => {
     expect(document.body.style.cursor).toBe('');
   });
 
-  it('library pile → hand moves the hidden top card by position', () => {
-    const game = renderLaidOut();
+  it('library pile → hand moves the hidden top card by position', async () => {
+    const game = await renderLaidOut();
     const live = trackWindowListeners();
 
-    dragThrough(pileEl('Library', 0), { x: 5, y: 5 }, { x: 200, y: 550 }, () => {
+    await dragThrough(pileEl('Library', 0), { x: 5, y: 5 }, { x: 200, y: 550 }, () => {
       expect(live('pointermove')).toBe(1);
       expect(ghosts()).toHaveLength(1);
       expect(ghosts()[0].querySelector('img')).not.toBeNull();
@@ -163,11 +164,11 @@ describe('seat drags on the game DnD coordinator', () => {
     });
   });
 
-  it('graveyard pile → hand moves the top card to the insertion index', () => {
-    const game = renderLaidOut();
+  it('graveyard pile → hand moves the top card to the insertion index', async () => {
+    const game = await renderLaidOut();
     const live = trackWindowListeners();
 
-    dragThrough(pileEl('Graveyard', 0), { x: 1000, y: 220 }, { x: 200, y: 550 }, () => {
+    await dragThrough(pileEl('Graveyard', 0), { x: 1000, y: 220 }, { x: 200, y: 550 }, () => {
       expect(live('pointermove')).toBe(1);
       expect(ghosts()).toHaveLength(1);
     });
@@ -182,8 +183,8 @@ describe('seat drags on the game DnD coordinator', () => {
     expect(live('pointermove')).toBe(0);
   });
 
-  it('the graveyard view drags its cards onto the battlefield; a drop back on it is a no-op', () => {
-    const game = renderLaidOut();
+  it('the graveyard view drags its cards onto the battlefield; a drop back on it is a no-op', async () => {
+    const game = await renderLaidOut();
     openContextMenu(pileEl('Graveyard', 0));
     chooseMenuPath('View graveyard');
     const dialogCard = document.querySelector<HTMLElement>(
@@ -191,7 +192,7 @@ describe('seat drags on the game DnD coordinator', () => {
     )!;
     expect(dialogCard).not.toBeNull();
 
-    dragThrough(dialogCard, { x: 5, y: 5 }, { x: 300, y: 100 }, () => {
+    await dragThrough(dialogCard, { x: 5, y: 5 }, { x: 300, y: 100 }, () => {
       expect(ghosts()).toHaveLength(1);
     });
 
@@ -203,8 +204,8 @@ describe('seat drags on the game DnD coordinator', () => {
     });
   });
 
-  it('re-slots a battlefield selection on its own board with one command per card', () => {
-    const game = renderLaidOut();
+  it('re-slots a battlefield selection on its own board with one command per card', async () => {
+    const game = await renderLaidOut();
     const click = (el: Element, ctrlKey = false) => {
       act(() => {
         fireEvent.pointerDown(el, { button: 0, clientX: 50, clientY: 50 });
@@ -217,7 +218,7 @@ describe('seat drags on the game DnD coordinator', () => {
     click(cardEl(OGRE.id, 'battlefield'), true);
     expect(game.moveCard).not.toHaveBeenCalled();
 
-    dragThrough(cardEl(BOLT.id, 'battlefield'), { x: 50, y: 50 }, { x: 400, y: 300 }, () => {
+    await dragThrough(cardEl(BOLT.id, 'battlefield'), { x: 50, y: 50 }, { x: 400, y: 300 }, () => {
       expect(ghosts()).toHaveLength(2);
     });
 
@@ -228,21 +229,21 @@ describe('seat drags on the game DnD coordinator', () => {
     ]);
   });
 
-  it('previews the landing slot on the board under the drag, and clears it on drop', () => {
-    renderLaidOut();
+  it('previews the landing slot on the board under the drag, and clears it on drop', async () => {
+    await renderLaidOut();
     const preview = () => battlefieldEl(1).querySelectorAll('[data-drop-preview]');
 
-    dragThrough(cardEl(SHOCK.id, 'hand'), { x: 10, y: 510 }, { x: 15, y: 20 }, () => {
+    await dragThrough(cardEl(SHOCK.id, 'hand'), { x: 10, y: 510 }, { x: 15, y: 20 }, () => {
       expect(preview()).toHaveLength(1);
     });
 
     expect(preview()).toHaveLength(0);
   });
 
-  it('hides the dragged hand card while the ghost carries it', () => {
-    renderLaidOut();
+  it('hides the dragged hand card while the ghost carries it', async () => {
+    await renderLaidOut();
 
-    dragThrough(cardEl(SHOCK.id, 'hand'), { x: 10, y: 510 }, { x: 400, y: 200 }, () => {
+    await dragThrough(cardEl(SHOCK.id, 'hand'), { x: 10, y: 510 }, { x: 400, y: 200 }, () => {
       expect(cardEl(SHOCK.id, 'hand')).toHaveStyle({ opacity: '0' });
     });
   });

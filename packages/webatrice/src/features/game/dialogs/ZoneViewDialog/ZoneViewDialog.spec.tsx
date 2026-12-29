@@ -1,5 +1,5 @@
 import { ZoneName } from '@cockatrice/sockatrice';
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import {
   makeCard,
   makeGameEntry,
@@ -10,7 +10,8 @@ import {
 import type { ServerInfo_Card } from '@cockatrice/sockatrice/generated';
 import { ServerInfo_Zone_ZoneType } from '@cockatrice/sockatrice/generated';
 
-import { makeStoreState, makeUser, renderWithProviders } from '../../../../__test-utils__';
+import { makeStoreState, makeUser } from '../../../../__test-utils__';
+import { renderGameView } from '../../__test-utils__/renderGameView';
 import { getSettings, settingsStore } from '../../../../hooks/useSettings';
 import { GameSelectionProvider } from '../../components/ui/GameSelectionContext';
 import type { ZoneViewTarget } from '../../hooks/dialogs/gameDialogs.types';
@@ -53,13 +54,13 @@ function stateWith(zone: ZoneSpec) {
   });
 }
 
-function renderView(
+async function renderView(
   view: ZoneViewTarget,
   zone: Parameters<typeof stateWith>[0],
-  options: Parameters<typeof renderWithProviders>[1] = {},
+  options: Parameters<typeof renderGameView>[1] = {},
 ) {
   const handleClose = vi.fn();
-  const result = renderWithProviders(<ZoneViewDialog view={view} handleClose={handleClose} />, {
+  const result = await renderGameView(<ZoneViewDialog view={view} handleClose={handleClose} />, {
     preloadedState: stateWith(zone),
     ...options,
   });
@@ -77,21 +78,22 @@ function viewCards(el: HTMLElement): HTMLElement[] {
 }
 
 afterEach(() => {
+  cleanup();
   window.localStorage.clear();
   settingsStore.reset();
 });
 
 describe('ZoneViewDialog', () => {
-  it('lists a public zone under its owner\'s name', () => {
-    renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT, DURESS], cardCount: 2 });
+  it('lists a public zone under its owner\'s name', async () => {
+    await renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT, DURESS], cardCount: 2 });
 
     const view = panel(/^Graveyard — Trajer/);
     expect(viewCards(view).map((el) => el.dataset.cardId).sort()).toEqual(['7', '8']);
     expect(within(view).queryByRole('checkbox', { name: 'ZoneViewPanel.shuffleOnClose' })).not.toBeInTheDocument();
   });
 
-  it('lists the library\'s dump snapshot and passes its shuffle choice on close', () => {
-    const { handleClose } = renderView(
+  it('lists the library\'s dump snapshot and passes its shuffle choice on close', async () => {
+    const { handleClose } = await renderView(
       { playerId: 1, zoneName: ZoneName.DECK },
       { name: ZoneName.DECK, cardCount: 40, revealedCards: [makeCard({ id: 0, name: 'Island' })] },
     );
@@ -108,22 +110,22 @@ describe('ZoneViewDialog', () => {
     expect(handleClose).toHaveBeenLastCalledWith(false);
   });
 
-  it('focuses its search box when it opens, as desktop does by default', () => {
-    renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
+  it('focuses its search box when it opens, as desktop does by default', async () => {
+    await renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
     expect(within(panel(GRAVE)).getByRole('textbox')).toHaveFocus();
   });
 
   it('leaves the focus alone with "Auto focus search bar" off', async () => {
     const settings = await getSettings();
     settingsStore.setValue(Object.assign(settings, { focusCardViewSearchBar: false }));
-    renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
+    await renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
     expect(within(panel(GRAVE)).getByRole('textbox')).not.toHaveFocus();
   });
 
   it('has no search box while "Keep game chat focused" is on, as desktop hides it', async () => {
     const settings = await getSettings();
     settingsStore.setValue(Object.assign(settings, { keepGameChatFocus: true }));
-    renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
+    await renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
     expect(within(panel(GRAVE)).queryByRole('textbox')).not.toBeInTheDocument();
     expect(viewCards(panel(GRAVE))).toHaveLength(1);
   });
@@ -139,36 +141,36 @@ describe('ZoneViewDialog', () => {
 
     const dialogHeight = () => panel(GRAVE).style.height;
 
-    it('opens at "Maximum initial height for card view window"', () => {
-      renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
+    it('opens at "Maximum initial height for card view window"', async () => {
+      await renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
       expect(dialogHeight()).toBe('1013px');
     });
 
     it('follows the setting, and keeps a size the user set instead', async () => {
       const settings = await getSettings();
       settingsStore.setValue(Object.assign(settings, { cardViewInitialRowsMax: 5 }));
-      const first = renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
+      const first = await renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
       expect(dialogHeight()).toBe('408px');
       first.unmount();
 
       window.localStorage.setItem('webatrice.searchLibrarySize', JSON.stringify({ w: 900, h: 640 }));
-      renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
+      await renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
       expect(dialogHeight()).toBe('640px');
     });
 
-    it('opens no taller than its cards need', () => {
+    it('opens no taller than its cards need', async () => {
       vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function clientHeight() {
         return this.classList.contains('overflow-auto') ? 900 : 450;
       });
       vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function scrollHeight() {
         return this.classList.contains('overflow-auto') ? 900 : 450;
       });
-      renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
+      await renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
       expect(dialogHeight()).toBe('450px');
     });
 
-    it('switches to the expanded height on a title bar double-click', () => {
-      renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
+    it('switches to the expanded height on a title bar double-click', async () => {
+      await renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
       const content = panel(GRAVE).querySelector<HTMLElement>('.overflow-auto')!;
       content.getBoundingClientRect = () => new DOMRect(0, 0, 900, 1013);
       panel(GRAVE).getBoundingClientRect = () => new DOMRect(0, 0, 900, 1013);
@@ -176,8 +178,8 @@ describe('ZoneViewDialog', () => {
       expect(dialogHeight()).toBe('1416px');
     });
 
-    it('expands and shrinks from a header button too, for the keyboard', () => {
-      renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
+    it('expands and shrinks from a header button too, for the keyboard', async () => {
+      await renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
       const content = panel(GRAVE).querySelector<HTMLElement>('.overflow-auto')!;
       content.getBoundingClientRect = () => new DOMRect(0, 0, 900, 1013);
       panel(GRAVE).getBoundingClientRect = () => new DOMRect(0, 0, 900, 1013);
@@ -197,11 +199,11 @@ describe('ZoneViewDialog', () => {
       expect(expand).toHaveAttribute('aria-pressed', 'false');
     });
 
-    it('expands no taller than its cards need, as desktop caps the view at its contents', () => {
+    it('expands no taller than its cards need, as desktop caps the view at its contents', async () => {
       vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function scrollHeight() {
         return this.classList.contains('overflow-auto') ? 900 : 450;
       });
-      renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
+      await renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
       const content = panel(GRAVE).querySelector<HTMLElement>('.overflow-auto')!;
       content.getBoundingClientRect = () => new DOMRect(0, 0, 900, 900);
       panel(GRAVE).getBoundingClientRect = () => new DOMRect(0, 0, 900, 900);
@@ -212,7 +214,7 @@ describe('ZoneViewDialog', () => {
     it('never shrinks on expand when the initial rows exceed the expanded rows', async () => {
       const settings = await getSettings();
       settingsStore.setValue(Object.assign(settings, { cardViewInitialRowsMax: 8, cardViewExpandedRowsMax: 5 }));
-      renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
+      await renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
       expect(dialogHeight()).toBe('610px');
       const content = panel(GRAVE).querySelector<HTMLElement>('.overflow-auto')!;
       content.getBoundingClientRect = () => new DOMRect(0, 0, 900, 610);
@@ -222,8 +224,8 @@ describe('ZoneViewDialog', () => {
     });
   });
 
-  it('closes from its search box on Escape, which the game shortcut skips', () => {
-    const { handleClose } = renderView(
+  it('closes from its search box on Escape, which the game shortcut skips', async () => {
+    const { handleClose } = await renderView(
       { playerId: 1, zoneName: ZoneName.GRAVE },
       { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 },
     );
@@ -233,8 +235,8 @@ describe('ZoneViewDialog', () => {
     expect(handleClose).toHaveBeenCalledWith(false);
   });
 
-  it('lists a top / bottom N view in server order, labelled by deck position', () => {
-    const { handleClose } = renderView(
+  it('lists a top / bottom N view in server order, labelled by deck position', async () => {
+    const { handleClose } = await renderView(
       { playerId: 1, zoneName: ZoneName.DECK, numberCards: 3, isReversed: true },
       {
         name: ZoneName.DECK,
@@ -252,17 +254,17 @@ describe('ZoneViewDialog', () => {
     expect(handleClose).toHaveBeenCalledWith(false);
   });
 
-  it('drags only the local player\'s own cards', () => {
-    renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
-    renderView({ playerId: 2, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
+  it('drags only the local player\'s own cards', async () => {
+    await renderView({ playerId: 1, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
+    await renderView({ playerId: 2, zoneName: ZoneName.GRAVE }, { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 });
 
     expect(viewCards(panel(/^Graveyard — Trajer/))[0]).toHaveStyle({ cursor: 'grab' });
     expect(viewCards(panel(/^Graveyard — Opp/))[0].style.cursor).toBe('');
   });
 
-  it('opens the owning seat\'s card menu for a graveyard or exile card', () => {
+  it('opens the owning seat\'s card menu for a graveyard or exile card', async () => {
     const openSeatCardMenu = vi.fn();
-    renderView(
+    await renderView(
       { playerId: 2, zoneName: ZoneName.GRAVE },
       { name: ZoneName.GRAVE, cards: [OPT], cardCount: 1 },
       { gameDialogs: { openSeatCardMenu } },
@@ -283,9 +285,9 @@ describe('ZoneViewDialog', () => {
     });
   });
 
-  it('offers no card menu in a hand view', () => {
+  it('offers no card menu in a hand view', async () => {
     const openSeatCardMenu = vi.fn();
-    renderView(
+    await renderView(
       { playerId: 1, zoneName: ZoneName.HAND },
       { name: ZoneName.HAND, cards: [OPT], cardCount: 1 },
       { gameDialogs: { openSeatCardMenu } },
@@ -296,12 +298,12 @@ describe('ZoneViewDialog', () => {
     expect(openSeatCardMenu).not.toHaveBeenCalled();
   });
 
-  it('shows the game selection, and drops its own cards from it on close', () => {
+  it('shows the game selection, and drops its own cards from it on close', async () => {
     let keys: ReadonlySet<string> = new Set(['1-grave-7', '1-table-3']);
     const setSelectedCardKeys = vi.fn((next: ReadonlySet<string> | ((prev: ReadonlySet<string>) => ReadonlySet<string>)) => {
       keys = typeof next === 'function' ? next(keys) : next;
     });
-    const { unmount } = renderWithProviders(
+    const { unmount } = await renderGameView(
       <GameSelectionProvider selectedCardKeys={keys} setSelectedCardKeys={setSelectedCardKeys}>
         <ZoneViewDialog view={{ playerId: 1, zoneName: ZoneName.GRAVE }} handleClose={() => undefined} />
       </GameSelectionProvider>,

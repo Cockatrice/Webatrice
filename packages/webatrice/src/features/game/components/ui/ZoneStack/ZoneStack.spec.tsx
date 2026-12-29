@@ -10,6 +10,7 @@ import {
   openContextMenu,
   openMenus,
   pileEl,
+  renderReadySeatCell,
   renderSeatCell,
   type SeatGameSpec,
 } from '../../../__test-utils__/seatFixtures';
@@ -49,8 +50,8 @@ describe('ZoneStack', () => {
     expect(screen.getByRole('button', { name: 'Library, 40 cards' })).toHaveAttribute('title', 'Library, 40 cards');
   });
 
-  it('draws the library, graveyard and exile piles with their counts and top card', () => {
-    renderSeatCell(SPEC);
+  it('draws the library, graveyard and exile piles with their counts and top card', async () => {
+    await renderReadySeatCell(SPEC);
     expect(pileEl('Library')).toHaveAttribute('title', 'Library, 40 cards');
     expect(pileEl('Graveyard')).toHaveAttribute('title', 'Graveyard, 2 cards, top: Opt');
     expect(pileEl('Exile')).toHaveAttribute('title', 'Exile, 0 cards');
@@ -59,15 +60,15 @@ describe('ZoneStack', () => {
     expect(pileEl('Exile')).toHaveAttribute('data-pile-count', '0');
   });
 
-  it('gives the owner the library menu, and its first item draws', () => {
-    const { game } = renderSeatCell(SPEC);
+  it('gives the owner the library menu, and its first item draws', async () => {
+    const { game } = await renderReadySeatCell(SPEC);
     expect(menuLabels(openContextMenu(pileEl('Library'))).slice(0, 3)).toEqual(['Draw card', 'Draw cards...', 'Undo last draw']);
     chooseMenuPath('Draw card');
     expect(game.drawCards).toHaveBeenCalledWith(1, { number: 1 });
   });
 
-  it('gives the owner the graveyard menu and another viewer only its view', () => {
-    renderSeatCell(SPEC);
+  it('gives the owner the graveyard menu and another viewer only its view', async () => {
+    await renderReadySeatCell(SPEC);
     expect(menuLabels(openContextMenu(pileEl('Graveyard')))).toEqual(
       expect.arrayContaining(['View graveyard', 'Reveal random card to...', 'Move graveyard to...']),
     );
@@ -80,8 +81,8 @@ describe('ZoneStack', () => {
     expect(menuLabels(openContextMenu(pileEl('Exile')))).toEqual(['View exile (disabled)']);
   });
 
-  it('makes each pile a menu button named by its zone, count and top card', () => {
-    renderSeatCell(SPEC);
+  it('makes each pile a menu button named by its zone, count and top card', async () => {
+    await renderReadySeatCell(SPEC);
     expect(screen.getByRole('button', { name: 'Graveyard, 2 cards, top: Opt' })).toBe(pileEl('Graveyard'));
     expect(screen.getByRole('button', { name: 'Library, 40 cards' })).toHaveAttribute('aria-haspopup', 'menu');
     expect(screen.getByRole('button', { name: 'Exile, 0 cards' })).toHaveAttribute('tabindex', '0');
@@ -92,8 +93,8 @@ describe('ZoneStack', () => {
     expect(screen.getByRole('img', { name: 'Library, 33 cards' })).not.toHaveAttribute('tabindex');
   });
 
-  it.each(['Enter', ' ', 'ContextMenu'])('opens the pile menu from the keyboard (%j) and hands focus back on Escape', (key) => {
-    renderSeatCell(SPEC);
+  it.each(['Enter', ' ', 'ContextMenu'])('opens the pile menu from the keyboard (%j) and hands focus back on Escape', async (key) => {
+    await renderReadySeatCell(SPEC);
     const grave = pileEl('Graveyard');
     act(() => grave.focus());
     act(() => {

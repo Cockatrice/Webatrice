@@ -1,11 +1,12 @@
 
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 
 import { renderWithProviders } from '../../../../__test-utils__';
 import { lookupCardsCached } from '../../../../services/cards/catalog/lookup';
 import { getSettings, settingsStore } from '../../../../hooks/useSettings';
+import { renderGameView } from '../../__test-utils__/renderGameView';
 import ZoneViewPanel from './ZoneViewPanel';
 
 vi.mock('../../../../services/cards/catalog/lookup', () => ({
@@ -59,10 +60,8 @@ function Harness(props: Partial<React.ComponentProps<typeof ZoneViewPanel>>) {
   );
 }
 
-async function renderPanel(props: Partial<React.ComponentProps<typeof ZoneViewPanel>> = {}) {
-  const result = renderWithProviders(<Harness {...props} />);
-  await act(async () => undefined);
-  return result;
+function renderPanel(props: Partial<React.ComponentProps<typeof ZoneViewPanel>> = {}) {
+  return renderGameView(<Harness {...props} />);
 }
 
 const dialog = () => screen.getByRole('heading', { name: /^Zone/ }).closest<HTMLElement>('.pointer-events-auto.resize')!;
@@ -77,6 +76,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanup();
   window.localStorage.clear();
   settingsStore.reset();
 });
@@ -125,7 +125,7 @@ describe('ZoneViewPanel', () => {
     it('stores where the header drags it to, half a second after the drag', async () => {
       vi.useFakeTimers();
       try {
-        renderWithProviders(<Harness />);
+        await renderPanel();
         const header = screen.getByRole('heading', { name: /^Zone/ }).parentElement!;
         dialog().getBoundingClientRect = () => new DOMRect(100, 100, 400, 300);
         fireEvent.pointerDown(header, { button: 0, clientX: 110, clientY: 105 });
@@ -162,7 +162,7 @@ describe('ZoneViewPanel', () => {
       });
       vi.useFakeTimers();
       try {
-        renderWithProviders(<Harness />);
+        await renderPanel();
         act(() => {
           resized(900, 480);
           vi.advanceTimersByTime(1000);
@@ -412,10 +412,6 @@ describe('ZoneViewPanel', () => {
         </>
       );
     }
-
-    afterEach(() => {
-      settingsStore.reset();
-    });
 
     it('is named by its title, and names its search box and close button', async () => {
       await renderPanel();

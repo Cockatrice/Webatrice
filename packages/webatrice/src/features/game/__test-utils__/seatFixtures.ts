@@ -189,6 +189,20 @@ export function renderSeatCell(
   return { ...utils, game: webClient.request.game };
 }
 
+// Use the synchronous fixture above when asserting the initial loading state.
+export function renderReadySeatCell(...args: Parameters<typeof renderSeatCell>) {
+  return act(async () => renderSeatCell(...args));
+}
+
+// The mock catalog replies on the microtask queue. Keep the synchronous
+// command check, then let React apply the image and seat metadata updates
+// and repeat it to catch duplicate sends. Deferred lookups need their own release.
+export async function expectBeforeAndAfterCardLookups(check: () => void) {
+  check();
+  await act(async () => {});
+  check();
+}
+
 const MENU_SELECTOR = '[role="menu"]';
 
 export function openMenus(): HTMLElement[] {
@@ -310,14 +324,14 @@ export function layoutBoxes(boxes: Array<[(el: Element) => boolean, Box]>) {
   });
 }
 
-export function pointerDrag(source: Element, from: { x: number; y: number }, to: { x: number; y: number }) {
+export async function pointerDrag(source: Element, from: { x: number; y: number }, to: { x: number; y: number }) {
   act(() => {
     fireEvent.pointerDown(source, { button: 0, clientX: from.x, clientY: from.y });
   });
   act(() => {
     fireEvent.pointerMove(window, { clientX: to.x, clientY: to.y });
   });
-  act(() => {
+  await act(async () => {
     fireEvent.pointerUp(window, { button: 0, clientX: to.x, clientY: to.y });
   });
 }
