@@ -25,28 +25,27 @@ describe('useCardDetail', () => {
   });
 
   it('browses to a related card only once its details arrive, and back again', async () => {
-    vi.mocked(fetchScryfallDetail).mockResolvedValue(detail('Brisela'));
+    const fetchDetail = vi.mocked(fetchScryfallDetail).mockImplementation(async (_id, name) => detail(name));
     const { result } = renderHook(() => useCardDetail(row));
     await waitFor(() => expect(result.current.detail).not.toBeNull());
 
     let resolveBrowse: (d: ScryfallDetail) => void = () => {};
-    vi.mocked(fetchScryfallDetail).mockImplementationOnce(() => new Promise((resolve) => {
+    fetchDetail.mockImplementationOnce(() => new Promise((resolve) => {
       resolveBrowse = resolve;
     }));
     act(() => result.current.browse({ name: 'Gisela', kind: 'meld_part' }));
     expect(result.current.pending).toEqual({ name: 'Gisela', scryfallId: undefined });
     expect(result.current.browsed).toBeNull();
 
-    vi.mocked(fetchScryfallDetail).mockResolvedValue(detail('Gisela'));
     await act(async () => resolveBrowse(detail('Gisela')));
     expect(result.current.browsed).toEqual({ name: 'Gisela', kind: 'meld_part' });
     expect(result.current.detail?.name).toBe('Gisela');
     expect(result.current.pending).toBeNull();
 
-    vi.mocked(fetchScryfallDetail).mockResolvedValue(detail('Brisela'));
     act(() => result.current.back());
     expect(result.current.browsed).toBeNull();
     await waitFor(() => expect(result.current.detail?.name).toBe('Brisela'));
+    expect(fetchDetail.mock.lastCall?.slice(0, 2)).toEqual(['id-b', 'Brisela']);
   });
 
   it('drops a browse superseded by a newer click', async () => {
@@ -88,7 +87,7 @@ describe('useCardDetail', () => {
   });
 
   it('starts fresh when another row is opened', async () => {
-    vi.mocked(fetchScryfallDetail).mockResolvedValue(detail('X'));
+    const fetchDetail = vi.mocked(fetchScryfallDetail).mockImplementation(async (_id, name) => detail(name));
     const { result, rerender } = renderHook(({ snapshot }) => useCardDetail(snapshot), {
       initialProps: { snapshot: row as DeckCard | null },
     });
@@ -96,10 +95,10 @@ describe('useCardDetail', () => {
     act(() => result.current.browse({ name: 'Gisela', kind: 'meld_part' }));
     await waitFor(() => expect(result.current.browsed).not.toBeNull());
 
-    vi.mocked(fetchScryfallDetail).mockResolvedValue(detail('Other'));
-    rerender({ snapshot: { ...row, name: 'Other' } });
+    rerender({ snapshot: { ...row, name: 'Other', scryfallId: 'id-other' } });
     expect(result.current.browsed).toBeNull();
     await waitFor(() => expect(result.current.detail?.name).toBe('Other'));
+    expect(fetchDetail.mock.lastCall?.slice(0, 2)).toEqual(['id-other', 'Other']);
 
     rerender({ snapshot: null });
     expect(result.current.detail).toBeNull();
