@@ -1,41 +1,80 @@
-%%{init: {"theme": "base", "themeVariables": {"background": "#ffffff", "primaryColor": "#ffffff", "primaryBorderColor": "#1f2937", "primaryTextColor": "#0b1220", "lineColor": "#1f2937", "textColor": "#0b1220", "signalColor": "#1f2937", "signalTextColor": "#0b1220", "actorBkg": "#ffedd5", "actorBorder": "#1f2937", "actorTextColor": "#0b1220", "actorLineColor": "#1f2937", "sequenceNumberColor": "#ffffff", "noteBkgColor": "#fef3c7", "noteBorderColor": "#1f2937", "noteTextColor": "#0b1220", "labelBoxBkgColor": "#ffffff", "labelTextColor": "#0b1220"}, "sequence": {"showSequenceNumbers": true, "mirrorActors": false, "messageFontSize": "13px", "actorFontSize": "13px", "noteFontSize": "12px", "actorMargin": 14, "boxMargin": 6, "boxTextMargin": 3, "noteMargin": 8, "messageMargin": 48, "diagramMarginX": 8, "diagramMarginY": 8, "width": 120}}}%%
+---
+config:
+  theme: base
+  themeCSS: |
+    rect.actor[name="D"] { fill: #ddf4ee; stroke: #368473; }
+    rect.actor[name="C"] { fill: #efeaff; stroke: #8065b6; }
+    rect.actor[name="S"] { fill: #edf1f6; stroke: #65758a; }
+    .messageText { paint-order: stroke; stroke: white; stroke-width: 3px; }
+  themeVariables:
+    fontFamily: "Arial"
+    fontSize: "16px"
+    signalColor: "#465a73"
+    signalTextColor: "#172d48"
+    actorBkg: "#e4efff"
+    actorBorder: "#4575b5"
+    actorTextColor: "#15365f"
+    actorLineColor: "#c7d5e5"
+    noteBkgColor: "#f3f7fc"
+    noteBorderColor: "#abc0d9"
+    noteTextColor: "#15365f"
+    labelBoxBkgColor: "#edf1f6"
+    labelBoxBorderColor: "#bacadb"
+    labelTextColor: "#334965"
+    loopTextColor: "#15365f"
+  sequence:
+    useMaxWidth: false
+    mirrorActors: false
+    actorFontFamily: "Arial"
+    messageFontFamily: "Arial"
+    noteFontFamily: "Arial"
+    actorFontSize: 16
+    actorFontWeight: 700
+    messageFontSize: 16
+    noteFontSize: 16
+    actorMargin: 44
+    messageMargin: 34
+    noteMargin: 10
+    diagramMarginX: 18
+    diagramMarginY: 18
+    width: 147
+    height: 60
+---
 sequenceDiagram
-    autonumber
+    accTitle: Joining a room from Home
+    accDescr: Home opens a joined room locally. Sockatrice shares pending joins for the same room and matches replies by command ID. Only the first RespContextError triggers a leave and immediate rejoin. Timeout and reset notify registered failure handlers. A success with roomInfo updates Redux via Datatrice and opens the room for a user request. A separate event adds another player to the roster.
+    participant H as Webatrice<br/>Home
+    participant D as Datatrice<br/>Redux
+    participant C as Sockatrice<br/>WebClient
+    participant S as Servatrice<br/>Game server
 
-    participant C as Application
-    participant RQ as API Request
-    participant CMD as Command
-    participant PB as Protobuf
-    participant WS as WebSocket
-    participant S as Servatrice
-    participant EV as Event
-    participant RS as API Response
+    H->>D: Check membership
+    Note over H,D: Already joined? Open the room<br/>without sending a command.
+    H->>C: Otherwise, request.session.joinRoom(roomId)
+    Note over H,C: Reuse any pending join for this room. A click turns<br/>a pending automatic join into a user request.
+    Note over C,S: For a new join, assign cmdId<br/>and start the command timer.
+    C->>S: Command_JoinRoom<br/>as a session command
 
-    rect rgb(219, 234, 254)
-        Note over C,S: Request — user action → command
-        C->>RQ: joinRoom(roomId)
-        RQ->>CMD: build RoomCommand
-        CMD->>PB: sendRoomCommand(cmd, onSuccess/onError)
-        PB->>PB: assign cmdId,<br/>register callback
-        PB->>WS: send(bytes)
-        WS->>S: Command
+    opt First context error only
+      S-->>C: RespContextError
+      C->>S: Command_LeaveRoom
+      C->>S: Rejoin immediately, once
     end
 
-    rect rgb(254, 243, 199)
-        Note over S,RS: Response — correlated by cmdId
-        S-->>WS: Response (cmdId)
-        WS-->>PB: processServerResponse
-        PB->>RS: onSuccess(response)
-        RS->>RS: dispatch → Redux
+    alt Success
+      S-->>C: Reply matched by cmdId<br/>Response_JoinRoom with roomInfo
+      C->>D: joinRoom
+      D-->>H: JOIN_ROOM
+      Note over H,D: Open the room only<br/>for a user request.
+    else Failure
+      Note over C,S: Second context error,<br/>other rejection or timeout
+      C->>D: joinRoomFailed
     end
 
-    rect rgb(220, 252, 231)
-        Note over S,RS: Event — no cmdId — dispatched by extension
-        S-->>WS: Event
-        WS-->>PB: processRoomEvent
-        PB->>EV: pick handler by extension
-        EV->>RS: roomEvent(...)
-        RS->>RS: dispatch → Redux
-    end
+    Note over H,S: The timeout defaults to 18 seconds and can vary by command.<br/>Timeouts and resets notify registered failure handlers without retrying.<br/>A disconnected session can suppress the join error.
 
-    Note over PB,WS: No timeout, no retry.<br/>resetCommands() on reconnect<br/>silently drops pending callbacks.
+    rect rgb(225, 245, 239)
+      Note over H,S: Another player joins. A separate event updates the roster.
+      S-->>C: Event_JoinRoom<br/>matched by extension
+      C->>D: userJoined
+    end

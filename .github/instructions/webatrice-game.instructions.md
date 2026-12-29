@@ -6,7 +6,7 @@ applyTo: "packages/webatrice/src/features/game/**"
 
 Applies in addition to [webatrice.instructions.md](webatrice.instructions.md) when editing `packages/webatrice/src/features/game/`.
 
-This is the most parity-sensitive feature in the webclient — desktop and webclient players sit side-by-side in the same Servatrice room. Desktop reference at `../cockatrice/src/game/`. Read it before changing layout math, phase wiring, dialog defaults, or event handling.
+This is the most parity-sensitive feature in the webclient — desktop and webclient players sit side-by-side in the same Servatrice room. The [desktop client source](https://github.com/Cockatrice/Cockatrice/tree/master/cockatrice/src) is the reference. Read it before changing layout math, phase wiring, dialog defaults, or event handling.
 
 ## Battlefield grid
 
