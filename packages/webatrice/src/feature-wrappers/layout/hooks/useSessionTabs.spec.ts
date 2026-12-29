@@ -1,4 +1,6 @@
-import type { Tab } from '../topBarTabs';
+import { generatePath } from 'react-router-dom';
+import { RouteEnum } from '@app/types';
+import { detectTransientTab, type Tab } from '../topBarTabs';
 import { makeGameEntry, makeGameInfo } from '@cockatrice/datatrice/testing';
 import { connectedWithRoomsState, makeUser } from '../../../__test-utils__';
 import { selectSessionGameTabs, selectSessionRoomTabs, titleTabFor } from './useSessionTabs';
@@ -14,6 +16,30 @@ describe('titleTabFor', () => {
   it('derives the page from the route when the strip has no tab for it', () => {
     expect(titleTabFor([lobby], '/decks')).toEqual(expect.objectContaining({ key: 'decks', titleKey: 'TopBar.tab.myDecks' }));
     expect(titleTabFor([lobby], '/replays')).toEqual(expect.objectContaining({ key: 'replays' }));
+  });
+
+  // These have no page title from the strip: the Lobby and an unknown room or game are the Lobby, Login titles itself
+  // and the rest are shown without the top bar.
+  const WITHOUT_OWN_TITLE = [
+    RouteEnum.SERVER, RouteEnum.ROOM, RouteEnum.GAME, RouteEnum.LOGIN, RouteEnum.INITIALIZE, RouteEnum.UNSUPPORTED,
+    RouteEnum.CARD_PREVIEW_POPUP,
+  ];
+
+  it.each(Object.values(RouteEnum).filter((route) => !WITHOUT_OWN_TITLE.includes(route)))('has a title for %s', (route) => {
+    const params = {
+      name: 'bob', userName: 'bob', deckId: '4', token: 'abc', replayKey: 'r1',
+    };
+    const titled = titleTabFor([lobby], generatePath(route as string, params));
+    expect(titled?.key).not.toBe('server');
+    expect(titled?.title ?? titled?.titleKey).toBeTruthy();
+  });
+
+  it.each([
+    [RouteEnum.PEOPLE, 'NavRail.place.people'],
+    [RouteEnum.SHARED_DECK, 'SharedDeck.title'],
+  ])('titles %s without offering it to the tab strip', (route, titleKey) => {
+    expect(titleTabFor([lobby], route)).toMatchObject({ titleKey });
+    expect(detectTransientTab(route)).toBeNull();
   });
 
   it('falls back to the Lobby for a route without a page of its own', () => {

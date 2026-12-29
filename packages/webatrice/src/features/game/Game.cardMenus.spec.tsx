@@ -315,10 +315,28 @@ describe('seat card menu trees', () => {
 
     expect(menuTree(pileViewCard(OWN_GRAVE.id))).toMatchInlineSnapshot(`
       "
-      Draw arrow...  ⟨Alt+A⟩
-      Clone  ⟨Ctrl+J⟩
-      Select All  ⟨Ctrl+A⟩
-      Select Column  ⟨Ctrl+Shift+C⟩
+      Play
+      Play Face Down
+      ---
+      Clone
+      Move to  ▶
+        Top of library in random order
+        X cards from the top of library...
+        Bottom of library in random order
+        ---
+        Table
+        ---
+        Hand
+        ---
+        Graveyard
+        ---
+        Exile
+      ---
+      Attach to card...
+      Draw arrow...
+      ---
+      Select All
+      Select Column
       "
     `);
   });
@@ -330,10 +348,28 @@ describe('seat card menu trees', () => {
 
     expect(menuTree(pileViewCard(OWN_EXILE.id))).toMatchInlineSnapshot(`
       "
-      Draw arrow...  ⟨Alt+A⟩
-      Clone  ⟨Ctrl+J⟩
-      Select All  ⟨Ctrl+A⟩
-      Select Column  ⟨Ctrl+Shift+C⟩
+      Play
+      Play Face Down
+      ---
+      Clone
+      Move to  ▶
+        Top of library in random order
+        X cards from the top of library...
+        Bottom of library in random order
+        ---
+        Table
+        ---
+        Hand
+        ---
+        Graveyard
+        ---
+        Exile
+      ---
+      Attach to card...
+      Draw arrow...
+      ---
+      Select All
+      Select Column
       "
     `);
   });
@@ -345,10 +381,12 @@ describe('seat card menu trees', () => {
 
     expect(menuTree(pileViewCard(THEIR_GRAVE.id))).toMatchInlineSnapshot(`
       "
-      Draw arrow...  ⟨Alt+A⟩
-      Clone  ⟨Ctrl+J⟩
-      Select All  ⟨Ctrl+A⟩
-      Select Column  ⟨Ctrl+Shift+C⟩
+      Draw arrow...
+      ---
+      Clone
+      ---
+      Select All
+      Select Column
       "
     `);
   });

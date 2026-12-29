@@ -37,7 +37,7 @@ function Navigation() {
 }
 
 function BoardPage() {
-  return <Layout><div data-game-board tabIndex={0} ref={element => element?.focus()}>Board</div></Layout>;
+  return <Layout><div data-game-board tabIndex={-1}>Board</div></Layout>;
 }
 
 function setup(dialog = false) {
@@ -108,10 +108,12 @@ it('preserves focus in an open menu during a route change', () => {
   }
 });
 
-it.each(['Game', 'Replay'])('leaves the %s board focused', (name) => {
+// The board takes focus itself: see Game.boardFocus.spec.tsx.
+it.each(['Game', 'Replay'])('leaves focus on the %s page to the board', (name) => {
   setup();
   fireEvent.click(screen.getByRole('button', { name }));
-  expect(screen.getByText('Board')).toHaveFocus();
+  expect(screen.getByText('Board')).toBeInTheDocument();
+  expect(screen.getByRole('main')).not.toHaveFocus();
 });
 
 it('treats a new router as a fresh load', () => {

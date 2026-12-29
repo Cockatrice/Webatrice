@@ -216,9 +216,10 @@ function buildPlayer(s: SeatSpec, localId: number): PlayerEntry {
 export interface LayoutGameOptions {
   players: number;
   spectator: boolean;
+  started?: boolean;
 }
 
-export function buildLayoutGame({ players: n, spectator }: LayoutGameOptions): GameEntry {
+export function buildLayoutGame({ players: n, spectator, started = true }: LayoutGameOptions): GameEntry {
   nextCardId = 1000;
   const seated = SEATS.slice(0, n);
   const localId = spectator ? -1 : 1;
@@ -229,12 +230,12 @@ export function buildLayoutGame({ players: n, spectator }: LayoutGameOptions): G
   return makeGameEntry({
     info: makeGameInfo({
       gameId: 1, roomId: 1, description: 'Commander · layout check',
-      started: true, maxPlayers: n, playerCount: n, spectatorsAllowed: true, spectatorsCount: spectator ? 1 : 0,
+      started, maxPlayers: n, playerCount: n, spectatorsAllowed: true, spectatorsCount: spectator ? 1 : 0,
     }),
     hostId: 1,
     localPlayerId: localId,
     spectator,
-    started: true,
+    started,
     activePlayerId: 1,
     activePhase: 3,
     secondsElapsed: 1010,

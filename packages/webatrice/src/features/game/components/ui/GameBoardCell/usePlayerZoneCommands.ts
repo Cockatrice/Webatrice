@@ -1,8 +1,12 @@
 import { useMemo } from 'react';
+import { create } from '@bufbuild/protobuf';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import { ZoneName } from '@cockatrice/sockatrice';
-import type { MoveCardParams } from '@cockatrice/sockatrice/generated';
+import {
+  Command_MoveCard_ext, Command_MoveCardSchema, Command_Shuffle_ext, Command_ShuffleSchema, type MoveCardParams,
+} from '@cockatrice/sockatrice/generated';
 
+import { useJudgeTarget } from '../../../hooks/useJudgeTarget';
 import { useGameId } from '../GameIdContext';
 import type {
   PlayerZoneCommands,
@@ -19,6 +23,7 @@ export function usePlayerZoneCommands(playerId: number): PlayerZoneCommands | un
   const gameId = useGameId();
   const webClient = useWebClient();
   const moveCard = useMoveCard(gameId);
+  const judgeTarget = useJudgeTarget(gameId);
 
   return useMemo(() => {
     if (gameId == null || !moveCard) {
@@ -49,6 +54,11 @@ export function usePlayerZoneCommands(playerId: number): PlayerZoneCommands | un
     // `shuffleMoved` into the library sends Command_Shuffle over the moved
     // block with the move, in one container: [0, N-1] on top, [-N, -1] at
     // the bottom (player_actions.cpp:1853-1888).
+    //
+    // A judge moves another player's cards as that player. Command_Shuffle
+    // names no player, so sent bare it would shuffle the judge's own library.
+    // The move goes first: Servatrice runs a container's commands last to
+    // first, but the ones inside a Command_Judge first to last.
     const moveCards = (from: string, cards: readonly SeatMoveCard[], to: SeatMoveDestination) => {
       const params: MoveCardParams = {
         startPlayerId: playerId,
@@ -67,13 +77,26 @@ export function usePlayerZoneCommands(playerId: number): PlayerZoneCommands | un
         y: to.row ?? 0,
         ...(to.reversed !== undefined && { isReversed: to.reversed }),
       };
+      const judgeTargetId = judgeTarget(playerId);
       if (to.shuffleMoved && to.zone === ZoneName.DECK && cards.length > 1) {
         const atBottom = to.reversed || to.index === 'end';
         const start = atBottom ? -cards.length : (params.x ?? 0);
-        game.moveCardAndShuffle(gameId, params, { zoneName: ZoneName.DECK, start, end: start + cards.length - 1 });
+        const shuffle = { zoneName: ZoneName.DECK, start, end: start + cards.length - 1 };
+        if (judgeTargetId == null) {
+          game.moveCardAndShuffle(gameId, params, shuffle);
+        } else {
+          game.sendGameCommands(gameId, [
+            { ext: Command_MoveCard_ext, value: create(Command_MoveCardSchema, params), judgeTargetId },
+            { ext: Command_Shuffle_ext, value: create(Command_ShuffleSchema, shuffle), judgeTargetId },
+          ]);
+        }
         return;
       }
-      moveCard(params);
+      if (judgeTargetId == null) {
+        moveCard(params);
+      } else {
+        game.moveCard(gameId, params, judgeTargetId);
+      }
     };
 
     return {
@@ -92,5 +115,5 @@ export function usePlayerZoneCommands(playerId: number): PlayerZoneCommands | un
       setAlwaysLookAtTopCard: (value) =>
         game.changeZoneProperties(gameId, { zoneName: ZoneName.DECK, alwaysLookAtTopCard: value }),
     };
-  }, [gameId, webClient, moveCard, playerId]);
+  }, [gameId, webClient, moveCard, judgeTarget, playerId]);
 }

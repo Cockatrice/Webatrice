@@ -11,8 +11,8 @@ import { closeReplay } from '@app/services';
 import { RouteEnum, type DeckRouteState } from '@app/types';
 
 import {
-  addStickyTab, detectTransientTab, isPlaceTab, isStickyTabType, routeMatches, stripGroups, tabTitle, tabUnread,
-  withDeckNames, type StripGroup, type Tab,
+  addStickyTab, detectTransientTab, detectUntabbedPage, isPlaceTab, isStickyTabType, routeMatches, stripGroups, tabTitle,
+  tabUnread, withDeckNames, type StripGroup, type Tab,
 } from '../topBarTabs';
 import { useBackendDeckNames } from './useBackendDeckNames';
 import { useIdentityChange } from './useIdentityChange';
@@ -71,6 +71,7 @@ export interface SessionTabs {
 export function titleTabFor(tabs: readonly Tab[], pathname: string): Tab | null {
   return tabs.find((tab) => routeMatches(pathname, tab.route))
     ?? detectTransientTab(pathname)
+    ?? detectUntabbedPage(pathname)
     ?? tabs.find((tab) => tab.key === 'server')
     ?? null;
 }

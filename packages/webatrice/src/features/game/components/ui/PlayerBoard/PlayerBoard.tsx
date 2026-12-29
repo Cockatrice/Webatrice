@@ -6,7 +6,6 @@ import Battlefield from '../../battlefield/Battlefield/Battlefield';
 import { DragSelectionCount } from '../../SelectionCount/SelectionCount';
 import BattlefieldCardMenu from '../../context-menus/SeatCardMenus/BattlefieldCardMenu';
 import HandCardMenu from '../../context-menus/SeatCardMenus/HandCardMenu';
-import PileCardMenu from '../../context-menus/SeatCardMenus/PileCardMenu';
 import StackCardMenu from '../../context-menus/SeatCardMenus/StackCardMenu';
 import PlayerInfoPanel from '../../right-sidebar/PlayerInfoPanel/PlayerInfoPanel';
 import HandTray from '../../BoardTray/HandTray';
@@ -120,8 +119,6 @@ function PlayerBoard(props: PlayerSeatProps) {
         {seatPending && <PendingTargetArrows playerId={playerId} pending={seatPending} />}
 
         <BattlefieldCardMenu />
-
-        <PileCardMenu />
 
         <HandCardMenu />
 

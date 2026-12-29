@@ -379,6 +379,7 @@ describe('TopBar document title', () => {
     [RouteEnum.DECKS, 'TopBar.tab.myDecks', {}],
     [RouteEnum.REPLAYS, 'TopBar.replays.tab', {}],
     [RouteEnum.SETTINGS, 'UserMenu.settings', {}],
+    [RouteEnum.PEOPLE, 'NavRail.place.people', {}],
     ['/decks/public/bob', 'TopBar.tab.publicDecks', { name: 'bob' }],
   ])('names %s after its own page on a fresh profile', async (route, key, params) => {
     vi.resetModules();

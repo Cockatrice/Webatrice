@@ -55,6 +55,31 @@ const RELATED: CardMenuItem[] = [{ divider: true }, { label: 'View related cards
 const TOKENS: CardMenuItem[] = [{ label: 'Token: 1/1 Soldier' }];
 
 describe('buildHandOrZoneCardMenu', () => {
+  const pile = (canModify: boolean) => tree(buildHandOrZoneCardMenu(makeArgs({
+    source: 'pile', canModify, onAttach: vi.fn(), onSelectColumn: vi.fn(), relatedViewItems: RELATED, tokenItems: TOKENS,
+  }))).filter((line) => !line.startsWith('  ')).map((line) => line.replace(/ \[.*/, ''));
+
+  it('builds desktop\'s graveyard and exile card menu, without Reveal to', () => {
+    expect(pile(true)).toEqual([
+      'Play', 'Play Face Down', '---', 'Clone', 'Move to', '---', 'Attach to card...', 'Draw arrow...', '---',
+      'Select All', 'Select Column', '---', 'View related cards', '---', 'Token: 1/1 Soldier',
+    ]);
+  });
+
+  it('builds desktop\'s short graveyard and exile card menu for cards the player may not move', () => {
+    expect(pile(false)).toEqual([
+      'Draw arrow...', '---', 'Clone', '---', 'Select All', 'Select Column', '---', 'View related cards', '---',
+      'Token: 1/1 Soldier',
+    ]);
+  });
+
+  it('shows no shortcuts for graveyard and exile cards, which they do not act on', () => {
+    for (const canModify of [true, false]) {
+      expect(tree(buildHandOrZoneCardMenu(makeArgs({ source: 'pile', canModify, onAttach: vi.fn(), onSelectColumn: vi.fn() }))).join())
+        .not.toContain('<game.');
+    }
+  });
+
   it('builds desktop\'s hand card menu', () => {
     expect(tree(buildHandOrZoneCardMenu(makeArgs({ relatedViewItems: RELATED, tokenItems: TOKENS })))).toMatchInlineSnapshot(`
       [

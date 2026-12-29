@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
-import { Event_CreateArrowSchema } from '@cockatrice/sockatrice/generated';
+import { Event_AttachCardSchema, Event_CreateArrowSchema } from '@cockatrice/sockatrice/generated';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { makeArrow } from '@cockatrice/datatrice/testing';
 import { games, Phase } from '@cockatrice/datatrice';
@@ -9,6 +9,7 @@ import { makeCard } from '@cockatrice/datatrice/testing';
 import { renderSeatHook, type SeatGameSpec } from '../../../__test-utils__/seatFixtures';
 import { PREFERENCE_DEFAULTS } from '@app/types';
 import { usePreference } from '../../../../../hooks/useSettings';
+import { CardDTO } from '../../../../../services/dexie/DexieDTOs/CardDTO';
 import { usePlayerTargetCommands, useTargetCommandsFor } from './usePlayerTargetCommands';
 
 vi.mock('../../../../../hooks/useSettings');
@@ -96,6 +97,79 @@ describe('target commands', () => {
     const own = renderSeatHook(() => useTargetCommandsFor(1), SPEC);
     own.result()!(1).attach(10, { playerId: 1, cardId: 11 });
     expect(vi.mocked(own.game.attachCard).mock.calls[0][2]).toBeUndefined();
+  });
+
+  it('plays a judge\'s attached card as its owner, and skips a card that has gone', async () => {
+    const { result, game } = renderSeatHook(() => useTargetCommandsFor(1), {
+      localPlayerId: 3, judge: true, seats: [
+        { playerId: 1, table: [makeCard({ id: 10, name: 'Host' })] },
+        { playerId: 2, grave: [makeCard({ id: 40, name: 'Aura' })] },
+      ],
+    });
+    result()!(2).playAndAttach([40, 99], ZoneName.GRAVE, { playerId: 1, cardId: 10 });
+    await vi.waitFor(() => expect(game.attachCard).toHaveBeenCalled());
+    expect(vi.mocked(game.moveCard).mock.calls).toEqual([[
+      1, expect.objectContaining({ startPlayerId: 2, startZone: ZoneName.GRAVE, targetZone: ZoneName.TABLE }), 2,
+    ]]);
+    expect(vi.mocked(game.attachCard).mock.calls).toEqual([[1, expect.objectContaining({ cardId: 40 }), 2]]);
+  });
+
+  describe('while the cards are still being looked up', () => {
+    const attachLater = () => {
+      const lookup = Promise.withResolvers<void>();
+      const card = async () => {
+        await lookup.promise;
+        return { tablerow: { value: '1' } } as CardDTO;
+      };
+      vi.mocked(CardDTO.get as (name: string) => Promise<CardDTO>).mockImplementationOnce(card).mockImplementationOnce(card);
+      const { result, game, store } = renderSeatHook(() => useTargetCommandsFor(1), {
+        localPlayerId: 1,
+        seats: [{
+          playerId: 1,
+          table: [makeCard({ id: 10, name: 'Host' }), makeCard({ id: 11, name: 'Other' })],
+          grave: [makeCard({ id: 40, name: 'Aura' }), makeCard({ id: 41, name: 'Boots' })],
+        }, { playerId: 2 }],
+      });
+      result()!(1).playAndAttach([40, 41], ZoneName.GRAVE, { playerId: 1, cardId: 10 });
+      const leave = (cardId: number, fromZone: string) => act(() => {
+        store.dispatch(games.Actions.cardMovedBetweenZones({
+          gameId: 1, fromPlayerId: 1, fromZone, fromCardId: cardId, toPlayerId: 1, toZone: ZoneName.EXILE,
+          card: makeCard({ id: cardId, name: 'Gone' }),
+        }));
+      });
+      const arrive = () => act(async () => lookup.resolve());
+      return { game, store, leave, arrive };
+    };
+
+    it('attaches only the cards that are still there', async () => {
+      const { game, leave, arrive } = attachLater();
+      leave(40, ZoneName.GRAVE);
+      await arrive();
+      expect(vi.mocked(game.moveCard).mock.calls.map(([, p]) => p.cardsToMove!.card!.map((c) => c.cardId))).toEqual([[41]]);
+      expect(vi.mocked(game.attachCard).mock.calls.map(([, p]) => p.cardId)).toEqual([41]);
+    });
+
+    it('sends nothing once the target has left the battlefield', async () => {
+      const { game, leave, arrive } = attachLater();
+      leave(10, ZoneName.TABLE);
+      await arrive();
+      expect(game.moveCard).not.toHaveBeenCalled();
+      expect(game.attachCard).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing once the target is attached to something else', async () => {
+      const { game, store, arrive } = attachLater();
+      act(() => {
+        store.dispatch(games.Actions.cardAttached({
+          gameId: 1, playerId: 1, data: create(Event_AttachCardSchema, {
+            startZone: ZoneName.TABLE, cardId: 10, targetPlayerId: 1, targetZone: ZoneName.TABLE, targetCardId: 11,
+          }),
+        }));
+      });
+      await arrive();
+      expect(game.moveCard).not.toHaveBeenCalled();
+      expect(game.attachCard).not.toHaveBeenCalled();
+    });
   });
 
   const playThenArrow = async (playToStack: boolean) => {
