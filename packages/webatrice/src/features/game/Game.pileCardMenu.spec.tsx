@@ -239,8 +239,8 @@ describe('who may move graveyard and exile cards', () => {
     expect(menuLabels(openContextMenu(card(BEAR)))).toEqual(SHORT);
   });
 
-  it('lets a judge act as the owner, shuffling the owner\'s library and not their own', async () => {
-    const { game, card, select, choose } = await openPile(ZoneName.GRAVE, { owner: 2, spec: { judge: true } });
+  it('lets a judge act as the owner', async () => {
+    const { game, card, choose } = await openPile(ZoneName.GRAVE, { owner: 2, spec: { judge: true } });
     expect(menuLabels(openContextMenu(card(BEAR)))).toEqual(FULL);
     await act(async () => {
       fireEvent.keyDown(openMenus()[0], { key: 'Escape' });
@@ -249,15 +249,21 @@ describe('who may move graveyard and exile cards', () => {
     expect(vi.mocked(game.moveCard).mock.calls).toEqual([[
       1, move(ZoneName.GRAVE, [{ cardId: BEAR }], ZoneName.EXILE, { x: 0, y: 0, isReversed: false }, 2), 2,
     ]]);
+  });
 
+  it.each([
+    ['Top of library in random order', false, { start: 0, end: 1 }],
+    ['Bottom of library in random order', true, { start: -2, end: -1 }],
+  ])('moves a judge\'s cards before shuffling them into the owner\'s library: %s', async (label, isReversed, range) => {
+    const { game, select, choose } = await openPile(ZoneName.GRAVE, { owner: 2, spec: { judge: true } });
     select(GATE, SHOCK);
-    choose(GATE, 'Move to', 'Top of library in random order');
+    choose(GATE, 'Move to', label);
     expect(game.moveCardAndShuffle).not.toHaveBeenCalled();
-    const [[gameId, entries]] = vi.mocked(game.sendGameCommands).mock.calls;
-    expect(gameId).toBe(1);
-    expect(entries).toEqual([
-      expect.objectContaining({ judgeTargetId: 2, value: expect.objectContaining({ zoneName: ZoneName.DECK, start: 0, end: 1 }) }),
-      expect.objectContaining({ judgeTargetId: 2, value: expect.objectContaining({ startPlayerId: 2, targetZone: ZoneName.DECK }) }),
-    ]);
+    expect(vi.mocked(game.sendGameCommands).mock.calls).toEqual([[1, [
+      expect.objectContaining({ judgeTargetId: 2, value: expect.objectContaining({
+        startPlayerId: 2, targetPlayerId: 2, targetZone: ZoneName.DECK, x: 0, isReversed,
+      }) }),
+      expect.objectContaining({ judgeTargetId: 2, value: expect.objectContaining({ zoneName: ZoneName.DECK, ...range }) }),
+    ]]]);
   });
 });

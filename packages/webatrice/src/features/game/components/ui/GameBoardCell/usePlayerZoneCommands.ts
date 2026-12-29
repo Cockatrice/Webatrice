@@ -57,6 +57,8 @@ export function usePlayerZoneCommands(playerId: number): PlayerZoneCommands | un
     //
     // A judge moves another player's cards as that player. Command_Shuffle
     // names no player, so sent bare it would shuffle the judge's own library.
+    // The move goes first: Servatrice runs a container's commands last to
+    // first, but the ones inside a Command_Judge first to last.
     const moveCards = (from: string, cards: readonly SeatMoveCard[], to: SeatMoveDestination) => {
       const params: MoveCardParams = {
         startPlayerId: playerId,
@@ -84,8 +86,8 @@ export function usePlayerZoneCommands(playerId: number): PlayerZoneCommands | un
           game.moveCardAndShuffle(gameId, params, shuffle);
         } else {
           game.sendGameCommands(gameId, [
-            { ext: Command_Shuffle_ext, value: create(Command_ShuffleSchema, shuffle), judgeTargetId },
             { ext: Command_MoveCard_ext, value: create(Command_MoveCardSchema, params), judgeTargetId },
+            { ext: Command_Shuffle_ext, value: create(Command_ShuffleSchema, shuffle), judgeTargetId },
           ]);
         }
         return;
