@@ -1,8 +1,10 @@
 // @vitest-environment node
+import { readdirSync, readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flatten } from './import-desktop-translations.mjs';
 import { incompleteLanguages } from './incomplete-languages.mjs';
 import shippedLocalesPlugin, { localeVersion, shippedLocale, shippedLocaleVersions } from './shipped-locales.mjs';
 
@@ -35,6 +37,14 @@ describe('shipped locales', () => {
   it('drops a desktop translation once our English changes or goes', async () => {
     await write('src/i18n-default.json', { Deck: { save: 'Save changes' }, Help: 'Help' });
     expect(shippedLocale(root, 'fr')).toEqual({ Help: 'Aide' });
+  });
+
+  it('fills a gap whose name contains a dot, where the app looks for it', async () => {
+    await write('src/i18n-default.json', { Keys: { action: { 'game.untapAll': 'Untap all' } } });
+    await write('desktop-translations/source.json', { texts: { 'Keys.action.game.untapAll': 'Untap all' } });
+    await write('desktop-translations/fr.json', { 'Keys.action.game.untapAll': 'Tout dégager' });
+    expect(shippedLocale(root, 'fr').Keys).toEqual({ action: { 'game.untapAll': 'Tout dégager' } });
+    expect(incompleteLanguages(root)).toEqual(['tok']);
   });
 
   it('counts both sources when it decides which languages are incomplete', async () => {
@@ -72,5 +82,23 @@ describe('shipped locales', () => {
     expect(next).not.toHaveBeenCalled();
     serve({ url: '/locales/xx/translation.json' }, response, next);
     expect(next).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the translations in this repository', () => {
+  const root = path.resolve(import.meta.dirname, '..');
+  const texts = (file) => flatten(JSON.parse(readFileSync(path.join(root, file), 'utf8')));
+  const english = texts('src/i18n-default.json');
+  const { texts: madeFrom } = JSON.parse(readFileSync(path.join(root, 'desktop-translations/source.json'), 'utf8'));
+  const languages = readdirSync(path.join(root, 'desktop-translations'))
+    .map((file) => path.basename(file, '.json')).filter((name) => !['rules', 'source'].includes(name));
+
+  it.each(languages)('ships every %s text from desktop that our own translators have not covered', (language) => {
+    const ours = texts(`public/locales/${language}/translation.json`);
+    const current = Object.entries(texts(`desktop-translations/${language}.json`))
+      .filter(([key]) => english[key] === madeFrom[key] && !ours[key]?.trim());
+    const shipped = flatten(shippedLocale(root, language));
+    expect(current.length).toBeGreaterThan(0);
+    expect(current.filter(([key, text]) => shipped[key] !== text)).toEqual([]);
   });
 });

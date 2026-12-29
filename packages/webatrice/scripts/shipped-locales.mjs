@@ -4,13 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const readJson = (root, file) => JSON.parse(readFileSync(path.join(root, file), 'utf8'));
-const textAt = (catalog, key) => key.split('.').reduce((node, part) => node?.[part], catalog);
-
-function setText(catalog, key, text) {
-  const parts = key.split('.');
-  const last = parts.pop();
-  parts.reduce((node, part) => (node[part] ??= {}), catalog)[last] = text;
-}
+const isBlank = (text) => typeof text !== 'string' || !text.trim();
 
 // Our own translations, with desktop Cockatrice's filling the gaps.
 // A desktop translation counts only while our English is still the text it was matched to.
@@ -20,14 +14,24 @@ export function shippedLocale(root, language) {
   if (!existsSync(path.join(root, desktopFile))) {
     return locale;
   }
-  const english = readJson(root, 'src/i18n-default.json');
   const { texts } = readJson(root, 'desktop-translations/source.json');
-  for (const [key, text] of Object.entries(readJson(root, desktopFile))) {
-    if (!textAt(locale, key)?.trim() && textAt(english, key) === texts[key]) {
-      setText(locale, key, text);
+  const desktop = readJson(root, desktopFile);
+  // Follows the shape of our English, because some names contain a dot themselves ("game.untapAll").
+  const fill = (english, translated, prefix) => {
+    for (const [name, value] of Object.entries(english)) {
+      const key = prefix + name;
+      if (typeof value === 'object') {
+        const filled = fill(value, typeof translated[name] === 'object' ? translated[name] : {}, `${key}.`);
+        if (Object.keys(filled).length) {
+          translated[name] = filled;
+        }
+      } else if (isBlank(translated[name]) && key in desktop && texts[key] === value) {
+        translated[name] = desktop[key];
+      }
     }
-  }
-  return locale;
+    return translated;
+  };
+  return fill(readJson(root, 'src/i18n-default.json'), locale, '');
 }
 
 const shippedText = (root, language) => JSON.stringify(shippedLocale(root, language));
