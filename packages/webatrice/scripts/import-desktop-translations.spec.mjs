@@ -143,7 +143,7 @@ describe('the imported translations', () => {
       .concat(Object.keys(context));
     const keys = Object.keys(flatten(JSON.parse(readFileSync(new URL('../src/i18n-default.json', import.meta.url), 'utf8'))));
     const unmatched = patterns.filter((pattern) => !keys.some((key) => matchesKey(pattern, key)));
-    expect(unmatched, 'Rename these in desktop-translations/rules.json, or remove them if the text is gone').toEqual([]);
+    expect(unmatched, `Rename or remove in desktop-translations/rules.json: ${unmatched.join(', ')}`).toEqual([]);
   });
 
   it('records the desktop commit', () => {
