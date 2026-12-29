@@ -41,7 +41,7 @@ Vitest runs a spec's `afterEach` before Testing Library's automatic cleanup. Cal
 
 Store slices have co-located `__mocks__/fixtures.ts` files exposing `make*` factories that build protobuf messages via `create(Schema, overrides)`. Reuse them instead of hand-rolling proto objects.
 
-Only the `Game.cardOps.characterization`, `Game.menuMoves`, and `Game.seatPrompts` specs import `./__test-utils__/mockGameNavigationAndDock` before `Game`. Keep navigation and chat mounted for keyboard and focus tests. Leave this mock out of global setup.
+Only the `Game.cardOps.characterization`, `Game.menuMoves`, `Game.pileCardMenu`, and `Game.seatPrompts` specs import `./__test-utils__/mockGameNavigationAndDock` before `Game`. Keep navigation and chat mounted for keyboard and focus tests. Leave this mock out of global setup.
 
 ## Integration suite specifics
 
