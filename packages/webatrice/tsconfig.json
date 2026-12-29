@@ -54,6 +54,7 @@
   },
   "include": [
     "src",
-    "integration/src"
+    "integration/src",
+    "layout-tests"
   ]
 }

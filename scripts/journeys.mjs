@@ -35,15 +35,18 @@ export const JOURNEYS = {
 const AREAS = [
   [/^(features|feature-widgets)\/(login|account|known-hosts)\//, 'account'],
   [/^services\/session\//, 'account'],
-  [/^services\/session\//, 'connection'],
+  [/^(services\/session\/|features\/server\/Reconnecting)/, 'connection'],
   [/^(features|feature-widgets)\/(rooms|server|people|player|chat-dock|user-games|game-invite)\//, 'rooms'],
   [/^features\/game\//, 'game'],
-  [/^(features|feature-widgets)\/shortcuts\//, 'game'],
+  [/^(features|feature-widgets|store)\/shortcuts\//, 'game'],
   [/^(features|services)\/(decks|cards|scryfall|cardDatabase)\//, 'decks'],
   [/^(features|feature-widgets|services)\/(replays|replay-player|replay)\//, 'replays'],
   [/^features\/game\/replay\//, 'replays'],
   [/^(features|feature-widgets|feature-wrappers)\/(moderation|administration|reports|logs|staff)\//, 'moderation'],
 ];
+
+// Library code that opens, keeps or ends the connection to a server.
+const CONNECTION_CODE = /^packages\/(sockatrice\/src\/(WebClient\.ts|services\/|commands\/authentication\/)|datatrice\/src\/store\/server\/.*connection)/;
 
 // The journeys worth running for these changed paths. App code outside a known
 // area is shared, so it gets the smoke set.
@@ -58,7 +61,7 @@ export function journeysFor(paths) {
     } else if (source && !/\.spec\.tsx?$|(^|\/)__(mocks|test-utils)__\//.test(source)) {
       const areas = AREAS.filter(([pattern]) => pattern.test(source)).map(([, name]) => name);
       (areas.length ? areas : ['smoke']).forEach((name) => chosen.add(name));
-    } else if (path.startsWith('packages/sockatrice/src/services/') && !path.endsWith('.spec.ts')) {
+    } else if (CONNECTION_CODE.test(path) && !path.endsWith('.spec.ts')) {
       chosen.add('smoke').add('connection');
     } else if (/^packages\/((sockatrice|datatrice)\/src|webatrice\/(e2e|public)|webatrice\/index\.html)(\/|$)/.test(path) && !path.endsWith('.spec.ts')) {
       chosen.add('smoke');

@@ -9,7 +9,7 @@
     "lint": "eslint src integration e2e layout-tests scripts public/preflight.js --max-warnings 0",
     "lint:fix": "eslint src integration e2e layout-tests scripts public/preflight.js --fix",
     "i18n:check": "node scripts/check-i18n.mjs",
-    "typecheck": "tsc --noEmit && tsc -p e2e --noEmit && tsc -p layout-tests --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p e2e --noEmit",
     "test": "vitest run",
     "test:coverage": "npm run test -- --coverage",
     "test:watch": "vitest",
