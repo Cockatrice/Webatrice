@@ -1,31 +1,10 @@
-import { styled } from '@mui/material/styles';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
-import DialogTitle from '@mui/material/DialogTitle';
-import Button from '@mui/material/Button';
-import TextField from '@mui/material/TextField';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { buttonClass } from '@app/utils';
+
+import DialogShell from '../DialogShell/DialogShell';
 import { usePromptDialog } from './usePromptDialog';
-import { DialogFocus } from '../DialogFocus';
-
-import './PromptDialog.css';
-
-const PREFIX = 'PromptDialog';
-
-const classes = {
-  root: `${PREFIX}-root`,
-};
-
-const StyledDialog = styled(Dialog)(({ theme }) => ({
-  [`&.${classes.root}`]: {
-    '& .dialog-title__wrapper': {
-      borderColor: theme.palette.divider,
-    },
-  },
-}));
 
 export interface PromptDialogProps {
   isOpen: boolean;
@@ -70,53 +49,58 @@ function PromptDialog({
     onSubmit,
   });
 
+  const formId = useId();
+  const inputId = useId();
+  const helpId = useId();
+  const help = error ?? preview?.(value) ?? helperText;
+
   return (
-    <StyledDialog
-      className={'PromptDialog ' + classes.root}
-      open={isOpen}
-      disableRestoreFocus
-      disableEnforceFocus
-      onClose={onCancel}
-      maxWidth={false}
+    <DialogShell
+      isOpen={isOpen}
+      handleClose={onCancel}
+      title={title}
+      maxWidth="max-w-sm"
+      footer={(
+        <>
+          <button type="button" onClick={onCancel} className={buttonClass({ variant: 'quiet' })}>
+            {t('Common.action.cancel')}
+          </button>
+          <button type="submit" form={formId} className={buttonClass({ variant: 'primary' })}>{submitLabel}</button>
+        </>
+      )}
     >
-      <DialogFocus isOpen={isOpen}>
-        <DialogTitle className="dialog-title">
-          <div className="dialog-title__wrapper">
-            {title}
-          </div>
-        </DialogTitle>
-        <form onSubmit={handleSubmit}>
-          <DialogContent className="dialog-content">
-            {description && (
-              <DialogContentText className="PromptDialog__description">{description}</DialogContentText>
-            )}
-            <TextField
-              autoFocus
-              fullWidth
-              variant="outlined"
-              size="small"
-              label={label}
-              value={value}
-              type={type}
-              placeholder={placeholder}
-              onChange={(e) => handleChange(e.target.value)}
-              onFocus={selectOnFocus ? (e) => e.target.select() : undefined}
-              error={error != null}
-              helperText={error ?? preview?.(value) ?? helperText ?? ''}
-              slotProps={{ htmlInput: { 'aria-label': label, inputMode } }}
-            />
-          </DialogContent>
-          <DialogActions>
-            <Button type="button" onClick={onCancel}>
-              {t('Common.action.cancel')}
-            </Button>
-            <Button type="submit" variant="contained" color="primary">
-              {submitLabel}
-            </Button>
-          </DialogActions>
-        </form>
-      </DialogFocus>
-    </StyledDialog>
+      <form id={formId} onSubmit={handleSubmit} className="[overflow-wrap:anywhere]">
+        {description && <p className="mb-3">{description}</p>}
+        <label htmlFor={inputId} className="mb-1 block text-xs font-medium text-text-muted">{label}</label>
+        <input
+          id={inputId}
+          data-autofocus
+          value={value}
+          type={type}
+          inputMode={inputMode}
+          placeholder={placeholder}
+          onChange={(e) => handleChange(e.target.value)}
+          onFocus={selectOnFocus ? (e) => e.target.select() : undefined}
+          aria-invalid={error != null}
+          aria-describedby={help ? helpId : undefined}
+          className={[
+            'w-full px-3 py-2 rounded-md text-sm text-text-primary bg-bg-elevated border transition-colors',
+            'placeholder:text-text-muted focus:outline-none focus:ring-1 focus:border-accent focus:ring-accent',
+            error ? 'border-danger' : 'border-border-control hover:border-text-muted',
+          ].join(' ')}
+        />
+        {help && (
+          <p
+            key={error ? 'error' : 'help'}
+            id={helpId}
+            role={error ? 'alert' : undefined}
+            className={`mt-1 text-xs ${error ? 'text-danger' : 'text-text-muted'}`}
+          >
+            {help}
+          </p>
+        )}
+      </form>
+    </DialogShell>
   );
 }
 

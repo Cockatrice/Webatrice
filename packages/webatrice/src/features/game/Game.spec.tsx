@@ -40,11 +40,7 @@ interface BuildGameOpts {
   localId: number;
   opponentIds: number[];
   tableCards?: ReturnType<typeof makeCard>[];
-  started?: boolean;
-  spectator?: boolean;
-  judge?: boolean;
   omniscient?: boolean;
-  localReadyStart?: boolean;
   graveCards?: ReturnType<typeof makeCard>[];
 }
 
@@ -52,11 +48,7 @@ function buildGame({
   localId,
   opponentIds,
   tableCards = [],
-  started = true,
-  spectator = false,
-  judge = false,
   omniscient = false,
-  localReadyStart = false,
   graveCards = [],
 }: BuildGameOpts) {
   const players: Record<number, ReturnType<typeof makePlayerEntry>> = {};
@@ -66,7 +58,6 @@ function buildGame({
       properties: makePlayerProperties({
         playerId: pid,
         userInfo: makeUser({ name: `P${pid}` }),
-        readyStart: pid === localId ? localReadyStart : false,
       }),
       zones: {
         [ZoneName.TABLE]: makeZoneEntry({
@@ -91,9 +82,7 @@ function buildGame({
       games: {
         1: makeGameEntry({
           localPlayerId: localId,
-          spectator,
-          judge,
-          started,
+          started: true,
           players,
           info: makeGameInfo({ spectatorsOmniscient: omniscient }),
         }),
@@ -141,91 +130,6 @@ describe('Game container', () => {
 
     expect(screen.getByTestId('phase-bar')).toBeInTheDocument();
     expect(screen.getByTestId('right-panel')).toBeInTheDocument();
-  });
-
-  describe('DeckSelectDialog auto-open', () => {
-    it('opens automatically when game is not started and local player is not ready', async () => {
-      await renderGameView(<Game />, {
-        preloadedState: buildGame({
-          localId: 1,
-          opponentIds: [2],
-          started: false,
-          localReadyStart: false,
-        }),
-      });
-
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
-      expect(screen.getByLabelText('Deck list')).toBeInTheDocument();
-    });
-
-    it('stays closed when the game has already started', async () => {
-      await renderGameView(<Game />, {
-        preloadedState: buildGame({
-          localId: 1,
-          opponentIds: [2],
-          started: true,
-          localReadyStart: false,
-        }),
-      });
-
-      expect(screen.queryByLabelText('deck list')).not.toBeInTheDocument();
-    });
-
-    it('stays closed once the local player is ready', async () => {
-      await renderGameView(<Game />, {
-        preloadedState: buildGame({
-          localId: 1,
-          opponentIds: [2],
-          started: false,
-          localReadyStart: true,
-        }),
-      });
-
-      expect(screen.queryByLabelText('deck list')).not.toBeInTheDocument();
-    });
-
-    it('stays closed for spectators', async () => {
-      await renderGameView(<Game />, {
-        preloadedState: buildGame({
-          localId: 1,
-          opponentIds: [2],
-          started: false,
-          spectator: true,
-        }),
-      });
-
-      expect(screen.queryByLabelText('deck list')).not.toBeInTheDocument();
-    });
-
-    it('stays closed for judges', async () => {
-      await renderGameView(<Game />, {
-        preloadedState: buildGame({
-          localId: 1,
-          opponentIds: [2],
-          started: false,
-          judge: true,
-        }),
-      });
-
-      expect(screen.queryByLabelText('deck list')).not.toBeInTheDocument();
-    });
-
-    // Judges on Servatrice are flagged spectator on the wire. Both gates
-    // independently suppress the deck-select dialog; this pins that either
-    // one alone is sufficient.
-    it('stays closed for judges who are also flagged as spectators', async () => {
-      await renderGameView(<Game />, {
-        preloadedState: buildGame({
-          localId: 1,
-          opponentIds: [2],
-          started: false,
-          judge: true,
-          spectator: true,
-        }),
-      });
-
-      expect(screen.queryByLabelText('deck list')).not.toBeInTheDocument();
-    });
   });
 
   describe('ZoneViewDialog', () => {

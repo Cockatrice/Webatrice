@@ -27,7 +27,6 @@ import IncomingRevealDialog from './dialogs/IncomingRevealDialog/IncomingRevealD
 import TallyOverlay from './components/TallyOverlay/TallyOverlay';
 import CreateTokenDialog from './dialogs/CreateTokenDialog/CreateTokenDialog';
 import MoveTopUntilDialog from './dialogs/MoveTopUntilDialog/MoveTopUntilDialog';
-import DeckSelectDialog from './dialogs/DeckSelectDialog/DeckSelectDialog';
 import GameInfoDialog from './dialogs/GameInfoDialog/GameInfoDialog';
 import RollDieDialog from './dialogs/RollDieDialog/RollDieDialog';
 import ZoneViewDialog from './dialogs/ZoneViewDialog/ZoneViewDialog';
@@ -290,7 +289,6 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
 
                                       <GameArrowOverlay containerRef={gameRef} layoutVersion={layout} dragPreview={arrows.dragPreview} />
 
-                                      {!readOnly && <DeckSelectDialog />}
 
                                       {dialogs.zoneViews.map((v) => (
                                         <ZoneViewDialog

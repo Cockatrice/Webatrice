@@ -259,6 +259,7 @@ export default function ReportUserDialog({ request, onClose }: ReportUserDialogP
       </DialogShell>
 
       <ConfirmDialog
+        cancelDefault
         isOpen={submitState === 'confirming'}
         title={t('ReportUserDialog.confirmTitle')}
         message={t('ReportUserDialog.confirmMessage', {

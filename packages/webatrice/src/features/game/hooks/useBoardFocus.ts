@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
-import { isModalOpen } from '@app/feature-widgets/shortcuts';
+import { isModalOpen } from '@app/hooks';
 
 import { focusPastZone } from '../components/ui/SeatCard/useCardFocus';
 import type { GameBoardLayout } from './useGameBoardLayout';

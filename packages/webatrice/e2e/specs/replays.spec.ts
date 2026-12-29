@@ -137,8 +137,18 @@ test('a finished game can be found, managed and watched from the replays tab', a
   await expect(replays.list).toBeVisible();
 
   await replays.selectMatch(gameName);
-  await replays.detailAction('Delete from server').click();
+  // Holding Enter opens the confirmation but must not answer it: that takes a second press.
   const confirm = hostPage.getByRole('dialog').filter({ hasText: 'Delete remote replay' });
-  await confirm.getByRole('button', { name: 'Delete' }).click();
+  await replays.detailAction('Delete from server').focus();
+  await hostPage.keyboard.down('Enter');
+  await expect(confirm.getByRole('button', { name: 'Delete' })).toBeFocused();
+  for (let i = 0; i < 5; i++) {
+    await hostPage.keyboard.down('Enter');
+  }
+  await hostPage.keyboard.up('Enter');
+  await expect(confirm).toBeVisible();
+  await expect(match).toBeVisible();
+  await hostPage.keyboard.press('Enter');
   await expect(replays.matchRow(gameName)).toHaveCount(0);
+  await expect(hostPage.getByRole('dialog')).toHaveCount(0);
 });

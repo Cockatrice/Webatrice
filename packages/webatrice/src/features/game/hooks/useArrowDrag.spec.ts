@@ -119,6 +119,12 @@ describe('useArrowDrag', () => {
     expect(result.current.sourceKey).toBeNull();
 
     press(cardElement(1, ZoneName.TABLE, 11), result);
+    const dialog = document.createElement('div');
+    dialog.setAttribute('aria-modal', 'true');
+    document.body.append(dialog);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(result.current.sourceKey).not.toBeNull();
+    dialog.remove();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(result.current.sourceKey).toBeNull();
     expect(onDrop).not.toHaveBeenCalled();

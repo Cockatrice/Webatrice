@@ -1,4 +1,4 @@
-import { isModalOpen, isTabNavigationKey, keepsTabNavigation } from './focusGuards';
+import { isTabNavigationKey, keepsTabNavigation } from './focusGuards';
 
 function mount(html: string): HTMLElement {
   document.body.innerHTML = html;
@@ -85,19 +85,6 @@ describe('keepsTabNavigation', () => {
   ])('keeps Tab navigation anywhere inside a %s', (_name, html) => {
     mount(html);
     expect(keepsTabNavigation(document.getElementById('t'))).toBe(true);
-  });
-});
-
-describe('isModalOpen', () => {
-  afterEach(() => {
-    document.body.innerHTML = '';
-  });
-
-  it('is true only while an aria-modal element is in the document', () => {
-    mount('<div role="dialog">non-modal panel</div>');
-    expect(isModalOpen()).toBe(false);
-    mount('<div role="dialog" aria-modal="true">modal</div>');
-    expect(isModalOpen()).toBe(true);
   });
 });
 

@@ -18,7 +18,7 @@ describe('useGameSelection', () => {
     expect(result.current.selectedCardKeys.size).toBe(0);
   });
 
-  it('Escape clears the selection, unless a MUI dialog owns the key', () => {
+  it('Escape clears the selection, unless a dialog is open', () => {
     const key = makeCardKey(1, 'table', 5);
     const { result } = renderHook(() => useGameSelection());
     act(() => result.current.setSelectedCardKeys(new Set([key])));
@@ -28,8 +28,7 @@ describe('useGameSelection', () => {
     expect(result.current.selectedCardKeys.size).toBe(0);
 
     const dialog = document.createElement('div');
-    dialog.className = 'MuiDialog-root';
-    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
     document.body.appendChild(dialog);
     act(() => result.current.setSelectedCardKeys(new Set([key])));
     act(() => {

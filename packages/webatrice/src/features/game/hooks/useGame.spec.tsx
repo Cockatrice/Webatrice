@@ -142,9 +142,6 @@ describe('useGame', () => {
     expect(remounted.result.current.layout.cells.map((cell) => cell.playerId)).toEqual(rotated);
   });
 
-  // The deck-select open predicate moved into useDeckSelectDialog (so the dialog
-  // self-gates); its open/closed cases are covered in useDeckSelectDialog.spec.
-
   // Hand visibility (bar vs inline, omniscient reveal) is owned by the board
   // view-model and covered in useGameBoardLayout.spec.ts.
 });

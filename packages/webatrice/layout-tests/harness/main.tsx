@@ -4,7 +4,9 @@ import { Suspense, useEffect, useState } from 'react';
 import { create } from '@bufbuild/protobuf';
 import type { Middleware } from '@reduxjs/toolkit';
 import { games, rooms, server } from '@cockatrice/datatrice';
-import { Event_GameStateChangedSchema, Event_RoomSaySchema } from '@cockatrice/sockatrice/generated';
+import {
+  Event_GameStateChangedSchema, Event_NotifyUser_NotificationType, Event_NotifyUserSchema, Event_RoomSaySchema,
+} from '@cockatrice/sockatrice/generated';
 import { createRoot } from 'react-dom/client';
 import { StyledEngineProvider } from '@mui/material/styles';
 
@@ -96,6 +98,7 @@ layoutWindow.layoutHarness = {
   },
   closeChats: () => chatPeers.forEach((name) => dispatchChatDock({ type: 'close', name })),
   say: () => undefined,
+  notice: () => undefined,
   startGame: () => undefined,
   resync: () => undefined,
   setTurn: () => undefined,
@@ -108,7 +111,7 @@ function DashboardEndpoint() {
   return null;
 }
 
-function RoomActions() {
+function ServerEvents() {
   const dispatch = useAppDispatch();
   const client = useWebClient();
   useState(() => {
@@ -131,6 +134,9 @@ function RoomActions() {
     layoutHarness.say = (message) => dispatch(rooms.Actions.roomSayReceived({
       roomId: 1, message: { ...create(Event_RoomSaySchema, { name: 'arrival', message }), timeReceived: Date.now() },
     }));
+    layoutHarness.notice = (customTitle, customContent) => dispatch(server.Actions.notifyUser({
+      notification: create(Event_NotifyUserSchema, { type: Event_NotifyUser_NotificationType.CUSTOM, customTitle, customContent }),
+    }));
   }, [dispatch]);
   return null;
 }
@@ -142,7 +148,7 @@ createRoot(document.getElementById('root')!).render(
         <AppThemeProvider>
           <Suspense fallback="loading">
             {dashboard && <DashboardEndpoint />}
-            <RoomActions />
+            <ServerEvents />
             <AppShell />
           </Suspense>
         </AppThemeProvider>

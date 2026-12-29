@@ -1,5 +1,7 @@
 import { Dispatch, SetStateAction, useCallback, useEffect, useState } from 'react';
 
+import { isModalOpen } from '@app/hooks';
+
 import { EMPTY_SELECTION } from '../utils/selection';
 
 export interface GameSelection {
@@ -17,7 +19,7 @@ export function useGameSelection(): GameSelection {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('.MuiDialog-root[role="dialog"]')) {
+      if (e.key === 'Escape' && !isModalOpen()) {
         clearSelection();
       }
     };

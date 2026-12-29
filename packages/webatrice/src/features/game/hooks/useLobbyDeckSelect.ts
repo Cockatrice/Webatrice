@@ -19,7 +19,7 @@ export function useLobbyDeckSelect(gameId: number) {
     reader.onload = () => {
       const xml = typeof reader.result === 'string' ? reader.result : '';
       if (!validateCod(xml)) {
-        setUploadError(t('DeckSelectDialog.error.invalidCod'));
+        setUploadError(t('GameLobby.upload.invalidCod'));
         return;
       }
       setMyPickedDeckId(null);
@@ -28,7 +28,7 @@ export function useLobbyDeckSelect(gameId: number) {
       // No gameSay: Cockatrice already emits an event message
       // ("X has loaded a deck (…)") when the server processes deckSelect.
     };
-    reader.onerror = () => setUploadError(t('DeckSelectDialog.error.readFile'));
+    reader.onerror = () => setUploadError(t('GameLobby.upload.readFile'));
     reader.readAsText(file);
   };
 

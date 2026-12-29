@@ -111,9 +111,9 @@ it('queues concurrent role meanings independently when replies arrive in reverse
     store.dispatch(server.Actions.adjustMod({ userName: 'alice', shouldBeMod: true, requestId: promote[4] }));
   });
   expect(screen.getByText('Moderation.adjustMod.demoteFailed')).toBeVisible();
-  fireEvent.click(screen.getByRole('button'));
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
   expect(screen.getByText('Moderation.adjustMod.promoted')).toBeVisible();
-  fireEvent.click(screen.getByRole('button'));
+  fireEvent.click(screen.getByRole('button', { name: 'OK' }));
   act(() => store.dispatch(server.Actions.adjustMod({ userName: 'alice', requestId: promote[4] })));
   expect(flow().notice).toBeNull();
   expect(promote[4]).toEqual(expect.any(String));

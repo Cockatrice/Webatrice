@@ -127,3 +127,28 @@ test('play a turn of the board controls with the keyboard only', async ({ newCon
   await expect(view).toBeHidden();
   await expect(more).toBeFocused();
 });
+
+test('Escape in an open list leaves the dialog and what was typed in it', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'Headless WebKit does not open native lists');
+  const { rooms } = await registerAndJoinFirstRoom(page);
+  await rooms.createGame(`list-escape-${randomSuffix()}`, { maxPlayers: 1 });
+  const game = new GamePage(page);
+  await game.loadDeck(DECK_PATH);
+  await game.setReady();
+  await game.waitForBoard();
+
+  await page.keyboard.press('Control+k');
+  const dialog = page.getByRole('dialog', { name: 'Create token' });
+  const name = dialog.getByLabel('Name', { exact: true });
+  await name.fill('Goblin');
+  const color = dialog.getByRole('combobox', { name: 'Color' });
+  await color.focus();
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect.poll(() => color.evaluate((element) => element.matches(':open'))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(name).toHaveValue('Goblin');
+
+  await name.focus();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});

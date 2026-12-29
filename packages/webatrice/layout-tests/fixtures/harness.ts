@@ -6,6 +6,7 @@ export type LayoutWindow = typeof window & {
     openChats: (open: number, minimised?: number) => void;
     closeChats: () => void;
     say: (message: string) => void;
+    notice: (title: string, message: string) => void;
     startGame: () => void;
     resync: () => void;
     setTurn: (playerId: number, phase: number) => void;

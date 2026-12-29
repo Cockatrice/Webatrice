@@ -37,6 +37,7 @@ function setup() {
     requestId: () => vi.mocked(client.request.session.replayList).mock.lastCall?.[0],
     requestCount: () => vi.mocked(client.request.session.replayList).mock.calls.length,
     replayDownload: () => vi.mocked(client.request.session.replayDownload),
+    replayDeleteMatch: () => vi.mocked(client.request.session.replayDeleteMatch),
     refresh: () => {
       client = createMockWebClient();
       view.rerender(ui());
@@ -154,5 +155,50 @@ describe('saving to the library across a session boundary', () => {
 
     expect(add).not.toHaveBeenCalled();
     expect(view.model.librarySaves).toBe(0);
+  });
+});
+
+describe('deleting a match', () => {
+  it('sends one delete per match until the server answers, and allows another after a failure', () => {
+    const view = setup();
+    view.succeed(view.requestId(), 7);
+    act(() => view.model.select({ kind: 'match', gameId: 7 }));
+    const remove = view.replayDeleteMatch();
+
+    act(() => view.model.requestDelete());
+    act(() => view.model.confirmDelete());
+    expect(view.model.deleting).toBe(true);
+    act(() => view.model.requestDelete());
+    expect(view.model.deleteConfirmOpen).toBe(false);
+    act(() => view.model.confirmDelete());
+    expect(remove).toHaveBeenCalledTimes(1);
+
+    act(() => remove.mock.lastCall![1]!(-1));
+    expect(view.model.deleting).toBe(false);
+    act(() => view.model.requestDelete());
+    expect(view.model.deleteConfirmOpen).toBe(true);
+    act(() => view.model.confirmDelete());
+    expect(remove).toHaveBeenCalledTimes(2);
+  });
+
+  it('allows deleting a match again once a share code has brought it back', () => {
+    const view = setup();
+    view.succeed(view.requestId(), 7);
+    act(() => view.model.select({ kind: 'match', gameId: 7 }));
+    act(() => view.model.requestDelete());
+    act(() => view.model.confirmDelete());
+    act(() => {
+      view.store.dispatch(server.Actions.replayDeleteMatch({ gameId: 7 }));
+    });
+    expect(view.model.matches).toEqual([]);
+
+    act(() => {
+      view.store.dispatch(server.Actions.replayAdded({ matchInfo: match(7) }));
+    });
+    act(() => view.model.select({ kind: 'match', gameId: 7 }));
+    expect(view.model.deleting).toBe(false);
+    act(() => view.model.requestDelete());
+    act(() => view.model.confirmDelete());
+    expect(view.replayDeleteMatch()).toHaveBeenCalledTimes(2);
   });
 });

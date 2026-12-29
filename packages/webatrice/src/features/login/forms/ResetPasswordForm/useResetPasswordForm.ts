@@ -5,6 +5,7 @@ import { server } from '@cockatrice/datatrice';
 
 export interface ResetPasswordForm {
   errorMessage: boolean;
+  setErrorMessage: (v: boolean) => void;
 }
 
 export function useResetPasswordForm(): ResetPasswordForm {
@@ -14,5 +15,5 @@ export function useResetPasswordForm(): ResetPasswordForm {
     setErrorMessage(true);
   }, server.Types.RESET_PASSWORD_FAILED, []);
 
-  return { errorMessage };
+  return { errorMessage, setErrorMessage };
 }

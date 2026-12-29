@@ -22,7 +22,7 @@ interface ResetPasswordFormProps {
 
 const ResetPasswordForm = ({ onSubmit, userName }: ResetPasswordFormProps) => {
   const { t } = useTranslation();
-  const { errorMessage } = useResetPasswordForm();
+  const { errorMessage, setErrorMessage } = useResetPasswordForm();
 
   const { control, handleSubmit, getValues, setValue } = useForm({
     defaultValues: {
@@ -41,7 +41,10 @@ const ResetPasswordForm = ({ onSubmit, userName }: ResetPasswordFormProps) => {
     setValue('passwordAgain', '');
   };
 
-  const submit = handleSubmit(onSubmit);
+  const submit = handleSubmit((values) => {
+    setErrorMessage(false);
+    onSubmit(values);
+  });
 
   return (
     <form className='ResetPasswordForm' onSubmit={submit}>

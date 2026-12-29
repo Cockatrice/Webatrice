@@ -51,11 +51,11 @@ test('two clients create+join, load decks, draw, play, end turn', async ({ newCo
   await Promise.all([
     (async () => {
       await hostGame.deckSelect.loadDeckFile(DECK_PATH);
-      await hostGame.deckSelect.submitDeck();
+      await hostGame.deckSelect.waitForDeck();
     })(),
     (async () => {
       await joinerGame.deckSelect.loadDeckFile(DECK_PATH);
-      await joinerGame.deckSelect.submitDeck();
+      await joinerGame.deckSelect.waitForDeck();
     })(),
   ]);
 
@@ -96,8 +96,8 @@ test('two clients create+join, load decks, draw, play, end turn', async ({ newCo
   await hostGame.leaveGame();
 
   // Host leaving drops the game to one player; Servatrice reverts it to
-  // lobby state and the joiner's DeckSelectDialog re-opens (expected —
-  // mirrors desktop). The joiner leaves via that dialog's Leave Game button.
+  // lobby state and the joiner sees the lobby again (as on desktop) and
+  // leaves from there.
   await joinerGame.deckSelect.waitForOpen();
   await joinerGame.deckSelect.leaveGame();
   await expect(joinerGame.container).toBeHidden({ timeout: 30_000 });

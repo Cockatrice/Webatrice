@@ -155,19 +155,12 @@ describe('ConfirmDialog', () => {
     expect(trigger).toHaveFocus();
   });
 
-  it('renders the destructive variant with error coloring on the confirm button', () => {
+  it('describes itself with the message, which focus on a button would skip', () => {
     renderWithProviders(
-      <ConfirmDialog
-        isOpen
-        title="T"
-        message="M"
-        destructive
-        onConfirm={() => {}}
-        onCancel={() => {}}
-      />,
+      <ConfirmDialog isOpen title="Remove?" message="This can't be undone." onConfirm={() => {}} onCancel={() => {}} />,
     );
 
-    expect(screen.getByRole('button', { name: /confirm/i }).className).toMatch(/colorError/);
+    expect(screen.getByRole('dialog', { name: 'Remove?' })).toHaveAccessibleDescription('This can\'t be undone.');
   });
 
   it('uses custom confirm/cancel labels when provided', () => {

@@ -214,7 +214,7 @@ describe('GameLinkJoinHost (GAME-033 incoming links)', () => {
       store.dispatch(rooms.Actions.setJoinGameError({ code: 1, message: 'The game is full.', requestId }));
     });
     expect(within(screen.getByRole('dialog')).getByText('The game is full.')).toBeInTheDocument();
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button'));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'OK' }));
     expect(rooms.Selectors.getJoinGameError(store.getState())).toBeNull();
   });
 

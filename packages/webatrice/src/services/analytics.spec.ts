@@ -107,11 +107,11 @@ describe('analytics', () => {
       fetchConfig.mockResolvedValueOnce(config('G-NEW123'));
       await initAnalytics();
 
-      trackEvent('game_deck_submitted', { format: 'commander' });
+      trackEvent('deck_opened', { format: 'commander' });
 
       expect(window.dataLayer).toContainEqual([
         'event',
-        'game_deck_submitted',
+        'deck_opened',
         { format: 'commander' },
       ]);
     });

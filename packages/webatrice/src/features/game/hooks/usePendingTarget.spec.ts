@@ -106,11 +106,12 @@ describe('usePendingTarget', () => {
     expect(game.createArrow).not.toHaveBeenCalled();
   });
 
-  it('leaves Escape to an open MUI dialog', () => {
+  it('leaves Escape and clicks to an open dialog', () => {
     const { picker } = renderPicker();
-    addElement({ class: 'MuiDialog-root', role: 'dialog' });
+    addElement({ 'aria-modal': 'true' });
     act(() => picker().startArrow(BOLT));
     fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.click(document.body);
     expect(picker().pending).not.toBeNull();
   });
 

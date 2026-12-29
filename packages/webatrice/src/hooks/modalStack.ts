@@ -16,7 +16,7 @@ function refresh() {
   if (!top) {
     return;
   }
-  let branch: HTMLElement = top.closest<HTMLElement>('[data-modal-layer],.MuiModal-root') ?? top;
+  let branch: HTMLElement = top.closest<HTMLElement>('[data-modal-layer]') ?? top;
   while (branch.parentElement) {
     const parent = branch.parentElement;
     observer?.observe(parent, { childList: true });
@@ -35,7 +35,7 @@ function refresh() {
 
 function containFocus(event: FocusEvent) {
   const top = stack.at(-1);
-  const layer = top?.closest('[data-modal-layer],.MuiModal-root') ?? top;
+  const layer = top?.closest('[data-modal-layer]') ?? top;
   const exempt = event.target instanceof Element && event.target.closest('[data-modal-exempt]');
   if (top && event.target instanceof Node && !layer?.contains(event.target) && !exempt) {
     top.focus({ preventScroll: true });
@@ -61,4 +61,9 @@ export function registerModal(element: HTMLElement): () => void {
       document.removeEventListener('focusin', containFocus);
     }
   };
+}
+
+/** True while anything on the page is modal, including dialogs that don't register here. */
+export function isModalOpen(): boolean {
+  return document.querySelector('[aria-modal="true"]') !== null;
 }
