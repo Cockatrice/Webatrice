@@ -73,6 +73,13 @@ describe('buildHandOrZoneCardMenu', () => {
     ]);
   });
 
+  it('shows no shortcuts for graveyard and exile cards, which they do not act on', () => {
+    for (const canModify of [true, false]) {
+      expect(tree(buildHandOrZoneCardMenu(makeArgs({ source: 'pile', canModify, onAttach: vi.fn(), onSelectColumn: vi.fn() }))).join())
+        .not.toContain('<game.');
+    }
+  });
+
   it('builds desktop\'s hand card menu', () => {
     expect(tree(buildHandOrZoneCardMenu(makeArgs({ relatedViewItems: RELATED, tokenItems: TOKENS })))).toMatchInlineSnapshot(`
       [

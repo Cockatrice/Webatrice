@@ -25,9 +25,10 @@ export interface BuildHandOrZoneCardMenuArgs {
 }
 
 export function buildHandOrZoneCardMenu(args: BuildHandOrZoneCardMenuArgs): ContextMenuItem[] {
-  const hints = args.menuShortcut;
   const inHand = args.source === 'hand';
   const inPile = args.source === 'pile';
+  // The card shortcuts act on hand and battlefield selections, never on cards picked in a graveyard or exile view.
+  const hints: typeof args.menuShortcut | (() => object) = inPile ? () => ({}) : args.menuShortcut;
   const related = args.relatedViewItems ?? [];
   const tokens = (inHand || inPile) && args.tokenItems && args.tokenItems.length > 0
     ? [{ divider: true } as ContextMenuItem, ...args.tokenItems]
