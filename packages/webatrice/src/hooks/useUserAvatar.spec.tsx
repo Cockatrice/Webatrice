@@ -5,7 +5,7 @@ import { ServerInfo_User_UserLevelFlag as Flag } from '@cockatrice/sockatrice/ge
 
 import { Avatar, UserAvatarProvider } from '@app/components';
 import { endSession } from '@app/services/session';
-import { rootReducerMap, type RootState } from '@app/store';
+import { rootReducerMap, shortcuts } from '@app/store';
 import { connectedState, makeUser, renderWithProviders } from '../__test-utils__';
 
 const PNG = new Uint8Array([137, 80, 78, 71]);
@@ -15,11 +15,12 @@ function plainStore() {
     reducer: combineReducers(rootReducerMap),
     preloadedState: {
       ...connectedState,
+      shortcuts: shortcuts.shortcutsSlice.getInitialState(),
       server: {
-        ...connectedState.server!,
+        ...connectedState.server,
         users: { alice: makeUser({ name: 'alice', userLevel: Flag.IsRegistered }) },
       },
-    } as RootState,
+    },
   });
 }
 

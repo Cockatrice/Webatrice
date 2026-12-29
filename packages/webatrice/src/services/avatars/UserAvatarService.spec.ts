@@ -2,7 +2,7 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { server } from '@cockatrice/datatrice';
 import { ServerInfo_User_UserLevelFlag as Flag } from '@cockatrice/sockatrice/generated';
 
-import { rootReducerMap, type RootState } from '@app/store';
+import { rootReducerMap, shortcuts } from '@app/store';
 import { connectedState, makeUser } from '../../__test-utils__';
 import { lookupUserAvatar, UserAvatarService } from './UserAvatarService';
 
@@ -13,8 +13,9 @@ function setup(options: { batchSize?: number; intervalMs?: number } = {}) {
     reducer: combineReducers(rootReducerMap),
     preloadedState: {
       ...connectedState,
+      shortcuts: shortcuts.shortcutsSlice.getInitialState(),
       server: {
-        ...connectedState.server!,
+        ...connectedState.server,
         user: makeUser({ name: 'me', avatarBmp: PNG }),
         users: {
           me: makeUser({ name: 'me' }),
@@ -22,7 +23,7 @@ function setup(options: { batchSize?: number; intervalMs?: number } = {}) {
           alice: makeUser({ name: 'alice', userLevel: Flag.IsRegistered }),
         },
       },
-    } as RootState,
+    },
   });
   const request = vi.fn();
   const service = new UserAvatarService(store, request, options);
