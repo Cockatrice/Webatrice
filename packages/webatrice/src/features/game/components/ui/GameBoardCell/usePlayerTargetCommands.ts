@@ -64,7 +64,15 @@ export function useTargetCommandsFor(gameId: number | undefined): TargetCommands
         playAndAttach: (sourceCardIds, sourceZone, target) => {
           const cards = sourceCardIds.flatMap((cardId) => zone(sourceZone)?.byId[cardId] ?? []);
           void Promise.all(cards.map((card) => readCardPlacement(card.name))).then((metas) => {
+            const host = games.Selectors.getZone(store.getState(), id, target.playerId, ZoneName.TABLE)?.byId[target.cardId];
+            if (!host || host.attachCardId >= 0) {
+              return;
+            }
+            const stillThere = zone(sourceZone)?.byId;
             cards.forEach((card, i) => {
+              if (!stillThere?.[card.id]) {
+                return;
+              }
               sendCardToTable({
                 webClient, gameId: id, sourcePlayerId: playerId, sourceZone, cardId: card.id, meta: metas[i],
                 judgeTargetId: judgeTarget(playerId),
