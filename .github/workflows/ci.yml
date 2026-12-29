@@ -94,6 +94,9 @@ jobs:
       - name: Install packages
         uses: ./.github/actions/install-packages
 
+      - name: Test package versioning
+        run: node --test scripts/version-packages.test.mjs
+
       # Catches missing or malformed `.changeset/*.md` (missing frontmatter,
       # wrong bump type) before they reach master and break `changesets/action`.
       # Gated on pull_request + changesetTouched: skips master pushes (prebuild

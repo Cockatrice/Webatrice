@@ -42,6 +42,16 @@ jobs:
             echo "changesetsTouched=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # The action resets its version branch to github.sha before running the version script.
+      - name: Require the commit that passed CI
+        if: >-
+          github.event_name == 'workflow_run' &&
+          steps.filters.outputs.changesetsTouched == 'true' &&
+          github.event.workflow_run.head_sha != github.sha
+        run: |
+          echo "::error::Master advanced since CI started. Once CI passes on the latest master, run Changesets Version PR manually on master."
+          exit 1
+
   version-pr:
     name: Open or update Version Packages PR
     needs: [detect]
