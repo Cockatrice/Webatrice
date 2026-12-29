@@ -277,14 +277,14 @@ function renderZoneDumped(params: LogParamsByKind['zoneDumped'], context: LogCon
     const ownerName = playerName(params.owner);
     return line('GameLog.zoneDumped.other', { actor: p(actor), owner: p(ownerName), zone: zoneLabelBare(params.zoneName) });
   }
+  const { count, isReversed } = params;
   if (isOwner) {
-    return line('GameLog.zoneDumped.topOwn', { actor: p(actor), count: params.count, zoneLabel });
+    return line(isReversed ? 'GameLog.zoneDumped.bottomOwn' : 'GameLog.zoneDumped.topOwn', { actor: p(actor), count, zoneLabel });
   }
-  const ownerName = playerName(params.owner);
-  return line('GameLog.zoneDumped.topOther', {
+  return line(isReversed ? 'GameLog.zoneDumped.bottomOther' : 'GameLog.zoneDumped.topOther', {
     actor: p(actor),
-    count: params.count,
-    owner: p(ownerName),
+    count,
+    owner: p(playerName(params.owner)),
     zone: zoneLabelBare(params.zoneName),
   });
 

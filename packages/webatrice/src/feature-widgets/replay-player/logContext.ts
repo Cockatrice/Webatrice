@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { LogParamsByKind, LogPlayer, LogSegment } from '@cockatrice/datatrice';
-import { ZoneName } from '@cockatrice/sockatrice';
+import { ZoneName, type ZoneNameValue } from '@cockatrice/sockatrice';
 import { phaseLabel } from '@app/utils';
 import { translatedLog, type LogValue } from './logTranslation';
 
@@ -12,8 +12,14 @@ export function createLogContext(t: TFunction) {
   const c = (name: string | undefined | null): LogSegment => name
     ? { text: name, kind: 'card' } : { text: t('GameLog.card.unknown'), kind: 'plain' };
   const zones: Record<string, string> = {
-    table: 'battlefield', hand: 'hand', grave: 'graveyard', rfg: 'exile', deck: 'library', sideboard: 'sideboard', stack: 'stack',
-  };
+    [ZoneName.TABLE]: 'battlefield',
+    [ZoneName.HAND]: 'hand',
+    [ZoneName.GRAVE]: 'graveyard',
+    [ZoneName.EXILE]: 'exile',
+    [ZoneName.DECK]: 'library',
+    [ZoneName.SIDEBOARD]: 'sideboard',
+    [ZoneName.STACK]: 'stack',
+  } satisfies Record<ZoneNameValue, string>;
   const zoneLabelReveal = (zone: string, owner: boolean) => zones[zone]
     ? t(`GameLog.zone.${zones[zone]}.${owner ? 'own' : 'other'}`) : t('GameLog.zone.custom', { zone });
   const zoneLabelBare = (zone: string) => zones[zone]

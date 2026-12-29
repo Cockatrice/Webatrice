@@ -473,11 +473,12 @@ function renderZoneDumped(params: LogParamsByKind['zoneDumped']): LegacyLogText 
   }
   const countSeg = n(params.count);
   const noun = params.count === 1 ? 'card' : 'cards';
+  const end = params.isReversed ? 'bottom' : 'top';
   if (isOwner) {
-    return L`${p(actor)} is looking at the top ${countSeg} ${noun} of ${zoneLabel}.`;
+    return L`${p(actor)} is looking at the ${end} ${countSeg} ${noun} of ${zoneLabel}.`;
   }
   const ownerName = playerName(params.owner);
-  return L`${p(actor)} is looking at the top ${countSeg} ${noun} of ${p(ownerName)}'s ${zoneLabel.replace(/^the /, '')}.`;
+  return L`${p(actor)} is looking at the ${end} ${countSeg} ${noun} of ${p(ownerName)}'s ${zoneLabel.replace(/^the /, '')}.`;
 
 }
 

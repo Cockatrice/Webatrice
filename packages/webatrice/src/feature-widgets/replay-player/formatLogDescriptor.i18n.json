@@ -84,7 +84,9 @@
       "own": "{actor} is looking at {zoneLabel}.",
       "other": "{actor} is looking at {owner}''s {zone}.",
       "topOwn": "{actor} is looking at the top {count, plural, one {# card} other {# cards}} of {zoneLabel}.",
-      "topOther": "{actor} is looking at the top {count, plural, one {# card} other {# cards}} of {owner}''s {zone}."
+      "topOther": "{actor} is looking at the top {count, plural, one {# card} other {# cards}} of {owner}''s {zone}.",
+      "bottomOwn": "{actor} is looking at the bottom {count, plural, one {# card} other {# cards}} of {zoneLabel}.",
+      "bottomOther": "{actor} is looking at the bottom {count, plural, one {# card} other {# cards}} of {owner}''s {zone}."
     },
     "zonePropertiesChanged": {
       "reveal": "{actor} is now keeping the top card of {zone} revealed.",

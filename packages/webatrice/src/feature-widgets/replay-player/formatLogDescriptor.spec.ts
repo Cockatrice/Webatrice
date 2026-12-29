@@ -1,5 +1,6 @@
 import i18next from 'i18next';
 import ICU from 'i18next-icu';
+import { ZoneName } from '@cockatrice/sockatrice';
 import { CardAttribute } from '@cockatrice/sockatrice/generated';
 import type { LogDescriptor } from '@cockatrice/datatrice';
 import logText from './formatLogDescriptor.i18n.json';
@@ -48,6 +49,17 @@ const cases: [LogDescriptor, string][] = [
     'Alice reveals 2 cards from the graveyard.'],
   [{ kind: 'zoneDumped', params: { actor, owner: other, zoneName: 'deck', count: 1 } },
     'Alice is looking at the top 1 card of Bob\'s library.'],
+  [{ kind: 'zoneDumped', params: { actor, owner: actor, zoneName: 'deck', count: 3, isReversed: false } },
+    'Alice is looking at the top 3 cards of their library.'],
+  [{ kind: 'zoneDumped', params: { actor, owner: actor, zoneName: 'deck', count: 3, isReversed: true } },
+    'Alice is looking at the bottom 3 cards of their library.'],
+  [{ kind: 'zoneDumped', params: { actor, owner: other, zoneName: 'deck', count: 1, isReversed: true } },
+    'Alice is looking at the bottom 1 card of Bob\'s library.'],
+  [{ kind: 'zoneDumped', params: { actor, owner: other, zoneName: 'sb', count: -1 } }, 'Alice is looking at Bob\'s sideboard.'],
+  [{ kind: 'cardMoved', params: {
+    ...card, sourceOwner: actor, targetOwner: actor, startZone: 'sb', targetZone: 'hand',
+    position: 0, targetPosition: 0, sourceCount: 2, targetCount: 1, faceDown: false,
+  } }, 'Alice moves Bolt from sideboard to their hand.'],
   [{ kind: 'zonePropertiesChanged', params: { actor, zoneName: 'deck', reveal: true, look: false } },
     'Alice is now keeping the top card of their library revealed.'],
   [{ kind: 'activePhaseSet', params: { phase: 3 } }, 'It is now the first main phase.'],
@@ -104,6 +116,21 @@ describe('translated game-log descriptors', () => {
     expect(result.text).toBe(`19: ${name}, ${name}.`);
     expect(result.segments.filter(segment => segment.kind === 'player')).toEqual([p(name), p(name)]);
     expect(result.segments[0]).toEqual(n('19'));
+  });
+
+  it.each(Object.values(ZoneName))('has a name for the zone %s wherever a line mentions one', async (zoneName) => {
+    const instance = await translator();
+    const lines: LogDescriptor[] = [
+      { kind: 'zonePropertiesChanged', params: { actor, zoneName, reveal: true, look: false } },
+      { kind: 'zoneDumped', params: { actor, owner: other, zoneName, count: -1 } },
+      { kind: 'cardMoved', params: {
+        ...card, sourceOwner: actor, targetOwner: actor, startZone: zoneName, targetZone: zoneName,
+        position: 1, targetPosition: 1, sourceCount: 5, targetCount: 5, faceDown: false,
+      } },
+    ];
+    for (const line of lines) {
+      expect(formatLogDescriptor(line, instance.t).text).not.toMatch(/custom zone|GameLog/);
+    }
   });
 
   it('localizes counter and fallback labels while keeping real card names hoverable', async () => {

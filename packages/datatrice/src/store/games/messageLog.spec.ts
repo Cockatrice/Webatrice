@@ -579,6 +579,16 @@ describe('formatZoneShuffled / formatZoneDumped / formatZonePropertiesChanged', 
     }));
     expect(msg.text).toBe('Alice is looking at the top 1 card of their library.');
   });
+  it('says when the cards come from the bottom', () => {
+    const own = formatZoneDumped(game, 1, create(Event_DumpZoneSchema, {
+      zoneOwnerId: 1, zoneName: 'deck', numberCards: 3, isReversed: true,
+    }));
+    expect(own.text).toBe('Alice is looking at the bottom 3 cards of their library.');
+    expect(own.params).toMatchObject({ zoneName: 'deck', count: 3, isReversed: true });
+    expect(formatZoneDumped(game, 1, create(Event_DumpZoneSchema, {
+      zoneOwnerId: 2, zoneName: 'deck', numberCards: 1, isReversed: true,
+    })).text).toBe('Alice is looking at the bottom 1 card of Bob\'s library.');
+  });
   it('dumpZone with numberCards=-1 → "looking at their library" (full zone)', () => {
     const msg = formatZoneDumped(game, 1, create(Event_DumpZoneSchema, {
       zoneOwnerId: 1, zoneName: 'deck', numberCards: -1, isReversed: false,
