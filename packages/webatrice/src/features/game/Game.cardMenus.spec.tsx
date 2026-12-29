@@ -318,25 +318,25 @@ describe('seat card menu trees', () => {
       Play
       Play Face Down
       ---
-      Clone  ⟨Ctrl+J⟩
+      Clone
       Move to  ▶
         Top of library in random order
         X cards from the top of library...
-        Bottom of library in random order  ⟨Ctrl+B⟩
+        Bottom of library in random order
         ---
         Table
         ---
         Hand
         ---
-        Graveyard  ⟨Ctrl+Delete⟩
+        Graveyard
         ---
         Exile
       ---
-      Attach to card...  ⟨Ctrl+Alt+A⟩
-      Draw arrow...  ⟨Alt+A⟩
+      Attach to card...
+      Draw arrow...
       ---
-      Select All  ⟨Ctrl+A⟩
-      Select Column  ⟨Ctrl+Shift+C⟩
+      Select All
+      Select Column
       "
     `);
   });
@@ -351,25 +351,25 @@ describe('seat card menu trees', () => {
       Play
       Play Face Down
       ---
-      Clone  ⟨Ctrl+J⟩
+      Clone
       Move to  ▶
         Top of library in random order
         X cards from the top of library...
-        Bottom of library in random order  ⟨Ctrl+B⟩
+        Bottom of library in random order
         ---
         Table
         ---
         Hand
         ---
-        Graveyard  ⟨Ctrl+Delete⟩
+        Graveyard
         ---
         Exile
       ---
-      Attach to card...  ⟨Ctrl+Alt+A⟩
-      Draw arrow...  ⟨Alt+A⟩
+      Attach to card...
+      Draw arrow...
       ---
-      Select All  ⟨Ctrl+A⟩
-      Select Column  ⟨Ctrl+Shift+C⟩
+      Select All
+      Select Column
       "
     `);
   });
@@ -381,12 +381,12 @@ describe('seat card menu trees', () => {
 
     expect(menuTree(pileViewCard(THEIR_GRAVE.id))).toMatchInlineSnapshot(`
       "
-      Draw arrow...  ⟨Alt+A⟩
+      Draw arrow...
       ---
-      Clone  ⟨Ctrl+J⟩
+      Clone
       ---
-      Select All  ⟨Ctrl+A⟩
-      Select Column  ⟨Ctrl+Shift+C⟩
+      Select All
+      Select Column
       "
     `);
   });
