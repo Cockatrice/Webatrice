@@ -165,7 +165,9 @@ export function renderSeatHook<T>(
     return null;
   }
   const utils = renderWithProviders(createElement(Probe), { preloadedState, webClient });
-  return { ...utils, result: () => latest as T, game: webClient.request.game };
+  return {
+    ...utils, result: () => latest as T, rerenderHook: () => utils.rerender(createElement(Probe)), game: webClient.request.game,
+  };
 }
 
 export function renderSeatCell(

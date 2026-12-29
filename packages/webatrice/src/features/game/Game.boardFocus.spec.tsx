@@ -12,7 +12,9 @@ import { RouteEnum } from '@app/types';
 import RouteFocus from '../../feature-wrappers/layout/RouteFocus';
 import { createMockWebClient } from '../../__test-utils__';
 import { renderGameView } from './__test-utils__/renderGameView';
-import { battlefieldEl, buildSeatGameState, cardEl, openContextMenu, openMenus, type SeatGameSpec } from './__test-utils__/seatFixtures';
+import {
+  battlefieldEl, buildSeatGameState, cardEl, chooseMenuPath, openContextMenu, openMenus, type SeatGameSpec,
+} from './__test-utils__/seatFixtures';
 import Game from './Game';
 
 vi.mock('../../services/cards/catalog/lookup', async () =>
@@ -65,6 +67,9 @@ async function renderRoutes(spec: Partial<SeatGameSpec> = {}, { route = '/game/1
 }
 
 const leaveLobby = () => within(screen.getByTestId('game-lobby')).getAllByRole('button').at(-1)!;
+const follow = (name: string) => act(async () => {
+  fireEvent.click(screen.getByRole('link', { name }));
+});
 const chat = () => screen.getByRole('combobox', { name: /ChatLog\.inputLabel|Game chat message/ }) as HTMLInputElement;
 const press = (key: string, init: KeyboardEventInit = {}) =>
   act(async () => {
@@ -219,14 +224,40 @@ describe('chat across the start of a game', () => {
   it('keeps an unsent message with its own game', async () => {
     await renderRoutes({}, { second: {} });
     type('for the first table');
-    await act(async () => {
-      fireEvent.click(screen.getByRole('link', { name: 'Second table' }));
-    });
+    await follow('Second table');
     expect(chat()).toHaveValue('');
-    await act(async () => {
-      fireEvent.click(screen.getByRole('link', { name: 'First table' }));
-    });
+    await follow('First table');
     expect(chat()).toHaveValue('for the first table');
     expect(battlefieldEl(1)).toHaveFocus();
+  });
+
+  it('does not take focus back later for typing that has already been handed over', async () => {
+    const { start } = await renderRoutes({ started: false }, { second: {} });
+    act(() => chat().focus());
+    type('good luck');
+    await start();
+    expect(chat()).toHaveFocus();
+    act(() => cardEl(OGRE.id, 'battlefield').focus());
+    await follow('Second table');
+    await follow('First table');
+    expect(chat()).toHaveValue('good luck');
+    expect(battlefieldEl(1)).toHaveFocus();
+  });
+});
+
+describe('picking a target', () => {
+  it('ends when another game is shown', async () => {
+    const { sent } = await renderRoutes({}, { second: {} });
+    const pickBear = async () => {
+      act(() => cardEl(BEAR.id, 'battlefield').focus());
+      await press('Enter');
+    };
+    openContextMenu(cardEl(OGRE.id, 'battlefield'));
+    await act(async () => chooseMenuPath('Attach to card...'));
+    await follow('Second table');
+    await pickBear();
+    await follow('First table');
+    await pickBear();
+    expect(sent()).not.toContain('attachCard');
   });
 });

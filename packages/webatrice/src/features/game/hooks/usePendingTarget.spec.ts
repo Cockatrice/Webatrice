@@ -171,6 +171,26 @@ describe('usePendingTarget', () => {
     expect(result().pending).not.toBeNull();
   });
 
+  it('belongs to the game it was started in, and is not picked up again on return', () => {
+    let gameId = 1;
+    const { result, game, rerenderHook } = renderSeatHook(() => usePendingTarget(gameId), {
+      localPlayerId: 1, seats: [{ playerId: 1 }, { playerId: 2 }],
+    });
+    const show = (id: number) => {
+      gameId = id;
+      rerenderHook();
+    };
+    act(() => result().startArrow(BOLT));
+    show(1);
+    expect(result().pending).not.toBeNull();
+    for (const id of [2, 1]) {
+      show(id);
+      expect(result().pending).toBeNull();
+      expect(result().pick({ kind: 'player', playerId: 2 })).toBe(false);
+    }
+    expect(game.createArrow).not.toHaveBeenCalled();
+  });
+
   it('follows the pointer only while a pick is pending, without changing the picker', () => {
     const { picker } = renderPicker();
     fireEvent.mouseMove(window, { clientX: 5, clientY: 6 });

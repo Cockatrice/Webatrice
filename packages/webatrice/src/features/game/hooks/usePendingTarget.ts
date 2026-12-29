@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import type { ArrowTarget } from '../components/ui/PlayerBoard/playerBoard.types';
 import { useTargetCommandsFor } from '../components/ui/GameBoardCell/usePlayerTargetCommands';
@@ -36,6 +36,16 @@ export function usePendingTarget(gameId: number | undefined): PendingTargetPicke
     pendingRef.current = next;
     setPendingState(next);
   }, []);
+
+  // A pick belongs to the game it was started in: another game can have the same player and card ids.
+  const [pendingGameId, setPendingGameId] = useState(gameId);
+  if (pendingGameId !== gameId) {
+    setPendingGameId(gameId);
+    setPendingState(null);
+  }
+  useLayoutEffect(() => () => {
+    pendingRef.current = null;
+  }, [gameId]);
 
   const resolve = useCallback((target: ArrowTarget, only?: PendingTarget['kind']): boolean => {
     const current = pendingRef.current;

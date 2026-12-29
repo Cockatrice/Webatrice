@@ -30,8 +30,10 @@ export function useChatHandover({ gameId, draft, inputRef, onReveal }: ChatHando
     if (!held || gameId == null || !input) {
       return undefined;
     }
-    const typing = held.get(gameId)?.caret;
+    const chatHeld = held.get(gameId);
+    const typing = chatHeld?.caret;
     if (typing) {
+      chatHeld.caret = null;
       onReveal?.();
       setCaret(typing);
     }
