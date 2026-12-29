@@ -33,6 +33,7 @@ export { default as CapabilityGuard } from './Guard/CapabilityGuard';
 export { default as DeveloperGuard } from './Guard/DeveloperGuard';
 
 export { default as Toast, useToast, usePushToast, ToastProvider, toastLaneFor, useToastLaneForRoute } from './Toast';
+export { default as ReportBugLink } from './ReportBugLink/ReportBugLink';
 export { ErrorBoundary, ErrorFallback, RouteErrorBoundary } from './ErrorBoundary';
 export {
   NotificationToast,

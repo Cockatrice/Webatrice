@@ -27,6 +27,7 @@ export default function RouteErrorBoundary({ children }: { children: ReactNode }
           message={t('ErrorFallback.route.message')}
           retryLabel={t('ErrorFallback.route.retry')}
           onRetry={reset}
+          canReport
         />
       )}
     >

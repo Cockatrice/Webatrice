@@ -18,6 +18,7 @@ export default function GameErrorBoundary({ gameId, children }: { gameId: number
             message={t('GameErrorBoundary.message')}
             retryLabel={t('GameErrorBoundary.retry')}
             onRetry={reset}
+            canReport
           />
         </Layout>
       )}

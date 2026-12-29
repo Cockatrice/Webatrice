@@ -4,14 +4,17 @@ import { CircleAlert } from 'lucide-react';
 
 import { RouteEnum } from '@app/types';
 
+import ReportBugLink from '../ReportBugLink/ReportBugLink';
+
 export interface ErrorFallbackProps {
   title: string;
   message: string;
   retryLabel: string;
   onRetry: () => void;
+  canReport?: boolean;
 }
 
-export default function ErrorFallback({ title, message, retryLabel, onRetry }: ErrorFallbackProps) {
+export default function ErrorFallback({ title, message, retryLabel, onRetry, canReport = false }: ErrorFallbackProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { t } = useTranslation();
@@ -43,6 +46,9 @@ export default function ErrorFallback({ title, message, retryLabel, onRetry }: E
           {t('ErrorFallback.returnToLobby')}
         </button>
       </div>
+      {canReport && (
+        <ReportBugLink className="text-sm text-text-secondary underline hover:text-text-primary transition-colors" />
+      )}
     </div>
   );
 }

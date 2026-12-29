@@ -117,6 +117,18 @@ describe('Login — debug log', () => {
   });
 });
 
+describe('Login — report a bug', () => {
+  test('links to the bug form before signing in', async () => {
+    const { getByRole } = await renderSignedOutLogin();
+
+    const link = getByRole('link', { name: 'ReportBugLink.label' });
+    expect(link).toHaveAttribute('href', expect.stringContaining('/issues/new?template=bug_report.yml'));
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).toHaveAccessibleDescription('ReportBugLink.hint');
+  });
+});
+
 describe('Login — auto-connect cold start', () => {
   test('fires login when settings + host say go', async () => {
     armAutoConnect();
