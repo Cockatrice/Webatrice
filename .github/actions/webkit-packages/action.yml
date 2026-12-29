@@ -20,9 +20,13 @@ runs:
         echo "playwright=$version" >> "$GITHUB_OUTPUT"
         echo "key=webkit-packages-${ImageOS:?}-${ImageVersion:?}-${RUNNER_ARCH:?}-$version" >> "$GITHUB_OUTPUT"
 
+    # A stalled download counts as a miss. The default limit is 10 minutes, which
+    # would leave too little of the job for the mirrors.
     - name: Cache WebKit's system packages
       id: cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      env:
+        SEGMENT_DOWNLOAD_TIMEOUT_MINS: 2
       with:
         path: ~/.cache/webkit-packages
         key: ${{ steps.key.outputs.key }}
