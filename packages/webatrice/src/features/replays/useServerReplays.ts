@@ -226,6 +226,11 @@ export function useServerReplays(): ServerReplays {
     );
   }, [selectedMatch, webClient, failed, t]);
 
+  // A share code can bring a deleted match back, and it can then be deleted again.
+  useReduxEffect<ReturnType<typeof server.Actions.replayDeleteMatch>['payload']>(({ payload }) => {
+    setDeletingIds((ids) => ids.filter((id) => id !== payload.gameId));
+  }, server.Types.REPLAY_DELETE_MATCH, []);
+
   const deleting = selectedMatch !== undefined && deletingIds.includes(selectedMatch.gameId);
 
   const requestDelete = useCallback(() => {

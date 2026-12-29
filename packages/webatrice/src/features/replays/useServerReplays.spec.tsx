@@ -180,4 +180,25 @@ describe('deleting a match', () => {
     act(() => view.model.confirmDelete());
     expect(remove).toHaveBeenCalledTimes(2);
   });
+
+  it('allows deleting a match again once a share code has brought it back', () => {
+    const view = setup();
+    view.succeed(view.requestId(), 7);
+    act(() => view.model.select({ kind: 'match', gameId: 7 }));
+    act(() => view.model.requestDelete());
+    act(() => view.model.confirmDelete());
+    act(() => {
+      view.store.dispatch(server.Actions.replayDeleteMatch({ gameId: 7 }));
+    });
+    expect(view.model.matches).toEqual([]);
+
+    act(() => {
+      view.store.dispatch(server.Actions.replayAdded({ matchInfo: match(7) }));
+    });
+    act(() => view.model.select({ kind: 'match', gameId: 7 }));
+    expect(view.model.deleting).toBe(false);
+    act(() => view.model.requestDelete());
+    act(() => view.model.confirmDelete());
+    expect(view.replayDeleteMatch()).toHaveBeenCalledTimes(2);
+  });
 });
