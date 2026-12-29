@@ -54,7 +54,7 @@ test('third client spectates a game in progress', async ({ newContext }) => {
   await spectatorGame.waitForBoard();
 
   await expect(spectatorGame.spectatingTag).toBeVisible();
-  await expect(spectatorPage.locator('.DeckSelectDialog')).toBeHidden();
+  await expect(spectatorGame.deckSelect.dialog).toBeHidden();
 
   await spectatorGame.leaveGame();
 

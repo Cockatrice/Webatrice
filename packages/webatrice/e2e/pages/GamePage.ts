@@ -96,7 +96,7 @@ export class GamePage {
     await expect(this.rightPanel).toBeVisible();
     await expect(this.page.locator('.game__board-grid')).toBeVisible({ timeout: 30_000 });
     // The lobby readies up and unmounts before the board renders. The
-    // MUI DeckSelectDialog only shows in the "reverted to lobby" edge
+    // DeckSelectDialog only shows in the "reverted to lobby" edge
     // case, so it's expected to stay hidden here.
     await expect(this.deckSelect.dialog).toBeHidden({ timeout: 30_000 });
   }

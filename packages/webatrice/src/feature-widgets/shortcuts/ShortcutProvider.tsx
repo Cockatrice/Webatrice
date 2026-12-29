@@ -1,6 +1,7 @@
 import { ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 
+import { isModalOpen } from '@app/hooks';
 import { shortcuts, useAppDispatch, useAppSelector } from '@app/store';
 import { ShortcutRegistration, ShortcutScope } from './types';
 import { firesInTextInputsFor, getDefaultFor } from './defaults';
@@ -11,7 +12,7 @@ import {
   normalizeSequence,
 } from './shortcutSequence';
 import { ShortcutContext, ShortcutContextValue } from './shortcutContext';
-import { isModalOpen, isTabNavigationKey, keepsTabNavigation } from './focusGuards';
+import { isTabNavigationKey, keepsTabNavigation } from './focusGuards';
 import { useShortcutsHydration } from './useShortcutsHydration';
 import { useShortcutsPersistence } from './useShortcutsPersistence';
 

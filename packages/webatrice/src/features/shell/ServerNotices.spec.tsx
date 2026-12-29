@@ -108,7 +108,7 @@ describe('ServerNotices', () => {
       act(() => {
         store.dispatch(server.Actions.serverShutdown({ data: create(Event_ServerShutdownSchema, { reason: 'Update', minutes: 10 }) }));
       });
-      fireEvent.click(screen.getByRole('button'));
+      fireEvent.click(screen.getByRole('button', { name: 'OK' }));
       expect(screen.queryByText('ServerNotices.shutdown.title')).not.toBeInTheDocument();
 
       act(() => {
@@ -138,9 +138,9 @@ describe('ServerNotices', () => {
       });
 
       expect(screen.getByText('ServerNotices.promoted.title')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button'));
+      fireEvent.click(screen.getByRole('button', { name: 'OK' }));
       expect(screen.getByText('ServerNotices.idle.title')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button'));
+      fireEvent.click(screen.getByRole('button', { name: 'OK' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
@@ -154,7 +154,7 @@ describe('ServerNotices', () => {
         }));
       });
       expect(screen.getByText('ServerNotices.warning.title')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button'));
+      fireEvent.click(screen.getByRole('button', { name: 'OK' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
   });

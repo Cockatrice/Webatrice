@@ -51,3 +51,26 @@ it.each(['confirm', 'prompt'])('uses the shared return-focus fallback when the %
   await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.getByRole('region', { name: 'Origin' })).toHaveFocus());
 });
+
+it('keeps focus in the dialog underneath when the button that opened a prompt is disabled by its answer', async () => {
+  function Flow() {
+    const [stage, setStage] = useState('list');
+    return <>
+      <DialogShell isOpen title="Games" handleClose={() => {}}>
+        <button disabled={stage === 'joining'} onClick={() => setStage('password')}>Join</button>
+      </DialogShell>
+      <PromptDialog
+        isOpen={stage === 'password'}
+        title="Password"
+        label="Value"
+        onSubmit={() => setStage('joining')}
+        onCancel={() => setStage('list')}
+      />
+    </>;
+  }
+  const user = userEvent.setup();
+  renderWithProviders(<Flow />);
+  await user.click(screen.getByRole('button', { name: 'Join' }));
+  await user.keyboard('{Enter}');
+  await waitFor(() => expect(screen.getByRole('dialog', { name: 'Games' })).toHaveFocus());
+});

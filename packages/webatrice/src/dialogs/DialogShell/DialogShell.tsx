@@ -10,6 +10,8 @@ export interface DialogShellProps {
   handleClose?: () => void;
   title: string;
   description?: ReactNode;
+  /** The id of content that explains the dialog, read out with its title. */
+  describedBy?: string;
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
@@ -27,6 +29,7 @@ const DialogShell = ({
   handleClose,
   title,
   description,
+  describedBy,
   children,
   footer,
   className,
@@ -64,7 +67,7 @@ const DialogShell = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
+        aria-describedby={description ? descriptionId : describedBy}
         className={[
           'relative z-10 w-full max-h-[90vh] flex flex-col overflow-hidden focus:outline-none',
           'rounded-xl bg-bg-surface border border-border-subtle shadow-glow',
@@ -101,7 +104,7 @@ const DialogShell = ({
           {children}
         </div>
         {footer && (
-          <footer className="shrink-0 flex items-center justify-end gap-2 px-5 py-3 border-t border-border-subtle">
+          <footer className="shrink-0 flex flex-wrap items-center justify-end gap-2 px-5 py-3 border-t border-border-subtle">
             {footer}
           </footer>
         )}

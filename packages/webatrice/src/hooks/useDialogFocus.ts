@@ -65,6 +65,13 @@ export function focusFallback(element: HTMLElement) {
 
 let handedOver: HTMLElement | null = null;
 
+interface Origin {
+  opener: HTMLElement | null;
+  fallback: HTMLElement | null;
+}
+
+const openOrigins = new Set<Origin>();
+
 export interface DialogFocusOptions {
   isOpen: boolean;
   isolate?: boolean;
@@ -100,11 +107,12 @@ export function useDialogFocus({
     const opener = (focusedBefore.current?.isConnected ? focusedBefore.current : null)
       ?? (active && active !== document.body && !element.contains(active) ? active : handedOver);
     handedOver = null;
-    const fallback = opener ? (returnFocusToRef.current ?? closestLandmark)(opener) : null;
+    const origin: Origin = { opener, fallback: opener ? (returnFocusToRef.current ?? closestLandmark)(opener) : null };
+    openOrigins.add(origin);
     const releaseModal = isolate ? registerModal(element) : undefined;
-    if (moveFocusInRef.current && !element.contains(document.activeElement)) {
+    if (moveFocusInRef.current && (document.activeElement === element || !element.contains(document.activeElement))) {
       const content = element.querySelector<HTMLElement>('[data-dialog-content]');
-      const target = element.querySelector<HTMLElement>('[data-autofocus]')
+      const target = element.querySelector<HTMLElement>('[data-autofocus]:not(:disabled)')
         ?? (content && tabbableElements(content)[0])
         ?? tabbableElements(element)[0]
         ?? element;
@@ -132,18 +140,28 @@ export function useDialogFocus({
       element.removeEventListener('focusout', onFocusOut);
       observer.disconnect();
       focusedBefore.current = null;
+      const { opener, fallback } = origin;
+      openOrigins.delete(origin);
+      // A dialog opened from this one and still open now returns to where this one came from.
+      for (const other of openOrigins) {
+        if (opener && element.contains(other.opener)) {
+          Object.assign(other, origin);
+        }
+      }
       const current = document.activeElement;
       const ours = current == null || current === document.body || element.contains(current);
-      if (!opener) {
-        return;
-      }
-      if (!opener.isConnected) {
-        if (ours && fallback?.isConnected) {
+      if (ours) {
+        if (opener?.isConnected) {
+          opener.focus();
+        } else if (fallback?.isConnected) {
           focusFallback(fallback);
         }
-      } else if (ours) {
-        opener.focus();
-      } else if (current.closest('[aria-modal="true"]')) {
+        // The opener may be gone or disabled while the dialog around it is still open.
+        if (document.activeElement === document.body) {
+          [...document.querySelectorAll<HTMLElement>('[aria-modal="true"]')].filter((other) => other !== element).at(-1)
+            ?.focus({ preventScroll: true });
+        }
+      } else if (opener?.isConnected && current.closest('[aria-modal="true"]')) {
         handedOver = opener;
         queueMicrotask(() => {
           handedOver = null;

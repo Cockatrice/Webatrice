@@ -35,6 +35,7 @@ export * from './useListboxCombobox';
 export * from './useMergedRefs';
 export * from './useCanOverrideGameRestrictions';
 export * from './useDialogFocus';
+export { isModalOpen } from './modalStack';
 export * from './useDocumentLanguage';
 export * from './useDocumentTitle';
 export * from './useWatchReplay';

@@ -1,32 +1,18 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AlertCircle, AlertTriangle, Info } from 'lucide-react';
 
-import { styled } from '@mui/material/styles';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
-import DialogTitle from '@mui/material/DialogTitle';
-import Button from '@mui/material/Button';
+import { buttonClass } from '@app/utils';
 
-import { DialogFocus } from '../DialogFocus';
-
-import './AlertDialog.css';
-
-const PREFIX = 'AlertDialog';
-
-const classes = {
-  root: `${PREFIX}-root`,
-};
-
-const StyledDialog = styled(Dialog)(({ theme }) => ({
-  [`&.${classes.root}`]: {
-    '& .dialog-title__wrapper': {
-      borderColor: theme.palette.divider,
-    },
-  },
-}));
+import DialogShell from '../DialogShell/DialogShell';
 
 export type AlertDialogSeverity = 'error' | 'warning' | 'info';
+
+const SEVERITY = {
+  error: { Icon: AlertCircle, color: 'text-danger' },
+  warning: { Icon: AlertTriangle, color: 'text-warning' },
+  info: { Icon: Info, color: 'text-info' },
+};
 
 export interface AlertDialogNotice {
   title: string;
@@ -54,43 +40,33 @@ function AlertDialog({
   onDismiss,
 }: AlertDialogProps) {
   const { t } = useTranslation();
+  const messageId = useId();
+  const { Icon, color } = SEVERITY[severity];
   return (
-    <StyledDialog
-      className={'AlertDialog ' + classes.root}
-      open={isOpen}
-      disableRestoreFocus
-      disableEnforceFocus
-      onClose={onDismiss}
-      maxWidth={false}
+    <DialogShell
+      isOpen={isOpen}
+      handleClose={onDismiss}
+      title={title}
+      describedBy={messageId}
+      footer={(
+        <button type="button" data-autofocus onClick={onDismiss} className={buttonClass({ variant: 'primary' })}>
+          {buttonLabel}
+        </button>
+      )}
     >
-      <DialogFocus isOpen={isOpen}>
-        <DialogTitle className="dialog-title">
-          <div className="dialog-title__wrapper">
-            {title}
-          </div>
-        </DialogTitle>
-        <DialogContent className="dialog-content alert-dialog__body">
-          <DialogContentText sx={{ whiteSpace: 'pre-line' }}>{message}</DialogContentText>
+      <div className="flex items-start gap-3 [overflow-wrap:anywhere]">
+        <Icon size={18} className={`mt-0.5 shrink-0 ${color}`} aria-hidden />
+        <div className="min-w-0 flex-1 whitespace-pre-line">
+          <p id={messageId}>{message}</p>
           {details && (
-            <details key={details}>
-              <summary>{t('AlertDialog.details')}</summary>
-              <DialogContentText sx={{ whiteSpace: 'pre-line' }}>{details}</DialogContentText>
+            <details key={details} className="mt-3">
+              <summary className="cursor-pointer">{t('AlertDialog.details')}</summary>
+              <p className="mt-1">{details}</p>
             </details>
           )}
-        </DialogContent>
-        <DialogActions>
-          <Button
-            type="button"
-            variant="contained"
-            color={severity === 'info' ? 'primary' : severity}
-            onClick={onDismiss}
-            autoFocus
-          >
-            {buttonLabel}
-          </Button>
-        </DialogActions>
-      </DialogFocus>
-    </StyledDialog>
+        </div>
+      </div>
+    </DialogShell>
   );
 }
 

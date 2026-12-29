@@ -1,6 +1,5 @@
 import { StrictMode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { combineReducers } from '@reduxjs/toolkit';
 import { createStore, server } from '@cockatrice/datatrice';
 import { DatatriceProvider, WebClientContext } from '@cockatrice/datatrice/react';
@@ -29,11 +28,6 @@ vi.mock('./AppShellRoutes', () => ({ default: function OpenReport() {
   </>;
 } }));
 
-const theme = createTheme({ components: {
-  MuiButtonBase: { defaultProps: { disableRipple: true } },
-  MuiDialog: { defaultProps: { transitionDuration: 0 } },
-} });
-
 it.each(['disconnect', 'clear-store', 'new-login'] as const)(
   'the real AppShell discards the report target, draft and evidence on %s', async (boundary) => {
     const store = createStore<RootState>({
@@ -42,7 +36,7 @@ it.each(['disconnect', 'clear-store', 'new-login'] as const)(
     });
     const webClient = createMockWebClient();
     render(<StrictMode><DatatriceProvider store={store}><WebClientContext value={webClient}>
-      <ThemeProvider theme={theme}><AppShell /></ThemeProvider>
+      <AppShell />
     </WebClientContext></DatatriceProvider></StrictMode>);
     fireEvent.click(screen.getByRole('button', { name: 'old report' }));
     fireEvent.change(screen.getByLabelText('ReportUserDialog.descriptionGroup'), { target: { value: 'old draft' } });

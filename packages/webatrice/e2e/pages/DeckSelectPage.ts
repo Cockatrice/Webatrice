@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+import { t } from '../fixtures/i18n';
+
 // Page object for pre-game deck selection.
 //
 // The current app has TWO distinct deck-select surfaces (see
@@ -17,7 +19,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 //          host, "Force start".
 //        • a "Leave game" button in both states.
 //
-//   2. `DeckSelectDialog` — an MUI modal that only mounts on the board
+//   2. `DeckSelectDialog` — a modal that only mounts on the board
 //      route without a game id in the URL (the revert-to-lobby edge case).
 //      Exposes the pre-redo "Choose .cod file" / paste-XML / "Submit
 //      Deck" / "Ready" / "Leave Game" trio inside a role="dialog".
@@ -28,10 +30,9 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export class DeckSelectPage {
   constructor(private readonly page: Page) {}
 
-  // MUI dialog (revert-to-lobby only). The `.DeckSelectDialog` class is
-  // set on the StyledDialog root by DeckSelectDialog.tsx.
+  // Revert-to-lobby only.
   get dialog(): Locator {
-    return this.page.locator('.DeckSelectDialog');
+    return this.page.getByRole('dialog', { name: t('DeckSelectDialog.title') });
   }
 
   get lobby(): Locator {
@@ -57,7 +58,7 @@ export class DeckSelectPage {
     await expect(this.lobby.or(this.dialog)).toBeVisible({ timeout: 30_000 });
   }
 
-  // MUI-dialog XML paste-path. Only meaningful when the dialog surface
+  // Dialog XML paste-path. Only meaningful when the dialog surface
   // is active; in the lobby the user drives deckSelect from a file.
   async pasteDeck(xml: string): Promise<void> {
     const textarea = this.dialog.getByLabel(/deck list/i);
@@ -86,7 +87,7 @@ export class DeckSelectPage {
     const submit = this.dialog.getByRole('button', { name: /submit deck/i });
     await expect(submit).toBeEnabled();
     await submit.click();
-    await expect(this.dialog.locator('.deck-select-dialog__hash')).not.toContainText('—', {
+    await expect(this.dialog.getByText(/^deck hash: /i)).not.toContainText('—', {
       timeout: 15_000,
     });
   }
@@ -140,7 +141,7 @@ export class DeckSelectPage {
   }
 
   // Leave the game from either surface. GameLobby has a "Leave game"
-  // button; the MUI dialog has a "Leave Game" button. `leaveGame(gameId)`
+  // button; the dialog has a "Leave Game" button. `leaveGame(gameId)`
   // is dispatched directly by both — no confirm dialog.
   async leaveGame(): Promise<void> {
     if (await this.lobby.isVisible()) {

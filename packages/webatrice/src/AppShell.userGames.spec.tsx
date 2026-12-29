@@ -1,6 +1,5 @@
 import { StrictMode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { combineReducers } from '@reduxjs/toolkit';
 import { create } from '@bufbuild/protobuf';
 import { createStore, rooms, server } from '@cockatrice/datatrice';
@@ -33,16 +32,11 @@ vi.mock('./AppShellRoutes', () => ({ default: function OpenUserGames() {
   return <button onClick={() => userGames?.open('bob')}>show games</button>;
 } }));
 
-const theme = createTheme({ components: {
-  MuiButtonBase: { defaultProps: { disableRipple: true } },
-  MuiDialog: { defaultProps: { transitionDuration: 0 } },
-} });
-
 function setup() {
   const store = createStore<RootState>({ reducer: combineReducers(rootReducerMap), preloadedState: connectedState });
   const webClient = createMockWebClient();
   render(<StrictMode><DatatriceProvider store={store}><WebClientContext value={webClient}>
-    <ThemeProvider theme={theme}><AppShell /></ThemeProvider>
+    <AppShell />
   </WebClientContext></DatatriceProvider></StrictMode>);
   function loadGame(gameId: number, roomId: number) {
     act(() => {

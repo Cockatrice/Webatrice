@@ -33,11 +33,11 @@ describe('CommandFailureNotices', () => {
       }));
     });
     expect(screen.getByText('CommandFailureNotices.createGame.title')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
     expect(screen.getByText('CommandFailureNotices.deckUpload.serverError')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
     expect(screen.getByText('CommandFailure.disconnected')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
 
     act(() => {
       store.dispatch(server.Actions.updateStatus({ status: { state: WebsocketTypes.StatusEnum.LOGGED_IN, description: null } }));
@@ -73,7 +73,7 @@ describe('CommandFailureNotices', () => {
     });
     expect(screen.getByText('CommandFailureNotices.deckUpload.serverError')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
     act(() => {
       store.dispatch(server.Actions.deckUploadFailed({
         path: '',
@@ -94,10 +94,10 @@ describe('CommandFailureNotices', () => {
     expect(screen.getByText('CommandFailureNotices.createGame.title')).toBeInTheDocument();
     expect(screen.queryByText('CommandFailureNotices.deckUpload.title')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
     expect(screen.getByText('CommandFailureNotices.deckUpload.title')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

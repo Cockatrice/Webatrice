@@ -1,30 +1,11 @@
 import { useRef } from 'react';
-import { styled } from '@mui/material/styles';
-import Dialog from '@mui/material/Dialog';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
-import Typography from '@mui/material/Typography';
-import Button from '@mui/material/Button';
 import { useTranslation } from 'react-i18next';
+
+import { Button } from '@app/components';
+import { DialogShell } from '@app/dialogs';
 
 import { useGameId } from '../../components/ui/GameIdContext';
 import { useDeckSelectDialog } from './useDeckSelectDialog';
-
-import './DeckSelectDialog.css';
-
-const PREFIX = 'DeckSelectDialog';
-
-const classes = {
-  root: `${PREFIX}-root`,
-};
-
-const StyledDialog = styled(Dialog)(({ theme }) => ({
-  [`&.${classes.root}`]: {
-    '& .dialog-title__wrapper': {
-      borderColor: theme.palette.divider,
-    },
-  },
-}));
 
 // Self-sources the active gameId from context and its own open state (derived in
 // useDeckSelectDialog), so Game renders it propless. Deck selection is mandatory
@@ -52,96 +33,63 @@ function DeckSelectDialog() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   return (
-    <StyledDialog
-      className={'DeckSelectDialog ' + classes.root}
-      open={isOpen}
-      maxWidth={false}
-    >
-      <DialogTitle className="dialog-title">
-        <div className="dialog-title__wrapper">
-          {t('DeckSelectDialog.title')}
-        </div>
-      </DialogTitle>
-      <DialogContent className="dialog-content">
-        <Typography className="dialog-content__subtitle" variant="subtitle1">
-          {t('DeckSelectDialog.instructions')}
-        </Typography>
-
-        <div className="deck-select-dialog__file-row">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".cod"
-            aria-label={t('DeckSelectDialog.deckFile')}
-            style={{ display: 'none' }}
-            onChange={(e) => {
-              const file = e.target.files?.[0] ?? null;
-              handleFilePicked(file);
-              e.target.value = '';
-            }}
-          />
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {t('DeckSelectDialog.chooseFile')}
-          </Button>
-          <span className="deck-select-dialog__file-name">
-            {fileName ?? t('DeckSelectDialog.noFile')}
-          </span>
-        </div>
-
-        <Typography className="deck-select-dialog__divider" variant="caption">
-          {t('DeckSelectDialog.pasteDivider')}
-        </Typography>
-
-        <textarea
-          className="deck-select-dialog__textarea"
-          rows={10}
-          value={deckText}
-          onChange={(e) => setDeckText(e.target.value)}
-          placeholder={t('DeckSelectDialog.deckListPlaceholder')}
-          aria-label={t('DeckSelectDialog.deckList')}
-        />
-
-        {validationError != null && (
-          <div className="deck-select-dialog__error" role="alert">
-            {validationError}
-          </div>
-        )}
-
-        <div className="deck-select-dialog__hash">
-          {t('DeckSelectDialog.deckHash', { hash: deckHash.length > 0 ? deckHash : '—' })}
-        </div>
-
-        <div className="deck-select-dialog__actions">
-          <Button
-            className="deck-select-dialog__leave"
-            variant="text"
-            color="error"
-            onClick={handleLeave}
-          >
-            {t('DeckSelectDialog.leave')}
-          </Button>
-          <Button
-            variant="outlined"
-            onClick={handleSubmitDeck}
-            disabled={!canSubmit}
-          >
-            {t('DeckSelectDialog.submit')}
-          </Button>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={handleToggleReady}
-            disabled={!canToggleReady}
-          >
+    <DialogShell
+      isOpen={isOpen}
+      title={t('DeckSelectDialog.title')}
+      maxWidth="max-w-xl"
+      footer={(
+        <>
+          <Button className="mr-auto" variant="danger" onClick={handleLeave}>{t('DeckSelectDialog.leave')}</Button>
+          <Button onClick={handleSubmitDeck} disabled={!canSubmit}>{t('DeckSelectDialog.submit')}</Button>
+          <Button variant="primary" onClick={handleToggleReady} disabled={!canToggleReady}>
             {isReady ? t('DeckSelectDialog.unready') : t('DeckSelectDialog.ready')}
           </Button>
-        </div>
-      </DialogContent>
-    </StyledDialog>
+        </>
+      )}
+    >
+      <p>{t('DeckSelectDialog.instructions')}</p>
+
+      <div className="my-3 flex items-center gap-3">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".cod"
+          aria-label={t('DeckSelectDialog.deckFile')}
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0] ?? null;
+            handleFilePicked(file);
+            e.target.value = '';
+          }}
+        />
+        <Button size="sm" onClick={() => fileInputRef.current?.click()}>{t('DeckSelectDialog.chooseFile')}</Button>
+        <span className="min-w-0 break-all font-mono text-xs text-text-muted">{fileName ?? t('DeckSelectDialog.noFile')}</span>
+      </div>
+
+      <p className="mb-1.5 text-center text-xs text-text-muted">{t('DeckSelectDialog.pasteDivider')}</p>
+
+      <textarea
+        className={[
+          'min-h-[120px] w-full resize-y rounded-md border border-border-control bg-bg-elevated px-3 py-2 font-mono text-xs',
+          'text-text-primary placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent',
+        ].join(' ')}
+        rows={10}
+        value={deckText}
+        onChange={(e) => setDeckText(e.target.value)}
+        placeholder={t('DeckSelectDialog.deckListPlaceholder')}
+        aria-label={t('DeckSelectDialog.deckList')}
+      />
+
+      {validationError != null && (
+        <p role="alert" className="mt-2.5 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-danger">
+          {validationError}
+        </p>
+      )}
+
+      <p className="mt-2.5 break-all font-mono text-xs text-text-muted">
+        {t('DeckSelectDialog.deckHash', { hash: deckHash.length > 0 ? deckHash : '—' })}
+      </p>
+    </DialogShell>
   );
 }
 

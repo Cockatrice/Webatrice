@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { usePreferences } from '@app/hooks';
+import { isModalOpen, usePreferences } from '@app/hooks';
 import { shortcuts, useAppSelector } from '@app/store';
 
 import type { SettingsSection } from './registry';
-import { groupDomId, isModalOpen, isTypingTarget, sectionAt, sectionDomId } from './scrollSpy';
+import { groupDomId, isTypingTarget, sectionAt, sectionDomId } from './scrollSpy';
 import { searchSettings } from './searchSettings';
 
 const FLASH_MS = 1600;

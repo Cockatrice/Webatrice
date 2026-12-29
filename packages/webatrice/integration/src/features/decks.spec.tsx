@@ -525,7 +525,7 @@ describe('Decks (integration)', () => {
 
     acknowledge(cmdId); // RespOk without a file cannot confirm a saved deck.
     const notice = await screen.findByRole('dialog', { name: 'CommandFailureNotices.deckUpload.title' });
-    fireEvent.click(within(notice).getByRole('button'));
+    fireEvent.click(within(notice).getByRole('button', { name: 'OK' }));
     const review = within(await screen.findByRole('dialog', { name: 'ImportDeckDialog.title' }));
     expect(review.getByRole('alert')).toHaveTextContent('Decks.uploadFailed');
     expect(review.getAllByText('ImportDeckDialog.review.unknown')).toHaveLength(2);
