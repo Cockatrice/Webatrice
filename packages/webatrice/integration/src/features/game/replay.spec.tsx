@@ -3,10 +3,11 @@ import { resolve } from 'node:path';
 
 import { act, fireEvent, screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WebClient } from '@cockatrice/sockatrice';
 import { GameReplay } from '@app/features/game';
+import { cardDataPreferencesStore } from '@app/hooks';
 import { closeReplay, getOpenedReplays, getOpenedReplay, openReplay, parseReplay } from '@app/services';
 import { RouteEnum } from '@app/types';
 
@@ -36,6 +37,10 @@ function renderReplay() {
 }
 
 describe('replay playback of a recorded game', () => {
+  beforeAll(async () => {
+    await cardDataPreferencesStore.whenReady();
+  });
+
   beforeEach(() => {
     vi.useFakeTimers();
   });
