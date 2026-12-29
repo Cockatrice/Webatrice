@@ -8,29 +8,37 @@ Start with the [development prerequisites and commands](../README.md#prerequisit
 
 1. **Generate the protocol.** During `npm install`, `prepare` initializes the [Cockatrice submodule](../.gitmodules) at `vendor/cockatrice` and limits the checkout to `libcockatrice_protocol/`. [Buf](../packages/sockatrice/buf.gen.yaml) runs `protoc-gen-es` and a [local plugin](../packages/sockatrice/buf.gen.plugin.mjs) to generate Sockatrice’s TypeScript bindings, command parameters and event and response type maps. Sockatrice also regenerates these before a build.
 2. **Prepare the app.** Installation, development startup and production builds run [prebuild.js](../packages/webatrice/prebuild.js). It merges the English strings into the committed `src/i18n-default.json` and writes the Git SHA to the ignored `public/version.txt`. [Country flags](../packages/webatrice/src/images/countries/_Countries.ts) come from `flag-icons`. The [Husky pre-commit hook](../.husky/pre-commit) regenerates and stages just the merged catalog. Check the staged diff when committing only part of a translation change.
-3. **Build the libraries and app.** `npm run build` uses [Turborepo](../turbo.json) to build Sockatrice, then Datatrice, then Webatrice. Each library emits ES modules with tsup and declarations with TypeScript. A [shared script](../scripts/declaration-imports.mjs) adds explicit `.js` paths to relative imports in the declarations. Turbo can reuse library builds. The [app always rebuilds](../packages/webatrice/turbo.json) so [Vite](../packages/webatrice/vite.config.mts) picks up the latest commit date, package version and public files. The [worker plugin](../packages/webatrice/scripts/service-worker-plugin.mjs) adds `sw.js` and `sw-manifest.json` to `packages/webatrice/build/`.
+3. **Build the libraries and app.** `npm run build` uses [Turborepo](../turbo.json) to build Sockatrice, then Datatrice, then Webatrice. Each library emits ES modules with tsup and declarations with TypeScript. A [shared script](../scripts/declaration-imports.mjs) adds explicit `.js` paths to relative imports in the declarations. Turbo can reuse library builds. The [app always rebuilds](../packages/webatrice/turbo.json) so [Vite](../packages/webatrice/vite.config.mts) picks up the latest commit, its date, the package version and public files. The [worker plugin](../packages/webatrice/scripts/service-worker-plugin.mjs) adds `sw.js` and `sw-manifest.json` to `packages/webatrice/build/`.
 
 [Rendering the architecture diagrams](README.md#rendering-the-diagrams) is a separate task.
 
+## Check your change before pushing
+
+Run `node scripts/check.mjs` from the repository root, after `npm install`. The [script](../scripts/check.mjs) compares your work with `origin/master`, including uncommitted and untracked files. It lints and typechecks the affected workspaces and runs the unit and integration specs that can reach the change. It finishes by naming any browser journeys that fit.
+
+[Journeys](../scripts/journeys.mjs) run existing browser specs for one area, such as `game` or `decks`, in Chromium against a local Servatrice. They need Docker. The [README](../README.md#quality) covers the commands and when to stop the server. Leave the full suites and the other browsers to CI.
+
 ## What CI tests
 
-[CI](../.github/workflows/ci.yml) runs for pull requests targeting `master` and pushes to it. It always checks path case and workspace lockfile consistency and tests the routing, release, lockfile and deployment scripts offline. [Changed paths](../scripts/ci-changes.mjs) select the remaining jobs.
+[CI](../.github/workflows/ci.yml) runs for pull requests targeting `master` and pushes to it. **Repository checks** always run. They cover path case, workspace versions and ranges in the lockfile, the Transifex configuration and offline tests of the routing, local check, release and deployment scripts. [Changed paths](../scripts/ci-changes.mjs) select the remaining jobs.
 
 | Change | Additional checks |
 |---|---|
-| Only recognized Markdown, such as this guide | No app or library suites. Adding or editing a changeset in a PR still triggers typechecking and changeset validation. |
-| Webatrice | TypeScript, lint, offline translation checks, Vitest unit and integration coverage, Playwright on Chromium, Firefox and WebKit, plus Chromium layout smoke tests. |
-| Datatrice | App checks and Datatrice lint, unit and integration coverage. |
-| Sockatrice, shared files, package changelogs, diagram sources or PNGs, or an unknown change | All suites, including Sockatrice lint, unit, integration and live protocol tests. |
+| Only recognized Markdown, such as this guide | No app or library suites. Adding or editing a changeset in a PR still runs **Lint and typecheck**, which validates it. |
+| Webatrice | **Lint and typecheck** for every workspace, with offline translation checks and [versioning tests](../scripts/version-packages.test.mjs). App unit and integration tests. Playwright on Chromium, Firefox and WebKit, plus Chromium layout smoke tests. |
+| Datatrice | App checks and Datatrice unit and integration tests with coverage thresholds. |
+| Sockatrice, shared files, package changelogs, diagram sources or PNGs, or an unknown change | All suites, including Sockatrice unit, integration and live protocol tests. |
 
 **CI Success** fails on a failed or cancelled required job and accepts jobs skipped by these rules.
 
-The [app unit tests](../.github/instructions/webatrice-testing.instructions.md) use Testing Library and jsdom. Integration tests exercise real protobuf messages and Redux with a mock socket and use fake-indexeddb for Dexie. The [layout harness](../packages/webatrice/layout-tests/) runs without a server. The [protocol](../packages/sockatrice/e2e/) and [browser](../packages/webatrice/e2e/) suites use [Docker Compose](../docker/servatrice/docker-compose.e2e.yml) with MySQL. Compose takes Servatrice and its `servatrice.sql` schema from the [same pinned image](../.env.e2e).
+**After a merge**, a push to `master` can [reuse the pull request's pass](../scripts/ci-reuse.mjs). The branch must have been up to date, so that the merge holds exactly the files its run tested. CI then skips the suites and still runs the repository checks. If the change reached beyond the app, it also warms the build, npm and browser caches for later pull requests. In any other case, `master` runs every selected check.
+
+The [app unit tests](../.github/instructions/webatrice-testing.instructions.md) use Testing Library and jsdom. Integration tests exercise real protobuf messages and Redux with a mock socket and use fake-indexeddb for Dexie. The [layout harness](../packages/webatrice/layout-tests/) runs without a server. The [protocol](../packages/sockatrice/e2e/) and [browser](../packages/webatrice/e2e/) suites use [Docker Compose](../docker/servatrice/docker-compose.e2e.yml) with MySQL. Compose takes Servatrice and its `servatrice.sql` schema from the [same pinned image](../.env.e2e). Browser tests use up to four workers, [each with its own Servatrice and database](../packages/webatrice/e2e/fixtures/server.ts). CI splits each browser across two jobs.
 
 ### How the two local actions prepare jobs
 
-- [Install packages](../.github/actions/install-packages/action.yml) runs `npm clean-install --ignore-scripts`, bypassing `prepare`. It then runs the app prebuild unless `prebuild-webatrice` is false. Its description still names `server-props.json`. The [actual outputs](../README.md#generated-files) are the merged catalog and `public/version.txt`.
-- [Build libraries](../.github/actions/build-libraries/action.yml) can restore both libraries’ `dist/` directories and Sockatrice’s generated source from a cache keyed by committed inputs. On a miss it initializes the submodule and builds both libraries in order. Release sets `cache: 'false'` for both library and app jobs to avoid publishing stale or incomplete output.
+- [Install packages](../.github/actions/install-packages/action.yml) runs `npm clean-install --ignore-scripts`, bypassing `prepare`. It then runs the app prebuild unless `prebuild-webatrice` is false. See [the two files it writes](../README.md#generated-files).
+- [Build libraries](../.github/actions/build-libraries/action.yml) can restore both libraries’ `dist/` directories and Sockatrice’s generated source from a cache keyed by committed inputs. On a miss it restores the protocol files from their own cache, or initializes the submodule, then builds both libraries in order. Release sets `cache: 'false'` for both library and app jobs to avoid publishing stale or incomplete output.
 
 ## Dependabot
 
@@ -41,14 +49,14 @@ The [app unit tests](../.github/instructions/webatrice-testing.instructions.md) 
 | npm at the workspace root | `dev-deps` and `prod-deps` | All npm packages |
 | GitHub Actions in workflows and local actions | `all-actions` | `changesets/action` |
 
-Review the Changesets action and CLI together. The [versioning policy](../.changeset/README.md#why-the-onlyupdatepeerdependentswhenoutofrange-flag) calls for checking a standalone Sockatrice major bump. Datatrice must also get a major bump when the new version leaves its peer range. A combined release can hide a change to that behavior.
+Review the Changesets action and CLI together. [Action v2 requires CLI 3](../.changeset/README.md#checking-changesets-upgrades), which changed how a Sockatrice major affects Datatrice. Datatrice must also get a major bump when the new version leaves its peer range. A combined release can hide a change to that behavior, so the [versioning tests](../scripts/version-packages.test.mjs) use separate changesets.
 
 ## Translations, versions and publication
 
 These workflows run in `Cockatrice/Webatrice` on `master`. The versioning and publication workflows independently inspect a **successful CI run for a push** and compare the tested commit with its first parent.
 
 - [Update Translations](../.github/workflows/translations-pull.yml) runs manually or at midnight UTC on the 15th of January, April, July and October. It validates the [Transifex configuration](../.tx/config), downloads with `TX_TOKEN` and proposes changes to locale files in a PR. The regular CI translation checks run offline.
-- [Changesets Version PR](../.github/workflows/changesets.yml) runs its versioning step when the push adds or edits a changeset, or on manual dispatch. With pending changesets, `npm run version-packages` consumes the notes, updates versions, ranges and changelogs, and [syncs workspace fields](../scripts/workspace-lock.mjs) in the lockfile. The action opens or updates **Version Packages** for review.
+- [Changesets Version PR](../.github/workflows/changesets.yml) runs its versioning step when the push adds or edits a changeset, or on manual dispatch. With pending changesets, `npm run version-packages` consumes the notes, updates versions, ranges and changelogs, and [syncs workspace fields](../scripts/workspace-lock.mjs) in the lockfile. The action opens or updates **Version Packages** for review. If `master` advanced after CI started, the automatic run stops with an error. [Run it manually](../.changeset/README.md#how-releases-happen) once CI passes on the latest `master`.
 - [Release](../.github/workflows/release.yml) has no manual dispatch. Its [checks](../scripts/release-checks.mjs) require a version change and a changelog update in the same package. A missing changelog in a coordinated release stops all publication. The tested commit, checkout and provenance source must match.
 
 Release [tests packed library consumers](../scripts/packed-libraries.test.mjs) before publication. The [publisher](../scripts/release.mjs) verifies provenance, publishes selected libraries to **GitHub Packages** in dependency order and checks the downloaded bytes. The app archive goes to **GitHub Releases** after any libraries in the same release succeed. See the [release guide](../.changeset/README.md#release-day) for checks and recovery.

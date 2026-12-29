@@ -53,6 +53,10 @@ Choosing an [online service](../packages/webatrice/src/features/decks/components
 
 URL exports can leave the list in browser history. [Webatrice opens a new tab](../packages/webatrice/src/features/decks/browserHandoff.ts) and does not verify that the destination accepted the list. If the tab is blocked or the site fails, a local file export remains available.
 
+## Reporting a bug
+
+**Report a bug** in the user menu, on the sign-in page and on error screens opens a GitHub form in a new tab. The [link](../packages/webatrice/src/utils/bugReport.ts) fills in the client version, browser user agent and page. It uses the route pattern, such as `/player/:name`, so a player’s name stays out of the URL. Nothing is posted until the player submits the form with a GitHub account. Reports are public.
+
 ## Optional analytics
 
 The [host operator](../README.md#analytics-on-custom-hosts) controls Google Analytics. It ships disabled. On startup [Webatrice](../packages/webatrice/src/services/analytics.ts) requests a fresh `env.json?sw-disable` from its own host. A valid `RR_GA_KEY` allows it to load Google's tag with the measurement ID. The two custom events, [deck_opened](../packages/webatrice/src/features/decks/hooks/useDeckEditor.ts) and [game_deck_submitted](../packages/webatrice/src/features/game/dialogs/DeckSelectDialog/useDeckSelectDialog.ts), carry the deck format. Missing or invalid configuration drops events. Analytics failures do not block play.

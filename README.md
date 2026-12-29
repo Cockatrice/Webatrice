@@ -6,15 +6,15 @@ The Cockatrice web client — a React/TypeScript SPA that connects to a Servatri
 
 ![Webatrice sends commands to Servatrice through Sockatrice. Datatrice turns replies and events into Redux updates.](architecture/simple.png)
 
-The [architecture guide](architecture/README.md) follows a player from [joining a room](architecture/README.md#joining-a-room) to seeing another player arrive. It also covers startup, browser storage and how to update the diagrams.
+**New to the code? Start with the [architecture guide](architecture/README.md).** It follows a player from [joining a room](architecture/README.md#joining-a-room) to seeing another player arrive, and covers startup, browser storage and how to update the diagrams.
 
 - The [dependency register](architecture/dependencies.md) explains what each package does and the trade-offs behind choices such as [Material UI](architecture/dependencies.md#material-ui).
 - The [services guide](architecture/services.md) lists when the client contacts other sites and what it sends.
-- [Build and automation](architecture/automation.md) covers [Dependabot updates](architecture/automation.md#dependabot), CI, translations, versioning, publication and deployment.
+- [Build and automation](architecture/automation.md) covers [checks to run before pushing](architecture/automation.md#check-your-change-before-pushing), CI, [Dependabot updates](architecture/automation.md#dependabot), translations, versioning, publication and deployment.
 
 ## Stack
 
-React 19 + TypeScript, built with [Vite](https://vite.dev/) 8. State via Redux Toolkit, UI via MUI v9, tests via Vitest. Sockatrice generates the protobuf bindings and exports them from `@cockatrice/sockatrice/generated`.
+React 19 + TypeScript, built with [Vite](https://vite.dev/) 8. State via Redux Toolkit, UI via our own components and MUI v9, which we are [replacing](architecture/dependencies.md#material-ui). Tests via Vitest. Sockatrice generates the protobuf bindings and exports them from `@cockatrice/sockatrice/generated`.
 
 ## Prerequisites
 
