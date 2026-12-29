@@ -41,7 +41,8 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     # Schema first, then the judge seed as `zz-judge-seed.sql` so MySQL's
     # /docker-entrypoint-initdb.d runs it last (alphabetical), after the tables exist.
-    # Each extra worker database gets the same schema and seed.
+    # Each extra worker database gets the same schema and seed. The schema file
+    # starts with a byte-order mark, which MySQL only accepts at the top.
     command:
       - |
         set -e
@@ -50,7 +51,8 @@ services:
         for db in $$E2E_WORKER_DATABASES; do
           {
             echo "CREATE DATABASE $$db; GRANT ALL ON $$db.* TO 'servatrice'@'%'; USE $$db;"
-            cat /init/servatrice.sql /seed/judge-seed.sql
+            sed '1s/^\xEF\xBB\xBF//' /init/servatrice.sql
+            cat /seed/judge-seed.sql
           } > "/init/zz-worker-$$db.sql"
         done
     environment:
