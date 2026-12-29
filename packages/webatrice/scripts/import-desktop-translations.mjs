@@ -119,6 +119,10 @@ export async function importTranslations(root, ref, fetchText = download) {
     const names = FILES.map((file) => `${file}_${language}.ts`);
     const files = await Promise.all(names.map((name) =>
       fetchText(`https://raw.githubusercontent.com/${PROJECT}/${commit}/${name}`)));
+    const empty = names.filter((_, index) => files[index]?.trim() === '');
+    if (empty.length) {
+      throw new Error(`Desktop ${commit} returned an empty ${empty.join(' and ')}. Nothing was changed. Try again.`);
+    }
     const missing = names.filter((_, index) => files[index] === undefined);
     if (missing.length && existsSync(path.join(directory, `${language}.json`))) {
       throw new Error(`Desktop ${commit} has no ${missing.join(' or ')}, but ${language} was imported before. `
@@ -128,7 +132,8 @@ export async function importTranslations(root, ref, fetchText = download) {
       report.push(`${language}: not on desktop`);
       continue;
     }
-    const { texts, contexts, leftOut } = matchTranslations(english, files.filter(Boolean).flatMap(readMessages), language, rules);
+    const messages = files.filter((file) => file !== undefined).flatMap(readMessages);
+    const { texts, contexts, leftOut } = matchTranslations(english, messages, language, rules);
     imported[language] = texts;
     Object.assign(matched, contexts);
     report.push(`${language}: ${Object.keys(texts).length} texts. Left out: ${Object.entries(leftOut)

@@ -97,7 +97,7 @@ describe('importTranslations', () => {
       throw answer;
     }
     const save = `<message><source>Save</source><translation>${answer}</translation></message>`;
-    return answer && `<TS><context><name>Menu</name>${save}</context></TS>`;
+    return answer?.trim() ? `<TS><context><name>Menu</name>${save}</context></TS>` : answer;
   };
   const gone = (language) => ({ [`cockatrice_${language}`]: undefined, [`oracle_${language}`]: undefined });
 
@@ -122,6 +122,9 @@ describe('importTranslations', () => {
   it.each([
     ['a later download fails', { ...gone('tok'), cockatrice_fr: new Error('503') }, /503/],
     ['a later file is cut short', { ...gone('tok'), cockatrice_fr: '</translation>' }, /./],
+    ['both downloads are empty', { ...gone('tok'), cockatrice_fr: '', oracle_fr: '\n' },
+      /returned an empty \S*cockatrice_fr\.ts and \S*oracle_fr\.ts/],
+    ['one download is empty', { ...gone('tok'), oracle_fr: '' }, /returned an empty oracle\/translations\/oracle_fr\.ts\./],
     ['a language is gone from desktop', { ...gone('tok'), ...gone('fr') }, /cockatrice_fr\.ts or \S*oracle_fr\.ts, but fr was/],
     ['one of its files is gone', { ...gone('tok'), oracle_fr: undefined }, /has no oracle\/translations\/oracle_fr\.ts, but fr/],
   ])('changes nothing when %s', async (_, answers, message) => {
