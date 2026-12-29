@@ -9,8 +9,8 @@
 // spec needs updating. Assertions are on the wire (`webClient.request.game.*`).
 
 import './__test-utils__/mockGameNavigationAndDock';
-import { act, fireEvent, screen, within } from '@testing-library/react';
-import { Phase } from '@cockatrice/datatrice';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { games, Phase } from '@cockatrice/datatrice';
 import { makeArrow, makeCard } from '@cockatrice/datatrice/testing';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { CardAttribute } from '@cockatrice/sockatrice/generated';
@@ -355,7 +355,68 @@ describe('seat shortcut actions, with Ogre and the face-down Morph selected', ()
     'game.removeCounterF': { id: 5, value: 4 },
   };
 
-  it.each(SEAT_SHORTCUT_ACTIONS.map((id) => [id]))('%s', async (id) => {
+  function shortcutOutcome(game: GameRequests) {
+    return { wire: wire(game), dialogs: dialogNames(), selected: selectedCards() };
+  }
+
+  function expectedOutcome(id: SeatShortcutActionId) {
+    const { wire: calls = [], dialogs = [], selected = ['battlefield:10', 'battlefield:11'] } = EXPECTED[id];
+    return { wire: calls, dialogs, selected };
+  }
+
+  // These need their own board: they change the selection, start a pick that
+  // stays open, or need different cards or an earlier token.
+  const needsOwnBoard = (id: SeatShortcutActionId) => EXPECTED[id].selected !== undefined || id in removalCounters
+    || id === 'game.drawArrow' || id === 'game.attachCard' || id === 'game.createAnotherToken';
+
+  // Mounting the game dominates these checks, so the rest share a board until a
+  // command changes the game optimistically. Each outcome also checks that the
+  // one before left no command, dialog or selection behind.
+  const sharedBoardActions = SEAT_SHORTCUT_ACTIONS.filter((id) => !needsOwnBoard(id));
+  const batches: SeatShortcutActionId[][] = [];
+  for (let start = 0; start < sharedBoardActions.length; start += 20) {
+    batches.push(sharedBoardActions.slice(start, start + 20));
+  }
+
+  it.each(batches.map((ids, i) => ({ ids, batch: i + 1 })))('send their command or open their dialog, batch $batch', async ({ ids }) => {
+    const mountBoard = async () => {
+      const board = await renderReadyGame();
+      selectOgreAndMorph();
+      return { ...board, before: board.store.getState().games };
+    };
+    let board = await mountBoard();
+    for (const id of ids) {
+      await act(async () => {
+        expect(runShortcut(id), id).toBe(true);
+      });
+      const { promptLabel, afterMove } = EXPECTED[id];
+      expect.soft(shortcutOutcome(board.game), id).toEqual(expectedOutcome(id));
+      if (promptLabel) {
+        expect.soft(within(screen.getByRole('dialog', { name: 'Set counter' }))
+          .queryByRole('textbox', { name: promptLabel }), id).toBeInTheDocument();
+      }
+      if (afterMove) {
+        const dialog = screen.getByRole('dialog');
+        fireEvent.change(within(dialog).getByRole('spinbutton'), { target: { value: '2' } });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Move' }));
+        expect.soft(wire(board.game), id).toEqual(afterMove);
+      } else if (EXPECTED[id].dialogs) {
+        await act(async () => {
+          fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        });
+      }
+      await waitFor(() => expect(dialogNames(), `${id} closed`).toEqual([]));
+      if (board.store.getState().games === board.before) {
+        vi.clearAllMocks();
+      } else {
+        board.unmount();
+        games.clearOptimistic();
+        board = await mountBoard();
+      }
+    }
+  });
+
+  it.each(SEAT_SHORTCUT_ACTIONS.filter(needsOwnBoard).map((id) => [id]))('%s', async (id) => {
     const counter = removalCounters[id];
     const ogre = counter && makeCard({ ...OGRE, counterList: [{ ...OGRE.counterList[0], ...counter }] });
     const spec = ogre
@@ -378,28 +439,7 @@ describe('seat shortcut actions, with Ogre and the face-down Morph selected', ()
     await act(async () => {
       expect(runShortcut(id)).toBe(true);
     });
-
-    const expected = EXPECTED[id];
-    if (expected.promptLabel) {
-      expect(within(screen.getByRole('dialog', { name: 'Set counter' }))
-        .getByRole('textbox', { name: expected.promptLabel })).toBeInTheDocument();
-    }
-    expect({
-      wire: wire(game),
-      dialogs: dialogNames(),
-      selected: selectedCards(),
-    }).toEqual({
-      wire: expected.wire ?? [],
-      dialogs: expected.dialogs ?? [],
-      selected: expected.selected ?? ['battlefield:10', 'battlefield:11'],
-    });
-    if (expected.afterMove) {
-      const dialog = screen.getByRole('dialog');
-      fireEvent.change(within(dialog).getByRole('spinbutton'), { target: { value: '2' } });
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Move' }));
-      expect(wire(game)).toEqual(expected.afterMove);
-      expect(dialogNames()).toEqual([]);
-    }
+    expect(shortcutOutcome(game)).toEqual(expectedOutcome(id));
   });
 
   it('skips removal when neither selected card has the counter', async () => {
