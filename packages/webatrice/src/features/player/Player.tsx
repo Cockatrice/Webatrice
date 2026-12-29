@@ -1,9 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import Button from '@mui/material/Button';
-import Paper from '@mui/material/Paper';
-import Typography from '@mui/material/Typography';
 
-import { AuthGuard } from '@app/components';
+import { AuthGuard, Button, Panel } from '@app/components';
 import { ReportChatScope, useReportUser } from '@app/dialogs';
 import { Images } from '@app/images';
 import { Layout } from '@app/feature-wrappers/layout';
@@ -44,8 +41,8 @@ const Player = () => {
     <Layout>
       <AuthGuard />
       {/*
-       * Two-column layout: profile card on the left (unchanged MUI
-       * card), private-chat panel on the right. The chat panel is
+       * Two-column layout: profile card on the left,
+       * private-chat panel on the right. The chat panel is
        * hidden when viewing your own profile (Cockatrice-parity;
        * user_context_menu.cpp:376 disables Private chat on self).
        * `h-[calc(100vh-<topbar>)]` gives the chat a bounded height so
@@ -53,13 +50,9 @@ const Player = () => {
        * above this row.
        */}
       <div className="player-view flex flex-row gap-4 items-stretch h-[calc(100vh-56px)]">
-        <Paper className="player-view__card" elevation={2}>
-          <Typography variant="h5" className="player-view__name">
-            {t('Player.title')}
-          </Typography>
-
+        <Panel title={t('Player.title')} className="player-view__card" bodyClassName="overflow-y-auto">
           {!userInfo && (
-            <Typography className="player-view__empty">{t('Player.action.notFound')}</Typography>
+            <p className="player-view__empty">{t('Player.action.notFound')}</p>
           )}
 
           {userInfo && (
@@ -70,10 +63,10 @@ const Player = () => {
                   : <div className="player-view__avatar" aria-hidden="true" />}
               </div>
 
-              <Typography variant="h6" className="player-view__name">{userInfo.name}</Typography>
-              <Typography className="player-view__level-badge">
+              <h3 className="player-view__name">{userInfo.name}</h3>
+              <p className="player-view__level-badge">
                 {formatUserLevel(t, userInfo.userLevel, userInfo.privlevel)}
-              </Typography>
+              </p>
 
               <div className="player-view__details">
                 <span className="player-view__label">{t('Player.label.realName')}</span>
@@ -100,21 +93,19 @@ const Player = () => {
 
               {!isSelf && (
                 <div className="player-view__actions">
-                  <Button variant="outlined" onClick={isABuddy ? onRemoveBuddy : onAddBuddy}>
+                  <Button onClick={isABuddy ? onRemoveBuddy : onAddBuddy}>
                     {isABuddy ? t('Player.action.removeBuddy') : t('Player.action.addBuddy')}
                   </Button>
-                  <Button variant="outlined" onClick={isIgnored ? onRemoveIgnore : onAddIgnore}>
+                  <Button onClick={isIgnored ? onRemoveIgnore : onAddIgnore}>
                     {isIgnored ? t('Player.action.removeIgnore') : t('Player.action.addIgnore')}
                   </Button>
                   {name && userGames && (
-                    <Button variant="outlined" disabled={!isOnline} onClick={() => userGames.open(name)}>
+                    <Button disabled={!isOnline} onClick={() => userGames.open(name)}>
                       {t('UserGamesDialog.menu.showGames')}
                     </Button>
                   )}
                   {name && canReportUser(name) && (
-                    <Button variant="outlined" color="warning"
-                      onClick={() => openReportUser({ userName: name, chatContext: getChatContext() })}
-                    >
+                    <Button onClick={() => openReportUser({ userName: name, chatContext: getChatContext() })}>
                       {t('ReportUserDialog.menuItem')}
                     </Button>
                   )}
@@ -124,7 +115,7 @@ const Player = () => {
               {moderation.groups.length > 0 && (
                 <div className="player-view__actions" role="group" aria-label={t('Player.moderation')}>
                   {moderation.groups.flat().map(({ action, disabled }) => (
-                    <Button key={action} variant="outlined" disabled={disabled} onClick={() => moderation.open(action)}>
+                    <Button key={action} disabled={disabled} onClick={() => moderation.open(action)}>
                       {t(MODERATION_MENU_LABEL_KEYS[action])}
                     </Button>
                   ))}
@@ -132,7 +123,7 @@ const Player = () => {
               )}
             </>
           )}
-        </Paper>
+        </Panel>
 
         {!isSelf && name && (
           <div className="flex-1 min-w-0 min-h-0">

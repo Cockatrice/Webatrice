@@ -9,14 +9,9 @@
 .player-view__card {
   width: 100%;
   max-width: 640px;
-  padding: 24px;
   /* Keep the profile card at its intrinsic width so the chat panel
-   * on the right can flex to fill. `overflow-y-auto` lets long
-   * profile content scroll internally rather than pushing the row
-   * beyond viewport height. */
+   * on the right can flex to fill. */
   flex-shrink: 0;
-  overflow-y: auto;
-  align-self: stretch;
 }
 
 .player-view__avatar-wrapper {
@@ -36,6 +31,9 @@
 .player-view__name {
   text-align: center;
   margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: calc(20px * var(--fs-scale));
+  font-weight: 600;
 }
 
 .player-view__level-badge {

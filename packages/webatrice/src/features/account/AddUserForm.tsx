@@ -1,9 +1,7 @@
 import { useForm, Controller } from 'react-hook-form';
-import Button from '@mui/material/Button';
-import Box from '@mui/material/Box';
 import { useTranslation } from 'react-i18next';
 
-import { InputField } from '@app/components';
+import { Button, InputField } from '@app/components';
 
 interface AddUserFormValues {
   userName: string;
@@ -22,28 +20,27 @@ const AddUserForm = ({ label, onSubmit }: AddUserFormProps) => {
 
   return (
     <form
+      className="flex items-end gap-2 border-t border-border-subtle p-pad"
       onSubmit={handleSubmit((values) => {
         onSubmit(values);
         reset();
       })}
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', p: '5px', gap: '5px' }}>
-        <Box sx={{ flex: 1 }}>
-          <Controller
-            name="userName"
-            control={control}
-            render={({ field, fieldState }) => (
-              <InputField
-                {...field}
-                label={label}
-                error={fieldState.error?.message}
-                touched={fieldState.isTouched}
-              />
-            )}
-          />
-        </Box>
-        <Button color="primary" variant="contained" type="submit">{t('Account.addUser.submit')}</Button>
-      </Box>
+      <div className="min-w-0 flex-1">
+        <Controller
+          name="userName"
+          control={control}
+          render={({ field, fieldState }) => (
+            <InputField
+              {...field}
+              label={label}
+              error={fieldState.error?.message}
+              touched={fieldState.isTouched}
+            />
+          )}
+        />
+      </div>
+      <Button type="submit" variant="primary">{t('Account.addUser.submit')}</Button>
     </form>
   );
 };

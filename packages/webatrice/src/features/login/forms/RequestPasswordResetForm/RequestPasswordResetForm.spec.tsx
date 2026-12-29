@@ -104,17 +104,20 @@ describe('RequestPasswordResetForm', () => {
 
   test('skip button forwards the current username to skipTokenRequest', () => {
     const skipTokenRequest = vi.fn();
-    renderWithProviders(
+    const { container } = renderWithProviders(
       <RequestPasswordResetForm onSubmit={vi.fn()} skipTokenRequest={skipTokenRequest} />,
       { preloadedState: disconnectedState },
     );
     fireEvent.change(screen.getByLabelText('Common.label.username'), {
       target: { value: 'bob' },
     });
+    const submitted = vi.fn();
+    container.addEventListener('submit', submitted);
     fireEvent.click(
       screen.getByRole('button', { name: 'RequestPasswordResetForm.skipRequest' }),
     );
     expect(skipTokenRequest).toHaveBeenCalledWith('bob');
+    expect(submitted).not.toHaveBeenCalled();
   });
 
   test('shows the error message when RESET_PASSWORD_FAILED is dispatched', () => {
@@ -125,7 +128,7 @@ describe('RequestPasswordResetForm', () => {
     act(() => {
       store.dispatch({ type: server.Types.RESET_PASSWORD_FAILED, payload: {} });
     });
-    expect(screen.getByText('RequestPasswordResetForm.error')).toBeTruthy();
+    expect(screen.getByRole('alert')).toHaveTextContent('RequestPasswordResetForm.error');
   });
 
   test.each(['server', 'account', 'unchanged'])('accepts a challenge only for the submitted request (%s)', async edit => {

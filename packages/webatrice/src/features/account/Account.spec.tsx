@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { server } from '@cockatrice/datatrice';
 import { ServerInfo_User_UserLevelFlag as Level } from '@cockatrice/sockatrice/generated';
 
@@ -45,16 +45,14 @@ describe('Account', () => {
   });
 
   it('renders server details and the current user', () => {
-    const { container } = renderWithProviders(<Account />, { preloadedState: connectedState });
+    renderWithProviders(<Account />, { preloadedState: connectedState });
 
     expect(screen.getByText(/Account\.server\.name .*"serverName":"Test Server"/)).toBeInTheDocument();
     expect(screen.getByText(/Account\.server\.version .*"serverVersion":"1\.0\.0"/)).toBeInTheDocument();
-    // "testUser" also appears in the TopBar account button now; scope the
-    // profile-name assertion to the account-details panel's <strong>.
-    const strong = container.querySelector('.account-details strong');
-    expect(strong?.textContent).toBe('testUser');
-    expect(screen.getByText(/^Account\.buddies\.online /)).toBeInTheDocument();
-    expect(screen.getByText(/^Account\.ignored\.online /)).toBeInTheDocument();
+    // "testUser" also appears in the TopBar account button.
+    expect(within(screen.getByRole('main')).getByText('testUser')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Account\.buddies\.online / })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Account\.ignored\.online / })).toBeInTheDocument();
   });
 
   it('disconnects via the web client when the Disconnect button is clicked', () => {
@@ -217,9 +215,9 @@ describe('Account', () => {
   });
 
   it('renders the language dropdown in the server details panel', () => {
-    const { container } = renderWithProviders(<Account />, { preloadedState: connectedState });
+    renderWithProviders(<Account />, { preloadedState: connectedState });
 
-    expect(container.querySelector('.account-details__lang')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Common.languagePicker' })).toBeInTheDocument();
   });
 });
 

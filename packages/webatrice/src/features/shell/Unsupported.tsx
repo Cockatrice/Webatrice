@@ -1,24 +1,17 @@
 import { useTranslation } from 'react-i18next';
-import Paper from '@mui/material/Paper';
-import Typography from '@mui/material/Typography';
 
 import { Layout } from '@app/feature-wrappers/layout';
-
-import './Unsupported.css';
 
 const Unsupported = () => {
   const { t } = useTranslation();
 
   return (
-    <Layout className='Unsupported'>
-      <Paper className='Unsupported-paper'>
-        <div className='Unsupported-paper__header'>
-          <Typography variant="h1">{ t('Unsupported.title') }</Typography>
-          <Typography variant="subtitle1">{ t('Unsupported.subtitle1') }</Typography>
-        </div>
-
-        <Typography variant="subtitle2">{ t('Unsupported.subtitle2') }</Typography>
-      </Paper>
+    <Layout className="flex items-center justify-center p-5">
+      <div className="w-[600px] max-w-full rounded-ui border border-border-subtle bg-bg-surface p-10 text-center">
+        <h1 className="mb-2 font-display text-[32px] font-semibold leading-tight">{t('Unsupported.title')}</h1>
+        <p className="mb-10">{t('Unsupported.subtitle1')}</p>
+        <p className="text-text-secondary">{t('Unsupported.subtitle2')}</p>
+      </div>
     </Layout>
   );
 };

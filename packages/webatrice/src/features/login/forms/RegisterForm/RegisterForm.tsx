@@ -3,10 +3,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 
-import Button from '@mui/material/Button';
-import Typography from '@mui/material/Typography';
-
-import { CountryDropdown, InputField } from '@app/components';
+import { Button, CountryDropdown, InputField } from '@app/components';
 import { sameAccount, sameLoginHost } from '../credentialTarget';
 import { KnownHosts } from '@app/feature-widgets/known-hosts';
 import { server } from '@cockatrice/datatrice';
@@ -255,16 +252,14 @@ const RegisterForm = ({ onSubmit }: RegisterFormProps) => {
               )}
             />
           </div>
-          <Button className="RegisterForm-submit tall" color="primary" variant="contained" type="submit">
+          <Button type="submit" variant="primary" className="w-full">
             {t('RegisterForm.label.register')}
           </Button>
         </div>
       </form>
 
       {error && (
-        <div className="RegisterForm-item">
-          <Typography color="error">{error}</Typography>
-        </div>
+        <p role="alert" className="RegisterForm-item text-danger">{error}</p>
       )}
     </>
   );

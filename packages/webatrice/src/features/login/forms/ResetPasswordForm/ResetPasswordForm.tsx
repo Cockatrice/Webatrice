@@ -2,10 +2,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 
-import Button from '@mui/material/Button';
-import Typography from '@mui/material/Typography';
-
-import { InputField } from '@app/components';
+import { Button, InputField } from '@app/components';
 import { sameAccount, sameLoginHost } from '../credentialTarget';
 import { KnownHosts } from '@app/feature-widgets/known-hosts';
 import { useResetPasswordForm } from './useResetPasswordForm';
@@ -139,12 +136,10 @@ const ResetPasswordForm = ({ onSubmit, userName }: ResetPasswordFormProps) => {
         </div>
 
         {errorMessage && (
-          <div className='ResetPasswordForm-item'>
-            <Typography color="error">{t('ResetPasswordForm.error')}</Typography>
-          </div>
+          <p role="alert" className="ResetPasswordForm-item text-danger">{t('ResetPasswordForm.error')}</p>
         )}
       </div>
-      <Button className='ResetPasswordForm-submit rounded tall' color='primary' variant='contained' type='submit'>
+      <Button type="submit" variant="primary" className="w-full">
         {t('ResetPasswordForm.label.reset')}
       </Button>
     </form>
