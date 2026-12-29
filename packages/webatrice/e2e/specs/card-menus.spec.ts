@@ -64,7 +64,7 @@ test('the board takes focus, and graveyard cards attach to a card in play for bo
   const battlefield = page.getByRole('listbox', { name: new RegExp(`^${player.user.username}'s battlefield`) });
   await expect(battlefield).toBeFocused();
   await page.keyboard.press('F6');
-  await expect(battlefield).not.toBeFocused();
+  await expect(page.getByRole('button', { name: `${watcher.user.username}'s player menu`, exact: true })).toBeFocused();
 
   const hand = game.localTray.locator('[data-card][data-zone="hand"]');
   for (const count of [1, 2, 3]) {
