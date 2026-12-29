@@ -49,7 +49,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 
 let epoch = Date.now();
 beforeEach(() => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.useFakeTimers().setTimerTickMode('nextTimerAsync');
   vi.setSystemTime(epoch += 1_000_000);
   fetchMock = vi.fn(() => respond({}, false, 404));
   vi.stubGlobal('fetch', fetchMock);
