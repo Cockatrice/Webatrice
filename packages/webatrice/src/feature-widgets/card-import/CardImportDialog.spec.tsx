@@ -50,6 +50,16 @@ describe('CardImportDialog', () => {
     expect(screen.getByTestId('edit-tokens')).toBeInTheDocument();
   });
 
+  it('starts again on the import tab, with focus on it, after closing from another tab', () => {
+    const { rerender } = renderWithProviders(<CardImportDialog isOpen handleClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'CardImportDialog.tab.tokens' }));
+    rerender(<CardImportDialog isOpen={false} handleClose={vi.fn()} />);
+    rerender(<CardImportDialog isOpen handleClose={vi.fn()} />);
+
+    expect(screen.getByTestId('card-import-form')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'CardImportDialog.tab.import', selected: true })).toHaveFocus();
+  });
+
   it('jumps to Manage sets when an import answers "View sets"', () => {
     renderWithProviders(<CardImportDialog isOpen handleClose={vi.fn()} />);
     fireEvent.click(screen.getByTestId('card-import-form'));
@@ -60,7 +70,7 @@ describe('CardImportDialog', () => {
     const handleClose = vi.fn();
     renderWithProviders(<CardImportDialog isOpen handleClose={handleClose} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'CardImportDialog.close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Common.action.close' }));
     expect(handleClose).toHaveBeenCalled();
   });
 });

@@ -3859,7 +3859,7 @@
     {
       "file": "src/feature-widgets/card-import/ManageSets.tsx",
       "prefix": "ManageSets.move.",
-      "count": 2
+      "count": 1
     },
     {
       "file": "src/feature-widgets/known-hosts/KnownHosts.tsx",

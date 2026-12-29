@@ -73,7 +73,7 @@ describe('ManageSets', () => {
     hoisted.useManageSets.mockReturnValue(hook);
     renderWithProviders(<ManageSets />);
 
-    fireEvent.click(screen.getByText('LEA'), { ctrlKey: true });
+    fireEvent.click(screen.getByText('LEA', { selector: '.is-code' }), { ctrlKey: true });
     expect(hook.select).toHaveBeenCalledWith('LEA', { toggle: true, range: false });
   });
 

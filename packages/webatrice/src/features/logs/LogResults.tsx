@@ -3,10 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { ServerInfo_ChatMessage } from '@cockatrice/sockatrice/generated';
 import type { ServerStateLogs } from '@cockatrice/datatrice';
-import {
-  sectionLabelClass, StaffDrawer, StaffTable, staffTabIds, StaffTabs, type StaffColumn,
-} from '@app/feature-wrappers/staff';
-
+import { tabIds, Tabs } from '@app/components';
+import { sectionLabelClass, StaffDrawer, StaffTable, type StaffColumn } from '@app/feature-wrappers/staff';
 import { cx } from '@app/utils';
 
 import { useLogResults } from './useLogResults';
@@ -71,7 +69,7 @@ const LogResults = ({ logs }: LogResultsProps) => {
 
   return (
     <>
-      <StaffTabs
+      <Tabs
         tabsId={tabsId}
         label={t('Logs.title')}
         value={tab}
@@ -81,8 +79,8 @@ const LogResults = ({ logs }: LogResultsProps) => {
       <div
         className="flex min-h-0 flex-1"
         role="tabpanel"
-        id={staffTabIds(tabsId, tab).panel}
-        aria-labelledby={staffTabIds(tabsId, tab).tab}
+        id={tabIds(tabsId, tab).panel}
+        aria-labelledby={tabIds(tabsId, tab).tab}
       >
         <StaffTable
           label={t(TAB_LABEL_KEYS[tab])}

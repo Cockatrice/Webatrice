@@ -99,6 +99,10 @@ Use [`Menu`](../../packages/webatrice/src/components/Menu/) for commands, and [`
 - **Close one layer at a time.** Escape or a press outside closes the popup and leaves the dialog open.
 - **A panel takes focus, a list doesn't.** Give a panel a `label`: it becomes a `role="dialog"`, and focus moves in and returns, to the panel itself if it has no controls. For a list, omit it, keep focus on the field and point `aria-activedescendant` at the active option (`useListboxCombobox`). Pass the hook's `showActive` to `onResize`, or a smaller window can hide the option Enter would choose.
 
+### Tabs
+
+Use [`Tabs`](../../packages/webatrice/src/components/Tabs/) with `tabsId`, and give the panel its ids from `tabIds`. Set `manual` when leaving a tab discards what the player typed there. Arrow keys then only move focus, and Enter opens the tab.
+
 ### Virtualized lists
 
 Large live collections (a busy server's thousands of games/users) render through `VirtualList` / `VirtualRows` ([src/components/VirtualList/](../../packages/webatrice/src/components/VirtualList/)), which wrap `react-window`. Rows are built lazily for the visible window only, so each delta frame costs O(viewport) instead of O(collection) — prefer this over prebuilding an `items: ReactNode[]` array (itself O(N)) for large live collections. Two hard rules:

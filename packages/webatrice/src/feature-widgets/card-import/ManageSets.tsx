@@ -1,18 +1,9 @@
 import { useCallback, useId, useState, type KeyboardEvent, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { useListRef } from 'react-window';
 import { useTranslation } from 'react-i18next';
+import { ChevronDown, ChevronsDown, ChevronsUp, ChevronUp } from 'lucide-react';
 
-import Button from '@mui/material/Button';
-import Checkbox from '@mui/material/Checkbox';
-import IconButton from '@mui/material/IconButton';
-import TextField from '@mui/material/TextField';
-import Tooltip from '@mui/material/Tooltip';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import KeyboardDoubleArrowDownIcon from '@mui/icons-material/KeyboardDoubleArrowDown';
-import KeyboardDoubleArrowUpIcon from '@mui/icons-material/KeyboardDoubleArrowUp';
-
-import { VirtualRows } from '@app/components';
+import { Button, Checkbox, IconButton, TextInput, VirtualRows } from '@app/components';
 import { isSelectKey, navigationTarget } from '@app/hooks';
 
 import type { MoveDirection, SetRow, SetSortColumn } from './manageSetsModel';
@@ -24,10 +15,10 @@ const ROW_HEIGHT = 32;
 const COLUMNS: SetSortColumn[] = ['code', 'longName', 'setType', 'releaseDate'];
 
 const MOVES: Array<{ direction: MoveDirection; icon: ReactNode }> = [
-  { direction: 'top', icon: <KeyboardDoubleArrowUpIcon fontSize="small" /> },
-  { direction: 'up', icon: <KeyboardArrowUpIcon fontSize="small" /> },
-  { direction: 'down', icon: <KeyboardArrowDownIcon fontSize="small" /> },
-  { direction: 'bottom', icon: <KeyboardDoubleArrowDownIcon fontSize="small" /> },
+  { direction: 'top', icon: <ChevronsUp size={18} aria-hidden /> },
+  { direction: 'up', icon: <ChevronUp size={18} aria-hidden /> },
+  { direction: 'down', icon: <ChevronDown size={18} aria-hidden /> },
+  { direction: 'bottom', icon: <ChevronsDown size={18} aria-hidden /> },
 ];
 
 export interface ManageSetsProps {
@@ -69,13 +60,12 @@ const ManageSets = ({ onSaved, onCancel }: ManageSetsProps) => {
         aria-selected={selected.has(row.code)}
         onClick={onClick}
       >
-        <span role="gridcell" className="cardDatabase-setCell is-check">
+        <span role="gridcell" className="cardDatabase-setCell is-check" onClick={(e) => e.stopPropagation()}>
           <Checkbox
-            size="small"
+            className="h-8 w-9 justify-center"
             checked={row.enabled}
-            onClick={(e) => e.stopPropagation()}
             onChange={() => toggleEnabled(row.code)}
-            slotProps={{ input: { 'aria-label': row.code } }}
+            label={<span className="sr-only">{row.code}</span>}
           />
         </span>
         <span role="gridcell" className="cardDatabase-setCell is-code">{row.code}</span>
@@ -137,36 +127,30 @@ const ManageSets = ({ onSaved, onCancel }: ManageSetsProps) => {
   return (
     <div className="cardDatabase-manageSets">
       <div className="cardDatabase-toolbar">
-        <TextField
-          size="small"
-          fullWidth
+        <TextInput
+          wrapperClassName="flex-1"
           placeholder={t('ManageSets.search')}
+          aria-label={t('ManageSets.search')}
           value={manage.search}
           onChange={(e) => manage.setSearch(e.target.value)}
-          slotProps={{ htmlInput: { 'aria-label': t('ManageSets.search') } }}
         />
-        <Tooltip title={t('ManageSets.tooltip.defaultOrder')} describeChild>
-          <span>
-            <Button onClick={manage.restoreDefault}>{t('ManageSets.button.defaultOrder')}</Button>
-          </span>
-        </Tooltip>
+        <Button onClick={manage.restoreDefault} title={t('ManageSets.tooltip.defaultOrder')}>
+          {t('ManageSets.button.defaultOrder')}
+        </Button>
       </div>
 
       <div className="cardDatabase-setsBody">
         <div className="cardDatabase-moves">
           {MOVES.map(({ direction, icon }) => (
-            <Tooltip key={direction} title={t(`ManageSets.move.${direction}`)}>
-              <span>
-                <IconButton
-                  size="small"
-                  aria-label={t(`ManageSets.move.${direction}`)}
-                  disabled={noSelection || sorted}
-                  onClick={() => manage.move(direction)}
-                >
-                  {icon}
-                </IconButton>
-              </span>
-            </Tooltip>
+            <IconButton
+              key={direction}
+              size="sm"
+              label={t(`ManageSets.move.${direction}`)}
+              disabled={noSelection || sorted}
+              onClick={() => manage.move(direction)}
+            >
+              {icon}
+            </IconButton>
           ))}
         </div>
 
@@ -215,9 +199,9 @@ const ManageSets = ({ onSaved, onCancel }: ManageSetsProps) => {
       {sorted && (
         <div className="cardDatabase-note" role="note">
           <div>{t('ManageSets.sortNote')}</div>
-          <Tooltip title={t('ManageSets.tooltip.useSorting')} describeChild>
-            <Button size="small" onClick={manage.applySortAsPriority}>{t('ManageSets.button.useSorting')}</Button>
-          </Tooltip>
+          <Button className="mt-2" onClick={manage.applySortAsPriority} title={t('ManageSets.tooltip.useSorting')}>
+            {t('ManageSets.button.useSorting')}
+          </Button>
         </div>
       )}
 
@@ -235,8 +219,8 @@ const ManageSets = ({ onSaved, onCancel }: ManageSetsProps) => {
       )}
 
       <div className="cardDatabase-actions is-end">
-        <Button onClick={cancel} disabled={manage.saving}>{t('ManageSets.button.cancel')}</Button>
-        <Button variant="contained" onClick={save} disabled={manage.saving || !manage.dirty}>
+        <Button variant="quiet" onClick={cancel} disabled={manage.saving}>{t('ManageSets.button.cancel')}</Button>
+        <Button variant="primary" onClick={save} disabled={manage.saving || !manage.dirty}>
           {t('ManageSets.button.save')}
         </Button>
       </div>

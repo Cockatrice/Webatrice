@@ -3,12 +3,49 @@
   max-width: 100%;
 }
 
-.cardImportForm-content.done {
-  font-size: 32px;
-  height: 150px;
+.cardImportForm-steps {
+  display: flex;
+  margin-bottom: 16px;
+  text-align: center;
+  color: rgb(var(--text-muted));
+}
+
+.cardImportForm-steps li {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+}
+
+.cardImportForm-steps span {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 auto 6px;
+  border: 1px solid rgb(var(--border-strong));
+  border-radius: 50%;
+  font-size: 12px;
+}
+
+.cardImportForm-steps li + li::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: calc(-50% + 20px);
+  right: calc(50% + 20px);
+  border-top: 1px solid rgb(var(--border-strong));
+}
+
+.cardImportForm-steps .is-reached {
+  color: rgb(var(--text-primary));
+}
+
+.cardImportForm-steps .is-reached span {
+  border-color: transparent;
+  background: rgb(var(--accent-primary));
+  color: rgb(var(--text-on-accent));
 }
 
 .cardImportForm-actions {
@@ -69,7 +106,7 @@
   color: rgb(var(--status-warning));
 }
 
-.loading {
+.cardImportForm-loading {
   position: absolute;
   top: 50%;
   left: 50%;

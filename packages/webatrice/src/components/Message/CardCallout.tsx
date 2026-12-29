@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import { xmlText } from '@app/services';
@@ -24,10 +24,9 @@ const CardCallout = ({ name }: CardCalloutProps) => {
   const props = (card ?? token)?.prop?.value;
   const summary = [xmlText(props?.type) || xmlText(props?.maintype), xmlText(props?.pt)].filter(Boolean).join(', ');
 
-  // The preview starts where the name ends, above it if there is room, and goes when the name scrolls out of sight.
-  useLayoutEffect(() => {
-    const preview = previewRef.current;
-    if (!anchorEl || !preview) {
+  // The preview goes when the name scrolls out of sight, even if its card is still being looked up.
+  useEffect(() => {
+    if (!anchorEl) {
       return;
     }
     let seen = false; // Safari reports a name reached by keyboard before it has scrolled it into view.
@@ -38,7 +37,16 @@ const CardCallout = ({ name }: CardCalloutProps) => {
       seen ||= entry.isIntersecting;
     });
     observer.observe(anchorEl);
-    const stopPlacing = keepPlaced(() => {
+    return () => observer.disconnect();
+  }, [anchorEl, handlePopoverClose]);
+
+  // The preview starts where the name ends, above it if there is room.
+  useLayoutEffect(() => {
+    const preview = previewRef.current;
+    if (!anchorEl || !preview) {
+      return;
+    }
+    return keepPlaced(() => {
       const { right, top, bottom } = anchorEl.getBoundingClientRect();
       preview.style.maxHeight = ''; // Measure the full height, or a preview that has shrunk could never grow back.
       const size = { width: preview.offsetWidth, height: preview.scrollHeight };
@@ -47,11 +55,7 @@ const CardCallout = ({ name }: CardCalloutProps) => {
         left: `${position.left}px`, top: `${position.top}px`, maxHeight: `${position.maxHeight}px`,
       });
     });
-    return () => {
-      observer.disconnect();
-      stopPlacing();
-    };
-  }, [anchorEl, showPreview, handlePopoverClose]);
+  }, [anchorEl, showPreview]);
 
   return (
     <span className='callout'>

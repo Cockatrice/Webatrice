@@ -116,11 +116,27 @@ describe('CardCallout', () => {
     expect(name).toHaveFocus();
   });
 
+  const seen = (isIntersecting: boolean) =>
+    act(() => onIntersect([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver));
+
+  it('never opens the preview if the name scrolled out of sight during the lookup', async () => {
+    let finishLookup = (_card: CardDTO) => {};
+    vi.spyOn(CardDTO, 'get').mockReturnValue(new Promise<CardDTO>((resolve) => {
+      finishLookup = resolve;
+    }) as unknown as ReturnType<typeof CardDTO.get>);
+    render(<CardCallout name="Saproling" />);
+    act(() => screen.getByRole('button', { name: 'Saproling' }).focus());
+
+    seen(true);
+    seen(false);
+    await act(async () => finishLookup(SAPROLING as unknown as CardDTO));
+
+    expect(screen.queryByAltText('Saproling')).not.toBeInTheDocument();
+  });
+
   it('hides the preview once the name scrolls out of sight', async () => {
     const name = await renderCallout();
     act(() => name.focus());
-    const seen = (isIntersecting: boolean) =>
-      act(() => onIntersect([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver));
 
     seen(false); // Not scrolled into view yet.
     seen(true);

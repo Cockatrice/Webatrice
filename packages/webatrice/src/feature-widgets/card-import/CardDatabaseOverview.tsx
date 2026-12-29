@@ -1,13 +1,12 @@
 import { useRef, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
-
+import { Button } from '@app/components';
 import type { CardSource } from '@app/services';
 
 import NewSetsPrompt, { type NewSetsChoice } from './NewSetsPrompt';
+import Notice from './Notice';
+import Spinner from './Spinner';
 import { useCardDatabaseOverview } from './useCardDatabaseOverview';
 
 import './CardDatabase.css';
@@ -25,6 +24,7 @@ const CardDatabaseOverview = ({ onViewSets }: CardDatabaseOverviewProps) => {
   const overview = useCardDatabaseOverview();
   const fileInput = useRef<HTMLInputElement>(null);
   const disabled = overview.busy !== null;
+  const addCustomRef = useRef<HTMLButtonElement>(null);
 
   const onFiles = (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -44,7 +44,7 @@ const CardDatabaseOverview = ({ onViewSets }: CardDatabaseOverviewProps) => {
   };
 
   if (overview.loading) {
-    return <CircularProgress size={32} />;
+    return <Spinner size={32} />;
   }
 
   const { summary } = overview;
@@ -54,7 +54,7 @@ const CardDatabaseOverview = ({ onViewSets }: CardDatabaseOverviewProps) => {
     <div className="cardDatabase-overview">
       <p>{hasData ? t('CardDatabaseOverview.summary', { ...summary }) : t('CardDatabaseOverview.empty')}</p>
 
-      <NewSetsPrompt codes={overview.unknownSets} onAnswer={answer} />
+      <NewSetsPrompt codes={overview.unknownSets} onAnswer={answer} returnFocusTo={addCustomRef} />
 
       {overview.sources.length > 0 && (
         <table className="cardDatabase-sourceTable">
@@ -85,8 +85,8 @@ const CardDatabaseOverview = ({ onViewSets }: CardDatabaseOverviewProps) => {
                 <td>
                   {REMOVABLE.includes(source.kind) && (
                     <Button
-                      size="small"
-                      color="error"
+                      size="sm"
+                      variant="danger"
                       disabled={disabled}
                       aria-label={`${t('CardDatabaseOverview.button.remove')} ${source.fileName}`}
                       onClick={() => overview.removeSource(source.id)}
@@ -105,7 +105,7 @@ const CardDatabaseOverview = ({ onViewSets }: CardDatabaseOverviewProps) => {
         <Button disabled={disabled || overview.sources.length === 0} onClick={overview.reload}>
           {t('CardDatabaseOverview.button.reload')}
         </Button>
-        <Button disabled={disabled} onClick={() => fileInput.current?.click()}>
+        <Button ref={addCustomRef} disabled={disabled} onClick={() => fileInput.current?.click()}>
           {t('CardDatabaseOverview.button.addCustom')}
         </Button>
         <input ref={fileInput} type="file" accept=".xml" multiple hidden onChange={onFiles} data-testid="custom-set-input" />
@@ -114,7 +114,7 @@ const CardDatabaseOverview = ({ onViewSets }: CardDatabaseOverviewProps) => {
         <Button disabled={disabled} onClick={overview.checkCardDatabase}>{t('CardDatabaseOverview.button.checkCards')}</Button>
         <Button disabled={disabled} onClick={overview.updateTokens}>{t('CardDatabaseOverview.button.updateTokens')}</Button>
         <Button disabled={disabled} onClick={overview.updateSpoilers}>{t('CardDatabaseOverview.button.updateSpoilers')}</Button>
-        {overview.busy && <CircularProgress size={20} />}
+        {overview.busy && <Spinner size={20} />}
       </div>
       {overview.lastUpdateCheck && (
         <div className="cardDatabase-muted">
@@ -123,11 +123,11 @@ const CardDatabaseOverview = ({ onViewSets }: CardDatabaseOverviewProps) => {
       )}
 
       {overview.message && (
-        <Alert severity={overview.message.severity} role="status">
+        <Notice severity={overview.message.severity} role="status">
           {'text' in overview.message
             ? overview.message.text
             : t(`CardDatabaseOverview.message.${overview.message.key}`, overview.message.params)}
-        </Alert>
+        </Notice>
       )}
     </div>
   );
