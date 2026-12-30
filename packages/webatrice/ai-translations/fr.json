@@ -4452,8 +4452,8 @@
     "text": "Tapis de jeu…"
   },
   "DeckHeader.bracketHint": {
-    "english": "Last bracket estimate; details in \"Bracket estimate\"",
-    "text": "Dernière estimation du bracket ; détails dans « Estimation du bracket »"
+    "english": "Last bracket estimate",
+    "text": "Dernière estimation du bracket"
   },
   "DeckHistory.hint": {
     "english": "Click on an entry to revert to that point in the history.",
@@ -5072,12 +5072,12 @@
     "text": "L'enregistrement renvoie le deck au serveur et remplace la version qui s'y trouve."
   },
   "DeckStorageEditDialog.changedElsewhere": {
-    "english": "This deck changed on the server since it was loaded, so your change was not saved. The latest version is shown now; check it, then make your change again.",
-    "text": "Ce deck a changé sur le serveur depuis son chargement, donc votre modification n'a pas été enregistrée. La dernière version est maintenant affichée ; vérifiez-la, puis refaites votre modification."
+    "english": "This deck changed on the server, so this save was cancelled. Check the deck and make your change again if needed.",
+    "text": "Ce deck a changé sur le serveur, donc cet enregistrement a été annulé. Vérifiez le deck et refaites votre modification si nécessaire."
   },
   "DeckStorageEditDialog.lastSaveFailed": {
-    "english": "The last change saved from storage did not reach the server. Retry, or discard it.",
-    "text": "La dernière modification faite depuis « Mes decks » n'est pas arrivée jusqu'au serveur. Réessayez ou abandonnez-la."
+    "english": "The server did not confirm your last change. Retry, or discard it.",
+    "text": "Le serveur n'a pas confirmé votre dernière modification. Réessayez ou abandonnez-la."
   },
   "DeckStorageEditDialog.discard": {
     "english": "Discard",
@@ -5136,8 +5136,8 @@
     "text": "Cockatrice (.cod)"
   },
   "ExportDeckDialog.format.cockatrice.description": {
-    "english": "XML deck file for Cockatrice. Keeps everything except the bracket estimate.",
-    "text": "Fichier XML pour Cockatrice. Conserve tout, sauf l'estimation du bracket."
+    "english": "XML deck file for Cockatrice. Keeps everything except the details of the bracket estimate.",
+    "text": "Fichier XML pour Cockatrice. Conserve tout, sauf le détail de l'estimation du bracket."
   },
   "ImportDeckDialog.title": {
     "english": "Import a deck",

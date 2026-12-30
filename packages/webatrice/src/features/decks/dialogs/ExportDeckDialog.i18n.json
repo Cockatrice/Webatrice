@@ -13,7 +13,7 @@
       },
       "cockatrice": {
         "label": "Cockatrice (.cod)",
-        "description": "XML deck file for Cockatrice. Keeps everything except the bracket estimate."
+        "description": "XML deck file for Cockatrice. Keeps everything except the details of the bracket estimate."
       }
     }
   }
