@@ -19,8 +19,9 @@ import type { HydratedDeck } from '../types';
 
 export type { DeckStorageEdit } from '../deckStorageEdits';
 
-const failedEdits: Map<number, DeckStorageEdit> = new Map();
-onSessionEnd(() => failedEdits.clear());
+// The last edit each deck tried to save, until it is saved, discarded or refused. It only shows while saving or after a failure.
+const triedEdits: Map<number, DeckStorageEdit> = new Map();
+onSessionEnd(() => triedEdits.clear());
 
 function storageFailed(snapshot: DeckSaveSnapshot): boolean {
   return snapshot.saveState === 'tooLarge'
@@ -142,6 +143,7 @@ export function useDeckStorageDetails(
       return false;
     }
     const request = requests.begin();
+    triedEdits.set(deckId, edit);
     busy.current = true;
     setSaving(true);
     setError(null);
@@ -157,11 +159,16 @@ export function useDeckStorageDetails(
           return false;
         }
         const conflict = storageEditConflict(base.xml, freshXml, edit);
-        registry.rebase(deckId, deckSaveSignature(fresh.deck));
+        if (conflict && storageFailed(registry.getSnapshot(deckId))) {
+          registry.markSaved(deckId, deckSaveSignature(fresh.deck));
+        } else {
+          registry.rebase(deckId, deckSaveSignature(fresh.deck));
+        }
         dropCleanCachedDeck(registry, deckId);
         source.current = fresh;
         base = fresh;
         if (conflict) {
+          triedEdits.delete(deckId);
           setDeck(fresh.deck);
           onSaved(deckId, freshXml);
           setError(t('DeckStorageEditDialog.changedElsewhere'));
@@ -172,10 +179,8 @@ export function useDeckStorageDetails(
       deleteCachedDeck(deckId);
       const saved = await registry.saveNow(deckId, next, { xml: document, colorIdentity }, 'storage');
       if (saved) {
-        failedEdits.delete(deckId);
+        triedEdits.delete(deckId);
         onSaved(deckId, document);
-      } else if (storageFailed(registry.getSnapshot(deckId))) {
-        failedEdits.set(deckId, edit);
       }
       if (!requests.isCurrent(request)) {
         return false;
@@ -204,9 +209,11 @@ export function useDeckStorageDetails(
   };
 
   const discardFailed = () => {
-    failedEdits.delete(deckId);
+    triedEdits.delete(deckId);
     registry.discardChanges(deckId);
     setError(null);
+    // The failed save may have read a newer file than the one on screen.
+    setDeck(source.current?.deck ?? null);
   };
 
   const failed = storageFailed(snapshot);
@@ -214,7 +221,7 @@ export function useDeckStorageDetails(
   return {
     deck, saving, activate, editorHasChanges, save,
     error: error ?? (snapshot.sizeBlockedBy === 'storage' ? t('DeckStorageSize.details') : null),
-    failedEdit: failed ? failedEdits.get(deckId) ?? null : null,
+    failedEdit: failed || saving ? triedEdits.get(deckId) ?? null : null,
     discardFailed: failed ? discardFailed : undefined,
     disabled: !connected || !deck || saving || blockedByEditor(snapshot),
   };

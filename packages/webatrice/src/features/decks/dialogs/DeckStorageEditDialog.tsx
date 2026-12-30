@@ -47,6 +47,11 @@ export function DeckStorageEditDialog({ kind: pickedKind, deck, xml, onSaved, on
     }
   };
 
+  const discard = () => {
+    setEdited(null);
+    details.discardFailed?.();
+  };
+
   const { activate } = details;
   useEffect(() => {
     void activate();
@@ -129,7 +134,7 @@ export function DeckStorageEditDialog({ kind: pickedKind, deck, xml, onSaved, on
             className="flex items-start gap-3 rounded-ui border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] text-danger"
           >
             <span className="flex-1">{details.error ?? t('DeckStorageEditDialog.lastSaveFailed')}</span>
-            <Button size="sm" variant="danger" onClick={details.discardFailed} disabled={details.saving}>
+            <Button size="sm" variant="danger" onClick={discard} disabled={details.saving}>
               {t('DeckStorageEditDialog.discard')}
             </Button>
           </div>
