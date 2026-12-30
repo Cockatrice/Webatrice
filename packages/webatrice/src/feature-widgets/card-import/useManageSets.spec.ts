@@ -56,6 +56,44 @@ describe('useManageSets', () => {
     expect(result.current.dirty).toBe(false);
   });
 
+  it('has nothing to save once changes are undone', async () => {
+    const { result } = await renderLoaded();
+    act(() => result.current.toggleEnabled('NEO'));
+    expect(result.current.dirty).toBe(true);
+    act(() => result.current.toggleEnabled('NEO'));
+    expect(result.current.dirty).toBe(false);
+
+    act(() => result.current.select('NEO'));
+    act(() => result.current.move('up'));
+    expect(result.current.dirty).toBe(true);
+    act(() => result.current.move('down'));
+    expect(result.current.dirty).toBe(false);
+
+    act(() => result.current.select('LEA'));
+    act(() => result.current.move('top')); // Already there.
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it('counts a change made while a save runs as unsaved', async () => {
+    let finish = () => {};
+    hoisted.saveSetPreferences.mockImplementation(() => new Promise<void>((resolve) => {
+      finish = resolve;
+    }));
+    const { result } = await renderLoaded();
+    act(() => result.current.toggleEnabled('NEO'));
+    let saving: Promise<boolean>;
+    act(() => {
+      saving = result.current.save();
+    });
+    act(() => result.current.toggleEnabled('M10'));
+    await act(async () => {
+      finish();
+      await saving;
+    });
+    expect(result.current.dirty).toBe(true);
+    expect(result.current.rows.map((r) => r.enabled)).toEqual([true, true, false]);
+  });
+
   it('selects ranges and toggles with modifiers', async () => {
     const { result } = await renderLoaded();
     act(() => result.current.select('LEA'));

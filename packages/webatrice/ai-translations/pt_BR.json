@@ -1043,6 +1043,22 @@
     "english": "No sets loaded. Import a card database first.",
     "text": "Nenhuma coleção carregada. Importe primeiro um banco de dados de cartas."
   },
+  "ManageSets.unsaved.title": {
+    "english": "Discard unsaved changes?",
+    "text": "Descartar alterações não salvas?"
+  },
+  "ManageSets.unsaved.message": {
+    "english": "Your changes to the sets haven't been saved. If you discard them, they will be lost.",
+    "text": "As alterações nas coleções não foram salvas. Se você descartar, elas serão perdidas."
+  },
+  "ManageSets.unsaved.keep": {
+    "english": "Keep editing",
+    "text": "Voltar à edição"
+  },
+  "ManageSets.unsaved.discard": {
+    "english": "Discard changes",
+    "text": "Descartar alterações"
+  },
   "ManageSets.error.load": {
     "english": "Could not read the sets: {error}",
     "text": "Não foi possível ler as coleções: {error}"

@@ -1,12 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { useEffect, useMemo, useRef } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 
 import { Button, InputField, SelectField } from '@app/components';
 import { useGridRows } from '@app/hooks';
-import { askBeforeLeaving, setLeaveGuard, type Token } from '@app/services';
+import { askBeforeLeaving, type Token } from '@app/services';
 
 import {
   buildAddTokenSchema,
@@ -17,7 +16,7 @@ import {
   type TokenData,
 } from './customTokens';
 import { focusIsLost } from './focusIsLost';
-import LossPrompt from './LossPrompt';
+import UnsavedChangesPrompt from './UnsavedChangesPrompt';
 import { useEditTokens } from './useEditTokens';
 
 import './CardDatabase.css';
@@ -51,39 +50,7 @@ const TokenDataForm = ({ token, onSubmit, onRemove }: TokenDataFormProps) => {
   // Compared with the token as last saved, so anything typed while a save runs stays and still counts as unsaved.
   const values = useWatch({ control });
   const dirty = values.color !== original.color || values.pt !== original.pt || values.annotation !== original.annotation;
-  const [leaving, setLeaving] = useState<{ go: () => void; stay?: () => void } | null>(null);
   const editedField = useRef<HTMLElement | null>(null);
-
-  useLayoutEffect(() => setLeaveGuard((go, stay) => {
-    if (dirty) {
-      leaving?.stay?.();
-      setLeaving({ go, stay });
-    } else {
-      go();
-    }
-  }));
-
-  // A save that was still running when they left has finished, so there is nothing to ask.
-  useEffect(() => {
-    if (leaving && !dirty) {
-      setLeaving(null);
-      leaving.go();
-    }
-  }, [leaving, dirty]);
-
-  // Both answers close the prompt first, so that focus is back in the window before they move it.
-  const keep = () => {
-    flushSync(() => setLeaving(null));
-    leaving?.stay?.();
-    editedField.current?.focus();
-  };
-  const discard = () => {
-    flushSync(() => {
-      setLeaving(null);
-      reset(original);
-    });
-    leaving?.go();
-  };
 
   const colorOptions = TOKEN_COLORS.map((color) => ({
     value: color,
@@ -142,16 +109,16 @@ const TokenDataForm = ({ token, onSubmit, onRemove }: TokenDataFormProps) => {
           {t('EditTokens.button.apply')}
         </Button>
       </div>
-      {leaving && !formState.isSubmitting && (
-        <LossPrompt
-          title={t('EditTokens.unsaved.title')}
-          message={t('EditTokens.unsaved.message', { name: token.name.value })}
-          cancelLabel={t('EditTokens.unsaved.keep')}
-          confirmLabel={t('EditTokens.unsaved.discard')}
-          onCancel={keep}
-          onConfirm={discard}
-        />
-      )}
+      <UnsavedChangesPrompt
+        dirty={dirty}
+        saving={formState.isSubmitting}
+        title={t('EditTokens.unsaved.title')}
+        message={t('EditTokens.unsaved.message', { name: token.name.value })}
+        keepLabel={t('EditTokens.unsaved.keep')}
+        discardLabel={t('EditTokens.unsaved.discard')}
+        onKeep={() => editedField.current?.focus()}
+        onDiscard={() => reset(original)}
+      />
     </form>
   );
 };

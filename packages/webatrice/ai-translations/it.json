@@ -1026,6 +1026,22 @@
     "english": "No sets loaded. Import a card database first.",
     "text": "Nessun set caricato. Importa prima un database carte."
   },
+  "ManageSets.unsaved.title": {
+    "english": "Discard unsaved changes?",
+    "text": "Vuoi continuare senza salvare le modifiche?"
+  },
+  "ManageSets.unsaved.message": {
+    "english": "Your changes to the sets haven't been saved. If you discard them, they will be lost.",
+    "text": "Le modifiche ai set non sono state salvate. Se continui senza salvarle, andranno perse."
+  },
+  "ManageSets.unsaved.keep": {
+    "english": "Keep editing",
+    "text": "Torna alle modifiche"
+  },
+  "ManageSets.unsaved.discard": {
+    "english": "Discard changes",
+    "text": "Non salvare"
+  },
   "ManageSets.error.load": {
     "english": "Could not read the sets: {error}",
     "text": "Non è stato possibile leggere i set: {error}"

@@ -39,6 +39,12 @@
       "cardArt": "Card Art: image priority is decided in the following order: first the printing a card was chosen with, then the enabled sets in this list (top to bottom), then disabled sets."
     },
     "empty": "No sets loaded. Import a card database first.",
+    "unsaved": {
+      "title": "Discard unsaved changes?",
+      "message": "Your changes to the sets haven't been saved. If you discard them, they will be lost.",
+      "keep": "Keep editing",
+      "discard": "Discard changes"
+    },
     "error": {
       "load": "Could not read the sets: {error}",
       "save": "Could not save the set preferences: {error}"
