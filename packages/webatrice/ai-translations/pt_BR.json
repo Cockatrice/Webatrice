@@ -4572,8 +4572,8 @@
     "text": "Bracket mínimo segundo o algoritmo do <0>edhpowerlevel</0>: Game Changers, MLD, turnos extras e combos que decidem o jogo cedo."
   },
   "DeckBracket.provenance": {
-    "english": "Card data from Scryfall; combos from Commander Spellbook, which receives the main deck’s card names and quantities.",
-    "text": "Dados das cartas do Scryfall. Combos do Commander Spellbook, que recebe os nomes e as quantidades das cartas do deck principal."
+    "english": "Card data from Scryfall, which receives the deck’s card names; combos from Commander Spellbook, which receives the main deck’s card names and quantities and its commander.",
+    "text": "Dados das cartas do Scryfall, que recebe os nomes das cartas do deck. Combos do Commander Spellbook, que recebe os nomes e as quantidades das cartas do deck principal e qual é o comandante."
   },
   "DeckBracket.consent.prompt": {
     "english": "Bracket analysis sends the names of all cards in this deck, sideboard included, to Scryfall (card text). It sends the main deck’s card names and quantities, and which cards are commanders, to Commander Spellbook (combos). It also downloads the Game Changers list from Scryfall. Choose Enable to estimate when you ask, or Automatic to estimate whenever you open or change the deck.",
@@ -11116,8 +11116,8 @@
     "text": "Integração com o CommanderSpellbook"
   },
   "SettingsUserInterface.commanderSpellbookIntegration.description": {
-    "english": "The Commander bracket estimate sends your deck's card names to Scryfall and Commander Spellbook, external services. Enabled estimates when you ask; Automatic whenever a Commander deck changes.",
-    "text": "A estimativa do Bracket de Commander envia os nomes das cartas do seu deck ao Scryfall e ao Commander Spellbook, que são serviços externos. “Ativada” faz a estimativa quando você pede; “Automática”, sempre que um deck de Commander muda."
+    "english": "The Commander bracket estimate sends your deck's card names to Scryfall, and the main deck's card names and quantities and its commander to Commander Spellbook. Both are external services. Enabled estimates when you ask; Automatic whenever you open or change a Commander deck.",
+    "text": "A estimativa do Bracket de Commander envia ao Scryfall os nomes das cartas do seu deck, e ao Commander Spellbook os nomes e as quantidades das cartas do deck principal e qual é o comandante. Os dois são serviços externos. “Ativada” faz a estimativa quando você pede; “Automática”, sempre que você abre ou altera um deck de Commander."
   },
   "SettingsUserInterface.commanderSpellbookIntegration.unprompted": {
     "english": "Ask before first use",

@@ -4264,8 +4264,8 @@
     "text": "Bracket minimal selon l'algorithme du site <0>edhpowerlevel</0> : Game Changers, destruction ou blocage massif des terrains (MLD), tours supplémentaires et combos décisifs en début de partie."
   },
   "DeckBracket.provenance": {
-    "english": "Card data from Scryfall; combos from Commander Spellbook, which receives the main deck’s card names and quantities.",
-    "text": "Données des cartes : Scryfall. Combos : Commander Spellbook, qui reçoit le nom et la quantité des cartes du deck principal."
+    "english": "Card data from Scryfall, which receives the deck’s card names; combos from Commander Spellbook, which receives the main deck’s card names and quantities and its commander.",
+    "text": "Données des cartes : Scryfall, qui reçoit le nom des cartes du deck. Combos : Commander Spellbook, qui reçoit le nom et la quantité des cartes du deck principal, ainsi que le commandant."
   },
   "DeckBracket.consent.prompt": {
     "english": "Bracket analysis sends the names of all cards in this deck, sideboard included, to Scryfall (card text). It sends the main deck’s card names and quantities, and which cards are commanders, to Commander Spellbook (combos). It also downloads the Game Changers list from Scryfall. Choose Enable to estimate when you ask, or Automatic to estimate whenever you open or change the deck.",
@@ -10297,8 +10297,8 @@
     "text": "Intégration de Commander Spellbook"
   },
   "SettingsUserInterface.commanderSpellbookIntegration.description": {
-    "english": "The Commander bracket estimate sends your deck's card names to Scryfall and Commander Spellbook, external services. Enabled estimates when you ask; Automatic whenever a Commander deck changes.",
-    "text": "Pour estimer le Bracket d'un deck Commander, Webatrice envoie les noms des cartes du deck à Scryfall et à Commander Spellbook, deux services externes. Avec l'option « Activée », l'estimation se fait à votre demande ; avec « Automatique », elle se fait à chaque modification d'un deck Commander."
+    "english": "The Commander bracket estimate sends your deck's card names to Scryfall, and the main deck's card names and quantities and its commander to Commander Spellbook. Both are external services. Enabled estimates when you ask; Automatic whenever you open or change a Commander deck.",
+    "text": "Pour estimer le Bracket d'un deck Commander, Webatrice envoie à Scryfall le nom des cartes du deck, et à Commander Spellbook le nom et la quantité des cartes du deck principal, ainsi que le commandant. Ce sont deux services externes. Avec l'option « Activée », l'estimation se fait à votre demande ; avec « Automatique », elle se fait chaque fois que vous ouvrez ou modifiez un deck Commander."
   },
   "SettingsUserInterface.commanderSpellbookIntegration.unprompted": {
     "english": "Ask before first use",

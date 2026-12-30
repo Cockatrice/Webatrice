@@ -78,7 +78,7 @@
     },
     "commanderSpellbookIntegration": {
       "label": "CommanderSpellbook integration",
-      "description": "The Commander bracket estimate sends your deck's card names to Scryfall and Commander Spellbook, external services. Enabled estimates when you ask; Automatic whenever a Commander deck changes.",
+      "description": "The Commander bracket estimate sends your deck's card names to Scryfall, and the main deck's card names and quantities and its commander to Commander Spellbook. Both are external services. Enabled estimates when you ask; Automatic whenever you open or change a Commander deck.",
       "unprompted": "Ask before first use",
       "disabled": "Disabled",
       "enabled": "Enabled",
