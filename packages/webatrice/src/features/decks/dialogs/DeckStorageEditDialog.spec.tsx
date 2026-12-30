@@ -103,6 +103,23 @@ it('offers the failed edit again after a remount, with retry and discard', async
   expect(save).toHaveBeenCalledWith({ name: 'Lost rename' });
 });
 
+it('settles a failed edit of another kind before it offers the one that was picked', async () => {
+  vi.mocked(useDeckStorageDetails).mockReturnValue(details({ failedEdit: { name: 'Lost rename' }, discardFailed: vi.fn() }));
+  const { rerender } = renderDialog('tags');
+  expect(screen.getByRole('dialog', { name: 'DeckStorageEditDialog.title.rename' })).toBeInTheDocument();
+  const name = screen.getByRole('textbox', { name: 'DeckStorageEditDialog.name' });
+  expect(name).toHaveValue('Lost rename');
+  fireEvent.change(name, { target: { value: 'Second try' } });
+  fireEvent.click(screen.getByRole('button', { name: 'DeckStorageEditDialog.retry' }));
+  await waitFor(() => expect(save).toHaveBeenCalledWith({ name: 'Second try' }));
+
+  vi.mocked(useDeckStorageDetails).mockReturnValue(details());
+  rerender();
+  expect(screen.getByRole('dialog', { name: 'DeckStorageEditDialog.title.tags' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'DeckStorageEditDialog.save' }));
+  await waitFor(() => expect(save).toHaveBeenLastCalledWith({ tags: ['Ramp'] }));
+});
+
 it('replaces the draft with the latest stored version after a conflict', () => {
   const { rerender } = renderDialog('rename');
   fireEvent.change(screen.getByRole('textbox', { name: 'DeckStorageEditDialog.name' }), { target: { value: 'Mine' } });

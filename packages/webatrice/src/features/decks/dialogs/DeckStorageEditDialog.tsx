@@ -6,7 +6,7 @@ import { Button, TextInput } from '@app/components';
 
 import { DeckBannerPicker } from '../components/editor/DeckBannerPicker';
 import { DeckTagsEditor } from '../components/editor/DeckTagsEditor';
-import { storageEditDraft, type DeckStorageEdit, type DeckStorageEditKind } from '../deckStorageEdits';
+import { storageEditDraft, storageEditKind, type DeckStorageEdit, type DeckStorageEditKind } from '../deckStorageEdits';
 import type { FlatDeck } from '../deckTree';
 import { useDeckStorageDetails } from '../hooks/useDeckStorageDetails';
 import type { HydratedDeck } from '../types';
@@ -27,18 +27,20 @@ const TITLE_KEYS = {
 } as const satisfies Record<DeckStorageEditKind, string>;
 
 
-export function DeckStorageEditDialog({ kind, deck, xml, onSaved, onClose }: DeckStorageEditDialogProps) {
+export function DeckStorageEditDialog({ kind: pickedKind, deck, xml, onSaved, onClose }: DeckStorageEditDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const details = useDeckStorageDetails(deck.id, xml, onSaved, deck.colorIdentity);
   const loaded = details.deck;
   const { failedEdit } = details;
+  // Saving anything else would settle the failed edit and lose it, so it comes first.
+  const kind = failedEdit ? storageEditKind(failedEdit) : pickedKind;
   const initial = useMemo(
     () => (loaded ? storageEditDraft(kind, loaded, deck.name, failedEdit) : null),
     [loaded, kind, deck.name, failedEdit],
   );
   const [edited, setEdited] = useState<{ base: HydratedDeck; value: DeckStorageEdit } | null>(null);
-  const draft = edited && edited.base === loaded ? edited.value : initial;
+  const draft = edited && edited.base === loaded && storageEditKind(edited.value) === kind ? edited.value : initial;
   const setDraft = (value: DeckStorageEdit) => {
     if (loaded) {
       setEdited({ base: loaded, value });

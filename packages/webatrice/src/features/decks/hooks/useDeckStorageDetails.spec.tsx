@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { server } from '@cockatrice/datatrice';
@@ -12,6 +12,7 @@ import { hydrateDeck } from '../hydrate';
 import { clearDeckEditorCache, getCachedDeck, setCachedDeck } from '../deckEditorCache';
 import { getDeckSaveRegistry } from '../deckSaveRegistry';
 import { deckSaveSignature } from '../deckPersistence';
+import { DeckStorageEditDialog } from '../dialogs/DeckStorageEditDialog';
 import type { HydratedDeck } from '../types';
 import { useDeckStorageDetails } from './useDeckStorageDetails';
 
@@ -191,6 +192,27 @@ it('keeps a failed storage save owned by storage across remounts, with retry and
   expect(registry.getSnapshot(7).saveState).not.toBe('failed');
   expect(again.result.current.failedEdit).toBeNull();
   expect(again.result.current.discardFailed).toBeUndefined();
+});
+
+it('retries a failed rename when "Edit tags" is opened next, instead of forgetting it', async () => {
+  const ctx = setup();
+  await ctx.ready();
+  const saved = start(ctx, { name: 'Fire & Ice' });
+  await ctx.serve();
+  ctx.respond({ responseCode: 3 });
+  await act(async () => expect(await saved()).toBe(false));
+  ctx.unmount();
+
+  const deck = { id: 7, name: 'Deck', path: '', creationTime: 0, visibility: 'private', colorIdentity: 'UB' } as const;
+  const onClose = vi.fn();
+  render(<DeckStorageEditDialog kind="tags" deck={deck} xml={xml} onSaved={ctx.onSaved} onClose={onClose} />, { wrapper: ctx.Wrapper });
+  const retry = screen.getByRole('button', { name: 'DeckStorageEditDialog.retry' });
+  await waitFor(() => expect(retry).toBeEnabled());
+  fireEvent.click(retry);
+  await ctx.serve();
+  expect(vi.mocked(ctx.client.request.session.deckUpdate).mock.lastCall![1]).toContain('<deckname>Fire &amp; Ice</deckname>');
+  ctx.respond();
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
 });
 
 it('ignores old hydration after changing decks', async () => {
