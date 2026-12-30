@@ -580,6 +580,7 @@
   "Room.createGame": "Criar jogo",
   "GameRow.passwordIcon": "Senha",
   "GameRow.restriction.buddiesOnly": "Apenas amigos",
+  "GameRow.watching.none": "Não permitidos",
   "GamesList.column.actions": "Ações",
   "MoreFilters.section.hide": "Ocultar",
   "MoreFilters.hide.notBuddyCreated": "Esconder jogos não criados por amigos",

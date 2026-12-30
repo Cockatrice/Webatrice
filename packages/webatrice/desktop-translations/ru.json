@@ -549,6 +549,7 @@
   "Room.createGame": "Создать игру",
   "GameRow.passwordIcon": "Пароль",
   "GameRow.restriction.buddiesOnly": "Только друзья",
+  "GameRow.watching.none": "Не допускаются",
   "GamesList.column.actions": "Действия",
   "GamesList.action.copyLink": "Скопировать ссылку на игру",
   "GamesList.error.title": "Ошибка",

@@ -665,6 +665,7 @@
   "Room.createGame": "Crear partida",
   "GameRow.passwordIcon": "Contraseña",
   "GameRow.restriction.buddiesOnly": "Solo amigos",
+  "GameRow.watching.none": "No permitidos",
   "GamesList.column.actions": "Acciones",
   "GamesList.error.title": "Error",
   "MoreFilters.section.hide": "Ocultar",

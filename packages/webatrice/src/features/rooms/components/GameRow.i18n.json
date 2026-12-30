@@ -14,7 +14,7 @@
     },
     "watching": {
       "label": "{count} watching",
-      "none": "None",
+      "none": "Not allowed",
       "chat": "chat",
       "hands": "hands"
     },

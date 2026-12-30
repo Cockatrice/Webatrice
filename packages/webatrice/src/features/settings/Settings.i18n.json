@@ -15,8 +15,10 @@
     "restoreDefaultsConfirm": {
       "title": "Restore {section} defaults?",
       "message": "Every {section} setting goes back to its default. This cannot be undone.",
+      "appearanceMessage": "Every {section} setting goes back to its default, and your playmat collection and zone backgrounds are deleted. This cannot be undone.",
+      "chatMessage": "Every {section} setting goes back to its default, and your message macros and alert words are deleted. This cannot be undone.",
       "allTitle": "Restore all defaults?",
-      "allMessage": "Every setting goes back to its default. Picture download URLs and keyboard shortcuts stay as they are. This cannot be undone.",
+      "allMessage": "Every setting goes back to its default, and your playmat collection, zone backgrounds, message macros and alert words are deleted. Picture download URLs and keyboard shortcuts stay as they are. This cannot be undone.",
       "cancel": "Cancel"
     },
     "section": {
