@@ -66,13 +66,28 @@ The two `@cockatrice` libraries run in Webatrice and ship separately. For change
 | `turbo` | Root dev | [Orders and caches workspace tasks](../turbo.json). | Medium. Plain npm scripts need explicit ordering. Compare clean and cached builds after a protocol change. |
 | `vite`, `@vitejs/plugin-react` | Webatrice dev | [Dev server, React refresh and app bundling](../packages/webatrice/vite.config.mts). Vite also [builds the worker](../packages/webatrice/scripts/service-worker-plugin.mjs). | Large. Another bundler must preserve refresh, browser targets, route splitting and worker updates. Test an old tab across builds. |
 | `tsup` | Datatrice dev, Sockatrice dev | Bundles ES modules for [Datatrice](../packages/datatrice/tsup.config.ts) and [Sockatrice](../packages/sockatrice/tsup.config.ts) with explicit JS extensions. | Medium. Try Vite library mode only with checks for every packed entry, native Node imports and the keepalive worker path. |
-| `typescript` | Webatrice dev, Datatrice dev, Sockatrice dev | Typechecks workspaces, emits [library declarations](../packages/datatrice/package.json) and parses code in [translation checks](../packages/webatrice/scripts/check-i18n.mjs). | Large. Compare diagnostics, namespace exports, declaration imports and catalog checks before switching compilers. |
+| `typescript` (6.0) | Webatrice dev, Datatrice dev, Sockatrice dev | Emits [library declarations](../packages/datatrice/package.json), supplies the parser for [declaration imports](../scripts/declaration-imports.mjs) and [translation checks](../packages/webatrice/scripts/check-i18n.mjs), and is a required peer of `typescript-eslint`. | Large. See [Two TypeScript compilers](#two-typescript-compilers) for when it can go. |
+| `@typescript/native` (`typescript` 7.1) | Root dev | Runs every workspace’s `typecheck` script. The name is the npm alias `typescript-eslint` expects. | Small to go back to 6.0. In probes with deliberate mistakes, both versions reported the same error codes at the same places, though one message listed properties in a different order. Compare diagnostics and the [supported range](#two-typescript-compilers) before each update. |
 | `@bufbuild/buf`, `@bufbuild/protoc-gen-es`, `@bufbuild/protoplugin` | Sockatrice dev | [Buf runs generation](../packages/sockatrice/buf.gen.yaml). The ES plugin emits message bindings. The [local plugin](../packages/sockatrice/buf.gen.plugin.mjs) uses protoplugin for exports and command helpers. | Large. A different generator or handwritten bindings must track the protocol. Compare generated types and exercise live commands and events. |
 | `tailwindcss`, `postcss`, `autoprefixer` | Webatrice dev | [PostCSS runs Tailwind utilities and browser prefixing](../packages/webatrice/postcss.config.mjs). [Board motion tests](../packages/webatrice/src/__test-utils__/boardStyles.ts) read the compiled styles with PostCSS. | Large for plain CSS, smaller for prefix changes alone. Compare emitted rules and board layouts at supported browser versions. |
 | `@types/node` | Webatrice dev, Datatrice dev, Sockatrice dev | [Compiler settings](../packages/webatrice/tsconfig.json) include Node APIs. | Small if equivalent typings become available. Handwritten definitions drift. Check all type targets and minimum supported library environments. |
 | `@types/react`, `@types/react-dom` | Webatrice dev, Datatrice dev | JSX, hooks and renderer types for app and [consumer fixtures](../scripts/packed-libraries.test.mjs). | Small with equivalent bundled types. Match renderer versions and compile the optional React entry in isolation. |
 | `@changesets/cli` | Root dev | [Versions and changelogs](../package.json) follow [cross-package rules](../.changeset/README.md#cross-package-coordination). | Large. Custom versioning must track peer ranges. Check CLI and action compatibility and simulate a standalone Sockatrice major triggering a Datatrice major. |
 | `husky` | Root dev | Installs the [pre-commit hook](../.husky/pre-commit) that regenerates and stages the catalog. | Small. Native Git hooks need a setup step. Check a fresh clone and the staged diff. |
+
+### Two TypeScript compilers
+
+TypeScript 7 checks types much faster, but importing `typescript` 7.1 no longer provides the JavaScript API that lint and our scripts use. Its new API lives at separate paths and works differently. For now, 7 runs the typechecks and 6 does everything else.
+
+Both packages supply a command called `tsc`, and npm links only one of them. Scripts therefore run each compiler by its path under the root `node_modules`. Avoid `npx tsc` and use `npm run typecheck` instead.
+
+Update TypeScript 7 and `typescript-eslint` together. Version 8.79 accepts only `>=7.1.2 <7.2.0` under this alias, so moving to 7.2 needs a release that supports it.
+
+Remove TypeScript 6 and rename the alias back to `typescript` once all of these hold:
+
+- The stable `typescript-eslint` no longer requires TypeScript 6, and lint still catches deliberate errors in every workspace. Version 8.79 can use 7 for type information through this alias, but only as an experimental option. We leave that off.
+- `declaration-imports.mjs` and `check-i18n.mjs` work without the TypeScript 6 API, with the same output and passing [tests](../packages/webatrice/scripts/).
+- TypeScript 7 emits the library declarations. In 7.1.2, 12 files differ from 6.0.3 in quote style, member order or use of `typeof`. Review the differences and pass the [packed library test](../scripts/packed-libraries.test.mjs), which checks consumers on both versions.
 
 ## Tests
 

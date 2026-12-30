@@ -92,7 +92,7 @@ Before declaring done:
 4. **Residual block check**: `rg --multiline -U '/\*[\s\S]{50,}?\*/' src/ integration/` should return only license headers and generated files.
 5. **Line-count sanity**: `wc -l .github/instructions/*.md`. Targets: root ≤ 150, scoped files ≤ 100 each.
 6. **`applyTo` matching**: pick one representative file from each scope and confirm only the expected instruction files would auto-load.
-7. **Type check** (only if you renamed symbols): `npx tsc --noEmit`.
+7. **Type check** (only if you renamed symbols): `npm run typecheck`.
 
 # Heuristics from past cleanups
 
