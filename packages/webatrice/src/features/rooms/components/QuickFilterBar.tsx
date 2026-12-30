@@ -263,8 +263,8 @@ export default function QuickFilterBar({ roomFilters, gametypeMap, passwordInBar
   });
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-h-0 flex-col gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <TextInput
           type="search"
           wrapperClassName="w-[16em] shrink-0"
@@ -321,7 +321,7 @@ export default function QuickFilterBar({ roomFilters, gametypeMap, passwordInBar
         </Button>
       </div>
 
-      <div className="flex min-h-7 items-center gap-3">
+      <div className="flex min-h-8 items-center gap-3">
         <span className="shrink-0 text-[12px] tabular-nums text-text-muted" role="status">
           <Trans
             i18nKey="QuickFilterBar.count"
@@ -330,7 +330,7 @@ export default function QuickFilterBar({ roomFilters, gametypeMap, passwordInBar
           />
         </span>
         {(chips.length > 0 || isActive) && <Divider vertical className="h-4" />}
-        <div className="-m-1 flex max-h-36 min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-y-auto scroll-py-2 p-1">
+        <div className="-m-1 flex max-h-36 min-w-0 flex-1 flex-wrap items-center self-stretch gap-1.5 overflow-y-auto scroll-py-2 p-1">
           {chips.map((chip) => {
             const label = chipLabel(t, chip);
             return (
