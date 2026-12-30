@@ -388,6 +388,29 @@ describe('playing from a zone view', () => {
   const grave = { name: ZoneName.GRAVE, cards: [OPT, DURESS], cardCount: 2 };
   const deck = { name: ZoneName.DECK, revealedCards: [OPT, DURESS], cardCount: 9 };
 
+  it.each([
+    { double: false, selected: false, modifier: 'ctrlKey', expected: [8] },
+    { double: false, selected: true, modifier: 'metaKey', expected: [8, 7] },
+    { double: true, selected: false, modifier: 'metaKey', expected: [8, 7] },
+    { double: true, selected: true, modifier: 'ctrlKey', expected: [8] },
+  ])('plays the clicked card or its group with $modifier (double=$double, selected=$selected)', async ({
+    double, selected, modifier, expected,
+  }) => {
+    settingsStore.setValue(Object.assign(await getSettings(), { doubleClickToPlay: double, clickPlaysAllSelected: true }));
+    const { move } = await open(grave);
+    const duress = option('Duress');
+    fireEvent.keyDown(option('Opt'), { key: ' ' });
+    if (selected) {
+      fireEvent.keyDown(duress, { key: ' ' });
+    }
+    const modifiers = { [modifier]: true };
+    await act(async () => click(duress, 1, modifiers));
+    expect(duress).toHaveAttribute('aria-selected', String(!selected));
+    expect(move).toHaveBeenCalledTimes(double ? 0 : expected.length);
+    await act(async () => click(duress, 2, modifiers));
+    expect(move.mock.calls.map(([, params]) => params.cardsToMove?.card)).toEqual(expected.map((cardId) => [{ cardId }]));
+  });
+
   it('plays the selected bottom cards face down in descending deck positions, once each', async () => {
     const { move } = await open(deck, { numberCards: 2, isReversed: true });
     const opt = option('Opt');

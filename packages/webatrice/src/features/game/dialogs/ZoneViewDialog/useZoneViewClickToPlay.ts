@@ -170,7 +170,10 @@ export function useZoneViewClickToPlay({ playerId, zone, enabled, startDrag, sel
       return;
     }
 
-    const targets = playSelected ? shown.filter((c) => ids.has(c.id)) : [card];
+    // As on the board, a single click plays from the selection before
+    // the toggle. A double-click uses the selection left by its first click.
+    const playIds = doubleClick ? ids : selectedIds;
+    const targets = playSelected && playIds.has(card.id) ? shown.filter((c) => playIds.has(c.id)) : [card];
     void play(targets.filter((c) => c.name && Number.isInteger(Number(c.id)) && Number(c.id) >= 0), event.shiftKey);
   };
 
