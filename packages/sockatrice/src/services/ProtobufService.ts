@@ -34,6 +34,7 @@ import type { GameEventMeta, ReplayEventOptions } from '../types/WebSocketConfig
 import type { LatencyStats } from '../types/LatencyStats';
 import { CommandFailure, type CommandOptions, handleFailure, handleResponse } from './command-options';
 import { LatencyTracker } from './LatencyTracker';
+import { zoneChanges, type ZoneChange } from './zoneChanges';
 
 export interface SocketTransport {
   send(data: Uint8Array): void;
@@ -71,6 +72,7 @@ interface PendingCommand {
 export class ProtobufService {
   private cmdId = 0;
   private pendingCommands = new Map<number, PendingCommand>();
+  private pendingZoneChanges = new Map<number, { gameId: number; zones: ZoneChange[] }>();
   private latency = new LatencyTracker();
   private lastLatencyEmitAt: number | null = null;
 
@@ -81,9 +83,22 @@ export class ProtobufService {
     private onLatencyStats?: LatencyStatsListener,
   ) {}
 
+  // Servatrice delivers the events before the response. A local timeout
+  // settles callbacks but cannot tell us whether the server changed a zone.
+  public hasPendingZoneChange(gameId: number, playerId: number, zoneName: string, localPlayerId: number): boolean {
+    for (const pending of this.pendingZoneChanges.values()) {
+      if (pending.gameId === gameId && pending.zones.some((zone) =>
+        (zone.playerId ?? localPlayerId) === playerId && (zone.zoneName === undefined || zone.zoneName === zoneName))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   public resetCommands() {
     const pending = [...this.pendingCommands.values()];
     this.pendingCommands.clear();
+    this.pendingZoneChanges.clear();
     this.clearLatencyStats();
 
     for (const command of pending) {
@@ -255,6 +270,10 @@ export class ProtobufService {
     cmd.cmdId = BigInt(cmdId);
     const timer = setTimeout(() => this.expireCommand(cmdId), timeoutMs);
     this.pendingCommands.set(cmdId, { onResponse: callback, onFailure, timer, sentAt: performance.now() });
+    const zones = zoneChanges(cmd.gameCommand);
+    if (zones.length) {
+      this.pendingZoneChanges.set(cmdId, { gameId: cmd.gameId, zones });
+    }
     this.transport.send(toBinary(CommandContainerSchema, cmd));
     return true;
   }
@@ -302,6 +321,7 @@ export class ProtobufService {
       return;
     }
     const cmdId = Number(response.cmdId);
+    this.pendingZoneChanges.delete(cmdId);
     const command = this.pendingCommands.get(cmdId);
 
     if (!command) {

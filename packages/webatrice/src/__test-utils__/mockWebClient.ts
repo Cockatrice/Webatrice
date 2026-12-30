@@ -2,6 +2,7 @@ import type { WebClient } from '@cockatrice/sockatrice';
 
 export function createMockWebClient() {
   return {
+    protobuf: { hasPendingZoneChange: vi.fn(() => false) },
     socket: { connectedEndpoint: 'wss://server.example:4748/' },
     replayGameEventContainer: vi.fn(),
     loadReplayGame: vi.fn(),

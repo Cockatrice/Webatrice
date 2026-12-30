@@ -3,7 +3,9 @@ import { create } from '@bufbuild/protobuf';
 import { describe, expect, it, vi } from 'vitest';
 
 import { games } from '@cockatrice/datatrice';
+import { GameCommands } from '@cockatrice/sockatrice';
 import {
+  Command_DrawCards_ext,
   Command_DumpZone_ext,
   Command_MoveCard_ext,
   Command_RevealCards_ext,
@@ -20,11 +22,12 @@ import {
   ServerInfo_CardSchema,
   ServerInfo_ZoneSchema,
 } from '@cockatrice/sockatrice/generated';
+import { ShortcutProvider } from '@app/feature-widgets/shortcuts';
 import { Game } from '@app/features/game';
 import { store, connectRaw } from '../../helpers/setup';
 import { findAllGameCommands, findLastGameCommand } from '../../helpers/command-capture';
 import { buildGameEventMessage, buildResponse, buildResponseMessage, deliverMessage } from '../../helpers/protobuf-builders';
-import { renderFeatureScreen } from '../helpers';
+import { renderFeatureScreen, simulateLoggedIn } from '../helpers';
 import { buildEventGameJoined, buildEventGameStateChanged, registerGameBoardHooks } from './helpers';
 import { testI18n } from '../../../../src/__test-utils__/renderWithProviders';
 
@@ -32,7 +35,7 @@ registerGameBoardHooks();
 
 async function renderBoard(count = 40, hand: string[] = []) {
   connectRaw();
-  renderFeatureScreen(<Game />);
+  simulateLoggedIn();
   act(() => {
     store.dispatch(games.Actions.gameJoined({ data: buildEventGameJoined({ gameId: 42, localPlayerId: 1, hostId: 1 }) }));
     const data = buildEventGameStateChanged([1, 2], 1);
@@ -43,6 +46,7 @@ async function renderBoard(count = 40, hand: string[] = []) {
     cards.cardCount = hand.length;
     store.dispatch(games.Actions.gameStateChanged({ gameId: 42, data }));
   });
+  renderFeatureScreen(<ShortcutProvider><Game /></ShortcutProvider>, '/game/42');
   return waitFor(() => {
     const library = screen.getByRole('button', {
       name: testI18n.t('ZoneStack.pile', { zone: testI18n.t('ZoneStack.library'), count }),
@@ -134,17 +138,35 @@ describe('View library', () => {
     expect(within(libraryView()).getByText('Ponder')).toBeInTheDocument();
   });
 
-  it('sends the new top position once after drawing the first card from an open view', async () => {
-    openViewLibrary(await renderBoard());
-    answerDump(['Island', 'Ponder']);
-    await waitFor(() => expect(within(libraryView()).getByRole('option', { name: 'Island' })).toBeInTheDocument());
+  it.each([0, 20_000])('waits for Ctrl+D to settle after %i ms without closing or shuffling the library', async (delay) => {
+    openViewLibrary(await renderBoard(3));
+    answerDump(['Island', 'Ponder', 'Forest']);
+    const view = within(libraryView());
+    await waitFor(() => expect(document.querySelector('[aria-modal="true"]')).toBeNull());
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      expect(fireEvent.keyDown(window, { key: 'd', code: 'KeyD', ctrlKey: true })).toBe(false);
+      act(() => {
+        vi.advanceTimersByTime(delay);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    const { cmdId } = findLastGameCommand(Command_DrawCards_ext);
+    playFaceDown(view.getByRole('option', { name: 'Ponder' }));
+    expect(findAllGameCommands(Command_MoveCard_ext)).toHaveLength(0);
+    expect(findAllGameCommands(Command_Shuffle_ext)).toHaveLength(0);
 
     act(() => deliverMessage(buildGameEventMessage({
       gameId: 42, playerId: 1, ext: Event_DrawCards_ext,
       value: create(Event_DrawCardsSchema, { number: 1, cards: [create(ServerInfo_CardSchema, { id: 101, name: 'Island' })] }),
     })));
-    const view = within(libraryView());
     expect(view.queryByRole('option', { name: 'Island' })).toBeNull();
+    playFaceDown(view.getByRole('option', { name: 'Ponder' }));
+    expect(findAllGameCommands(Command_MoveCard_ext)).toHaveLength(0);
+    act(() => deliverMessage(buildResponseMessage(buildResponse({ cmdId }))));
+    expect(view.getByRole('option', { name: 'Forest' })).toBeInTheDocument();
+    expect(findAllGameCommands(Command_Shuffle_ext)).toHaveLength(0);
     playFaceDown(view.getByRole('option', { name: 'Ponder' }));
 
     const moves = findAllGameCommands(Command_MoveCard_ext);
@@ -245,6 +267,60 @@ describe('View library', () => {
     playFaceDown(option('X'));
     expect(moves()).toHaveLength(3);
     expect(moves()[2].value.cardsToMove?.card).toMatchObject([{ cardId: bottom ? 9 : 1, faceDown: true }]);
+  });
+
+  it('blocks a stale top position while a random-order selection move and shuffle are in flight', async () => {
+    const view = within(await openOrderedView('Top', ['X', 'Y']));
+    for (const id of [101, 102]) {
+      fireEvent.keyDown(document.querySelector(`[data-zone="hand"][data-card-id="${id}"]`)!, { key: ' ' });
+    }
+    await putHandCard(101, 'Top');
+    const { cmdId, value } = findLastGameCommand(Command_MoveCard_ext);
+    expect(value.cardsToMove?.card.map(({ cardId }) => cardId)).toEqual([101, 102]);
+    expect(findLastGameCommand(Command_Shuffle_ext).cmdId).toBe(cmdId);
+    playFaceDown(view.getByRole('option', { name: 'A' }));
+    expect(findAllGameCommands(Command_MoveCard_ext)).toHaveLength(1);
+  });
+
+  it('allows a play during a die roll and a judge move affecting only another seat', async () => {
+    const view = within(await openOrderedView('Top'));
+    GameCommands.rollDie(42, { sides: 6, count: 1 });
+    GameCommands.moveCard(42, {
+      startPlayerId: 2, startZone: 'deck', targetPlayerId: 2, targetZone: 'hand',
+      cardsToMove: { card: [{ cardId: 0 }] },
+    }, 2);
+    playFaceDown(view.getByRole('option', { name: 'B' }));
+    expect(findLastGameCommand(Command_MoveCard_ext).value).toMatchObject({
+      startPlayerId: 1, startZone: 'deck', cardsToMove: { card: [{ cardId: 1, faceDown: true }] },
+    });
+  });
+
+  it('keeps an outbound play guarded across a new snapshot and allows an immediate retry on rejection', async () => {
+    const view = within(await openOrderedView('Top'));
+    const play = () => playFaceDown(view.getByRole('option', { name: 'A' }));
+    play();
+    const { cmdId } = findLastGameCommand(Command_MoveCard_ext);
+    const now = performance.now();
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(now + 20_000);
+    try {
+      play();
+      act(() => {
+        store.dispatch(games.Actions.zoneViewRevealed({
+          gameId: 42, playerId: 1, zoneName: 'deck', isReversed: false,
+          cards: ['A', 'B'].map((name, id) => create(ServerInfo_CardSchema, { id, name })),
+        }));
+      });
+      play();
+      expect(findAllGameCommands(Command_MoveCard_ext)).toHaveLength(1);
+    } finally {
+      clock.mockRestore();
+    }
+    act(() => deliverMessage(buildResponseMessage(buildResponse({
+      cmdId, responseCode: Response_ResponseCode.RespContextError,
+    }))));
+    play();
+    expect(findAllGameCommands(Command_MoveCard_ext)).toHaveLength(2);
+    expect(findLastGameCommand(Command_MoveCard_ext).value.cardsToMove?.card).toMatchObject([{ cardId: 0, faceDown: true }]);
   });
 
   it('allows another play after a rejected insertion without changing positions', async () => {

@@ -419,6 +419,16 @@ describe('playing from a zone view', () => {
     }]]);
   });
 
+  it('plays by public card id independently of pending changes to the graveyard', async () => {
+    const { move, webClient } = await open(grave);
+    const pending = vi.mocked(webClient.protobuf.hasPendingZoneChange);
+    pending.mockClear();
+    click(option('Opt'));
+    click(option('Opt'), 2, { shiftKey: true });
+    expect(move).toHaveBeenCalledOnce();
+    expect(pending).not.toHaveBeenCalled();
+  });
+
   it('plays once on the first click in single-click mode, skipping Alt alone and filtered selections', async () => {
     settingsStore.setValue(Object.assign(await getSettings(), { doubleClickToPlay: false }));
     const { move } = await open(grave);

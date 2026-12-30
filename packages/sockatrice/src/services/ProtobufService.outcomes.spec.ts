@@ -7,7 +7,19 @@ import { DEFAULT_COMMAND_TIMEOUT_MS, LATENCY_STATS_INTERVAL_MS, ProtobufService 
 import type { LatencyStatsListener, SocketTransport } from './ProtobufService';
 import { CommandFailure } from './command-options';
 import {
+  Command_DrawCards_ext,
+  Command_DrawCardsSchema,
+  Command_DumpZone_ext,
+  Command_DumpZoneSchema,
+  Command_MoveCard_ext,
+  Command_MoveCardSchema,
+  Command_Mulligan_ext,
+  Command_MulliganSchema,
   Command_Ping_ext,
+  Command_Shuffle_ext,
+  Command_ShuffleSchema,
+  Command_UndoDraw_ext,
+  Command_UndoDrawSchema,
   CommandContainerSchema,
   Response_ResponseCode,
   ResponseSchema,
@@ -38,6 +50,64 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe('pending zone changes', () => {
+  it('scopes bare and judge commands to their game, actor and both ends of each move', () => {
+    const service = makeService();
+    const pending = (player: number, zone: string) => service.hasPendingZoneChange(7, player, zone, 1);
+    service.sendGameCommands(7, [
+      { ext: Command_Shuffle_ext, value: create(Command_ShuffleSchema), judgeTargetId: 0 },
+      { ext: Command_MoveCard_ext, value: create(Command_MoveCardSchema, {
+        startZone: 'sb', targetZone: 'deck', targetPlayerId: 2,
+      }), judgeTargetId: 0 },
+      { ext: Command_MoveCard_ext, value: create(Command_MoveCardSchema, {
+        startPlayerId: 3, startZone: 'deck', targetZone: 'hand', targetPlayerId: 1,
+      }) },
+    ]);
+    expect(pending(0, 'deck')).toBe(true);
+    expect(pending(0, 'sb')).toBe(true);
+    expect(pending(2, 'deck')).toBe(true);
+    expect(pending(3, 'deck')).toBe(true);
+    expect(pending(1, 'hand')).toBe(true);
+    expect(pending(1, 'deck')).toBe(false);
+    expect(service.hasPendingZoneChange(8, 0, 'deck', 1)).toBe(false);
+    deliverResponse(service, 1);
+    expect(pending(0, 'sb')).toBe(false);
+    expect(pending(2, 'deck')).toBe(false);
+  });
+
+  it('waits for every mutation, including a late response after timeout, without retaining its callbacks', () => {
+    const service = makeService(100);
+    const pending = () => service.hasPendingZoneChange(7, 1, 'deck', 1);
+    const onError = vi.fn();
+    const onSuccess = vi.fn();
+    service.sendGameCommand(7, Command_DumpZone_ext, create(Command_DumpZoneSchema, { zoneName: 'deck' }));
+    expect(pending()).toBe(false);
+    service.sendGameCommand(7, Command_DrawCards_ext, create(Command_DrawCardsSchema), { onError, onSuccess });
+    service.sendGameCommand(7, Command_UndoDraw_ext, create(Command_UndoDrawSchema));
+    deliverResponse(service, 3, Response_ResponseCode.RespContextError);
+    vi.advanceTimersByTime(101);
+    expect(onError).toHaveBeenCalledOnce();
+    expect(pending()).toBe(true);
+    deliverResponse(service, 2);
+    expect(pending()).toBe(false);
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it('drops timed-out changes on reset and ignores commands sent while disconnected', () => {
+    const service = makeService(100);
+    const pending = () => service.hasPendingZoneChange(7, 1, 'deck', 1);
+    const mulligan = () => service.sendGameCommand(7, Command_Mulligan_ext, create(Command_MulliganSchema));
+    mulligan();
+    vi.advanceTimersByTime(101);
+    expect(pending()).toBe(true);
+    service.resetCommands();
+    expect(pending()).toBe(false);
+    socket.isOpen.mockReturnValue(false);
+    mulligan();
+    expect(pending()).toBe(false);
+  });
 });
 
 describe('command deadline', () => {

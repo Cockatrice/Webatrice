@@ -1,12 +1,12 @@
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 import { useStore } from 'react-redux';
 import { games, type ZoneEntry } from '@cockatrice/datatrice';
+import { useWebClient } from '@cockatrice/datatrice/react';
 
 import { usePreference } from '@app/hooks';
 import { lookupCardsCached } from '@app/services';
 import type { RootState } from '@app/store';
 import { playCardMoves } from '../../components/context-menus/CardContextMenu/handCardMenu.actions';
-import { hasPendingInsert } from '../../components/ui/GameBoardCell/useMoveCard';
 import { usePlayerZoneCommands } from '../../components/ui/GameBoardCell/usePlayerZoneCommands';
 import { useGameId } from '../../components/ui/GameIdContext';
 import { seatCardMetaFromLookup } from '../../components/ui/PlayerBoard/useSeatCardMetadata';
@@ -56,6 +56,7 @@ interface Options {
 export function useZoneViewClickToPlay({ playerId, zone, enabled, startDrag, selectedIds, setSelectedIds }: Options) {
   const gameId = useGameId();
   const store = useStore<RootState>();
+  const { protobuf } = useWebClient();
   const commands = usePlayerZoneCommands(playerId);
   const doubleClick = usePreference('doubleClickToPlay');
   const playSelected = usePreference('clickPlaysAllSelected');
@@ -64,7 +65,7 @@ export function useZoneViewClickToPlay({ playerId, zone, enabled, startDrag, sel
   const released = useRef<Card | null>(null);
   const first = useRef<{ card: Card; ids: ReadonlySet<string> } | null>(null);
   const collapse = useRef<number | undefined>(undefined);
-  const hiddenMove = useRef<{ zone: ZoneEntry; waiting: () => boolean } | null>(null);
+  const hiddenLookup = useRef<{ zone: ZoneEntry; waiting: () => boolean } | null>(null);
 
   useEffect(() => () => window.clearTimeout(collapse.current), [selectedIds]);
   useEffect(() => {
@@ -79,7 +80,7 @@ export function useZoneViewClickToPlay({ playerId, zone, enabled, startDrag, sel
       const game = games.Selectors.getGame(store.getState(), gameId);
       const current = game?.players[playerId]?.zones[zone.name];
       if (!game || !current || game.replay || !computeCanAct(game, playerId)
-        || hasPendingInsert(store, gameId, playerId, zone.name)
+        || (isHiddenZone(zone) && protobuf.hasPendingZoneChange(gameId, playerId, zone.name, game.localPlayerId))
         || !games.seatedPlayersOf(game).includes(game.players[playerId])) {
         return [];
       }
@@ -90,14 +91,18 @@ export function useZoneViewClickToPlay({ playerId, zone, enabled, startDrag, sel
       return;
     }
     const stillWanted = startWaiting();
-    // A second move against the same library snapshot could take the next card.
+    // Until the lookup finishes there is no outgoing command to guard
+    // against a second click on the same snapshot.
     if (isHiddenZone(zone)) {
-      if (hiddenMove.current?.zone === zone && hiddenMove.current.waiting()) {
+      if (hiddenLookup.current?.zone === zone && hiddenLookup.current.waiting()) {
         return;
       }
-      hiddenMove.current = { zone, waiting: stillWanted };
+      hiddenLookup.current = { zone, waiting: stillWanted };
     }
     const results = faceDown ? undefined : await lookupCardsCached([...new Set(targets.map((c) => c.name))]).catch(() => undefined);
+    if (hiddenLookup.current?.waiting === stillWanted) {
+      hiddenLookup.current = null;
+    }
     if (!stillWanted()) {
       return;
     }
