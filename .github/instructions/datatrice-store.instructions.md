@@ -10,7 +10,7 @@ Slice authoring patterns and reducer-author hazards for the `server`, `rooms`, a
 
 **Reducers extracted as typed `CaseReducer` constants.** Slice reducers are extracted into typed `CaseReducer<State, Action>` constants and spread into `createSlice` rather than inlined. Inlining triggers TS7056 (`The inferred type cannot be named without a reference to ...`) once a slice grows past ~10 reducers — the serializer's length limit is hit by the full inferred Slice type. Explicit `CaseReducer` annotations collapse each reducer into a small named type. Pattern: `inlineReducers` / `primitiveReducers` constants per slice, spread together in `createSlice({ reducers: { ...inlineReducers, ...primitiveReducers } })`.
 
-**Flat type re-exports alongside namespaces.** Preserve existing flat imports such as `import type { GamesState } from '@cockatrice/datatrice'` alongside `games.GamesState`. Use `tsc` for declarations so namespaces keep their type members. After rebuilding both libraries, run `node --test scripts/packed-libraries.test.mjs` from the repository root.
+**Flat type re-exports alongside namespaces.** Preserve existing flat imports such as `import type { GamesState } from '@cockatrice/datatrice'` alongside `games.GamesState`. Use the TypeScript compiler, not tsup, for declarations so namespaces keep their type members. After rebuilding both libraries, run `node --test scripts/packed-libraries.test.mjs` from the repository root.
 
 ## Reducer-author hazards
 

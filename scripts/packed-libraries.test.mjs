@@ -63,9 +63,13 @@ test('the packed libraries work as ESM and expose valid declarations', (t) => {
       ...globSync('node_modules/@cockatrice/*/dist/**/*.d.ts', { cwd }),
     ],
   }));
-  const tsc = join(root, 'node_modules/typescript/bin/tsc');
-  run(tsc, '--module', 'ESNext', '--moduleResolution', 'Bundler', '--noEmit');
-  run(tsc, '--module', 'NodeNext', '--moduleResolution', 'NodeNext');
+  // Consumers may use either compiler. Both packages supply a `tsc` command, so use exact paths.
+  for (const [compiler, major] of [['typescript', 6], ['@typescript/native', 7]]) {
+    const tsc = join(root, 'node_modules', compiler, 'bin/tsc');
+    assert.match(execFileSync(process.execPath, [tsc, '--version'], { encoding: 'utf8' }), new RegExp(`^Version ${major}\\.`));
+    run(tsc, '--module', 'ESNext', '--moduleResolution', 'Bundler', '--noEmit');
+    run(tsc, '--module', 'NodeNext', '--moduleResolution', 'NodeNext');
+  }
   run('library-consumer.mjs');
   run(join(modules, 'vitest/vitest.mjs'), 'run', '--maxWorkers=1', 'library-hooks.spec.ts');
 });
