@@ -8,6 +8,7 @@ These texts were translated by AI, not by a person. They fill gaps so that playe
 - German (`de.json`): December 2026. Made and reviewed the same way, with corrections to the German from Transifex and desktop.
 - Spanish (`es.json`): December 2026. Made and reviewed the same way, with corrections to the Spanish from Transifex and desktop. One Spanish for Spain and Latin America.
 - Italian (`it.json`): December 2026. Made and reviewed the same way, with corrections to the Italian from Transifex and desktop.
+- Brazilian Portuguese (`pt_BR.json`): December 2026. Made and reviewed the same way, with corrections to the Portuguese from Transifex and desktop.
 
 **When they are used.** For each text the app takes the first of these that exists:
 
