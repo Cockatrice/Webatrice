@@ -1,4 +1,4 @@
-import { useCallback, useId, useState, type KeyboardEvent, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useId, useRef, useState, type KeyboardEvent, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { useListRef } from 'react-window';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronsDown, ChevronsUp, ChevronUp } from 'lucide-react';
@@ -7,6 +7,7 @@ import { Button, Checkbox, IconButton, TextInput, VirtualRows } from '@app/compo
 import { isSelectKey, navigationTarget } from '@app/hooks';
 
 import type { MoveDirection, SetRow, SetSortColumn } from './manageSetsModel';
+import UnsavedChangesPrompt from './UnsavedChangesPrompt';
 import { useManageSets } from './useManageSets';
 
 import './CardDatabase.css';
@@ -34,6 +35,8 @@ const ManageSets = ({ onSaved, onCancel }: ManageSetsProps) => {
   const noSelection = selected.size === 0;
   const rowIdPrefix = useId();
   const listRef = useListRef(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const lastFocused = useRef<HTMLElement | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const rows = manage.visibleRows;
   const activeIndex = active === null ? -1 : rows.findIndex((r) => r.code === active);
@@ -118,6 +121,14 @@ const ManageSets = ({ onSaved, onCancel }: ManageSetsProps) => {
     onCancel?.();
   };
 
+  const returnFocus = () => {
+    lastFocused.current?.focus();
+    // It can be gone or disabled by now, such as the checkbox of a row that has scrolled away.
+    if (document.activeElement !== lastFocused.current) {
+      grid.current?.focus();
+    }
+  };
+
   if (!manage.loading && manage.rows.length === 0) {
     return <div className="cardDatabase-empty">{t('ManageSets.empty')}</div>;
   }
@@ -125,7 +136,14 @@ const ManageSets = ({ onSaved, onCancel }: ManageSetsProps) => {
   const many = selected.size > 1;
 
   return (
-    <div className="cardDatabase-manageSets">
+    <div
+      className="cardDatabase-manageSets"
+      onFocus={(e) => {
+        if (e.currentTarget.contains(e.target)) { // Not the prompt, which React also reports here.
+          lastFocused.current = e.target;
+        }
+      }}
+    >
       <div className="cardDatabase-toolbar">
         <TextInput
           wrapperClassName="flex-1"
@@ -155,6 +173,7 @@ const ManageSets = ({ onSaved, onCancel }: ManageSetsProps) => {
         </div>
 
         <div
+          ref={grid}
           className="cardDatabase-setTable"
           role="grid"
           aria-label={t('ManageSets.label.sets')}
@@ -224,6 +243,17 @@ const ManageSets = ({ onSaved, onCancel }: ManageSetsProps) => {
           {t('ManageSets.button.save')}
         </Button>
       </div>
+
+      <UnsavedChangesPrompt
+        dirty={manage.dirty}
+        saving={manage.saving}
+        title={t('ManageSets.unsaved.title')}
+        message={t('ManageSets.unsaved.message')}
+        keepLabel={t('ManageSets.unsaved.keep')}
+        discardLabel={t('ManageSets.unsaved.discard')}
+        onKeep={returnFocus}
+        onDiscard={manage.discard}
+      />
     </div>
   );
 };

@@ -6,6 +6,7 @@ import { toCardDataError, type CardDataError } from './cardDataError';
 import {
   buildSetRows,
   filterSetRows,
+  hasSameSettings,
   moveSetRows,
   restoreDefaultOrder,
   rowsToPreferences,
@@ -89,6 +90,8 @@ export function useManageSets(): ManageSets {
     return sort ? sortSetRows(filtered, sort.column, sort.ascending) : filtered;
   }, [rows, search, sort]);
 
+  const dirty = useMemo(() => !hasSameSettings(rows, saved), [rows, saved]);
+
   const select = useCallback((code: string, { toggle, range }: SelectModifiers = {}) => {
     setSelected((current) => {
       if (range && anchor) {
@@ -157,7 +160,7 @@ export function useManageSets(): ManageSets {
     loading,
     saving,
     error,
-    dirty: rows !== saved,
+    dirty,
     rows,
     visibleRows,
     selected,

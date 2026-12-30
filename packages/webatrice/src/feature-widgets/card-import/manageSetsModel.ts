@@ -41,6 +41,12 @@ export function rowsToPreferences(rows: readonly SetRow[]): SetPreference[] {
   return rows.map((row, i) => ({ code: row.code, sortKey: i + 1, enabled: row.enabled, isKnown: row.isKnown }));
 }
 
+/** True when both list the same sets in the same order, each still enabled or disabled as before. */
+export function hasSameSettings(a: readonly SetRow[], b: readonly SetRow[]): boolean {
+  return a === b
+    || (a.length === b.length && a.every((row, i) => row.code === b[i].code && row.enabled === b[i].enabled));
+}
+
 export function restoreDefaultOrder(rows: readonly SetRow[], sets: readonly Set[]): SetRow[] {
   const byCode = new Map(rows.map((r) => [r.code, r]));
   return defaultSetOrder(sets)
