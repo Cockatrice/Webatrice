@@ -76,6 +76,8 @@ const STEPS = [
   'no download', // Change the field and save. The stored file cannot be fetched.
   'conflict', // Change the field and save. Someone else has changed the same field.
   'others changed', // Change the field and save. Someone else changed other fields, and the server refuses it.
+  'refresh, same changed', // Someone else changes the same field, and the deck list is read again behind the dialog.
+  'refresh, others changed', // The same, but they change the other fields.
   'discard',
   'reopen', // Close the dialog and pick the same action.
   'switch', // Close the dialog and pick another action.
@@ -97,7 +99,8 @@ async function walk({ kind: firstKind, other, value }: typeof EDITS[number], ste
   let read = onServer;
   let listed = onServer;
   let picked: DeckStorageEditKind = firstKind;
-  let failed: { kind: DeckStorageEditKind; value: string } | null = null;
+  // `basis` is what the field held on the server when the player made the edit.
+  let failed: { kind: DeckStorageEditKind; value: string; basis: string } | null = null;
   let shown = onServer[picked];
 
   const onClose = vi.fn();
@@ -126,7 +129,7 @@ async function walk({ kind: firstKind, other, value }: typeof EDITS[number], ste
   };
   // The dialog refuses to save over a field that changed since it was read, and shows the stored values instead.
   const refused = (kind: DeckStorageEditKind) => {
-    const conflict = read[kind] !== onServer[kind];
+    const conflict = (failed?.basis ?? read[kind]) !== onServer[kind];
     read = onServer;
     if (conflict) {
       failed = null;
@@ -135,6 +138,11 @@ async function walk({ kind: firstKind, other, value }: typeof EDITS[number], ste
       expect(screen.getByRole('alert')).toHaveTextContent('DeckStorageEditDialog.changedElsewhere');
     }
     return conflict;
+  };
+  const changeElsewhere = (kind: DeckStorageEditKind, field: 'same' | 'others') => {
+    onServer = field === 'same'
+      ? { ...onServer, [kind]: kind === 'banner' ? CARDS[7 - changes] : `theirs${changes}` }
+      : { rename: `Other ${changes}`, tags: `other${changes}`, banner: CARDS[7 - changes], [kind]: onServer[kind] };
   };
   const check = () => {
     expect(screen.getByRole('dialog', { name: `DeckStorageEditDialog.title.${active()}` })).toBeInTheDocument();
@@ -151,6 +159,10 @@ async function walk({ kind: firstKind, other, value }: typeof EDITS[number], ste
       fireEvent.click(screen.getByRole('button', { name: 'DeckStorageEditDialog.discard' }));
       failed = null;
       shown = read[picked];
+    } else if (step === 'refresh, same changed' || step === 'refresh, others changed') {
+      changes += 1;
+      changeElsewhere(active(), step === 'refresh, same changed' ? 'same' : 'others');
+      listed = onServer;
     } else if (step === 'reopen' || step === 'switch') {
       view.unmount();
       picked = step === 'reopen' ? picked : picked === firstKind ? other : firstKind;
@@ -164,10 +176,8 @@ async function walk({ kind: firstKind, other, value }: typeof EDITS[number], ste
         shown = kind === firstKind ? value(changes) : EDITS.find((edit) => edit.kind === kind)!.value(changes);
         FIELDS[kind].write(shown);
       }
-      if (step === 'conflict') {
-        onServer = { ...onServer, [kind]: kind === 'banner' ? CARDS[7 - changes] : `theirs${changes}` };
-      } else if (step === 'others changed') {
-        onServer = { rename: `Other ${changes}`, tags: `other${changes}`, banner: CARDS[7 - changes], [kind]: onServer[kind] };
+      if (step === 'conflict' || step === 'others changed') {
+        changeElsewhere(kind, step === 'conflict' ? 'same' : 'others');
       }
       vi.mocked(exceedsDeckStorageLimit).mockReturnValue(step === 'too large');
       const uploads = vi.mocked(deckUpdate).mock.calls.length;
@@ -177,21 +187,21 @@ async function walk({ kind: firstKind, other, value }: typeof EDITS[number], ste
           deckId: 7, requestId: vi.mocked(deckDownload).mock.lastCall![1]!, responseCode: 3, failure: WebsocketTypes.CommandFailure.Timeout,
         })));
         await settle();
-        failed = failed && { kind, value: shown };
+        failed = failed && { ...failed, value: shown };
       } else {
         await serve();
         if (refused(kind)) {
           expect(deckUpdate).toHaveBeenCalledTimes(uploads);
         } else if (step === 'too large') {
           expect(deckUpdate).toHaveBeenCalledTimes(uploads);
-          failed = { kind, value: shown };
+          failed = { kind, value: shown, basis: onServer[kind] };
         } else if (vi.mocked(deckUpdate).mock.calls.length > uploads) {
           expect(stored(vi.mocked(deckUpdate).mock.lastCall![1])).toEqual({ ...onServer, [kind]: shown });
           // The dialog keeps showing the edit while it is being sent.
           expect(FIELDS[kind].read()).toBe(shown);
           act(() => vi.mocked(deckUpdate).mock.lastCall![4]!({ responseCode: 3 }));
           await settle();
-          failed = { kind, value: shown };
+          failed = { kind, value: shown, basis: onServer[kind] };
           if (step === 'answer lost') {
             onServer = { ...onServer, [kind]: shown };
           }
@@ -246,6 +256,9 @@ const ORDERS: Step[][] = [
   ['conflict', 'others changed', 'fail again'],
   ['answer lost', 'discard'],
   ['answer lost', 'switch', 'fail again'],
+  ['fail', 'refresh, same changed', 'reopen'],
+  ['too large', 'refresh, same changed', 'switch'],
+  ['fail', 'refresh, others changed', 'reopen'],
 ];
 const everyOrder = (length: number): Step[][] => (length
   ? everyOrder(length - 1).flatMap((order) => STEPS.map((step) => [...order, step]))
