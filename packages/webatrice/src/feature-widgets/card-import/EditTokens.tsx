@@ -211,7 +211,7 @@ const EditTokens = () => {
         </form>
         <Button
           className="mt-3"
-          disabled={editor.tokens.length === 0}
+          disabled={editor.saving || editor.tokens.length === 0}
           onClick={() => saveTextFile('TK.xml', editor.exportXml())}
         >
           {t('EditTokens.button.export')}

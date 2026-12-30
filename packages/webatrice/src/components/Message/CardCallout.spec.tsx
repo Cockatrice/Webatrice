@@ -63,26 +63,37 @@ describe('CardCallout', () => {
     expect(name).not.toHaveAttribute('aria-describedby');
   });
 
-  it.each(['card', 'token'])('previews a %s with nested rules text without changing the source', async (kind) => {
+  it.each(['card', 'token'])('previews the last v4 %s properties and all their text', async (kind) => {
     const { cards, tokens } = cockatriceXmlParser.parseSource(`
       <cockatrice_carddatabase version="4"><card>
-        <name>Saproling</name><token>${kind === 'token' ? 1 : 0}</token><text><b>Rules</b></text>
-        <prop><maintype>Token</maintype><pt>1/1</pt></prop>
+        <name>Saproling</name><token>${kind === 'token' ? 1 : 0}</token>
+        <text>Old rules</text><text>New <b>rules</b> here</text>
+        <prop><type>Old</type><type>Token <b>Creature</b></type><pt>2/2</pt><pt><b>1</b>/1</pt></prop>
       </card></cockatrice_carddatabase>
     `);
     const name = await renderCallout({ token: tokens[0], card: cards[0] });
     act(() => name.focus());
 
-    expect(name).toHaveAccessibleDescription('Token, 1/1');
+    expect(name).toHaveAccessibleDescription('Token Creature, 1/1');
     expect(screen.getByText('CardDetails.label.pt')).toBeInTheDocument();
     expect(screen.getByText('1/1')).toBeInTheDocument();
-    expect(screen.queryByText('Rules')).not.toBeInTheDocument();
-    expect((cards[0] ?? tokens[0]).text).toEqual({ value: { b: { value: 'Rules' } } });
+    expect(screen.getByText('New rules here')).toBeInTheDocument();
   });
 
-  it('falls back to the main type when the type and P/T are nested XML', async () => {
+  it('shows rules text on a token without a property block', async () => {
     const { tokens } = cockatriceXmlParser.parseSource(`
-      <cockatrice_tokens><card><name>Saproling</name>
+      <cockatrice_carddatabase version="4"><card>
+        <name>Saproling</name><text><b>Rules</b></text><token>1</token>
+      </card></cockatrice_carddatabase>
+    `);
+    const name = await renderCallout({ token: tokens[0] });
+    act(() => name.focus());
+    expect(screen.getByText('Rules')).toBeInTheDocument();
+  });
+
+  it('still safely previews an old record containing nested XML without interpreting its missing text', async () => {
+    const { tokens } = cockatriceXmlParser.parseSource(`
+      <cockatrice_tokens><card><name>Saproling</name><text><b>Rules</b></text>
         <prop><type><b>Creature</b></type><maintype>Token</maintype><pt><b>1/1</b></pt></prop>
       </card></cockatrice_tokens>
     `);
@@ -91,6 +102,8 @@ describe('CardCallout', () => {
     expect(name).toHaveAccessibleDescription('Token');
     expect(screen.queryByText('CardDetails.label.type')).not.toBeInTheDocument();
     expect(screen.queryByText('CardDetails.label.pt')).not.toBeInTheDocument();
+    expect(screen.queryByText('Rules')).not.toBeInTheDocument();
+    expect(tokens[0].text).toEqual({ value: { b: { value: 'Rules' } } });
   });
 
   it('shows the formatted mana cost and trims only the card rules text', async () => {

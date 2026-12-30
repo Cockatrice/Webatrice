@@ -40,7 +40,7 @@ export function printingProperties(printing: CardInSet): Record<string, string> 
 }
 
 export function cardProperties(card: CardImageSubject): Record<string, string> {
-  const props: Record<string, string> = {};
+  const props: Record<string, string> = Object.create(null);
   for (const [key, node] of Object.entries(card.prop?.value ?? {})) {
     const value = xmlText(node);
     if (value !== undefined) {

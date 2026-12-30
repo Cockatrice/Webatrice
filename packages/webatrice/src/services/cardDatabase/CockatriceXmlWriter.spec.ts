@@ -27,7 +27,7 @@ describe('writeCockatriceXml', () => {
     expect(read.set).toEqual({ value: 'TK', picurl: 'https://img.example/spirit.jpg' });
   });
 
-  it('preserves repeated and nested properties without reading them as text', () => {
+  it('still exports repeated and nested fields from older records without changing them', () => {
     const card: Card = {
       name: { value: 'Summoner' },
       prop: { value: {
@@ -38,11 +38,77 @@ describe('writeCockatriceXml', () => {
       set: { value: 'TK' },
     };
 
-    const [read] = cockatriceXmlParser.parseSource(writeCockatriceXml({ cards: [card] })).cards;
-    expect(read).toEqual(card);
-    expect(xmlText(read.prop?.value.type)).toBeUndefined();
-    expect(xmlText(read.prop?.value.pt)).toBeUndefined();
-    expect(xmlText(read.prop?.value.colors)).toBe(' U ');
+    const xml = writeCockatriceXml({ cards: [card] });
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    expect(cockatriceXmlParser.parseElement(doc.querySelector('card')!)).toEqual(card);
+    expect(xmlText(card.prop?.value.type)).toBeUndefined();
+    expect(xmlText(card.prop?.value.pt)).toBeUndefined();
+    expect(xmlText(card.prop?.value.colors)).toBe(' U ');
+    const [read] = cockatriceXmlParser.parseSource(xml).cards;
+    expect(xmlText(read.prop?.value.type)).toBe('Wizard');
+    expect(xmlText(read.prop?.value.pt)).toBe('1');
+  });
+
+  it('keeps attributes named value separate from the v4 property text they describe', () => {
+    const { cards } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><cards><card>
+        <name>Summoner</name><text value="label">A <b>spell</b></text>
+        <prop value="source"><custom value="A &amp; B">X<b>Y</b>Z</custom></prop>
+      </card></cards></cockatrice_carddatabase>
+    `);
+    expect(cards[0].text?.value).toBe('A spell');
+    expect(xmlText(cards[0].prop?.value.custom)).toBe('XYZ');
+    const xml = writeCockatriceXml({ cards });
+    expect(xml).toContain('<text value="label">A <b>spell</b></text>');
+    expect(xml).toContain('<prop value="source">');
+    expect(xml).toContain('<custom value="A &amp; B">X<b>Y</b>Z</custom>');
+    expect(cockatriceXmlParser.parseSource(xml).cards).toEqual(cards);
+  });
+
+  it('preserves whitespace and literal markup in mixed text without interpreting it as elements', () => {
+    const { cards } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><cards><card><name>Example</name>
+        <prop><custom> &lt;a&gt;&#13;<i label="A&#10;B&#9;C">A&#13;B</i><![CDATA[<&>]]> </custom></prop>
+      </card></cards></cockatrice_carddatabase>
+    `);
+    const doc = new DOMParser().parseFromString(writeCockatriceXml({ cards }), 'application/xml');
+    const field = doc.querySelector('prop > custom')!;
+    expect(field.textContent).toBe(' <a>\rA\rB<&> ');
+    expect(field.children).toHaveLength(1);
+    expect(field.querySelector('i')?.getAttribute('label')).toBe('A\nB\tC');
+  });
+
+  it('keeps the inherited default namespace of v4 fields and respects a nested namespace reset', () => {
+    const { cards } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4" xmlns="urn:cards"><cards><card>
+        <name>Example</name><text>A <b xmlns="">spell</b></text>
+        <prop><type>Instant</type><custom xmlns=""><i>extra</i></custom></prop>
+      </card></cards></cockatrice_carddatabase>
+    `);
+    const xml = writeCockatriceXml({ cards });
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const text = doc.getElementsByTagNameNS('urn:cards', 'text')[0];
+    expect(text.getElementsByTagNameNS(null, 'b')[0].textContent).toBe('spell');
+    const block = doc.getElementsByTagNameNS('urn:cards', 'prop')[0];
+    expect(block.getElementsByTagNameNS('urn:cards', 'type')[0].textContent).toBe('Instant');
+    const custom = block.getElementsByTagNameNS(null, 'custom')[0];
+    expect(custom.getElementsByTagNameNS(null, 'i')[0].textContent).toBe('extra');
+    const [read] = cockatriceXmlParser.parseSource(xml).cards;
+    expect(read.text?.value).toBe('A spell');
+    expect(xmlText(read.prop?.value.type)).toBe('Instant');
+  });
+
+  it('keeps the namespaces of property elements and attributes declared on an ancestor', () => {
+    const { cards } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4" xmlns:x="urn:test" xmlns:y="urn:attr"><cards><card>
+        <name>Example</name><prop><type>Old</type><x:type y:source="custom">A <x:b>spell</x:b></x:type></prop>
+      </card></cards></cockatrice_carddatabase>
+    `);
+    const doc = new DOMParser().parseFromString(writeCockatriceXml({ cards }), 'application/xml');
+    const field = doc.getElementsByTagNameNS('urn:test', 'type')[0];
+    expect(field.getAttributeNS('urn:attr', 'source')).toBe('custom');
+    expect(field.getElementsByTagNameNS('urn:test', 'b')[0].textContent).toBe('spell');
+    expect(xmlText(cards[0].prop?.value.type)).toBe('A spell');
   });
 
   it('round-trips single and repeated relations in both directions without requiring a printing', () => {

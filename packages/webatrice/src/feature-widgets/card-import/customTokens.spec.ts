@@ -96,6 +96,51 @@ describe('customTokens', () => {
     expect(readTokenData(edited)).toEqual({ color: 'c', pt: '', annotation: 'Flying' });
   });
 
+  it('reads prefixed v4 fields by local name and keeps their bindings when editing P/T', () => {
+    const { tokens: [token] } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4" xmlns:x="urn:test"><cards><card>
+        <name>Spirit</name><text>Old</text><x:text>A <b>B</b></x:text>
+        <prop><colors>G</colors></prop><x:prop><pt>1/1</pt></x:prop>
+        <set>TK</set><token>1</token>
+      </card></cards></cockatrice_carddatabase>
+    `);
+    const current = readTokenData(token);
+    expect(current).toEqual({ color: 'c', pt: '1/1', annotation: 'A B' });
+    const next = { ...current, pt: '2/2' };
+    const xml = writeCockatriceXml({ cards: [applyTokenData(token, next)] });
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    expect(doc.querySelector('parsererror')).toBeNull();
+    expect(doc.getElementsByTagNameNS(null, 'text')[0].textContent).toBe('Old');
+    expect(doc.getElementsByTagNameNS(null, 'prop')[0].querySelector('colors')?.textContent).toBe('G');
+    const text = doc.getElementsByTagNameNS('urn:test', 'text')[0];
+    expect(text.prefix).toBe('x');
+    expect(text.firstChild?.textContent).toBe('A ');
+    expect(text.querySelector('b')?.textContent).toBe('B');
+    const block = doc.getElementsByTagNameNS('urn:test', 'prop')[0];
+    expect(block.prefix).toBe('x');
+    expect(block.querySelector('pt')?.textContent).toBe('2/2');
+    expect(readTokenData(cockatriceXmlParser.parseSource(xml).tokens[0])).toEqual(next);
+  });
+
+  it('clears the effective v4 values without reviving an earlier sibling or its markup on export', () => {
+    const { tokens: [token] } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><cards><card>
+        <name>Spirit</name><text>Old</text><text lang="en"><b>Flying</b></text>
+        <prop><pt>1/1</pt><colors>W</colors><pt base="2"><b>2</b>/2</pt><colors><b>U</b></colors></prop>
+        <set>TK</set><token>1</token>
+      </card></cards></cockatrice_carddatabase>
+    `);
+    const cleared = { color: 'c', pt: '', annotation: '' } as const;
+    const edited = applyTokenData(token, cleared);
+    const xml = writeCockatriceXml({ cards: [edited] });
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    expect(Array.from(doc.querySelectorAll('prop > *'), node => node.textContent)).toEqual(['1/1', 'W', '', '']);
+    expect(doc.querySelector('pt[base="2"]')?.childNodes).toHaveLength(0);
+    expect(doc.querySelector('text[lang="en"]')?.childNodes).toHaveLength(0);
+    expect(readTokenData(cockatriceXmlParser.parseSource(xml).tokens[0])).toEqual(cleared);
+    expect(readTokenData(token)).toEqual({ color: 'u', pt: '2/2', annotation: 'Flying' });
+  });
+
   it.each(['', '<prop/>', '<prop>  </prop>'])('adds properties to an empty token: %s', (properties) => {
     const { tokens: [token] } = cockatriceXmlParser.parseSource(`
       <cockatrice_tokens><card><name>Spirit</name>${properties}</card></cockatrice_tokens>

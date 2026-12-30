@@ -18,6 +18,7 @@ type TokenEditError = CardDataError | { key: 'propertyText' | 'stale'; detail?: 
 
 export interface EditTokens {
   loading: boolean;
+  saving: boolean;
   error: TokenEditError | null;
   tokens: Token[];
   selected: Token | null;
@@ -49,6 +50,7 @@ export function useEditTokens(): EditTokens {
   const [tokens, setTokens] = useState<Token[]>([]);
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pendingWrites, setPendingWrites] = useState(0);
   const [error, setError] = useState<TokenEditError | null>(null);
 
   useEffect(() => {
@@ -70,6 +72,8 @@ export function useEditTokens(): EditTokens {
   }, []);
 
   const persist = useCallback(async (changed: Token[], removed: string[], mode: 'add' | { original: Token }) => {
+    // An edit and a removal can overlap. Export must wait for both.
+    setPendingWrites(count => count + 1);
     setError(null);
     try {
       const saved = await cardDatabaseService.saveCustomTokens(changed, removed, mode);
@@ -86,6 +90,8 @@ export function useEditTokens(): EditTokens {
       if (mode === 'add') {
         throw e;
       }
+    } finally {
+      setPendingWrites(count => count - 1);
     }
   }, []);
 
@@ -143,6 +149,7 @@ export function useEditTokens(): EditTokens {
 
   return {
     loading,
+    saving: pendingWrites > 0,
     error,
     tokens,
     selected,

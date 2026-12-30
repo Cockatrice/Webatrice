@@ -140,7 +140,7 @@ describe('playCardViaTableRow — row placement (card-database policy)', () => {
 describe('playCardViaTableRow / autoPlayCard — the played card\'s fields', () => {
   const cardsToMove = (moveCard: ReturnType<typeof makeWebClient>['moveCard']) => moveCard.mock.calls[0][1].cardsToMove;
 
-  it('uses default placement and omits nested P/T when XML metadata is not text', async () => {
+  it('uses the imported v4 type and P/T when the table row is malformed', async () => {
     const { cards } = cockatriceXmlParser.parseSource(`
       <cockatrice_carddatabase version="4"><card><name>Bear</name><cipt>1</cipt>
         <tablerow><n>2</n></tablerow><prop><type><b>Creature</b></type><pt><b>2/2</b></pt></prop>
@@ -149,8 +149,8 @@ describe('playCardViaTableRow / autoPlayCard — the played card\'s fields', () 
     vi.mocked(CardDTO.get).mockResolvedValueOnce(cards[0]);
     const { webClient, moveCard } = makeWebClient();
     await playCardViaTableRow({ ...baseArgs, webClient, sourcePlayerId: 1 });
-    expect(moveCard.mock.calls[0][1]).toMatchObject({ targetZone: ZoneName.TABLE, y: 1 });
-    expect(cardsToMove(moveCard)).toEqual({ card: [{ cardId: 7, faceDown: false, tapped: true }] });
+    expect(moveCard.mock.calls[0][1]).toMatchObject({ targetZone: ZoneName.TABLE, y: 0 });
+    expect(cardsToMove(moveCard)).toEqual({ card: [{ cardId: 7, faceDown: false, tapped: true, pt: '2/2' }] });
   });
 
   it('lands on the battlefield with the printed P/T, tapped when cipt', async () => {
