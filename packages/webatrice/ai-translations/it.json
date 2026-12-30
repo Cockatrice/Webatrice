@@ -1304,6 +1304,10 @@
     "english": "Redact all messages from this user in all rooms",
     "text": "Rimuovi tutti i messaggi di questo utente dalle chat di tutte le stanze"
   },
+  "Moderation.ban.errorNoDuration": {
+    "english": "A temporary ban must last at least 1 minute.",
+    "text": "Un ban temporaneo deve durare almeno 1 minuto."
+  },
   "Moderation.ban.errorNoType": {
     "english": "You have to select a name-based, IP-based, clientId based, or some combination of the three to place a ban.",
     "text": "Seleziona un nome utente, un indirizzo IP, un ID client o una combinazione di questi per impostare un ban."

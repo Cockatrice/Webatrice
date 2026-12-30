@@ -74,6 +74,7 @@ const DurationInput = ({ control, name, label, max, disabled }: {
   <Controller
     name={name}
     control={control}
+    rules={{ deps: 'duration' }}
     render={({ field }) => (
       <label className="flex-1">
         <span className={LABEL_CLASS}>{label}</span>
@@ -121,6 +122,7 @@ const BanUserDialog = ({ userInfo, onSubmit, onCancel }: BanUserDialogProps) => 
   const duration = useWatch({ control, name: 'duration' });
   const temporaryDisabled = duration !== 'temporary';
   const banTypeError = formState.errors.byName?.message;
+  const durationError = formState.errors.duration?.message;
 
   return (
     <DialogShell isOpen handleClose={onCancel} title={t('Moderation.ban.title')} maxWidth="max-w-lg">
@@ -186,6 +188,7 @@ const BanUserDialog = ({ userInfo, onSubmit, onCancel }: BanUserDialogProps) => 
               disabled={temporaryDisabled}
             />
           </div>
+          {durationError && <span role="alert" className={ERROR_CLASS}>{durationError}</span>}
         </fieldset>
 
         <Controller

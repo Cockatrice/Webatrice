@@ -1259,6 +1259,10 @@
     "english": "Redact all messages from this user in all rooms",
     "text": "Alle Nachrichten dieses Benutzers in allen Räumen entfernen"
   },
+  "Moderation.ban.errorNoDuration": {
+    "english": "A temporary ban must last at least 1 minute.",
+    "text": "Ein temporärer Bann muss mindestens 1 Minute dauern."
+  },
   "Moderation.banHistory.banTime": {
     "english": "Ban Time",
     "text": "Gebannt am"

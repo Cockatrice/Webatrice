@@ -890,6 +890,7 @@
       "reason": "Please enter the reason for the ban. This is only saved for moderators and cannot be seen by the banned person.",
       "visibleReason": "Please enter the reason for the ban that will be visible to the banned person.",
       "redact": "Redact all messages from this user in all rooms",
+      "errorNoDuration": "A temporary ban must last at least 1 minute.",
       "errorNoType": "You have to select a name-based, IP-based, clientId based, or some combination of the three to place a ban.",
       "errorBlankName": "You must have a value in the name ban when selecting the name ban checkbox.",
       "errorBlankIp": "You must have a value in the ip ban when selecting the ip ban checkbox.",

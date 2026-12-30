@@ -1235,6 +1235,10 @@
     "english": "Redact all messages from this user in all rooms",
     "text": "Censurer tous les messages de cet utilisateur dans tous les salons"
   },
+  "Moderation.ban.errorNoDuration": {
+    "english": "A temporary ban must last at least 1 minute.",
+    "text": "Un bannissement temporaire doit durer au moins 1 minute."
+  },
   "Moderation.ban.errorBlankName": {
     "english": "You must have a value in the name ban when selecting the name ban checkbox.",
     "text": "Vous avez coché « bannir nom d'utilisateur » : entrez le nom d'utilisateur à bannir."
