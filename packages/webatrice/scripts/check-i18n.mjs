@@ -1,14 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+import * as ts from '@typescript/native/ast';
+import { createFileSystem } from '@typescript/native/fs';
+import { API } from '@typescript/native/sync';
 import { IntlMessageFormat } from 'intl-messageformat';
 
 const SOURCE_EXTENSIONS = /\.(ts|tsx)$/;
 const SKIPPED_SOURCES = /(\.(spec|test)\.tsx?$|\/__test-utils__\/|\/__mocks__\/|\.d\.ts$)/;
 const CATALOG_FILE = /\.i18n\.json$/;
 const KEY_PROPERTY = /Key$/;
-const sourcePrinter = ts.createPrinter({ removeComments: true, newLine: ts.NewLineKind.LineFeed });
+const api = new API({ useCaseSensitiveFileNames: true });
 
 export function flattenCatalog(json, prefix = '', out = {}) {
   for (const [key, value] of Object.entries(json)) {
@@ -90,7 +92,7 @@ function declaredMap(node) {
     const computedName = property.name && ts.isComputedPropertyName(property.name) ? property.name.getText() : undefined;
     const name = propertyName(property) ?? computedName;
     if (!ts.isPropertyAssignment(property) || name === undefined
-      || !ts.isStringLiteralLike(property.initializer) || entries.has(name)) {
+      || !ts.isStringLiteralLikeNode(property.initializer) || entries.has(name)) {
       return undefined;
     }
     entries.set(name, property.initializer.text);
@@ -98,25 +100,28 @@ function declaredMap(node) {
   return entries.size ? entries : undefined;
 }
 
-function sourceChecker(file, sourceFile) {
-  const host = {
-    getSourceFile: (name) => name === file ? sourceFile : undefined,
-    getDefaultLibFileName: () => '',
-    writeFile: () => {},
-    getCurrentDirectory: () => '',
-    getDirectories: () => [],
-    fileExists: (name) => name === file,
-    readFile: () => undefined,
-    getCanonicalFileName: (name) => name,
-    useCaseSensitiveFileNames: () => true,
-    getNewLine: () => '\n',
-  };
-  return ts.createProgram([file], { noLib: true, noResolve: true }, host).getTypeChecker();
+// Every source is the only file of its own program, so names never resolve across files here.
+// Imports go through importedMap instead. A byte order mark would shift getText() by one character.
+function parseSources(sources) {
+  const texts = new Map(sources.map(({ file, text }) => [file, text.replace(/^\uFEFF/, '')]));
+  const { operation } = api.createSnapshot({
+    fileSystem: createFileSystem([...texts].map(([file, text]) => [`/${file}`, text])),
+    createPrograms: [...texts.keys()].map((file) => ({
+      rootFiles: [`/${file}`], compilerOptions: { noLib: true, noResolve: true },
+    })),
+  });
+  return new Map([...texts.keys()].map((file, i) => {
+    const { program, checker } = operation.createdPrograms[i].getProject();
+    return [file, { sourceFile: program.getSourceFile(`/${file}`), checker }];
+  }));
+}
+
+function declarationsOf(checker, node) {
+  return checker.getSymbolAtLocation(node)?.declarations.map((declaration) => declaration.resolve()) ?? [];
 }
 
 export function createDomainIndex(sources) {
-  const files = new Map(sources.map(({ file, text }) => [file,
-    ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)]));
+  const files = parseSources(sources);
   const exports = new Map();
   const resolveFile = (file, specifier) => {
     const base = specifier.startsWith('@app/') ? `src/${specifier.slice(5)}`
@@ -127,11 +132,11 @@ export function createDomainIndex(sources) {
     return [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`, base.replace(/\.js$/, '.ts')]
       .find((candidate) => files.has(candidate));
   };
-  for (const [file, source] of files) {
+  for (const [file, { sourceFile }] of files) {
     const local = new Map();
     const named = new Map();
     const stars = [];
-    for (const statement of source.statements) {
+    for (const statement of sourceFile.statements) {
       if (ts.isVariableStatement(statement)) {
         for (const declaration of statement.declarationList.declarations) {
           const entries = declaredMap(declaration);
@@ -144,7 +149,7 @@ export function createDomainIndex(sources) {
         }
       }
     }
-    for (const statement of source.statements) {
+    for (const statement of sourceFile.statements) {
       if (!ts.isExportDeclaration(statement) || statement.isTypeOnly) {
         continue;
       }
@@ -179,11 +184,12 @@ export function createDomainIndex(sources) {
   return {
     files,
     importedMap(declaration) {
-      if (!ts.isImportSpecifier(declaration) || declaration.isTypeOnly || declaration.parent.parent.isTypeOnly) {
+      if (!ts.isImportSpecifier(declaration) || declaration.isTypeOnly
+        || declaration.parent.parent.phaseModifier === ts.SyntaxKind.TypeKeyword) {
         return undefined;
       }
       const statement = declaration.parent.parent.parent;
-      const file = resolveFile(declaration.getSourceFile().fileName, statement.moduleSpecifier.text);
+      const file = resolveFile(declaration.getSourceFile().fileName.slice(1), statement.moduleSpecifier.text);
       return resolveExport(file, (declaration.propertyName ?? declaration.name).text);
     },
   };
@@ -194,11 +200,11 @@ function domainKeys(node, checker, index, seen = new Set()) {
     return undefined;
   }
   seen.add(node);
-  if (ts.isStringLiteralLike(node)) {
+  if (ts.isStringLiteralLikeNode(node)) {
     return [node.text];
   }
   if (node.kind === ts.SyntaxKind.NullKeyword
-    || (ts.isIdentifier(node) && node.text === 'undefined' && !checker.getSymbolAtLocation(node)?.declarations?.length)) {
+    || (ts.isIdentifier(node) && node.text === 'undefined' && !declarationsOf(checker, node).length)) {
     return [];
   }
   if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node)) {
@@ -211,35 +217,32 @@ function domainKeys(node, checker, index, seen = new Set()) {
     return keys.every(Boolean) ? [...new Set(keys.flat())] : undefined;
   }
   if (ts.isIdentifier(node)) {
-    const declarations = checker.getSymbolAtLocation(node)?.declarations;
-    const declaration = declarations?.length === 1 ? declarations[0] : undefined;
-    return declaration && ts.isVariableDeclaration(declaration)
+    const [declaration, ...others] = declarationsOf(checker, node);
+    return declaration && !others.length && ts.isVariableDeclaration(declaration)
       && (declaration.parent.flags & ts.NodeFlags.Const) && declaration.initializer
       ? domainKeys(declaration.initializer, checker, index, seen) : undefined;
   }
   if ((!ts.isElementAccessExpression(node) && !ts.isPropertyAccessExpression(node)) || !ts.isIdentifier(node.expression)) {
     return undefined;
   }
-  const declarations = checker.getSymbolAtLocation(node.expression)?.declarations;
-  if (declarations?.length !== 1) {
+  const declarations = declarationsOf(checker, node.expression);
+  if (declarations.length !== 1) {
     return undefined;
   }
-  const entries = declaredMap(declarations[0]) ?? index?.importedMap(declarations[0]);
+  const entries = declaredMap(declarations[0]) ?? index.importedMap(declarations[0]);
   if (!entries) {
     return undefined;
   }
   const selected = ts.isPropertyAccessExpression(node) ? node.name.text
-    : ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined;
+    : ts.isStringLiteralLikeNode(node.argumentExpression) ? node.argumentExpression.text : undefined;
   if (selected !== undefined) {
     return entries.has(selected) ? [entries.get(selected)] : undefined;
   }
   return [...new Set(entries.values())];
 }
 
-export function scanSource(file, text, index) {
-  const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-  const sourceFile = index?.files.get(file) ?? ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
-  const checker = sourceChecker(file, sourceFile);
+export function scanSource(file, text, index = createDomainIndex([{ file, text }])) {
+  const { sourceFile, checker } = index.files.get(file);
   const result = { keys: [], dynamicCalls: [], dynamicTemplates: [], strings: new Set(), defaultValues: [] };
 
   const addKey = (key, node, via) => result.keys.push({ key, file, line: lineOf(sourceFile, node), via });
@@ -267,7 +270,7 @@ export function scanSource(file, text, index) {
           keys.forEach((key) => result.defaultValues.push({ key, file, line: lineOf(sourceFile, first) }));
         }
       } else {
-        const ref = { expression: normalizeExpression(sourcePrinter.printNode(ts.EmitHint.Expression, first, sourceFile)),
+        const ref = { expression: normalizeExpression(api.printer.printNode(first, { neverAsciiEscape: true })),
           file, line: lineOf(sourceFile, first) };
         if (ts.isTemplateExpression(first)) {
           ref.prefix = first.head.text;
@@ -296,16 +299,16 @@ export function scanSource(file, text, index) {
       }
     }
 
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(sourceFile);
   return result;
 }
 
 export function readLanguageEnum(text) {
-  const sourceFile = ts.createSourceFile('languages.ts', text, ts.ScriptTarget.Latest, true);
+  const { sourceFile } = api.createSourceFile('/languages.ts', text);
   const values = [];
-  ts.forEachChild(sourceFile, (node) => {
+  sourceFile.forEachChild((node) => {
     if (ts.isEnumDeclaration(node) && node.name.text === 'Language') {
       for (const member of node.members) {
         if (member.initializer && ts.isStringLiteral(member.initializer)) {

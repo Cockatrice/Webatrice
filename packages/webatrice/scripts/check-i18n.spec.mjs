@@ -73,6 +73,35 @@ describe('review regressions', () => {
     expect(run({ sources }).some((problem) => problem.includes('no declared domain'))).toBe(true);
   });
 
+  it.each([
+    'import type { LABEL_KEYS } from \'./keys\';',
+    'import { type LABEL_KEYS } from \'./keys\';',
+  ])('does not resolve a map through a type-only import: %s', (statement) => {
+    const sources = [
+      { file: 'src/keys.ts', text: 'export const LABEL_KEYS = { title: \'A.title\' } as const;' },
+      { file: 'src/A.ts', text: `${statement} t(LABEL_KEYS[selected]);` },
+    ];
+    expect(run({ sources })).toContain('src/A.ts:1: dynamic t() key has no declared domain: LABEL_KEYS[selected]');
+  });
+
+  it('does not resolve a name through another script file', () => {
+    const sources = [
+      { file: 'src/A.ts', text: 't(key);' },
+      { file: 'src/B.ts', text: 'const key = \'A.title\';' },
+    ];
+    expect(run({ sources })).toEqual(['src/A.ts:1: dynamic t() key has no declared domain: key']);
+  });
+
+  it('resolves a map in a file with a byte order mark', () => {
+    const text = '\uFEFFconst LABEL_KEYS = { title: \'A.title\' } as const; t(LABEL_KEYS[selected]);';
+    expect(run({ sources: [{ file: 'src/A.ts', text }] })).toEqual([]);
+  });
+
+  it('keeps accents and drops comments in unresolved expression signatures', () => {
+    const [call] = scanSource('src/A.ts', 't(/* why */ unknown // which\n ?? \'\u00e9t\u00e9\');').dynamicCalls;
+    expect(call.expression).toBe('unknown ?? \'\u00e9t\u00e9\'');
+  });
+
   it('normalises whitespace in unresolved expression signatures', () => {
     const [call] = scanSource('src/A.ts', 't(unknown\n ??\n fallback);').dynamicCalls;
     expect(call.expression).toBe('unknown ?? fallback');
