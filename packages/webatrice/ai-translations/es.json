@@ -762,7 +762,7 @@
   },
   "CardDatabaseOverview.message.failed": {
     "english": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again. Error: {error}",
-    "text": "Hubo un error. Comprueba los datos cargados antes de volver a intentarlo. Detalles: {error}"
+    "text": "Hubo un error. Es posible que algunos cambios ya se hayan guardado. Comprueba los datos cargados antes de volver a intentarlo. Detalles: {error}"
   },
   "CardImportDialog.tab.import": {
     "english": "Import cards",
@@ -8826,8 +8826,8 @@
     "text": "“{name}” no es un archivo de repetición de Cockatrice (.cor)."
   },
   "Replays.local.tooLarge": {
-    "english": "This file is too large to be a replay: {names}",
-    "text": "Este archivo es demasiado grande para ser una repetición: {names}"
+    "english": "This replay file is too large to open: {names}",
+    "text": "Este archivo de repetición es demasiado grande para abrirlo: {names}"
   },
   "Replays.server.disconnected": {
     "english": "Connect to a server to see the replays stored for your account.",

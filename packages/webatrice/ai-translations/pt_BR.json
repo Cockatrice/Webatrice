@@ -745,7 +745,7 @@
   },
   "CardDatabaseOverview.message.failed": {
     "english": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again. Error: {error}",
-    "text": "Não foi possível concluir a operação. Confira os dados carregados antes de tentar de novo. Detalhes: {error}"
+    "text": "Não foi possível concluir a operação. Algumas alterações podem já ter sido salvas. Confira os dados carregados antes de tentar de novo. Detalhes: {error}"
   },
   "CardImportDialog.title": {
     "english": "Card database",
@@ -8944,7 +8944,7 @@
     "text": "“{name}” não é um arquivo de replay do Cockatrice (.cor)."
   },
   "Replays.local.tooLarge": {
-    "english": "This file is too large to be a replay: {names}",
+    "english": "This replay file is too large to open: {names}",
     "text": "O arquivo “{names}” é grande demais para ser aberto como replay."
   },
   "Replays.server.disconnected": {
@@ -8969,7 +8969,7 @@
   },
   "Replays.server.deleteMessage": {
     "english": "Are you sure you want to delete the replays of every game in this match from your list on the server? You will need a share code to get them back.",
-    "text": "Tem certeza de que deseja excluir da sua lista no servidor os replays de todos os jogos desta partida?"
+    "text": "Tem certeza de que deseja excluir da sua lista no servidor os replays de todos os jogos desta partida? Para recuperá-los, você vai precisar de um código de compartilhamento."
   },
   "Replays.server.deleteFailed": {
     "english": "Could not delete the replays of this match.",

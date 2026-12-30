@@ -8225,8 +8225,8 @@
     "text": "« {name} » n'est pas un fichier de replay Cockatrice (.cor)."
   },
   "Replays.local.tooLarge": {
-    "english": "This file is too large to be a replay: {names}",
-    "text": "Ce fichier est trop volumineux pour être un replay : {names}"
+    "english": "This replay file is too large to open: {names}",
+    "text": "Ce fichier de replay est trop volumineux pour être ouvert : {names}"
   },
   "Replays.server.disconnected": {
     "english": "Connect to a server to see the replays stored for your account.",

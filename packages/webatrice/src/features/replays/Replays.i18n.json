@@ -82,7 +82,7 @@
       "missingData": "The replay data for this entry is missing.",
       "readFailed": "Could not read the replay from the local library.",
       "invalidFile": "\"{name}\" is not a Cockatrice replay (.cor) file.",
-      "tooLarge": "This file is too large to be a replay: {names}"
+      "tooLarge": "This replay file is too large to open: {names}"
     },
     "server": {
       "disconnected": "Connect to a server to see the replays stored for your account.",

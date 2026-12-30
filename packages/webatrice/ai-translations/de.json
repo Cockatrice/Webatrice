@@ -8423,8 +8423,8 @@
     "text": "„{name}“ ist keine Cockatrice-Wiederholung (.cor-Datei)."
   },
   "Replays.local.tooLarge": {
-    "english": "This file is too large to be a replay: {names}",
-    "text": "Diese Datei ist zu groß für eine Wiederholung: {names}"
+    "english": "This replay file is too large to open: {names}",
+    "text": "Diese Wiederholungsdatei ist zu groß und kann nicht geöffnet werden: {names}"
   },
   "Replays.server.disconnected": {
     "english": "Connect to a server to see the replays stored for your account.",
