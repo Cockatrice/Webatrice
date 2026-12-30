@@ -21,6 +21,28 @@ type Card = { id: string; name: string };
 // This delay only affects the visual collapse of a multi-selection.
 const COLLAPSE_DELAY_MS = 500;
 
+function stillInView(cards: readonly Card[], original: ZoneEntry, current: ZoneEntry): readonly Card[] {
+  if (isHiddenZone(original)) {
+    // A position can now address another copy of the same card. Require
+    // the exact snapshot and check its numbering against the current count.
+    const view = original.revealedCards;
+    if (current !== original || !view || view.length > current.cardCount) {
+      return [];
+    }
+    const first = original.revealedIsReversed ? original.cardCount - view.length : 0;
+    return cards.filter(({ id, name }) => {
+      const card = view[Number(id) - first];
+      return card?.id === Number(id) && card.name === name;
+    });
+  }
+  // Another card can leave while metadata loads. Only a removed or
+  // replaced target loses its identity, even if its id is reused.
+  return cards.filter(({ id }) => {
+    const card = original.byId[Number(id)];
+    return card && current.byId[Number(id)] === card;
+  });
+}
+
 interface Options {
   playerId: number;
   zone: ZoneEntry | undefined;
@@ -52,13 +74,17 @@ export function useZoneViewClickToPlay({ playerId, zone, enabled, startDrag, sel
     if (!commands || gameId == null || !zone || !cards.length) {
       return;
     }
-    const canPlay = () => {
+    const playable = () => {
       const game = games.Selectors.getGame(store.getState(), gameId);
-      return game && !game.replay && computeCanAct(game, playerId)
-        && game.players[playerId]?.zones[zone.name] === zone
-        && games.seatedPlayersOf(game).includes(game.players[playerId]);
+      const current = game?.players[playerId]?.zones[zone.name];
+      if (!game || !current || game.replay || !computeCanAct(game, playerId)
+        || !games.seatedPlayersOf(game).includes(game.players[playerId])) {
+        return [];
+      }
+      return stillInView(cards, zone, current);
     };
-    if (!canPlay()) {
+    const targets = playable();
+    if (!targets.length) {
       return;
     }
     const stillWanted = startWaiting();
@@ -69,15 +95,15 @@ export function useZoneViewClickToPlay({ playerId, zone, enabled, startDrag, sel
       }
       hiddenMove.current = { zone, waiting: stillWanted };
     }
-    const results = faceDown ? undefined : await lookupCardsCached([...new Set(cards.map((c) => c.name))]).catch(() => undefined);
-    if (!stillWanted() || !canPlay()) {
+    const results = faceDown ? undefined : await lookupCardsCached([...new Set(targets.map((c) => c.name))]).catch(() => undefined);
+    if (!stillWanted()) {
       return;
     }
     const meta = (name: string) => {
       const result = results?.get(name);
       return result && seatCardMetaFromLookup(result, name);
     };
-    for (const move of playCardMoves(cards, meta, { faceDown, playToStack })) {
+    for (const move of playCardMoves(playable(), meta, { faceDown, playToStack })) {
       commands.moveCards(zone.name, [move.card], move.to);
     }
   };

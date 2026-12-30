@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { games } from '@cockatrice/datatrice';
 import {
   Command_DumpZone_ext,
+  Command_MoveCard_ext,
   Command_Shuffle_ext,
+  Event_DrawCards_ext,
+  Event_DrawCardsSchema,
   Response_DumpZone_ext,
   Response_DumpZoneSchema,
   ServerInfo_CardSchema,
@@ -14,7 +17,7 @@ import {
 import { Game } from '@app/features/game';
 import { store, connectRaw } from '../../helpers/setup';
 import { findAllGameCommands, findLastGameCommand } from '../../helpers/command-capture';
-import { buildResponse, buildResponseMessage, deliverMessage } from '../../helpers/protobuf-builders';
+import { buildGameEventMessage, buildResponse, buildResponseMessage, deliverMessage } from '../../helpers/protobuf-builders';
 import { renderFeatureScreen } from '../helpers';
 import { buildEventGameJoined, buildEventGameStateChanged, registerGameBoardHooks } from './helpers';
 import { testI18n } from '../../../../src/__test-utils__/renderWithProviders';
@@ -85,6 +88,33 @@ describe('View library', () => {
 
     await waitFor(() => expect(libraryView().querySelectorAll('[data-card][data-card-id]')).toHaveLength(2));
     expect(within(libraryView()).getByText('Ponder')).toBeInTheDocument();
+  });
+
+  it('sends the new top position once after drawing the first card from an open view', async () => {
+    openViewLibrary(await renderBoard());
+    answerDump(['Island', 'Ponder']);
+    await waitFor(() => expect(within(libraryView()).getByRole('option', { name: 'Island' })).toBeInTheDocument());
+
+    act(() => deliverMessage(buildGameEventMessage({
+      gameId: 42, playerId: 1, ext: Event_DrawCards_ext,
+      value: create(Event_DrawCardsSchema, { number: 1, cards: [create(ServerInfo_CardSchema, { id: 101, name: 'Island' })] }),
+    })));
+    const view = within(libraryView());
+    expect(view.queryByRole('option', { name: 'Island' })).toBeNull();
+    const ponder = view.getByRole('option', { name: 'Ponder' });
+    for (const detail of [1, 2]) {
+      fireEvent.pointerDown(ponder, { button: 0, shiftKey: true });
+      fireEvent.pointerUp(ponder, { button: 0, shiftKey: true });
+      fireEvent.click(ponder, { detail, shiftKey: true });
+    }
+    fireEvent.doubleClick(ponder, { detail: 2, shiftKey: true });
+
+    const moves = findAllGameCommands(Command_MoveCard_ext);
+    expect(moves).toHaveLength(1);
+    expect(moves[0].value).toMatchObject({
+      startPlayerId: 1, startZone: 'deck', targetPlayerId: 1, targetZone: 'table',
+      cardsToMove: { card: [{ cardId: 0, faceDown: true }] }, x: -1, y: 0,
+    });
   });
 
   it('shuffles on close and drops the snapshot from the store', async () => {

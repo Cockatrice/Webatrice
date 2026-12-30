@@ -12,6 +12,7 @@ export interface GamePointerSensorOptions {
 
 export interface PointerGestureData {
   activationDistance?: number;
+  dragDisabled?: boolean;
   onRelease?: (event: PointerEvent) => void;
 }
 
@@ -42,6 +43,7 @@ export class GamePointerSensor implements SensorInstance {
   private activated = false;
   private readonly initial: Coordinates;
   private readonly distance: number;
+  private readonly dragDisabled: boolean;
   private readonly window: Window;
 
   constructor(private readonly props: SensorProps<GamePointerSensorOptions>) {
@@ -50,6 +52,7 @@ export class GamePointerSensor implements SensorInstance {
     const data = gestureData(props);
     this.initial = coordinatesOf(event);
     this.distance = data?.activationDistance ?? props.options.activationDistance;
+    this.dragDisabled = !!data?.dragDisabled;
     this.autoScrollEnabled = data?.activationDistance == null;
     this.window = (event.target as Node | null)?.ownerDocument?.defaultView ?? window;
     this.window.addEventListener('pointermove', this.handleMove);
@@ -80,6 +83,12 @@ export class GamePointerSensor implements SensorInstance {
       const dx = Math.abs(coordinates.x - this.initial.x);
       const dy = Math.abs(coordinates.y - this.initial.y);
       if (dx <= this.distance && dy <= this.distance) {
+        return;
+      }
+      // A click-only source still loses its click on leaving the box,
+      // even if the pointer returns to its starting point before release.
+      if (this.dragDisabled) {
+        this.handleCancel();
         return;
       }
       this.activated = true;

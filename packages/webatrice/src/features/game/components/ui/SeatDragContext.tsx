@@ -55,7 +55,7 @@ export function ActiveSeatDragProvider({ value, children }: ProviderProps<SeatDr
         lenderPlayerId: options.lenderPlayerId,
         cards,
         onRelease,
-        activationDistance: canDrag ? SEAT_DRAG_THRESHOLD_PX : Number.POSITIVE_INFINITY,
+        dragDisabled: !canDrag,
       });
       setNodeRef(event.currentTarget);
       listeners.onPointerDown(event);
