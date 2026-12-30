@@ -31,7 +31,7 @@ const discard = () => fireEvent.click(button('ManageSets.unsaved.discard'));
 const tab = (name: string) => screen.getByRole('tab', { name: `CardImportDialog.tab.${name}` });
 const set = (code: string) => screen.getByRole('checkbox', { name: code });
 const toggle = (code: string) => {
-  set(code).focus();
+  act(() => set(code).focus());
   fireEvent.click(set(code));
 };
 const save = () => fireEvent.click(button('ManageSets.button.save'));
@@ -98,7 +98,7 @@ describe('unsaved set changes', () => {
   it('returns to the list when the control they last used cannot take focus', async () => {
     await openSets();
     fireEvent.click(screen.getByText('LEA', { selector: '.is-code' }));
-    button('ManageSets.move.up').focus();
+    act(() => button('ManageSets.move.up').focus());
     fireEvent.click(button('ManageSets.move.up'));
     fireEvent.click(button('ManageSets.column.code')); // Moving is off while sorted.
     expect(button('ManageSets.move.up')).toBeDisabled();

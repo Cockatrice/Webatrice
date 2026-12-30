@@ -85,6 +85,13 @@ const move = (zone: Pile, cards: object[], targetZone: string, position: object,
   startPlayerId: playerId, startZone: zone, cardsToMove: { card: cards }, targetPlayerId: playerId, targetZone, ...position,
 });
 
+async function expectImmediateMoves(game: GameRequests, expected: ReturnType<typeof move>[]) {
+  expect(moves(game)).toEqual(expected);
+  // The optimistically moved cards load their images. Resolving those lookups must not send more moves.
+  await act(async () => {});
+  expect(moves(game)).toEqual(expected);
+}
+
 afterEach(() => {
   vi.mocked(usePreference).mockImplementation(((key: PreferenceKey) => PREFERENCE_DEFAULTS[key]) as typeof usePreference);
 });
@@ -94,7 +101,7 @@ describe.each([ZoneName.GRAVE, ZoneName.EXILE] as const)('own %s cards (desktop 
     const { game, select, choose } = await openPile(zone);
     select(BEAR, GATE, SHOCK);
     choose(BEAR, 'Play');
-    expect(moves(game)).toEqual([
+    await expectImmediateMoves(game, [
       move(zone, [{ cardId: SHOCK }], ZoneName.STACK, { x: -1, y: 0 }),
       move(zone, [{ cardId: GATE, tapped: true }], ZoneName.TABLE, { x: -1, y: 2 }),
       move(zone, [{ cardId: BEAR }], ZoneName.STACK, { x: -1, y: 0 }),
@@ -105,7 +112,7 @@ describe.each([ZoneName.GRAVE, ZoneName.EXILE] as const)('own %s cards (desktop 
     const { game, select, choose } = await openPile(zone);
     select(BEAR, GATE);
     choose(SHOCK, 'Play');
-    expect(moves(game)).toEqual([move(zone, [{ cardId: SHOCK }], ZoneName.STACK, { x: -1, y: 0 })]);
+    await expectImmediateMoves(game, [move(zone, [{ cardId: SHOCK }], ZoneName.STACK, { x: -1, y: 0 })]);
   });
 
   it('plays permanents straight onto the battlefield without "Play all nonlands onto the stack"', async () => {
@@ -114,7 +121,7 @@ describe.each([ZoneName.GRAVE, ZoneName.EXILE] as const)('own %s cards (desktop 
     const { game, select, choose } = await openPile(zone);
     select(BEAR, SHOCK);
     choose(BEAR, 'Play');
-    expect(moves(game)).toEqual([
+    await expectImmediateMoves(game, [
       move(zone, [{ cardId: SHOCK }], ZoneName.STACK, { x: -1, y: 0 }),
       move(zone, [{ cardId: BEAR, pt: '2/2' }], ZoneName.TABLE, { x: -1, y: 0 }),
     ]);
@@ -123,7 +130,7 @@ describe.each([ZoneName.GRAVE, ZoneName.EXILE] as const)('own %s cards (desktop 
   it('plays face down without giving the card away', async () => {
     const { game, choose } = await openPile(zone);
     choose(BEAR, 'Play Face Down');
-    expect(moves(game)).toEqual([move(zone, [{ cardId: BEAR, faceDown: true }], ZoneName.TABLE, { x: -1, y: 0 })]);
+    await expectImmediateMoves(game, [move(zone, [{ cardId: BEAR, faceDown: true }], ZoneName.TABLE, { x: -1, y: 0 })]);
   });
 
   it.each([
@@ -143,7 +150,7 @@ describe.each([ZoneName.GRAVE, ZoneName.EXILE] as const)('own %s cards (desktop 
     const { game, select, choose } = await openPile(zone);
     select(BEAR, GATE, SHOCK);
     choose(BEAR, 'Move to', 'Table');
-    expect(moves(game)).toEqual([
+    await expectImmediateMoves(game, [
       move(zone, [{ cardId: BEAR, pt: '2/2' }], ZoneName.TABLE, { x: -1, y: 0 }),
       move(zone, [{ cardId: SHOCK }], ZoneName.TABLE, { x: -1, y: 1 }),
       move(zone, [{ cardId: GATE, tapped: true }], ZoneName.TABLE, { x: -1, y: 2 }),

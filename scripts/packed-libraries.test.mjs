@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { checkPackedLibraries, libraryIdentity } from './release-checks.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -14,23 +15,28 @@ test('the packed libraries work as ESM and expose valid declarations', (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'webatrice-consumer-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const modules = join(cwd, 'node_modules');
-  const tarballs = JSON.parse(execFileSync('npm', [
-    'pack', '--json', '--offline', '--ignore-scripts', '-w', '@cockatrice/sockatrice', '-w', '@cockatrice/datatrice',
+  const libraries = ['sockatrice', 'datatrice'].map(dir =>
+    libraryIdentity(dir, JSON.parse(readFileSync(join(root, 'packages', dir, 'package.json'), 'utf8'))));
+  const packed = JSON.parse(execFileSync('npm', [
+    'pack', '--json', '--offline', '--ignore-scripts', ...libraries.flatMap(({ name }) => ['-w', name]),
   ], {
     cwd: root,
     shell: process.platform === 'win32',
     env: { ...process.env, npm_config_pack_destination: cwd, npm_config_cache: join(cwd, 'cache') },
   }));
+  checkPackedLibraries(packed, libraries);
 
   // Keep the workspace links and undeclared, hoisted packages out of the consumer.
   // React DOM and the three @types packages are dev tools for the fixtures.
   const deps = new Set(['react-dom', '@types/node', '@types/react', '@types/react-dom']);
   const imports = [];
-  for (const { name, filename } of tarballs) {
+  for (const { name, version, file } of libraries) {
     const dir = join(modules, name);
     mkdirSync(dir, { recursive: true });
-    execFileSync('tar', ['-xzf', join(cwd, filename), '--strip-components=1', '-C', dir]);
+    execFileSync('tar', ['-xzf', join(cwd, file), '--strip-components=1', '-C', dir]);
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+    assert.equal(pkg.name, name);
+    assert.equal(pkg.version, version);
     for (const dep of Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies })) deps.add(dep);
     for (const [key, target] of Object.entries(pkg.exports)) {
       for (const path of [target.types, target.import]) assert.ok(existsSync(join(dir, path)), `${name} missing ${path}`);
@@ -38,7 +44,7 @@ test('the packed libraries work as ESM and expose valid declarations', (t) => {
     }
   }
   for (const dep of deps) {
-    if (tarballs.some(({ name }) => name === dep)) continue;
+    if (libraries.some(({ name }) => name === dep)) continue;
     const dest = join(modules, dep);
     mkdirSync(dirname(dest), { recursive: true });
     symlinkSync(join(root, 'node_modules', dep), dest, 'junction');

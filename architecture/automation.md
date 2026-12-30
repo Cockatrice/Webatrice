@@ -61,6 +61,8 @@ These workflows run in `Cockatrice/Webatrice` on `master`. The versioning and pu
 
 Release [tests packed library consumers](../scripts/packed-libraries.test.mjs) before publication. The [publisher](../scripts/release.mjs) verifies provenance, publishes selected libraries to **GitHub Packages** in dependency order and checks the downloaded bytes. The app archive goes to **GitHub Releases** after any libraries in the same release succeed. See the [release guide](../.changeset/README.md#release-day) for checks and recovery.
 
+The [offline release tests](../scripts/release-checks.test.mjs) cover npm 11 and 12 JSON output. Each `npm view` lookup must identify the requested library at its registry’s `latest` version. Each `npm pack` result must match exactly one requested workspace by name, version, package ID and filename. After building both libraries, run `node --test scripts/packed-libraries.test.mjs` to check real tarballs offline with the npm version on your path.
+
 ## Deployment
 
 [Deploy](../.github/workflows/deploy.yml) runs only by manual dispatch on upstream `master`. It takes a published app tag and a target environment. The [deployment script](../scripts/deploy.py) verifies the archive and compares the public site with the SSH destination. A blank `current_sha` previews changes without uploading. Applying requires the target’s **current live SHA** from the preview. Production also requires the same release to be verified on staging. See [deployment and rollback](../.changeset/README.md#deploying-and-rolling-back).

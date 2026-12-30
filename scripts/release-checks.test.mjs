@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { checkPackedLibraries, libraryIdentity } from './release-checks.mjs';
 import { release } from './release.mjs';
 
 const script = fileURLToPath(new URL('./release-checks.mjs', import.meta.url));
@@ -111,6 +112,21 @@ const data = '@cockatrice/datatrice';
 const app = '@cockatrice/webatrice';
 const tag = name => `${name}@1.0.0`;
 const file = name => `${name.slice(1).replace('/', '-')}-1.0.0.tgz`;
+const tarball = name => ({ name, version: '1.0.0', id: tag(name), filename: file(name) });
+
+test('workspace packs require both exact libraries once, in either npm format and any order', () => {
+  const expected = ['sockatrice', 'datatrice'].map(dir =>
+    libraryIdentity(dir, { name: `@cockatrice/${dir}`, version: '1.0.0' }));
+  const a = tarball(sock);
+  const b = tarball(data);
+  checkPackedLibraries([b, a], expected);
+  checkPackedLibraries({ [data]: b, [sock]: a }, expected);
+  for (const packed of [
+    null, {}, [], [a], [a, a], [a, null], [a, b, b], [a, tarball(app)],
+    { [sock]: a }, { [sock]: a, [data]: b, [app]: tarball(app) },
+    { [sock]: b, [data]: a }, { [sock]: a, [app]: b }, { [sock]: a, [data]: null },
+  ]) assert.throws(() => checkPackedLibraries(packed, expected), /tarball/);
+});
 
 // No remote commands. Keep simulated registry, tags and releases across clean runner attempts.
 function publication(t, selected = { sockatriceReleased: 'true', datatriceReleased: 'true' }) {
@@ -121,7 +137,7 @@ function publication(t, selected = { sockatriceReleased: 'true', datatriceReleas
   const tags = new Set();
   const releases = [];
   const calls = [];
-  const state = { versions, releases, tags, calls, env };
+  const state = { versions, releases, tags, calls, env, view: result => result, pack: result => [result] };
   function execute(cmd, ...args) {
     calls.push([cmd, ...args].join(' '));
     const [action, arg, name] = args;
@@ -137,14 +153,18 @@ function publication(t, selected = { sockatriceReleased: 'true', datatriceReleas
     if (cmd === 'npm') {
       assert.ok(args.includes('--@cockatrice:registry=https://npm.pkg.github.com'));
       if (action === 'view' && state.registryError) throw state.registryError;
-      if (action === 'view') return JSON.stringify({
-        versions: versions[arg], 'dist-tags': { latest: state.latest ?? versions[arg][versions[arg].length - 1] },
-        dist: args.includes('dist') && (state.dist ?? { tarball: 'https://npm.pkg.github.com/download/example' }),
-      });
+      if (action === 'view') {
+        for (const field of ['name', 'version', 'versions', 'dist-tags', 'dist', '--json']) assert.ok(args.includes(field));
+        const latest = state.latest ?? versions[arg][versions[arg].length - 1];
+        return JSON.stringify(state.view({
+          name: arg, version: latest, versions: versions[arg], 'dist-tags': { latest },
+          dist: state.dist ?? { tarball: 'https://npm.pkg.github.com/download/example' },
+        }));
+      }
       assert.ok(args.includes('--ignore-scripts'));
       if (action === 'pack' && arg === '-w') {
         writeFileSync(`attest/${file(name)}`, name);
-        return JSON.stringify([{ id: tag(name), filename: file(name) }]);
+        return JSON.stringify(state.pack(tarball(name)));
       }
       if (action === 'pack') {
         const pkg = arg.split('@1.0.0')[0];
@@ -160,7 +180,7 @@ function publication(t, selected = { sockatriceReleased: 'true', datatriceReleas
     }
     if (cmd === 'tar') {
       if (name === 'build/version.txt') return state.build ?? 'tested';
-      return JSON.stringify({ name: arg.includes('sockatrice') ? sock : data, version: '1.0.0' });
+      return JSON.stringify(state.manifest ?? { name: arg.includes('sockatrice') ? sock : data, version: '1.0.0' });
     }
     if (cmd === 'gh') {
       if (action === 'api' && arg === '--paginate') return JSON.stringify([[], releases]);
@@ -197,6 +217,80 @@ function publication(t, selected = { sockatriceReleased: 'true', datatriceReleas
   return state;
 }
 
+test('npm 12 registry arrays and keyed packs support publication and read-only retries', t => {
+  const state = publication(t);
+  state.view = result => [result];
+  state.pack = result => ({ [result.name]: result });
+  state.attempt('pack', 'publish');
+  assert.deepEqual(state.releases.map(r => r.tag_name), [tag(sock), tag(data)]);
+  state.calls.length = 0;
+  state.attempt('pack', 'publish');
+  assert.ok(!state.calls.some(c => /npm (publish|pack -w)|git push|gh release create/.test(c)));
+});
+
+test('ambiguous or malformed registry results stop both libraries before packing or publishing', t => {
+  const state = publication(t);
+  for (const view of [
+    () => null, () => [], () => [null], r => [r, r], r => ({ ...r, [data]: r }),
+    r => ({ ...r, name: data }), r => [{ ...r, name: undefined }], r => [{ ...r, version: '1.0.0' }],
+    r => [{ ...r, versions: [r.version, null] }], r => ({ ...r, versions: [r.version, r.version] }),
+    r => [{ ...r, dist: { tarball: ' ' } }],
+  ]) {
+    state.view = view;
+    assert.throws(() => state.attempt('pack', 'publish'), /registry result|Inconsistent registry versions|registry tarball metadata/);
+  }
+  assert.ok(!state.calls.some(c => /npm (pack|publish)|git push|gh release create/.test(c)));
+});
+
+for (const npm of [11, 12]) {
+  test(`npm ${npm} checks both registry tarball URLs before packing or publishing either library`, t => {
+    const state = publication(t);
+    if (npm === 12) state.pack = result => ({ [result.name]: result });
+    let location;
+    state.view = result => {
+      result.dist.tarball = result.name === sock ? 'http://localhost:8080/pkg.tgz' : location;
+      return npm === 12 ? [result] : result;
+    };
+    for (location of [
+      'not-a-url', '/pkg.tgz', 'file:///pkg.tgz', 'https:pkg', 'https:///pkg.tgz',
+      'https://bad host/pkg.tgz', 'https://example.org:99999/pkg.tgz', 'https://example.org\\pkg.tgz',
+    ]) {
+      for (const phase of ['pack', 'publish']) {
+        assert.throws(() => state.attempt(phase), /registry tarball metadata for @cockatrice\/datatrice/);
+      }
+    }
+    assert.ok(!state.calls.some(c => /npm (pack|publish)|git push|gh release create/.test(c)));
+
+    location = 'https://cdn.example.org/path%20to/pkg.tgz?signature=a%2Bb%3D&expires=123';
+    state.attempt('pack', 'publish');
+    assert.deepEqual(state.releases.map(r => r.tag_name), [tag(sock), tag(data)]);
+  });
+}
+
+test('single-library packs reject extra results, mismatched keys and inconsistent identities', t => {
+  const state = publication(t, { sockatriceReleased: 'true' });
+  const a = tarball(sock);
+  for (const packed of [
+    null, [], [a, a], { [sock]: a, [data]: tarball(data) }, { [data]: a }, a,
+    [{ ...a, name: data }], [{ ...a, version: '0.9.0' }], { [sock]: { ...a, id: tag(data) } },
+    { [sock]: { ...a, filename: '../other.tgz' } },
+  ]) {
+    state.pack = () => packed;
+    assert.throws(() => state.attempt('pack', 'publish'), /tarball/);
+  }
+  assert.ok(!state.calls.some(c => /npm publish|git push|gh release create/.test(c)));
+});
+
+test('verified tarball manifests must match both identity fields without coercion', t => {
+  const state = publication(t, { sockatriceReleased: 'true' });
+  state.manifest = { name: [sock], version: '1.0.0' };
+  assert.throws(() => state.attempt('pack', 'publish'), /Unexpected tarball/);
+  state.versions[sock].push('1.0.0');
+  state.manifest = { name: sock, version: ['1.0.0'] };
+  assert.throws(() => state.attempt('pack', 'publish'), /Unexpected tarball/);
+  assert.ok(!state.calls.some(c => /npm publish|git push|gh release create/.test(c)));
+});
+
 test('recover a partial publication with a lost response, then make a complete retry read-only', t => {
   const state = publication(t);
   const { attempt, calls, releases } = state;
@@ -221,7 +315,7 @@ test('registry uncertainty, newer versions, unsigned bytes and byte mismatches s
   assert.throws(() => attempt('pack'), /registry unavailable/);
   state.registryError = null;
   state.dist = {};
-  assert.throws(() => attempt('pack'), /Missing registry tarball metadata/);
+  assert.throws(() => attempt('pack'), /registry tarball metadata/);
   state.dist = null;
   versions[sock] = {};
   assert.throws(() => attempt('pack'), /Missing versions/);

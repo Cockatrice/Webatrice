@@ -14,11 +14,11 @@
     },
     "golden": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/eslint-rules.mjs"],
       "outputs": []
     },
     "lint": {
-      "inputs": ["$TURBO_DEFAULT$"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/eslint-rules.mjs"],
       "outputs": []
     },
     "preview": {

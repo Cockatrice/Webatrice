@@ -6,6 +6,30 @@ export function run(command, ...args) {
 
 const git = (...args) => run('git', ...args);
 
+export function libraryIdentity(dir, pkg) {
+  const { name, version } = pkg;
+  if (pkg.private || pkg.publishConfig || name !== `@cockatrice/${dir}` || typeof version !== 'string' || !version) {
+    throw new Error(`Unexpected package in ${dir}`);
+  }
+  return { name, version, tag: `${name}@${version}`, file: `cockatrice-${dir}-${version}.tgz` };
+}
+
+// npm 11 lists tarballs. npm 12 keys workspace results by package name.
+// Validate the entire set before using any paths, independent of result order.
+export function checkPackedLibraries(packed, expected) {
+  const entries = Array.isArray(packed) ? packed.map(item => [item?.name, item]) : Object.entries(packed ?? {});
+  const byName = new Map(entries);
+  if (entries.length !== expected.length || byName.size !== expected.length) {
+    throw new Error(`Expected one tarball each for ${expected.map(pkg => pkg.name).join(', ')}`);
+  }
+  for (const { name, version, tag, file } of expected) {
+    const item = byName.get(name);
+    if (item?.name !== name || item.version !== version || item.id !== tag || item.filename !== file) {
+      throw new Error(`Unexpected tarball for ${tag}`);
+    }
+  }
+}
+
 export function checkSource({ TESTED_SHA, GITHUB_SHA }, readGit = git) {
   // workflow_run signs with the default branch SHA, which can advance during CI.
   if (TESTED_SHA !== GITHUB_SHA || TESTED_SHA !== readGit('rev-parse', 'HEAD')) {

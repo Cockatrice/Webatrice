@@ -1,5 +1,6 @@
 import { create, setExtension, toBinary } from '@bufbuild/protobuf';
 import { act, render } from '@testing-library/react';
+import { I18nextProvider } from 'react-i18next';
 import { Provider } from 'react-redux';
 import { WebClientContext } from '@cockatrice/datatrice/react';
 import { games, server } from '@cockatrice/datatrice';
@@ -7,6 +8,7 @@ import * as Data from '@cockatrice/sockatrice/generated';
 import { settingsStore, setPlaymatSettings, PlaymatMode, PlaymatFallbackBehavior } from '@app/hooks';
 import { SettingDTO } from '@app/services';
 import AppShell from '../../../../src/AppShell';
+import { testI18n } from '../../../../src/__test-utils__/renderWithProviders';
 import { clearPlaymatSyncState } from '../../../../src/features/game/hooks/playmatSyncState';
 import { connectAndLogin, getWebClient, store } from '../../helpers/setup';
 import { deliverMessage } from '../../helpers/protobuf-builders';
@@ -28,7 +30,15 @@ it('observes identical deck selections and settings while no game route is mount
   }) }));
   store.dispatch(games.Actions.playerJoined({ gameId: 42,
     playerProperties: create(Data.ServerInfo_PlayerPropertiesSchema, { playerId: 1 }) }));
-  const { unmount } = render(<Provider store={store}><WebClientContext value={getWebClient()}><AppShell /></WebClientContext></Provider>);
+  const { unmount } = render(
+    <Provider store={store}>
+      <WebClientContext value={getWebClient()}>
+        <I18nextProvider i18n={testI18n}>
+          <AppShell />
+        </I18nextProvider>
+      </WebClientContext>
+    </Provider>,
+  );
   const context = create(Data.GameEventContextSchema);
   setExtension(context, Data.Context_DeckSelect_ext, create(Data.Context_DeckSelectSchema, { deckHash: 'same-hash' }));
   const event = create(Data.GameEventSchema, { playerId: 1 });
