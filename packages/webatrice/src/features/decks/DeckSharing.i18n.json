@@ -26,9 +26,9 @@
     "public": "Public",
     "inherited": "Public (inherited)",
     "deckPublic": "This deck is visible to other users",
-    "deckInherited": "This deck is private, but a parent folder is public (inherited).",
+    "deckInherited": "This deck is visible to other users because a parent folder is public",
     "folderPublic": "This folder is visible to other users",
-    "folderInherited": "This folder is private, but a parent folder is public (inherited)."
+    "folderInherited": "This folder is visible to other users because a parent folder is public"
   },
   "DeckShareLinks": {
     "open": "Share links",

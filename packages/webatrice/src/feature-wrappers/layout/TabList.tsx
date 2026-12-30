@@ -131,10 +131,11 @@ export default function TabList({ groups, activeKey, onClose, unreadOf = () => 0
                           onClose(tab);
                         }
                       }}
-                      style={{ flex: '0 1 170px' }}
+                      style={{ flex: tab.title ? '0 1 170px' : '0 1 auto' }}
                       className={[
-                        'group relative flex h-8 min-w-[120px] max-w-[200px] select-none items-center rounded-ui-sm border text-[13px]',
+                        'group relative flex h-8 min-w-[120px] select-none items-center rounded-ui-sm border text-[13px]',
                         'transition-colors',
+                        tab.title ? 'max-w-[200px]' : 'max-w-[240px]',
                         active
                           ? 'border-border-strong bg-bg-elevated text-text-primary shadow-sm'
                           : 'border-transparent text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary',

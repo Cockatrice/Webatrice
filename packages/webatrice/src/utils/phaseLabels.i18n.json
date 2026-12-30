@@ -4,7 +4,7 @@
     "untap": {
       "short": "Untap",
       "log": "untap step",
-      "title": "Untap step (double-click: untap all)"
+      "title": "Untap step (click: untap all)"
     },
     "upkeep": {
       "short": "Upkeep",
@@ -14,7 +14,7 @@
     "draw": {
       "short": "Draw",
       "log": "draw step",
-      "title": "Draw step (double-click: draw a card)"
+      "title": "Draw step (once active, each click draws a card)"
     },
     "firstMain": {
       "short": "Main 1",

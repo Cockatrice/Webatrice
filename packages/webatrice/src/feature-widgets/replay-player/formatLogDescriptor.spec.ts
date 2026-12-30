@@ -1,12 +1,13 @@
 import i18next from 'i18next';
 import ICU from 'i18next-icu';
+import { ZoneName } from '@cockatrice/sockatrice';
 import { CardAttribute } from '@cockatrice/sockatrice/generated';
 import type { LogDescriptor } from '@cockatrice/datatrice';
 import logText from './formatLogDescriptor.i18n.json';
 import phaseText from '../../utils/phaseLabels.i18n.json';
 import { phaseLabel } from '@app/utils';
 import { formatLogDescriptor } from './formatLogDescriptor';
-import { translatedLog, p, n } from './logTranslation';
+import { translatedLog, plain, p, n } from './logTranslation';
 
 const actor = { id: 1, name: 'Alice' };
 const other = { id: 2, name: 'Bob' };
@@ -25,18 +26,40 @@ const cases: [LogDescriptor, string][] = [
     'Alice changes the PT of Bolt from 2/2 to 3/3.'],
   [{ kind: 'cardAttrChangedBulk', params: { actor, tapped: false } }, 'Alice untaps their permanents.'],
   [{ kind: 'cardCounterChanged', params: { ...card, counterId: 0, value: 1, previousValue: 3 } },
-    'Alice removes 2 counter(s) from Bolt (now 1).'],
+    'Alice removes 2 counters from Bolt (now 1).'],
+  [{ kind: 'cardCounterChanged', params: { ...card, counterId: 0, value: 1, previousValue: 0 } },
+    'Alice places 1 counter on Bolt (now 1).'],
+  [{ kind: 'cardCounterChanged', params: { ...card, counterId: 0, value: 1500, previousValue: 0 } },
+    'Alice places 1500 counters on Bolt (now 1500).'],
   [{ kind: 'counterSet', params: { actor, counterId: 0, counterName: 'life', value: 19, previousValue: 20 } },
     'Alice sets counter Life to 19 (-1).'],
   [{ kind: 'cardsDrawn', params: { actor, count: 2 } }, 'Alice draws 2 cards.'],
+  [{ kind: 'cardsDrawn', params: { actor, count: 1 } }, 'Alice draws 1 card.'],
   [{ kind: 'cardUndoneDraw', params: card }, 'Alice undoes their last draw (Bolt).'],
   [{ kind: 'undoDrawFailed', params: { actor } }, 'Alice failed to undo their last draw.'],
   [{ kind: 'zoneShuffled', params: { actor } }, 'Alice shuffles their library.'],
   [{ kind: 'cardPeeked', params: { ...card, cardId: 5 } }, 'Alice peeks at face down card #5: Bolt.'],
   [{ kind: 'cardsRevealed', params: { actor, zoneName: 'hand', target: other, mode: 'top', count: 2, lend: false } },
     'Alice reveals 2 cards from their hand to Bob.'],
+  [{ kind: 'cardsRevealed', params: { actor, zoneName: 'deck', target: null, mode: 'top', count: 1, lend: false } },
+    'Alice reveals 1 card from their library.'],
+  [{ kind: 'cardsRevealed', params: { actor, zoneName: 'table', target: other, mode: 'cards', count: 1, lend: false } },
+    'Alice reveals 1 card from play to Bob.'],
+  [{ kind: 'cardsRevealed', params: { actor, zoneName: 'grave', target: null, mode: 'cards', count: 2, lend: false } },
+    'Alice reveals 2 cards from the graveyard.'],
   [{ kind: 'zoneDumped', params: { actor, owner: other, zoneName: 'deck', count: 1 } },
     'Alice is looking at the top 1 card of Bob\'s library.'],
+  [{ kind: 'zoneDumped', params: { actor, owner: actor, zoneName: 'deck', count: 3, isReversed: false } },
+    'Alice is looking at the top 3 cards of their library.'],
+  [{ kind: 'zoneDumped', params: { actor, owner: actor, zoneName: 'deck', count: 3, isReversed: true } },
+    'Alice is looking at the bottom 3 cards of their library.'],
+  [{ kind: 'zoneDumped', params: { actor, owner: other, zoneName: 'deck', count: 1, isReversed: true } },
+    'Alice is looking at the bottom 1 card of Bob\'s library.'],
+  [{ kind: 'zoneDumped', params: { actor, owner: other, zoneName: 'sb', count: -1 } }, 'Alice is looking at Bob\'s sideboard.'],
+  [{ kind: 'cardMoved', params: {
+    ...card, sourceOwner: actor, targetOwner: actor, startZone: 'sb', targetZone: 'hand',
+    position: 0, targetPosition: 0, sourceCount: 2, targetCount: 1, faceDown: false,
+  } }, 'Alice moves Bolt from sideboard to their hand.'],
   [{ kind: 'zonePropertiesChanged', params: { actor, zoneName: 'deck', reveal: true, look: false } },
     'Alice is now keeping the top card of their library revealed.'],
   [{ kind: 'activePhaseSet', params: { phase: 3 } }, 'It is now the first main phase.'],
@@ -89,10 +112,54 @@ describe('translated game-log descriptors', () => {
     const instance = await translator();
     instance.addResource('en', 'translation', 'sentence', '{value}: {actor}, {actor}.');
     const name = '<b>Alice</b>\uE0000\uE001';
-    const result = translatedLog(instance.t, 'sentence', { actor: p(name), value: n(19) });
+    const result = translatedLog(instance.t, 'sentence', { actor: p(name), value: 19 });
     expect(result.text).toBe(`19: ${name}, ${name}.`);
     expect(result.segments.filter(segment => segment.kind === 'player')).toEqual([p(name), p(name)]);
-    expect(result.segments[0]).toEqual(n(19));
+    expect(result.segments[0]).toEqual(n('19'));
+  });
+
+  it.each(Object.values(ZoneName))('has a name for the zone %s wherever a line mentions one', async (zoneName) => {
+    const instance = await translator();
+    const lines: LogDescriptor[] = [
+      { kind: 'zonePropertiesChanged', params: { actor, zoneName, reveal: true, look: false } },
+      { kind: 'zoneDumped', params: { actor, owner: other, zoneName, count: -1 } },
+      { kind: 'cardMoved', params: {
+        ...card, sourceOwner: actor, targetOwner: actor, startZone: zoneName, targetZone: zoneName,
+        position: 1, targetPosition: 1, sourceCount: 5, targetCount: 5, faceDown: false,
+      } },
+    ];
+    for (const line of lines) {
+      expect(formatLogDescriptor(line, instance.t).text).not.toMatch(/custom zone|GameLog/);
+    }
+  });
+
+  it.each([
+    ['hand', 'from their hand', 'from Bob\'s hand'],
+    ['grave', 'from their graveyard', 'from Bob\'s graveyard'],
+    ['sb', 'from sideboard', 'from Bob\'s sideboard'],
+  ])('says whose %s a card came from', async (startZone, own, others) => {
+    const instance = await translator();
+    const from = (sourceOwner: typeof actor) => formatLogDescriptor({ kind: 'cardMoved', params: {
+      ...card, sourceOwner, targetOwner: sourceOwner, startZone, targetZone: 'rfg',
+      position: 0, targetPosition: 0, sourceCount: 2, targetCount: 1, faceDown: false,
+    } }, instance.t).text;
+    expect(from(actor)).toBe(`Alice exiles Bolt ${own}.`);
+    expect(from(other)).toBe(`Alice exiles Bolt ${others}.`);
+  });
+
+  it.each(['constructor', 'toString', '__proto__'])('shows a counter or zone called %s by that name', async (name) => {
+    const instance = await translator();
+    const text = (descriptor: LogDescriptor) => formatLogDescriptor(descriptor, instance.t).text;
+    expect(text({ kind: 'counterSet', params: { actor, counterId: 9, counterName: name, value: 2, previousValue: 1 } }))
+      .toBe(`Alice sets counter ${name} to 2 (+1).`);
+    expect(text({ kind: 'zoneDumped', params: { actor, owner: actor, zoneName: name, count: -1 } }))
+      .toBe(`Alice is looking at custom zone '${name}'.`);
+    expect(text({ kind: 'zoneDumped', params: { actor, owner: other, zoneName: name, count: -1 } }))
+      .toBe(`Alice is looking at Bob's custom zone '${name}'.`);
+    expect(text({ kind: 'cardMoved', params: {
+      ...card, sourceOwner: actor, targetOwner: actor, startZone: name, targetZone: 'hand',
+      position: 0, targetPosition: 0, sourceCount: 2, targetCount: 1, faceDown: false,
+    } })).toBe(`Alice moves Bolt from custom zone '${name}' to their hand.`);
   });
 
   it('localizes counter and fallback labels while keeping real card names hoverable', async () => {
@@ -104,5 +171,25 @@ describe('translated game-log descriptors', () => {
     const result = formatLogDescriptor({ kind: 'cardDestroyed', params: { actor: { id: 9 }, cardName: 'Bolt' } }, instance.t);
     expect(result.text).toBe('Joueur 9 détruit Bolt.');
     expect(result.segments.find(segment => segment.kind === 'card')).toEqual({ kind: 'card', text: 'Bolt' });
+  });
+
+  it('lets a language choose its own plural and keeps players, cards and numbers styled', async () => {
+    const instance = await translator();
+    instance.addResourceBundle('fr', 'translation', { GameLog: {
+      cardsDrawn: { message: '{actor} pioche {count, plural, one {# carte} other {# cartes}}.' },
+      cardCounterChanged: { add: '{delta, plural, =1 {1 marqueur} other {# marqueurs}} sur {card} pour {actor} (total : {value}).' },
+    } });
+    await instance.changeLanguage('fr');
+    const draw = (count: number) => formatLogDescriptor({ kind: 'cardsDrawn', params: { actor, count } }, instance.t);
+    expect(draw(0).text).toBe('Alice pioche 0 carte.');
+    expect(draw(2).segments).toEqual([p('Alice'), plain(' pioche '), n('2'), plain(' cartes.')]);
+    expect(draw(1000).segments[2]).toEqual(n('1\u202f000'));
+    const add = formatLogDescriptor({ kind: 'cardCounterChanged', params: {
+      actor: { id: 1, name: 'Player 7' }, cardName: 'Borrowing 100,000 Arrows', counterId: 0, value: -1, previousValue: -2,
+    } }, instance.t);
+    expect(add.segments).toEqual([
+      n('1'), plain(' marqueur sur '), { kind: 'card', text: 'Borrowing 100,000 Arrows' }, plain(' pour '), p('Player 7'),
+      plain(' (total : '), n('-1'), plain(').'),
+    ]);
   });
 });

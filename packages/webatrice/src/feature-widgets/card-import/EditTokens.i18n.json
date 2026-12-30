@@ -27,7 +27,7 @@
     },
     "validation": {
       "tooLong": "At most {max} characters",
-      "conflict": "The chosen name conflicts with an existing card or token. Make sure to enable the 'Token' set in the \"Manage sets\" dialog to display them correctly."
+      "conflict": "A card or token with this name already exists. Choose another name."
     },
     "unsaved": {
       "title": "Discard unsaved changes?",

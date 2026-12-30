@@ -248,7 +248,7 @@ export function DeckGridToolbar({
             label={t('DeckGridToolbar.format')}
             value={filters.format ?? ANY}
             onChange={(v) => setFilters({ format: v || null })}
-            className="w-40"
+            className="min-w-40"
             options={[
               { value: ANY, label: t('DeckGridToolbar.anyFormat') },
               ...options.formats.map((f) => ({ value: f, label: formatDisplayLabel(f, t) })),
@@ -258,7 +258,7 @@ export function DeckGridToolbar({
             label={t('DeckGridToolbar.bracket')}
             value={filters.bracket != null ? String(filters.bracket) : ANY}
             onChange={(v) => setFilters({ bracket: v ? Number(v) : null })}
-            className="w-40"
+            className="min-w-40"
             options={[
               { value: ANY, label: t('DeckGridToolbar.anyBracket') },
               ...options.brackets.map((b) => ({ value: String(b), label: t('DeckGridToolbar.bracketOption', { level: b }) })),
@@ -281,7 +281,7 @@ export function DeckGridToolbar({
             value={grid.sort}
             onChange={grid.setSort}
             icon={<ArrowDownUp size={14} />}
-            className="w-40"
+            className="min-w-40"
             options={DECK_GRID_SORTS.map((s) => ({ value: s, label: t(SORT_KEYS[s]) }))}
           />
           <Segmented<DeckListViewMode>

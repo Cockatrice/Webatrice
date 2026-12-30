@@ -27,6 +27,12 @@ const SECTION_BLURB_KEYS: Record<SettingsSectionId, string> = {
   [SettingsSectionId.Shortcuts]: 'Settings.blurb.shortcuts',
 };
 
+// These sections also hold things the player made, which a restore deletes.
+const RESTORE_MESSAGE_KEYS: Partial<Record<SettingsSectionId, string>> = {
+  [SettingsSectionId.Appearance]: 'Settings.restoreDefaultsConfirm.appearanceMessage',
+  [SettingsSectionId.Chat]: 'Settings.restoreDefaultsConfirm.chatMessage',
+};
+
 interface SettingsProps {
   sections?: readonly SettingsSection[];
 }
@@ -157,7 +163,7 @@ const Settings = ({ sections = settingsSections }: SettingsProps) => {
                           type="button"
                           onClick={() => jump(section.id, group.id)}
                           className={cx(
-                            'h-7 truncate rounded-ui-sm px-2 text-left text-[12px] text-text-muted',
+                            'rounded-ui-sm px-2 py-1.5 text-left text-[12px] leading-4 text-text-muted',
                             'hover:bg-bg-elevated hover:text-text-primary',
                             focusRing,
                           )}
@@ -237,7 +243,7 @@ function SectionBlock({ entry, query, children }: SectionBlockProps) {
             size="sm"
             label={t('Settings.restoreSection', { section: title })}
             title={t('Settings.restoreDefaultsConfirm.title', { section: title })}
-            message={t('Settings.restoreDefaultsConfirm.message', { section: title })}
+            message={t(RESTORE_MESSAGE_KEYS[section.id] ?? 'Settings.restoreDefaultsConfirm.message', { section: title })}
           />
         </span>
       </div>

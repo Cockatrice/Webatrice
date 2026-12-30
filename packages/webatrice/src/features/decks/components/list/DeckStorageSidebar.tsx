@@ -114,7 +114,7 @@ export function DeckStorageSidebar({
   return (
     <aside className="flex min-h-0 w-[248px] shrink-0 flex-col overflow-y-auto border-r border-border-subtle bg-bg-surface p-pad">
       <h1 className="sr-only">{t('Decks.list.title')}</h1>
-      <div className="flex gap-2 border-b border-border-subtle pb-4">
+      <div className="flex flex-wrap gap-2 border-b border-border-subtle pb-4">
         <Button variant="primary" className="flex-1 !px-3" icon={<Plus size={15} />} onClick={onCreate} disabled={!isConnected}>
           {t('Decks.list.newDeck')}
         </Button>

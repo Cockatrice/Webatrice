@@ -3,6 +3,7 @@ import { makeCard } from '@cockatrice/datatrice/testing';
 
 import { PREFERENCE_DEFAULTS } from '@app/types';
 import { createMockWebClient } from '../../__test-utils__';
+import { testI18n } from '../../__test-utils__/renderWithProviders';
 import { renderGameView } from './__test-utils__/renderGameView';
 import { usePreferences } from '../../hooks/useSettings';
 import Game from './Game';
@@ -49,6 +50,20 @@ describe('Game board arrangement', () => {
     expect(screen.getByRole('img', { name: 'Hand, 2 cards' })).toBeInTheDocument();
     expect(within(tray).getByRole('button', { name: 'Hand — 2 cards' })).toBeEnabled();
     expect(setProperty).toHaveBeenCalledWith('--tray-card-height', expect.stringMatching(/px$/));
+  });
+
+  it('shows a shortened library name in the tray, and says it in full on every player\'s pile', async () => {
+    testI18n.addResource('en-US', 'translation', 'ZoneStack.library', 'Lib');
+    try {
+      await renderBoard();
+      const library = within(screen.getByTestId('board-tray')).getByRole('button', { name: 'Library, 12 cards' });
+      expect(library).toHaveAttribute('title', 'Library, 12 cards');
+      expect(library).toHaveTextContent('Lib12');
+      expect(screen.getByRole('img', { name: /^Library, / })).toHaveAttribute('title', expect.stringMatching(/^Library, /));
+      expect(screen.queryByTitle(/^Lib,/)).not.toBeInTheDocument();
+    } finally {
+      testI18n.addResource('en-US', 'translation', 'ZoneStack.library', 'Library');
+    }
   });
 
   it('runs the labelled tray actions through the seat commands and prints their bindings', async () => {

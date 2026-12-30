@@ -325,10 +325,13 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ steps.playwright.outputs.version }}
 
-      # The runner image already has what Chromium and Firefox need. WebKit also
-      # needs system packages from Ubuntu's mirrors.
+      # The runner image already has what Chromium and Firefox need.
+      - name: Install WebKit's system packages
+        if: matrix.browser == 'webkit'
+        uses: ./.github/actions/webkit-packages
+
       - name: Install Playwright browser
-        run: npx playwright install ${{ matrix.browser == 'webkit' && '--with-deps' || '' }} ${{ matrix.browser }}
+        run: npx playwright install ${{ matrix.browser }}
 
       - name: Build libraries
         uses: ./.github/actions/build-libraries
@@ -412,6 +415,24 @@ jobs:
         if: steps.browsers.outputs.cache-hit != 'true'
         timeout-minutes: 5
         run: npx playwright install ${{ matrix.browser }}
+
+  # The runner image changes about weekly, whatever was merged, so check on every
+  # merge that reuses a pass. This takes seconds when the cache already exists.
+  warm-webkit-packages:
+    name: Warm WebKit packages
+    needs: [changes]
+    if: needs.changes.outputs.tested == 'true'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Cache WebKit's system packages
+        timeout-minutes: 8
+        uses: ./.github/actions/webkit-packages
+        with:
+          install: 'false'
 
   ci-success:
     name: CI Success

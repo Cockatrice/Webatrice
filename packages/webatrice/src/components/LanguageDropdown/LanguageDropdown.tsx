@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useLanguagePreference } from '@app/hooks';
 import { Language, LanguageCountry, LanguageNative } from '@app/types';
+import { LANGUAGE_NOTE_KEYS, languageNote } from '@app/utils';
 
 import { Flag, FlagPicker } from '../FlagPicker/FlagPicker';
 
@@ -12,11 +13,12 @@ const LanguageDropdown = () => {
   const options = Object.values(Language).map((language) => {
     const country = LanguageCountry[language];
     const nativeName = LanguageNative[language];
+    const note = languageNote(language);
     const translatedName = t(`Common.languages.${language}`);
     return {
       value: language,
       label: nativeName === translatedName ? nativeName : `${nativeName} (${translatedName})`,
-      note: __INCOMPLETE_LANGUAGES__.includes(language) ? t('Common.languageIncomplete') : undefined,
+      note: note && t(LANGUAGE_NOTE_KEYS[note]),
       // Toki Pona has no country, so its code stands in for the flag.
       flag: country
         ? <Flag country={country} />

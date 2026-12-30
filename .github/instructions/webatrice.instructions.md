@@ -142,11 +142,13 @@ The root `prepare` script and the app’s `predev` and `prebuild` scripts run [p
 
 `src/i18n-default.json` is generated. **Never edit it directly.** Edit the co-located `*.i18n.json` files and run `npm run -w @cockatrice/webatrice translate` from the repository root to regenerate the catalog. Namespace your keys to avoid collisions at build time.
 
-The language picker and Settings mark a language "Partly in English" while its shipped file lacks any text in the catalog. [incomplete-languages.mjs](../../packages/webatrice/scripts/incomplete-languages.mjs) works this out when Vite starts, so there is no list to update. Restart the dev server to see a change.
+The language picker and Settings mark a language "Partly in English" while its shipped file lacks any text in the catalog, and "Includes AI translations" while it has any from `ai-translations`. [incomplete-languages.mjs](../../packages/webatrice/scripts/incomplete-languages.mjs) and [shipped-locales.mjs](../../packages/webatrice/scripts/shipped-locales.mjs) work this out when Vite starts, so there is no list to update. Restart the dev server to see a change.
 
 **Desktop's translations.** The build and dev server fill the gaps in each `public/locales` file with [desktop Cockatrice's translations](../../packages/webatrice/desktop-translations/) of the same English ([shipped-locales.mjs](../../packages/webatrice/scripts/shipped-locales.mjs)). Our own Transifex translations always win. A desktop one stops being used as soon as our English for that key changes. The app requests each language file by a version made from its content (`__LOCALE_VERSIONS__`), and the service worker preloads those same URLs.
 
 To pick up newer desktop translations or match new texts, run `node scripts/import-desktop-translations.mjs master` in `packages/webatrice`. Leave out `master` to reuse the commit recorded in `source.json`. The script lists each new match with its desktop context. The same English can mean something else there ("Host" is a server address), so check the short ones. Then read the changed lines in the language files, because some desktop translations are wrong even when the English matches. Add anything that doesn't fit to `rules.json` with a reason and run it again. Excluded texts stay in English. If you rename a key, rename it in `rules.json` too; a test names any rule that matches nothing. An import that fails changes no files. Never edit the language files by hand.
+
+**AI translations.** Texts that neither Transifex nor desktop covers can come from [ai-translations](../../packages/webatrice/ai-translations/README.md). Its README says how they were made and how to add a batch. A later translation on Transifex or desktop replaces them without any edit there.
 
 ## Initialization order
 

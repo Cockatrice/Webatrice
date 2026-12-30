@@ -40,7 +40,7 @@
       "topFolder": "Top level",
       "cards": "{count, plural, one {# card} other {# cards}}",
       "unknown": "{count, plural, one {# unknown card} other {# unknown cards}}",
-      "onServer": "Already on server",
+      "onServer": "Name already taken",
       "destination": "Put them in this folder (subfolders are kept)",
       "publicWarning": "Other players can see and download decks you import into these public folders. Choose another destination to keep them private.",
       "confirmPublic": "Make the imported decks in these folders public",
@@ -62,8 +62,8 @@
     "problem": {
       "unreadable": "Couldn't read this file",
       "empty": "No cards in this file",
-      "tooLarge": "Too large for the server (over 2 MB)",
-      "exists": "skipped, already on the server",
+      "tooLarge": "Too large to import (over 2 MB)",
+      "exists": "skipped, name already taken in the folder",
       "pathTooLong": "skipped, folder path too long for the server"
     },
     "failure": {
@@ -85,7 +85,7 @@
       "cancelled": "Stopped: {count, plural, one {# deck was} other {# decks were}} not imported.",
       "unknown": "Some cards weren't recognised and were imported with a warning. Open these decks to fix them: {names}",
       "renamed": "Decks whose names were already taken were imported with a number after the name.",
-      "again": "Run the import again to finish: decks that are already on the server are skipped.",
+      "again": "Run the import again to finish. \"Skip it\" leaves out decks whose names are already taken in their folder; \"Keep both\" imports them again with a number after the name.",
       "more": "Import more",
       "done": "Done",
       "skippedGroup": "{count, plural, one {# deck} other {# decks}}: {reason}",

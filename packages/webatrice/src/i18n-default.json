@@ -283,6 +283,8 @@
     },
     "languagePicker": "Language",
     "languageIncomplete": "Partly in English",
+    "languageAi": "Includes AI translations",
+    "languageIncompleteAndAi": "Partly in English, includes AI translations",
     "languages": {
       "en_US": "English - US",
       "de": "German",
@@ -617,7 +619,7 @@
       "browseFiles": "Browse files…"
     },
     "message": {
-      "importSummary": "Imported {cards} cards across {sets} sets ({tokens} tokens, {formats} formats).",
+      "importSummary": "Found {cards} cards across {sets} sets ({tokens} tokens, {formats} formats).",
       "dropzone": "Drop cards.xml, tokens.xml, spoiler.xml or custom set files here",
       "oracleHelp": "Desktop Cockatrice keeps these files in its data folder:",
       "acceptedFiles": "Accepted: {files}",
@@ -686,7 +688,7 @@
     },
     "validation": {
       "tooLong": "At most {max} characters",
-      "conflict": "The chosen name conflicts with an existing card or token. Make sure to enable the 'Token' set in the \"Manage sets\" dialog to display them correctly."
+      "conflict": "A card or token with this name already exists. Choose another name."
     },
     "unsaved": {
       "title": "Discard unsaved changes?",
@@ -869,7 +871,7 @@
       "userName": "User name",
       "reason": "Warning",
       "redact": "Redact all messages from this user in all rooms",
-      "withLevel": "{warning} (IL {level})",
+      "withLevel": "{warning} (level {level})",
       "errorBlankName": "User name to send a warning to can not be blank, please specify a user to warn.",
       "errorBlankReason": "Warning to use can not be blank, please select a valid warning to send."
     },
@@ -897,7 +899,7 @@
       "title": "Ban History",
       "banTime": "Ban Time",
       "moderator": "Moderator",
-      "banLength": "Ban Length",
+      "banLength": "Minutes (0 = Permanent)",
       "banReason": "Ban Reason",
       "visibleReason": "Visible Reason",
       "empty": "User has never been banned.",
@@ -1041,16 +1043,15 @@
       "untap": "{actor} untaps their permanents."
     },
     "cardCounterChanged": {
-      "add": "{actor} places {delta} counter(s) on {card} (now {value}).",
-      "remove": "{actor} removes {delta} counter(s) from {card} (now {value}).",
+      "add": "{actor} places {delta} {delta, plural, one {counter} other {counters}} on {card} (now {value}).",
+      "remove": "{actor} removes {delta} {delta, plural, one {counter} other {counters}} from {card} (now {value}).",
       "set": "{actor} sets counters on {card} to {value}."
     },
     "counterSet": {
       "message": "{actor} sets counter {displayName} to {value} ({delta})."
     },
     "cardsDrawn": {
-      "one": "{actor} draws {count} card.",
-      "many": "{actor} draws {count} cards."
+      "message": "{actor} draws {count, plural, one {# card} other {# cards}}."
     },
     "cardUndoneDraw": {
       "named": "{actor} undoes their last draw ({card}).",
@@ -1071,18 +1072,16 @@
       "lendTarget": "{actor} lends {zone} to {target}.",
       "zoneTarget": "{actor} reveals {zone} to {target}.",
       "zone": "{actor} reveals {zone}.",
-      "oneTarget": "{actor} reveals {count} card from {zone} to {target}.",
-      "manyTarget": "{actor} reveals {count} cards from {zone} to {target}.",
-      "one": "{actor} reveals {count} card from {zone}.",
-      "many": "{actor} reveals {count} cards from {zone}.",
-      "cardsTarget": "{actor} reveals {count} card(s) from {fromLabel} to {target}.",
-      "cards": "{actor} reveals {count} card(s) from {fromLabel}."
+      "cardsTarget": "{actor} reveals {count, plural, one {# card} other {# cards}} from {zone} to {target}.",
+      "cards": "{actor} reveals {count, plural, one {# card} other {# cards}} from {zone}."
     },
     "zoneDumped": {
       "own": "{actor} is looking at {zoneLabel}.",
       "other": "{actor} is looking at {owner}''s {zone}.",
-      "topOwn": "{actor} is looking at the top {count} {noun} of {zoneLabel}.",
-      "topOther": "{actor} is looking at the top {count} {noun} of {owner}''s {zone}."
+      "topOwn": "{actor} is looking at the top {count, plural, one {# card} other {# cards}} of {zoneLabel}.",
+      "topOther": "{actor} is looking at the top {count, plural, one {# card} other {# cards}} of {owner}''s {zone}.",
+      "bottomOwn": "{actor} is looking at the bottom {count, plural, one {# card} other {# cards}} of {zoneLabel}.",
+      "bottomOther": "{actor} is looking at the bottom {count, plural, one {# card} other {# cards}} of {owner}''s {zone}."
     },
     "zonePropertiesChanged": {
       "reveal": "{actor} is now keeping the top card of {zone} revealed.",
@@ -1158,9 +1157,7 @@
       "number": "Player {id}"
     },
     "card": {
-      "unknown": "a card",
-      "one": "card",
-      "many": "cards"
+      "unknown": "a card"
     },
     "faceDown": " face down",
     "zone": {
@@ -1215,10 +1212,19 @@
     "source": {
       "custom": " from custom zone ''{zone}''",
       "battlefield": " from play",
-      "graveyard": " from their graveyard",
+      "graveyard": {
+        "own": " from their graveyard",
+        "other": " from {owner}''s graveyard"
+      },
       "exile": " from exile",
-      "hand": " from their hand",
-      "sideboard": " from sideboard",
+      "hand": {
+        "own": " from their hand",
+        "other": " from {owner}''s hand"
+      },
+      "sideboard": {
+        "own": " from sideboard",
+        "other": " from {owner}''s sideboard"
+      },
       "stack": " from the stack",
       "library": {
         "top": {
@@ -1259,7 +1265,7 @@
   },
   "ShortcutsTab": {
     "title": "Keyboard Shortcuts",
-    "description": "Customize keyboard shortcuts. Click a row to record a new key combination. Multiple combinations per action are supported.",
+    "description": "Customize keyboard shortcuts. Click the pencil beside an action to record a new key combination. Multiple combinations per action are supported.",
     "search": "Search shortcuts",
     "noResults": "No shortcuts match your search.",
     "edit": "Edit shortcut",
@@ -1320,7 +1326,7 @@
       "game.closeRecentView": "Close most recent view",
       "game.flipCoin": "Flip coin",
       "game.doesntUntap": "Toggle \"doesn't untap\"",
-      "game.flipCard": "Flip card face-down",
+      "game.flipCard": "Turn card over",
       "game.unattachCard": "Unattach card",
       "game.cloneCard": "Clone card",
       "game.revealSelectedToAll": "Reveal selected cards to all players",
@@ -1646,11 +1652,11 @@
       "changeAvatar": "Change Avatar"
     },
     "buddies": {
-      "online": "Buddies Online: ?/{total}",
+      "online": "Buddies: {total}",
       "add": "Add to Buddies"
     },
     "ignored": {
-      "online": "Ignored Users Online: ?/{total}",
+      "online": "Ignored Users: {total}",
       "add": "Add to Ignore"
     },
     "details": {
@@ -1933,9 +1939,9 @@
     "public": "Public",
     "inherited": "Public (inherited)",
     "deckPublic": "This deck is visible to other users",
-    "deckInherited": "This deck is private, but a parent folder is public (inherited).",
+    "deckInherited": "This deck is visible to other users because a parent folder is public",
     "folderPublic": "This folder is visible to other users",
-    "folderInherited": "This folder is private, but a parent folder is public (inherited)."
+    "folderInherited": "This folder is visible to other users because a parent folder is public"
   },
   "DeckShareLinks": {
     "open": "Share links",
@@ -2064,9 +2070,9 @@
       "to": "to",
       "rarity": "Rarity",
       "subtype": "Subtype",
-      "subtypePlaceholder": "e.g. Elemental, or \"Human Warrior\" for both",
+      "subtypePlaceholder": "e.g. Elemental or Human Warrior",
       "oracle": "Oracle text contains",
-      "oraclePlaceholder": "e.g. \"draw a card\""
+      "oraclePlaceholder": "e.g. draw a card"
     },
     "color": {
       "W": "White",
@@ -2305,7 +2311,7 @@
     "editTags": "Edit tags",
     "bannerCard": "Banner card…",
     "playmat": "Playmat…",
-    "bracketHint": "Last bracket estimate; see Deck stats",
+    "bracketHint": "Last bracket estimate",
     "resetLayout": "Reset layout"
   },
   "DeckHistory": {
@@ -2570,8 +2576,8 @@
     "saveFailed": "Could not save this deck. Please try again.",
     "editorHasChanges": "This deck is open in the deck editor with unsaved changes. Save or discard them there first, then try again.",
     "howItWorks": "Saving uploads the deck again over the same deck on the server.",
-    "changedElsewhere": "This deck changed on the server since it was loaded. The latest version is shown now; check it and save again.",
-    "lastSaveFailed": "The last change saved from storage did not reach the server. Save again to retry, or discard it.",
+    "changedElsewhere": "This deck changed on the server, so this save was cancelled. Check the deck and make your change again if needed.",
+    "lastSaveFailed": "The server did not confirm your last change. Retry, or discard it.",
     "discard": "Discard",
     "retry": "Retry"
   },
@@ -2601,7 +2607,7 @@
       },
       "cockatrice": {
         "label": "Cockatrice (.cod)",
-        "description": "XML deck file for Cockatrice — preserves everything."
+        "description": "XML deck file for Cockatrice. Keeps everything except the details of the bracket estimate."
       }
     }
   },
@@ -2705,7 +2711,7 @@
       "topFolder": "Top level",
       "cards": "{count, plural, one {# card} other {# cards}}",
       "unknown": "{count, plural, one {# unknown card} other {# unknown cards}}",
-      "onServer": "Already on server",
+      "onServer": "Name already taken",
       "destination": "Put them in this folder (subfolders are kept)",
       "publicWarning": "Other players can see and download decks you import into these public folders. Choose another destination to keep them private.",
       "confirmPublic": "Make the imported decks in these folders public",
@@ -2727,8 +2733,8 @@
     "problem": {
       "unreadable": "Couldn't read this file",
       "empty": "No cards in this file",
-      "tooLarge": "Too large for the server (over 2 MB)",
-      "exists": "skipped, already on the server",
+      "tooLarge": "Too large to import (over 2 MB)",
+      "exists": "skipped, name already taken in the folder",
       "pathTooLong": "skipped, folder path too long for the server"
     },
     "failure": {
@@ -2750,7 +2756,7 @@
       "cancelled": "Stopped: {count, plural, one {# deck was} other {# decks were}} not imported.",
       "unknown": "Some cards weren't recognised and were imported with a warning. Open these decks to fix them: {names}",
       "renamed": "Decks whose names were already taken were imported with a number after the name.",
-      "again": "Run the import again to finish: decks that are already on the server are skipped.",
+      "again": "Run the import again to finish. \"Skip it\" leaves out decks whose names are already taken in their folder; \"Keep both\" imports them again with a number after the name.",
       "more": "Import more",
       "done": "Done",
       "skippedGroup": "{count, plural, one {# deck} other {# decks}}: {reason}",
@@ -2848,7 +2854,7 @@
     },
     "toast": {
       "kicked": "You were kicked from the game",
-      "closed": "The game was closed by the host"
+      "closed": "The game was closed"
     }
   },
   "GameErrorBoundary": {
@@ -3476,7 +3482,8 @@
       "topLibrary": "View top cards of library",
       "bottomLibrary": "View bottom cards of library",
       "action": "View",
-      "revealTop": "Reveal top cards of library"
+      "revealTop": "Reveal top cards of library",
+      "revealAction": "Reveal"
     },
     "playerCounter": {
       "title": "Set counter",
@@ -4181,7 +4188,7 @@
     },
     "watching": {
       "label": "{count} watching",
-      "none": "None",
+      "none": "Not allowed",
       "chat": "chat",
       "hands": "hands"
     },
@@ -4507,8 +4514,10 @@
     "restoreDefaultsConfirm": {
       "title": "Restore {section} defaults?",
       "message": "Every {section} setting goes back to its default. This cannot be undone.",
+      "appearanceMessage": "Every {section} setting goes back to its default, and your playmat collection and zone backgrounds are deleted. This cannot be undone.",
+      "chatMessage": "Every {section} setting goes back to its default, and your message macros and alert words are deleted. This cannot be undone.",
       "allTitle": "Restore all defaults?",
-      "allMessage": "Every setting goes back to its default. Picture download URLs and keyboard shortcuts stay as they are. This cannot be undone.",
+      "allMessage": "Every setting goes back to its default, and your playmat collection, zone backgrounds, message macros and alert words are deleted. Picture download URLs and keyboard shortcuts stay as they are. This cannot be undone.",
       "cancel": "Cancel"
     },
     "section": {
@@ -4913,7 +4922,7 @@
     },
     "playToStack": {
       "label": "Play all nonlands onto the stack (not the battlefield) by default",
-      "description": "When off, double-clicking a permanent in your hand puts it straight onto the battlefield. Instants and sorceries still go to the stack."
+      "description": "When off, playing a permanent from your hand puts it straight onto the battlefield. Instants and sorceries still go to the stack."
     },
     "doNotDeleteArrowsInSubPhases": {
       "label": "Do not delete arrows inside of subphases",
@@ -5046,11 +5055,11 @@
     },
     "shutdown": {
       "title": "Scheduled server shutdown",
-      "message": "The server is going to be restarted in {countdown}.\nAll running games will be lost.\nReason for shutdown: {reason}"
+      "message": "The server is going to shut down in {countdown}.\nAll running games will be lost.\nReason for shutdown: {reason}"
     },
     "unknown": {
       "title": "Unknown Event",
-      "message": "The server has sent you a message that your client does not understand.\nThis message might mean there is a new version of Cockatrice available or this server is running a custom or pre-release version.\n\nTo update your client, reload this page."
+      "message": "The server has sent you a message that your client does not understand.\nThis message might mean there is a new version of Webatrice available or this server is running a custom or pre-release version.\n\nTo update your client, reload this page."
     },
     "idle": {
       "title": "Idle Timeout",
@@ -5163,7 +5172,7 @@
     "untap": {
       "short": "Untap",
       "log": "untap step",
-      "title": "Untap step (double-click: untap all)"
+      "title": "Untap step (click: untap all)"
     },
     "upkeep": {
       "short": "Upkeep",
@@ -5173,7 +5182,7 @@
     "draw": {
       "short": "Draw",
       "log": "draw step",
-      "title": "Draw step (double-click: draw a card)"
+      "title": "Draw step (once active, each click draws a card)"
     },
     "firstMain": {
       "short": "Main 1",

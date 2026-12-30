@@ -1,7 +1,7 @@
 {
   "ShortcutsTab": {
     "title": "Keyboard Shortcuts",
-    "description": "Customize keyboard shortcuts. Click a row to record a new key combination. Multiple combinations per action are supported.",
+    "description": "Customize keyboard shortcuts. Click the pencil beside an action to record a new key combination. Multiple combinations per action are supported.",
     "search": "Search shortcuts",
     "noResults": "No shortcuts match your search.",
     "edit": "Edit shortcut",
@@ -62,7 +62,7 @@
       "game.closeRecentView": "Close most recent view",
       "game.flipCoin": "Flip coin",
       "game.doesntUntap": "Toggle \"doesn't untap\"",
-      "game.flipCard": "Flip card face-down",
+      "game.flipCard": "Turn card over",
       "game.unattachCard": "Unattach card",
       "game.cloneCard": "Clone card",
       "game.revealSelectedToAll": "Reveal selected cards to all players",

@@ -4,12 +4,20 @@ import type { LogSegment } from '@cockatrice/datatrice';
 export interface FormattedLog { text: string; segments: LogSegment[] }
 export const plain = (text: string): LogSegment => ({ text, kind: 'plain' });
 export const p = (text: string): LogSegment => ({ text, kind: 'player' });
-export const n = (value: number | string): LogSegment => ({ text: String(value), kind: 'number' });
+export const n = (text: string): LogSegment => ({ text, kind: 'number' });
 
-export function translatedLog(t: TFunction, key: string, values: Record<string, string | LogSegment> = {}): FormattedLog {
-  const tokens = Object.values(values).map(value => typeof value === 'string' ? plain(value) : value);
-  const placeholders = Object.fromEntries(Object.keys(values).map((name, index) => [name, `\uE000${index}\uE001`]));
-  const translated = t(key, placeholders);
+// A number goes to the translation as it is, so a language can pick its own singular and plural.
+export type LogValue = string | number | LogSegment;
+
+// Our placeholders, or a number the translation wrote: "3", "-1", "1,000".
+const VALUES = /\uE000(\d+)\uE001|(?:(?<!\w)-)?\d+(?:[.,\u00a0\u202f]\d{3})*/g;
+
+export function translatedLog(t: TFunction, key: string, values: Record<string, LogValue> = {}): FormattedLog {
+  const tokens: LogSegment[] = [];
+  const translated = t(key, Object.fromEntries(Object.entries(values).map(([name, value]) => [
+    name,
+    typeof value === 'number' ? value : `\uE000${tokens.push(typeof value === 'string' ? plain(value) : value) - 1}\uE001`,
+  ])));
   const segments: LogSegment[] = [];
   const append = (segment: LogSegment) => {
     if (!segment.text) {
@@ -23,9 +31,9 @@ export function translatedLog(t: TFunction, key: string, values: Record<string, 
     }
   };
   let offset = 0;
-  for (const match of translated.matchAll(/\uE000(\d+)\uE001/g)) {
+  for (const match of translated.matchAll(VALUES)) {
     append(plain(translated.slice(offset, match.index)));
-    append(tokens[Number(match[1])] ?? plain(match[0]));
+    append(tokens[Number(match[1])] ?? n(match[0]));
     offset = match.index! + match[0].length;
   }
   append(plain(translated.slice(offset)));

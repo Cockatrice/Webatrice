@@ -28,15 +28,15 @@ export function useModerationColumns(): ModerationColumns {
         render: (a) => <span className={mono}>{a.clientid}</span>,
       },
       {
-        id: 'registered', header: t('ModerationPage.alts.registered'), width: 'w-[104px]', sortValue: (a) => a.registrationTime,
+        id: 'registered', header: t('ModerationPage.alts.registered'), width: 'w-[114px]', sortValue: (a) => a.registrationTime,
         render: (a) => formatEpoch(a.registrationTime, t).slice(0, 10),
       },
       {
-        id: 'lastLogin', header: t('ModerationPage.alts.lastLogin'), width: 'w-[140px]', sortValue: (a) => a.lastLogin,
+        id: 'lastLogin', header: t('ModerationPage.alts.lastLogin'), width: 'w-[152px]', sortValue: (a) => a.lastLogin,
         render: (a) => formatEpoch(a.lastLogin, t),
       },
       {
-        id: 'warns', header: t('ModerationPage.alts.warns'), width: 'w-[68px]', align: 'right', sortValue: (a) => a.warnCount,
+        id: 'warns', header: t('ModerationPage.alts.warns'), width: 'w-[76px]', align: 'right', sortValue: (a) => a.warnCount,
         render: (a) => a.warnCount,
       },
       {
@@ -44,7 +44,7 @@ export function useModerationColumns(): ModerationColumns {
         render: (a) => a.banCount,
       },
       {
-        id: 'active', header: t('ModerationPage.alts.active'), width: 'w-[68px]',
+        id: 'active', header: t('ModerationPage.alts.active'), width: 'w-[80px]',
         render: (a) => (a.isActive ? t('ModerationPage.value.yes') : t('ModerationPage.value.no')),
       },
     ],
