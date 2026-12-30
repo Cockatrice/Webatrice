@@ -155,4 +155,11 @@ describe('summarizeCreateGame', () => {
     });
     expect(summarizeCreateGame(defaultCreateGameForm(false), { gametypeMap: {}, isJudge: false }).audience).toBe('anyone');
   });
+
+  it('says watchers need the password only when the game has one', () => {
+    const form = { ...defaultCreateGameForm(true), spectatorsAllowed: true, spectatorsNeedPassword: true };
+    const summary = (password: string) => summarizeCreateGame({ ...form, password }, { gametypeMap: {}, isJudge: false });
+    expect(summary('').spectators?.needPassword).toBe(false);
+    expect(summary('x').spectators?.needPassword).toBe(true);
+  });
 });

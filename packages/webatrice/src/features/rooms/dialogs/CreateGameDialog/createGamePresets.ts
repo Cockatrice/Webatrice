@@ -241,7 +241,7 @@ export function summarizeCreateGame(
       ? {
         canTalk: form.spectatorsCanTalk,
         seeEverything: form.spectatorsSeeEverything,
-        needPassword: form.spectatorsNeedPassword,
+        needPassword: form.password !== '' && form.spectatorsNeedPassword,
       }
       : null,
     shareDecklists: form.shareDecklistsOnLoad,

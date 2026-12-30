@@ -30,7 +30,7 @@ export function lobbyGameFacts(
       ? {
         canChat: info.spectatorsCanChat,
         seeEverything: info.spectatorsOmniscient,
-        needPassword: info.spectatorsNeedPassword,
+        needPassword: info.withPassword && info.spectatorsNeedPassword,
       }
       : null,
     shareDecklists: info.shareDecklistsOnLoad,
