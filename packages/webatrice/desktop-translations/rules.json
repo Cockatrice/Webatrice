@@ -329,6 +329,12 @@
       "Garbled": ["SettingsUserInterface.replayRewindBufferingMs.label"]
     },
     "pt_BR": {
+      "Says unknown in the masculine, but age is feminine": [
+        "Account.age.unknown"
+      ],
+      "Too long for its place in Webatrice, or unclear there. ai-translations/pt_BR.json has the right text": [
+        "BoardTray.action.untapAll"
+      ],
       "Mistakes, or terms the rest of the Portuguese doesn't use. ai-translations/pt_BR.json has the right text": [
         "CardDetails.label.side", "UserBadges.judge", "UserActionsMenu.removeIgnore", "DesignSystem.role.judge",
         "DebugLogDialog.clearOnClose", "CardDatabaseOverview.button.addCustom", "CardDatabaseOverview.newSets.title",

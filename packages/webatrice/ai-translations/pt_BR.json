@@ -361,7 +361,7 @@
   },
   "ReportBugLink.label": {
     "english": "Report a bug",
-    "text": "Relatar um erro"
+    "text": "Relatar um bug"
   },
   "ReportBugLink.hint": {
     "english": "Opens GitHub in a new tab. You need a GitHub account to send a report.",
@@ -545,7 +545,7 @@
   },
   "ReportUserDialog.categoryLabel.harassment": {
     "english": "Harassment / Abuse",
-    "text": "Assédio / Intimidação"
+    "text": "Assédio"
   },
   "ReportUserDialog.categoryLabel.verbal_abuse": {
     "english": "Verbal Abuse",
@@ -1445,7 +1445,7 @@
   },
   "NotificationCentre.drawer.settings": {
     "english": "Notification settings",
-    "text": "Configurar notificações"
+    "text": "Configurações"
   },
   "NotificationCentre.filter.all": {
     "english": "All",
@@ -1473,7 +1473,7 @@
   },
   "NotificationCentre.permission.denied": {
     "english": "Browser notifications are blocked",
-    "text": "Notificações do navegador bloqueadas"
+    "text": "Bloqueadas pelo navegador"
   },
   "NotificationCentre.permission.unsupported": {
     "english": "Browser notifications are not supported here",
@@ -2785,7 +2785,7 @@
   },
   "ShortcutsTab.action.game.setPhase10": {
     "english": "Phase: End",
-    "text": "Fase: final"
+    "text": "Fase: fim"
   },
   "ShortcutsTab.action.deck.undo": {
     "english": "Undo deck edit",
@@ -3077,7 +3077,7 @@
   },
   "UserMenu.developer": {
     "english": "Developer",
-    "text": "Desenvolvimento"
+    "text": "Dev"
   },
   "UserMenu.importCards": {
     "english": "Import cards",
@@ -3242,6 +3242,10 @@
   "Account.level.judge": {
     "english": "Judge",
     "text": "Juiz"
+  },
+  "Account.age.unknown": {
+    "english": "Unknown",
+    "text": "Desconhecida"
   },
   "Account.age.days": {
     "english": "{count, plural, one {# Day} other {# Days}} {date}",
@@ -3849,7 +3853,7 @@
   },
   "DeckShareLinks.open": {
     "english": "Share links",
-    "text": "Links de compartilhamento"
+    "text": "Meus links"
   },
   "DeckShareLinks.title": {
     "english": "My share links",
@@ -3889,7 +3893,7 @@
   },
   "OpenShareLink.open": {
     "english": "Open shared deck",
-    "text": "Abrir deck compartilhado"
+    "text": "Abrir deck por link"
   },
   "OpenShareLink.title": {
     "english": "Open shared deck",
@@ -4229,7 +4233,7 @@
   },
   "CardSearch.cardType.Instant": {
     "english": "Instant",
-    "text": "Mágica instantânea"
+    "text": "Instantânea"
   },
   "CardSearch.cardType.Sorcery": {
     "english": "Sorcery",
@@ -4373,7 +4377,7 @@
   },
   "CardSearchDock.filter.mode.withinIdentity": {
     "english": "Within commander",
-    "text": "Do comandante"
+    "text": "Comandante"
   },
   "CardSearchDock.filter.mode.includes": {
     "english": "Includes",
@@ -4761,7 +4765,7 @@
   },
   "DeckHeader.sideboardCount": {
     "english": "{count} sideboard",
-    "text": "{count} no sideboard"
+    "text": "{count} no side"
   },
   "DeckHeader.saving": {
     "english": "Saving…",
@@ -4909,7 +4913,7 @@
   },
   "DeckInspector.mainDeck": {
     "english": "Main deck",
-    "text": "Deck principal"
+    "text": "Principal"
   },
   "DeckInspector.sideboard": {
     "english": "Sideboard",
@@ -5149,11 +5153,11 @@
   },
   "DeckGridToolbar.sorts.newest": {
     "english": "Newest first",
-    "text": "Mais recentes primeiro"
+    "text": "Mais recentes"
   },
   "DeckGridToolbar.sorts.oldest": {
     "english": "Oldest first",
-    "text": "Mais antigos primeiro"
+    "text": "Mais antigos"
   },
   "DeckGridToolbar.sorts.nameAsc": {
     "english": "Name A–Z",
@@ -6395,6 +6399,10 @@
     "english": "Quick actions",
     "text": "Ações rápidas"
   },
+  "BoardTray.action.untapAll": {
+    "english": "Untap all",
+    "text": "Desvirar"
+  },
   "BoardTray.action.draw": {
     "english": "Draw",
     "text": "Comprar"
@@ -6405,11 +6413,11 @@
   },
   "BoardTray.action.drawN": {
     "english": "Draw N",
-    "text": "Comprar N"
+    "text": "Comprar N"
   },
   "BoardTray.action.rollDie": {
     "english": "Roll die",
-    "text": "Rolar dado"
+    "text": "Dado"
   },
   "CardPreviewPane.label": {
     "english": "Card preview",
@@ -8313,7 +8321,7 @@
   },
   "ModerationPage.sessions.clientId": {
     "english": "Client ID",
-    "text": "ID do cliente"
+    "text": "ID cliente"
   },
   "ModerationPage.sessions.start": {
     "english": "Start",
@@ -8821,7 +8829,7 @@
   },
   "Replays.detail.shareCode": {
     "english": "Share code",
-    "text": "Compartilhar…"
+    "text": "Compartilhar partida"
   },
   "Replays.detail.download": {
     "english": "Download",
@@ -9065,7 +9073,7 @@
   },
   "Reports.column.assignedTo": {
     "english": "Assigned",
-    "text": "Moderador"
+    "text": "Atribuída"
   },
   "Reports.column.nobody": {
     "english": "Nobody",
@@ -9161,7 +9169,7 @@
   },
   "Reports.thread.commentPlaceholder": {
     "english": "Add to your report (moderators will see it)",
-    "text": "Complemente a denúncia (visível aos moderadores)"
+    "text": "Detalhes (visíveis aos moderadores)"
   },
   "Reports.thread.replyPlaceholder": {
     "english": "Comment to {name} (they will see it)",
@@ -9629,7 +9637,7 @@
   },
   "QuickFilterBar.search": {
     "english": "Search game descriptions",
-    "text": "Buscar por descrição do jogo"
+    "text": "Buscar nas descrições"
   },
   "QuickFilterBar.format.all": {
     "english": "All",
@@ -9729,19 +9737,19 @@
   },
   "QuickFilterBar.chip.hideBuddiesOnly": {
     "english": "Hide buddies-only games",
-    "text": "Exclusivos para amigos: ocultar"
+    "text": "Sem “Apenas amigos”"
   },
   "QuickFilterBar.chip.hideIgnored": {
     "english": "Hide games by ignored users",
-    "text": "Ignorados: ocultar"
+    "text": "Sem ignorados"
   },
   "QuickFilterBar.chip.hideNotBuddy": {
     "english": "Only games by buddies",
-    "text": "Amigos: só jogos deles"
+    "text": "Só de amigos"
   },
   "QuickFilterBar.chip.hideOpenDecklist": {
     "english": "Hide open-decklist games",
-    "text": "Listas visíveis: ocultar"
+    "text": "Sem listas visíveis"
   },
   "QuickFilterBar.sort.label": {
     "english": "Sort: {sort}",
@@ -9753,11 +9761,11 @@
   },
   "QuickFilterBar.sort.newest": {
     "english": "Newest first",
-    "text": "Mais recentes primeiro"
+    "text": "Mais recentes"
   },
   "QuickFilterBar.sort.oldest": {
     "english": "Oldest first",
-    "text": "Mais antigos primeiro"
+    "text": "Mais antigos"
   },
   "QuickFilterBar.sort.description": {
     "english": "Description A–Z",
