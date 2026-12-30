@@ -10,7 +10,7 @@ import { cx, toBcp47 } from '@app/utils';
 import { dayGroupOf, isSavedLocally, type ReplayItem, type ReplaySource } from './replayLibrary';
 import type { ReplayLibrary } from './useReplayLibrary';
 
-const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+const focusRing = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 const GROUP_KEYS = {
   today: 'Replays.group.today',

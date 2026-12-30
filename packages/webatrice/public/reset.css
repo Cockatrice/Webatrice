@@ -6,9 +6,12 @@
    set `border-style: none`, which silently killed every Tailwind
    `border-b` / `border-t` / etc. utility on reset-targeted elements
    (h3, section, aside, …). Width-only zeroing matches Tailwind
-   Preflight's approach and lets utilities light up their side. */
+   Preflight's approach and lets utilities light up their side.
 
-html, body, div, span, applet, object, iframe,
+   Local mod: `:where()`, so these margins and borders give way to Tailwind's
+   `space-y-*` and `divide-y`, whose selectors have no specificity either. */
+
+:where(html, body, div, span, applet, object, iframe,
 h1, h2, h3, h4, h5, h6, p, blockquote, pre,
 a, abbr, acronym, address, big, cite, code,
 del, dfn, em, img, ins, kbd, q, s, samp,
@@ -20,7 +23,7 @@ table, caption, tbody, tfoot, thead, tr, th, td,
 article, aside, canvas, details, embed,
 figure, figcaption, footer, header, hgroup,
 menu, nav, output, ruby, section, summary,
-time, mark, audio, video {
+time, mark, audio, video) {
 	margin: 0;
 	padding: 0;
 	border-width: 0;

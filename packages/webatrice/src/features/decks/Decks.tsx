@@ -303,7 +303,7 @@ function Decks() {
             onRefresh={list.refresh}
           />
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-12 pt-4">
-            <div ref={listRef} className="focus:outline-none">
+            <div ref={listRef} className="focus:outline-hidden">
               {list.loading && !list.listError && <DeckListLoading />}
               {list.listError && <DeckListError message={list.listError} onRetry={list.refresh} />}
               {list.storageError && <DeckStorageError message={list.storageError} onDismiss={list.dismissStorageError} />}

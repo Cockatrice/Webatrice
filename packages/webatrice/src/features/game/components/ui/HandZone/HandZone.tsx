@@ -100,9 +100,9 @@ export default function HandZone() {
         type="button"
         className={
           'absolute top-1 left-1 z-40 flex items-center justify-center '
-          + 'h-14 w-14 rounded bg-bg-surface/80 hover:bg-bg-elevated '
+          + 'h-14 w-14 rounded-sm bg-bg-surface/80 hover:bg-bg-elevated '
           + 'border border-border-subtle text-text-primary '
-          + 'shadow board-motion transition-colors cursor-default '
+          + 'shadow-sm board-motion transition-colors cursor-default '
           + GAME_FOCUS_RING
         }
         title={handButtonLabel}
@@ -162,8 +162,8 @@ export default function HandZone() {
       disabled
       className={
         'absolute top-1 left-1 z-40 flex items-center justify-center '
-        + 'h-14 w-14 rounded bg-bg-surface/80 border border-border-subtle '
-        + 'text-text-primary shadow cursor-default'
+        + 'h-14 w-14 rounded-sm bg-bg-surface/80 border border-border-subtle '
+        + 'text-text-primary shadow-sm cursor-default'
       }
       title={handButtonLabel}
       aria-label={handButtonLabel}
@@ -402,7 +402,7 @@ function VerticalHand({
           return (
             <div
               key={key}
-              className="absolute hover:!z-[999]"
+              className="absolute hover:z-[999]!"
               style={{ left: pos.x, top: pos.y, zIndex: i }}
             >
               {renderCard(i)}

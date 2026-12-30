@@ -28,7 +28,7 @@ export function BracketSection({ cards, cachedAssessment, onAssessmentComputed }
   const sectionRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div ref={sectionRef} tabIndex={-1} aria-busy={assessment.status === 'loading'} className="outline-none">
+    <div ref={sectionRef} tabIndex={-1} aria-busy={assessment.status === 'loading'} className="outline-hidden">
       {assessment.status === 'consentRequired' ? (
         mode === CommanderSpellbookIntegration.Enabled
           ? (
@@ -132,7 +132,7 @@ function BracketResult({ assessment, onRetry, onRevokeLookups }: {
         onClick={() => setExplain((open) => !open)}
         className={[
           'w-fit text-[12px] font-medium text-accent hover:underline',
-          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
         ].join(' ')}
       >
         {t('DeckBracket.why')}
@@ -226,7 +226,7 @@ function BracketDegradedNotice({ unavailable, onRetry }: {
           })}
         </ul>
       </div>
-      <Button size="sm" variant="ghost" className="!text-warning hover:!bg-warning/10" icon={<RefreshCw size={11} />} onClick={onRetry}>
+      <Button size="sm" variant="ghost" className="text-warning! hover:bg-warning/10!" icon={<RefreshCw size={11} />} onClick={onRetry}>
         {t('DeckBracket.retry')}
       </Button>
     </div>

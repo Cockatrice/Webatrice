@@ -213,7 +213,7 @@ describe('HandZone', () => {
       const slot = (id: number) => cardEl(id, 'hand').parentElement!;
       expect(slot(FOREST.id).style.zIndex).toBe('0');
       expect(slot(SHOCK.id).style.zIndex).toBe('1');
-      expect(slot(FOREST.id)).toHaveClass('hover:!z-[999]');
+      expect(slot(FOREST.id)).toHaveClass('hover:z-[999]!');
 
       const shock = cardEl(SHOCK.id, 'hand');
       fireEvent.mouseEnter(slot(FOREST.id));

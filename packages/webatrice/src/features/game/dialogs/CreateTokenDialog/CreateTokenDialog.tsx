@@ -96,7 +96,8 @@ function CreateTokenDialog() {
                         onClick={() => selectPredefinedToken(token)}
                         className={cx(
                           'block w-full px-3 py-1.5 text-left [overflow-wrap:anywhere]',
-                          'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+                          'focus-visible:outline-solid focus-visible:outline-2',
+                          'focus-visible:-outline-offset-2 focus-visible:outline-accent',
                           selected ? 'bg-accent/20 text-text-primary' : 'hover:bg-bg-elevated hover:text-text-primary',
                         )}
                       >

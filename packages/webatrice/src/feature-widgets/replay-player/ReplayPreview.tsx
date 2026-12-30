@@ -75,7 +75,7 @@ function ReplayPreview({ opened, onWatchFrom, useShortcuts = noReplayShortcuts }
           maxTime={state.maxTime}
           onSeek={playback.seek}
           turnMarks={turnMarks}
-          className="replay-timeline__frame !mx-0"
+          className="replay-timeline__frame mx-0!"
         />
         <div className="flex flex-wrap items-center gap-1">
           <IconButton size="sm" label={t('ReplayPreview.controls.backBig')} onClick={() => playback.skipBy(-BIG_SKIP_MS)}>

@@ -111,8 +111,8 @@ export function DeckEditorHeader({
                 className={[
                   'col-start-1 row-start-1 w-full min-w-[4rem] truncate rounded-ui-sm bg-transparent',
                   'font-display text-[22px] font-semibold leading-tight',
-                  'text-text-primary placeholder:text-text-muted focus:bg-bg-elevated focus:outline-none',
-                  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                  'text-text-primary placeholder:text-text-muted focus:bg-bg-elevated focus:outline-hidden',
+                  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
                 ].join(' ')}
               />
             </span>
@@ -133,7 +133,7 @@ export function DeckEditorHeader({
               onClick={() => navigate(RouteEnum.DECKS)}
               className={[
                 'shrink-0 rounded-ui-sm hover:text-accent',
-                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
               ].join(' ')}
             >
               {t('DeckHeader.myDecks')}
@@ -291,7 +291,7 @@ function SaveIndicator({ state, onRetry }: { state: SaveState; onRetry: () => vo
           <button
             type="button"
             onClick={onRetry}
-            className="underline hover:text-danger/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="underline hover:text-danger/80 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent"
           >
             {t('DeckHeader.retrySave')}
           </button>

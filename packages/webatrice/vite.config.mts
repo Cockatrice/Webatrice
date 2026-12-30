@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import { incompleteLanguages } from './scripts/incomplete-languages.mjs';
 import shippedLocalesPlugin, { aiLanguages, shippedLocaleVersions } from './scripts/shipped-locales.mjs';
@@ -38,6 +39,7 @@ function lastCommit(format: string): string {
 export default defineConfig({
   plugins: [
     react(),
+    tailwindcss(),
     shippedLocalesPlugin(),
     serviceWorkerPlugin(),
     {
@@ -120,7 +122,7 @@ export default defineConfig({
   publicDir: 'public',
   build: {
     outDir: 'build',
-    target: ['chrome111', 'edge111', 'firefox114', 'safari16.4'],
+    target: ['chrome111', 'edge111', 'firefox128', 'safari16.4'],
     rollupOptions: {
       output: {
         // Split heavy, stable third-party libraries out of the entry chunk so

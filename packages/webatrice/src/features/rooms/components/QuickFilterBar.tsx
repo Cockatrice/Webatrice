@@ -74,7 +74,7 @@ const PLAYERS_COUNT_KEYS = {
   atMost: 'QuickFilterBar.players.atMost',
 } as const;
 
-const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+const FOCUS = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent';
 
 function chipLabel(t: TFunction, chip: FilterChip): string {
   if (chip.id === 'creators') {
@@ -163,7 +163,7 @@ function PlayersPanel({ filters, onChange }: { filters: GameFilters; onChange: (
   };
   const inputClass = [
     'h-9 w-full rounded-ui border border-border-control bg-bg-sunken px-2.5 text-[13px] tabular-nums text-text-primary',
-    'focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25',
+    'focus:border-accent focus:outline-hidden focus:ring-2 focus:ring-accent/25',
   ].join(' ');
 
   return (

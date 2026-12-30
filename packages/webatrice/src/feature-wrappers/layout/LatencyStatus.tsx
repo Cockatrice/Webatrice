@@ -53,7 +53,7 @@ export default function LatencyStatus() {
         className={[
           'flex h-8 items-center gap-1.5 rounded-ui px-1.5 text-[10.5px] tabular-nums text-text-muted',
           'hover:bg-bg-elevated hover:text-text-secondary',
-          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
         ].join(' ')}
         title={details}
         aria-label={t('LatencyStatus.ping', { ms: stats.lastMs })}

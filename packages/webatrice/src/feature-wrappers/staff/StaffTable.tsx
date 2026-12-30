@@ -31,7 +31,7 @@ interface StaffTableProps<T> {
   tableClassName?: string;
 }
 
-const rowFocus = 'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
+const rowFocus = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
 
 const headerCell = 'h-9 truncate whitespace-nowrap px-3 align-middle text-[11px] font-semibold uppercase tracking-[0.06em] text-text-muted';
 
@@ -109,7 +109,7 @@ export default function StaffTable<T>({
                         onClick={() => setSort((previous) => nextSort(previous, column.id))}
                         className={cx(
                           'inline-flex items-center gap-1 rounded-ui-sm uppercase hover:text-text-primary',
-                          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
                           column.align === 'right' && 'flex-row-reverse',
                         )}
                       >

@@ -73,7 +73,7 @@ export function DeckToolsSheet({ cards, format, isMtg, cachedAssessment, onAsses
                 }}
                 className={cx(
                   'flex h-full shrink-0 items-center gap-1.5 border-b-2 text-[13px] font-medium',
-                  'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+                  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
                   selected ? 'border-accent text-text-primary' : 'border-transparent text-text-secondary hover:text-text-primary',
                 )}
               >

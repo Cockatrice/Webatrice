@@ -42,7 +42,7 @@ export function PlainAddCard({ onAdd, inputRef }: { onAdd: (name: string) => voi
         className={[
           'w-full pl-7 pr-3 py-1.5 rounded-md bg-bg-base border',
           'border-border-subtle text-xs text-text-primary',
-          'placeholder:text-text-muted focus:outline-none',
+          'placeholder:text-text-muted focus:outline-hidden',
           'focus:ring-1 focus:border-accent focus:ring-accent transition-colors',
         ].join(' ')}
       />
@@ -104,8 +104,8 @@ function PlainCardRow({
       role="row"
       aria-label={t('DeckEditor.row.label', { count: card.quantity, card: card.name })}
       className={[
-        'group flex items-center gap-2 px-2 py-1 rounded hover:bg-bg-elevated transition-colors',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+        'group flex items-center gap-2 px-2 py-1 rounded-sm hover:bg-bg-elevated transition-colors',
+        'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent',
       ].join(' ')}
     >
       <span role="gridcell" className="text-xs tabular-nums text-text-muted w-6 text-right shrink-0">
@@ -125,7 +125,7 @@ function PlainCardRow({
           type="button"
           tabIndex={buttonTabIndex}
           onClick={() => onInc(-1)}
-          className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-base transition-colors"
+          className="p-1 rounded-sm text-text-muted hover:text-text-primary hover:bg-bg-base transition-colors"
           title={t('DeckEditor.list.decrease')}
           aria-label={t('DeckEditor.list.decreaseCard', { card: card.name })}
         >
@@ -135,7 +135,7 @@ function PlainCardRow({
           type="button"
           tabIndex={buttonTabIndex}
           onClick={() => onInc(1)}
-          className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-base transition-colors"
+          className="p-1 rounded-sm text-text-muted hover:text-text-primary hover:bg-bg-base transition-colors"
           title={t('DeckEditor.list.increase')}
           aria-label={t('DeckEditor.list.increaseCard', { card: card.name })}
         >
@@ -145,7 +145,7 @@ function PlainCardRow({
           type="button"
           tabIndex={buttonTabIndex}
           onClick={onDelete}
-          className="p-1 rounded text-text-muted hover:text-danger hover:bg-red-500/10 transition-colors"
+          className="p-1 rounded-sm text-text-muted hover:text-danger hover:bg-red-500/10 transition-colors"
           title={t('Common.action.remove')}
           aria-label={t('DeckEditor.list.removeCard', { card: card.name })}
         >

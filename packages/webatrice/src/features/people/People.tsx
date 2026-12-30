@@ -198,7 +198,7 @@ export default function People() {
                 onClick={toggleIgnored}
                 className={cx(
                   'rounded-ui px-2 py-1 text-[12px] text-text-muted hover:bg-bg-elevated',
-                  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
                 )}
               >
                 <span className="flex items-center gap-1">

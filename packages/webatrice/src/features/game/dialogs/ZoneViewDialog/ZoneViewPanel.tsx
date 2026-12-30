@@ -18,7 +18,7 @@ import { cardLabel } from '../../components/ui/SeatCard/cardLabel';
 import { useCardFocus } from '../../components/ui/SeatCard/useCardFocus';
 
 const HEADER_BUTTON_CLASS =
-  `p-1 rounded hover:bg-bg-elevated text-text-muted hover:text-text-primary board-motion transition-colors ${GAME_FOCUS_RING}`;
+  `p-1 rounded-sm hover:bg-bg-elevated text-text-muted hover:text-text-primary board-motion transition-colors ${GAME_FOCUS_RING}`;
 import { buildCardGroups, type GroupMode, type SortMode } from '../shared/zoneViewSort';
 
 type HandCard = { id: string; name: string; scryfallId: string };
@@ -289,7 +289,7 @@ export default function ZoneViewPanel({
         className={[
           'bg-bg-surface border border-border-subtle rounded-lg',
           'shadow-glow w-[min(1100px,95vw)] h-[min(85vh,900px)]',
-          'max-w-screen max-h-screen flex flex-col pointer-events-auto resize overflow-hidden',
+          'max-h-screen flex flex-col pointer-events-auto resize overflow-hidden',
         ].join(' ')}
         // Override the shared card-size CSS variables so every card
         // inside the dialog renders bigger than in the play area.
@@ -316,7 +316,7 @@ export default function ZoneViewPanel({
           ].join(' ')}
         >
           <h2
-            className={`text-lg font-semibold text-text-primary rounded ${GAME_FOCUS_RING}`}
+            className={`text-lg font-semibold text-text-primary rounded-sm ${GAME_FOCUS_RING}`}
             tabIndex={-1}
             data-autofocus={showSearchBar && focusSearchBar ? undefined : true}
           >
@@ -377,7 +377,7 @@ export default function ZoneViewPanel({
                 placeholder={t('ZoneView.searchPlaceholder')}
                 className={[
                   'w-full pl-8 pr-3 py-2 rounded-md bg-bg-base border border-border-subtle text-sm',
-                  'text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent',
+                  'text-text-primary placeholder:text-text-muted focus:outline-hidden focus:border-accent',
                   GAME_FOCUS_RING,
                 ].join(' ')}
               />

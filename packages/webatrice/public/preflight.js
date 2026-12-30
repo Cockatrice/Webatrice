@@ -4,7 +4,7 @@
 // to parse in exactly the browsers it exists to catch.
 //
 // The supported browsers are declared in package.json `browserslist` and pinned
-// as the Vite build target (Chrome/Edge 111, Firefox 114, Safari 16.4). A
+// as the Vite build target (Chrome/Edge 111, Firefox 128, Safari 16.4). A
 // missing check below means an older or embedded browser, a feature disabled by
 // policy or privacy mode, or a page served outside a secure context.
 //

@@ -21,14 +21,14 @@ export function DeckEditorSkeleton() {
           ))}
         </div>
         <div className="flex flex-col gap-4 px-5 py-4">
-          <div className="h-4 w-40 animate-pulse rounded bg-bg-elevated" />
-          <div className="h-7 w-3/5 animate-pulse rounded bg-bg-elevated" />
+          <div className="h-4 w-40 animate-pulse rounded-sm bg-bg-elevated" />
+          <div className="h-7 w-3/5 animate-pulse rounded-sm bg-bg-elevated" />
           <div className="mt-2 flex flex-col gap-3">
             {Array.from({ length: 14 }).map((_, i) => (
               <div key={i} className="flex items-center gap-3">
-                <div className="h-4 w-6 animate-pulse rounded bg-bg-elevated" />
+                <div className="h-4 w-6 animate-pulse rounded-sm bg-bg-elevated" />
                 <div
-                  className="h-4 animate-pulse rounded bg-bg-elevated"
+                  className="h-4 animate-pulse rounded-sm bg-bg-elevated"
                   style={{ width: `${35 + ((i * 7) % 25)}%` }}
                 />
               </div>
@@ -37,7 +37,7 @@ export function DeckEditorSkeleton() {
         </div>
         <div className="flex flex-col gap-4 border-l border-border-subtle bg-bg-surface p-pad">
           <div className="aspect-[5/7] w-full animate-pulse rounded-[8px] bg-bg-elevated" />
-          <div className="h-4 w-1/2 animate-pulse rounded bg-bg-elevated" />
+          <div className="h-4 w-1/2 animate-pulse rounded-sm bg-bg-elevated" />
           <div className="h-20 w-full animate-pulse rounded-ui bg-bg-elevated" />
           <div className="mt-auto flex items-center justify-center gap-2 text-xs italic text-text-muted">
             <Loader2 size={12} className="animate-spin text-accent" />
@@ -68,7 +68,7 @@ export function DeckNotFound({ reason }: { reason: string | null }) {
           onClick={() => navigate(RouteEnum.DECKS)}
           className={[
             'mt-3 inline-flex h-9 items-center gap-1.5 rounded-ui bg-accent px-4 text-[13px] font-medium text-on-accent',
-            'transition-colors hover:bg-accent-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+            'transition-colors hover:bg-accent-hover focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
           ].join(' ')}
         >
           <ArrowLeft size={14} /> {t('DeckEditor.shell.backToDecks')}

@@ -43,7 +43,7 @@ export default function ServerAnnouncement({ message }: { message: string | null
             >
               <div id={id} ref={clip.contentRef} className={MESSAGE_CLASS} dangerouslySetInnerHTML={{ __html: message }} />
               {faded && (
-                <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-bg-surface" />
+                <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-linear-to-t/srgb from-bg-surface" />
               )}
             </div>
             {(clip.clipped || clip.expanded) && (

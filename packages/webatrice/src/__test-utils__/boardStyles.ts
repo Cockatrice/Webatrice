@@ -4,7 +4,7 @@ import appStyles from '../index.css?inline';
 function motionStyles(): string {
   const root = postcss.parse(appStyles);
   root.walkDecls((decl) => {
-    if (!/^(animation|transition|transform|--tw-(scale|translate|rotate|skew))/.test(decl.prop)) {
+    if (!/^(animation|transition|transform|translate|rotate|scale|--tw-(scale|translate|rotate|skew))/.test(decl.prop)) {
       decl.remove();
     }
   });

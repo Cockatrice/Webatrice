@@ -37,7 +37,7 @@ function DeckTile({ deck, onOpen, onPrefetch }: {
         onPointerEnter={onPrefetch}
         className={[
           'group flex w-full min-w-0 flex-col overflow-hidden rounded-ui-lg border border-border-subtle bg-bg-surface text-left',
-          'shadow-panel hover:border-accent/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+          'shadow-panel hover:border-accent/60 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
         ].join(' ')}
       >
         <DeckCardFace

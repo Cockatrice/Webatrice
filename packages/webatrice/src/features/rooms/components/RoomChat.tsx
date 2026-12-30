@@ -122,7 +122,7 @@ const RoomTranscript = memo(function RoomTranscript({ roomName, messages, users 
       tabIndex={0}
       className={cx(
         'flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-pad py-2',
-        'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+        'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
       )}
     >
       {(!messages || messages.length === 0) && (

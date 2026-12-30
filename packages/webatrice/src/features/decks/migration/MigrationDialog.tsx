@@ -191,7 +191,7 @@ function SourceStep({ migration, onPasteInstead }: { migration: DeckMigration; o
             <span
               className={[
                 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-ui bg-accent px-3.5 text-[13px] font-semibold text-on-accent',
-                'hover:bg-accent-hover peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2',
+                'hover:bg-accent-hover peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2',
                 'peer-focus-visible:outline-accent',
               ].join(' ')}
             >
@@ -213,7 +213,8 @@ function SourceStep({ migration, onPasteInstead }: { migration: DeckMigration; o
             <span
               className={[
                 'inline-flex h-9 cursor-pointer items-center gap-2 rounded-ui border border-border-control bg-bg-elevated px-3.5',
-                'text-[13px] font-medium text-text-primary hover:border-accent peer-focus-visible:outline peer-focus-visible:outline-2',
+                'text-[13px] font-medium text-text-primary hover:border-accent',
+                'peer-focus-visible:outline-solid peer-focus-visible:outline-2',
                 'peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent',
               ].join(' ')}
             >

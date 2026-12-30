@@ -1,0 +1,179 @@
+/* Tailwind's theme for this app. Colours read the tokens in tokens.css, which the theme setting
+   changes, and the rest reads design-system.css.
+
+   `inline reference` puts each value straight into the utilities and writes no variables of its own.
+   Tailwind's --radius-sm, --radius-lg and --shadow-* would otherwise clash with ours. */
+
+@theme inline reference {
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+  --font-modern: var(--font-display);
+  --font-mono: var(--font-mono);
+
+  /* Pixels, so a larger browser font size doesn't move them and they sort with min-[1400px]. */
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+
+  --radius-ui: var(--radius);
+  --radius-ui-sm: var(--radius-sm);
+  --radius-ui-lg: var(--radius-lg);
+
+  --spacing-row: var(--row-h);
+  --spacing-pad: var(--pad);
+  --spacing-gap: var(--gap);
+
+  /* Every size follows --fs-scale. font-scale.mts does the same for text-[12px]. */
+  --text-ui: var(--fs-ui);
+  --text-ui--line-height: var(--lh-ui);
+  --text-ui-sm: var(--fs-ui-sm);
+  --text-ui-sm--line-height: 1.35;
+  --text-xs: calc(0.75rem * var(--fs-scale, 1));
+  --text-xs--line-height: calc(1rem * var(--fs-scale, 1));
+  --text-sm: calc(0.875rem * var(--fs-scale, 1));
+  --text-sm--line-height: calc(1.25rem * var(--fs-scale, 1));
+  --text-base: calc(1rem * var(--fs-scale, 1));
+  --text-base--line-height: calc(1.5rem * var(--fs-scale, 1));
+  --text-lg: calc(1.125rem * var(--fs-scale, 1));
+  --text-lg--line-height: calc(1.75rem * var(--fs-scale, 1));
+  --text-xl: calc(1.25rem * var(--fs-scale, 1));
+  --text-xl--line-height: calc(1.75rem * var(--fs-scale, 1));
+  --text-2xl: calc(1.5rem * var(--fs-scale, 1));
+  --text-2xl--line-height: calc(2rem * var(--fs-scale, 1));
+  --text-3xl: calc(1.875rem * var(--fs-scale, 1));
+  --text-3xl--line-height: calc(2.25rem * var(--fs-scale, 1));
+  --text-4xl: calc(2.25rem * var(--fs-scale, 1));
+  --text-4xl--line-height: calc(2.5rem * var(--fs-scale, 1));
+  --text-5xl: calc(3rem * var(--fs-scale, 1));
+  --text-6xl: calc(3.75rem * var(--fs-scale, 1));
+  --text-7xl: calc(4.5rem * var(--fs-scale, 1));
+  --text-8xl: calc(6rem * var(--fs-scale, 1));
+  --text-9xl: calc(8rem * var(--fs-scale, 1));
+
+  --color-bg-base: rgb(var(--bg-base));
+  --color-bg-surface: rgb(var(--bg-surface));
+  --color-bg-elevated: rgb(var(--bg-elevated));
+  --color-bg-sunken: rgb(var(--bg-sunken));
+  --color-border-subtle: rgb(var(--border-subtle));
+  --color-border-strong: rgb(var(--border-strong));
+  --color-border-control: rgb(var(--border-control));
+  --color-accent: rgb(var(--accent-primary));
+  --color-accent-hover: rgb(var(--accent-primary-hover));
+  --color-accent-secondary: rgb(var(--accent-secondary));
+  --color-accent-soft: rgb(var(--accent-soft));
+  --color-text-primary: rgb(var(--text-primary));
+  --color-text-secondary: rgb(var(--text-secondary));
+  --color-text-muted: rgb(var(--text-muted));
+  --color-text-disabled: rgb(var(--text-disabled));
+  --color-text-link: rgb(var(--text-link));
+  --color-on-accent: rgb(var(--text-on-accent));
+  --color-danger: rgb(var(--status-danger));
+  --color-success: rgb(var(--status-success));
+  --color-warning: rgb(var(--status-warning));
+  --color-info: rgb(var(--status-info));
+  --color-table-felt: rgb(var(--table-felt));
+  --color-table-rim: rgb(var(--table-rim));
+  --color-mana-w: rgb(var(--mana-w));
+  --color-mana-u: rgb(var(--mana-u));
+  --color-mana-b: rgb(var(--mana-b));
+  --color-mana-r: rgb(var(--mana-r));
+  --color-mana-g: rgb(var(--mana-g));
+  --color-mana-c: rgb(var(--mana-c));
+  --color-mana-o: rgb(var(--mana-o));
+  --color-seat-select: rgb(var(--seat-select));
+  --color-seat-attach: rgb(var(--seat-attach));
+  --color-seat-doesnt-untap: rgb(var(--seat-doesnt-untap));
+  --color-over-art-text: rgb(var(--over-art-text));
+  --color-over-art-backdrop: rgb(var(--over-art-backdrop));
+  --color-over-art-life: rgb(var(--over-art-life));
+  --color-pt-modified: rgb(var(--pt-modified));
+  --color-format-commander: rgb(var(--format-commander));
+  --color-format-modern: rgb(var(--format-modern));
+  --color-format-eternal: rgb(var(--format-eternal));
+  --color-format-pauper: rgb(var(--format-pauper));
+  --color-format-standard: rgb(var(--format-standard));
+  --color-format-other: rgb(var(--format-other));
+
+  /* The stock colours we use, at the values they had before Tailwind 4 moved its palette to OKLCH. */
+  --color-amber-50: #fffbeb;
+  --color-amber-400: #fbbf24;
+  --color-amber-600: #d97706;
+  --color-amber-900: #78350f;
+  --color-blue-400: #60a5fa;
+  --color-blue-700: #1d4ed8;
+  --color-cyan-300: #67e8f9;
+  --color-cyan-700: #0e7490;
+  --color-emerald-500: #10b981;
+  --color-neutral-50: #fafafa;
+  --color-neutral-400: #a3a3a3;
+  --color-neutral-500: #737373;
+  --color-neutral-900: #171717;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-rose-400: #fb7185;
+  --color-rose-700: #be123c;
+  --color-sky-400: #38bdf8;
+  --color-sky-700: #0369a1;
+  --color-yellow-500: #eab308;
+
+  --shadow-glow: 0 0 24px -4px rgb(var(--accent-primary) / 0.35);
+  --shadow-pop: var(--shadow-pop);
+  --shadow-panel: var(--shadow-panel);
+
+  --background-image-purple-radial:
+    radial-gradient(ellipse at top, rgb(var(--accent-secondary) / 0.18), transparent 60%);
+}
+
+@plugin './font-scale.mts';
+
+@custom-variant light (:root[data-theme="light"] &);
+
+/* On any device. Tailwind's own variant skips a laptop whose main pointer is its touchscreen. */
+@custom-variant hover (&:hover);
+
+/* Without outline-color, which Tailwind 4 added: a focus ring appears at once. */
+@utility transition-colors {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+}
+
+/* Tailwind 3's defaults, which Tailwind 4's preflight dropped. */
+*,
+::before,
+::after,
+::backdrop,
+::file-selector-button {
+  border-color: #e5e7eb;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #9ca3af;
+}
+
+input,
+select,
+textarea,
+optgroup {
+  background-color: revert;
+  border-radius: revert;
+}
+
+option {
+  padding: revert;
+}
+
+[type='search'] {
+  appearance: textfield;
+  outline-offset: -2px;
+}
+
+button,
+[role='button'] {
+  cursor: pointer;
+}
+
+:disabled {
+  cursor: default;
+}

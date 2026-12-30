@@ -75,7 +75,7 @@ function FilterSelect<T extends string>({ label, value, onChange, options, icon,
         onChange={(e) => onChange(e.target.value as T)}
         className={cx(
           'h-full w-full appearance-none rounded-ui border border-border-control bg-bg-sunken pr-8 text-[13px] text-text-primary',
-          'focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/25',
+          'focus:border-accent focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent/25',
           icon ? 'pl-8' : 'pl-2.5',
         )}
       >
@@ -112,9 +112,9 @@ function ColourFilter({ colours, mode, onColours, onMode }: {
             onClick={() => onColours(toggleListValue(colours, c))}
             className={cx(
               'h-[18px] w-[18px] rounded-full ring-1 ring-inset ring-black/25 transition-opacity',
-              'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+              'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
               PIP_BG[c],
-              on ? 'opacity-100 outline outline-2 outline-offset-1 outline-text-primary' : 'opacity-50 hover:opacity-100',
+              on ? 'opacity-100 outline-solid outline-2 outline-offset-1 outline-text-primary' : 'opacity-50 hover:opacity-100',
             )}
           />
         );
@@ -126,7 +126,8 @@ function ColourFilter({ colours, mode, onColours, onMode }: {
           onChange={(e) => onMode(e.target.value as ColourMode)}
           className={cx(
             'h-full appearance-none rounded-ui-sm bg-bg-elevated pl-2 pr-6 text-[12px] text-text-primary',
-            'focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+            'focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2',
+            'focus-visible:outline-offset-2 focus-visible:outline-accent',
           )}
         >
           {COLOUR_MODES.map((m) => <option key={m} value={m}>{t(COLOUR_MODE_KEYS[m])}</option>)}
@@ -311,7 +312,7 @@ export function DeckGridToolbar({
                 onClick={() => setFilters({ tags: toggleListValue(filters.tags, tag) })}
                 className={cx(
                   'inline-flex h-6 shrink-0 items-center rounded-full border px-2.5 text-[12px]',
-                  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
                   on ? 'border-accent/60 bg-accent/15 text-accent' : 'border-border-subtle text-text-secondary hover:bg-bg-elevated',
                 )}
               >

@@ -50,7 +50,7 @@ describe('board motion ownership guard', () => {
   it.each([
     'transition', 'transition-colors', 'transition-[width,padding]',
     'hover:transition-transform', 'motion-safe:animate-spin', 'animate-[pulse_1s]',
-    'duration-200', 'md:!duration-[250ms]',
+    'duration-200', 'md:duration-[250ms]!',
   ])('rejects an uncovered %s class', (utility) => {
     expect(uncoveredStrings(`<div className="${utility}" />`)).toHaveLength(1);
     expect(uncoveredStrings(`<div className="board-motion ${utility}" />`)).toEqual([]);

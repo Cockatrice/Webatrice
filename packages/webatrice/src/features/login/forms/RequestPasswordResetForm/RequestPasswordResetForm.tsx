@@ -126,7 +126,7 @@ const RequestPasswordResetForm = ({ onSubmit, skipTokenRequest }: RequestPasswor
 
       <Button
         variant="quiet"
-        className="mt-1 min-h-9 !h-auto text-left !whitespace-normal"
+        className="mt-1 min-h-9 h-auto! text-left whitespace-normal!"
         onClick={() => skipTokenRequest(getValues('userName'))}
       >
         {t('RequestPasswordResetForm.skipRequest')}

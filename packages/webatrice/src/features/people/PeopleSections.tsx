@@ -62,7 +62,7 @@ export function CollapsibleSection({
           onClick={onToggle}
           className={cx(
             'flex w-full flex-col items-start gap-1 rounded-ui-lg px-4 py-2.5 text-left hover:bg-bg-elevated/50',
-            'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+            'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
           )}
         >
           <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">

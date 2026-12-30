@@ -17,7 +17,7 @@ const SUBMIT_BUTTON_CLASS =
 const FIELD_CLASS = [
   'w-full bg-bg-base border border-border-subtle rounded-md',
   'px-3 py-2 text-sm text-text-primary',
-  'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent',
+  'focus:outline-hidden focus:border-accent focus:ring-1 focus:ring-accent',
 ].join(' ');
 
 export default function MoveTopUntilDialog() {

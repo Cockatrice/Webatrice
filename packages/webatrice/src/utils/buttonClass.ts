@@ -6,7 +6,7 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 const buttonBase =
   [
     'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium',
-    'transition-colors focus-visible:outline focus-visible:outline-2',
+    'transition-colors focus-visible:outline-solid focus-visible:outline-2',
     'focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed',
     'disabled:opacity-45 rounded-ui',
   ].join(' ');

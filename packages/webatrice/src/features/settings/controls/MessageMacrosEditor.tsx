@@ -56,7 +56,7 @@ export default function MessageMacrosEditor({ labelId, describedBy, disabled }: 
                   </IconButton>
                   <IconButton
                     size="sm"
-                    className="hover:!text-danger"
+                    className="hover:text-danger!"
                     label={t('SettingsChat.macros.remove', { message: macro })}
                     disabled={disabled}
                     onClick={() => {

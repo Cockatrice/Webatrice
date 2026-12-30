@@ -41,7 +41,7 @@ export interface CardSearchDockApi {
   focusSearch: () => void;
 }
 
-const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+const FOCUS = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent';
 
 export interface DockShortcuts {
   main?: string;
@@ -415,7 +415,7 @@ export default function CardSearchDock({
             placeholder={t('CardSearchDock.placeholder')}
             className={cx(
               'h-full min-w-0 flex-1 bg-transparent font-mono text-[12.5px] text-text-primary [font-variant-ligatures:none]',
-              'placeholder:font-sans placeholder:text-text-muted focus:outline-none',
+              'placeholder:font-sans placeholder:text-text-muted focus:outline-hidden',
             )}
           />
           {dock.text && (

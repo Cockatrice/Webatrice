@@ -97,8 +97,8 @@ export const DeckMainPane = memo(function DeckMainPane({
         <ul aria-label={t('DeckEditor.shell.loadingDeck')} aria-busy="true" className="max-w-md">
           {placeholderRows.map((row) => (
             <li key={row} className="flex h-9 items-center gap-3">
-              <span className="h-4 w-6 animate-pulse rounded bg-bg-elevated" />
-              <span className="h-4 w-3/5 animate-pulse rounded bg-bg-elevated" />
+              <span className="h-4 w-6 animate-pulse rounded-sm bg-bg-elevated" />
+              <span className="h-4 w-3/5 animate-pulse rounded-sm bg-bg-elevated" />
             </li>
           ))}
         </ul>

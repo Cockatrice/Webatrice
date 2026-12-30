@@ -170,7 +170,7 @@ export default function ReportThread({
               aria-label={t('Reports.thread.addComment')}
               className={cx(
                 'h-full min-w-0 flex-1 bg-transparent text-[13px] text-text-primary placeholder:text-text-muted',
-                'focus:outline-none disabled:cursor-not-allowed',
+                'focus:outline-hidden disabled:cursor-not-allowed',
               )}
               placeholder={canComment ? openPlaceholder : t('Reports.thread.closedPlaceholder')}
               value={canComment ? commentDraft : ''}

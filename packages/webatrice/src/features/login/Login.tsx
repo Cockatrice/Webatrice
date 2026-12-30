@@ -25,8 +25,8 @@ import './Login.css';
 
 const ACTION_CARD_CLASS = [
   'flex min-w-0 items-center gap-3 rounded-ui-lg border border-border-subtle bg-bg-surface/80 px-4 py-3 text-left',
-  'backdrop-blur-sm transition-colors hover:border-accent/60',
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+  'backdrop-blur-xs transition-colors hover:border-accent/60',
+  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
 ].join(' ');
 
 function ActionCardBody({ icon, title, hint, titleId, hintId }: {
@@ -134,7 +134,7 @@ const Login = () => {
               <section
                 aria-label={t('Login.header.title')}
                 className={cx(
-                  'relative z-10 mt-7 rounded-ui-lg border border-border-subtle bg-bg-surface/90 p-5 shadow-pop backdrop-blur-sm',
+                  'relative z-10 mt-7 rounded-ui-lg border border-border-subtle bg-bg-surface/90 p-5 shadow-pop backdrop-blur-xs',
                   '[@media(max-height:780px)]:mt-5',
                 )}
               >
@@ -220,7 +220,7 @@ const Login = () => {
           <div
             className={cx(
               'absolute bottom-8 right-10 hidden items-center gap-2 rounded-full border border-border-subtle',
-              'bg-bg-surface/80 py-1 pl-3 pr-1 text-[12px] text-text-secondary backdrop-blur-sm lg:flex',
+              'bg-bg-surface/80 py-1 pl-3 pr-1 text-[12px] text-text-secondary backdrop-blur-xs lg:flex',
             )}
           >
             {!art.failed && (

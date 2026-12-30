@@ -5,7 +5,7 @@ import type { GroupMode, SortMode } from './zoneViewSort';
 
 const TOOLBAR_SELECT_CLASS =
   'px-3 py-2 rounded-md bg-bg-base border border-border-subtle text-sm text-text-primary '
-  + 'focus:outline-none focus:border-accent';
+  + 'focus:outline-hidden focus:border-accent';
 
 export interface ZoneViewSortControlsProps {
   groupBy: GroupMode;

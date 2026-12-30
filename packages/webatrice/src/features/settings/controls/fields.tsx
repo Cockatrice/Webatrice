@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react';
 
 import { cx } from '@app/utils';
 
-export const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+export const focusRing = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 export const fieldBox = cx(
   'h-9 rounded-ui border border-border-control bg-bg-sunken text-[13px] text-text-primary',
@@ -39,7 +39,7 @@ export function Switch({ checked, onChange, className, disabled, ...rest }: Swit
       <span
         aria-hidden
         className={cx(
-          'absolute top-[3px] h-4 w-4 rounded-full shadow transition-all',
+          'absolute top-[3px] h-4 w-4 rounded-full shadow-sm transition-all',
           checked ? 'left-[21px] bg-on-accent' : 'left-[3px] bg-text-muted',
         )}
       />

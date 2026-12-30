@@ -176,7 +176,7 @@ function PlayerMenuButton() {
           }
         }}
         className={[
-          'absolute top-[0.25em] right-[0.25em] z-20 rounded p-[0.15em] text-over-art-text',
+          'absolute top-[0.25em] right-[0.25em] z-20 rounded-sm p-[0.15em] text-over-art-text',
           'hover:bg-over-art-backdrop/40',
           GAME_FOCUS_RING,
         ].join(' ')}
@@ -331,7 +331,7 @@ export default function PlayerInfoPanel() {
           {!backdrop && (
             <>
               <div
-                className="absolute inset-0 bg-gradient-to-br from-accent-secondary to-accent pointer-events-none"
+                className="absolute inset-0 bg-linear-to-br/srgb from-accent-secondary to-accent pointer-events-none"
                 aria-hidden
               />
               {/* Wash only over the purple fallback — keeps no-avatar

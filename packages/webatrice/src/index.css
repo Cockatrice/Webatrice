@@ -7,10 +7,16 @@
 @import './styles/board-motion.css';
 
 /* Tailwind preflight is on: it resets buttons, links, headings and box
-   sizing, so our utility classes aren't fighting user-agent defaults. */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+   sizing, so our utility classes aren't fighting user-agent defaults.
+
+   @critical Tailwind stays out of cascade layers. reset.css and the component
+   stylesheets have none, and a rule without a layer beats every layered utility. */
+@import 'tailwindcss/theme.css' theme(inline reference);
+@import 'tailwindcss/preflight.css';
+@import './styles/theme.css';
+@tailwind utilities source(none);
+@source '../index.html';
+@source './**/*.{ts,tsx}';
 
 html,
 body,

@@ -45,7 +45,7 @@ export function DeckTile({ view, actions, onPrefetch }: DeckTileProps) {
         aria-describedby={summary && !format ? formatDescriptionId : undefined}
         className={cx(
           'group flex flex-col rounded-t-ui-lg text-left',
-          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
         )}
       >
         <DeckCardFace
@@ -96,7 +96,7 @@ export function DeckListRow({ view, actions, onPrefetch }: DeckTileProps) {
         aria-label={t('DeckTile.open', { name: deck.name })}
         className={cx(
           'group flex min-w-0 flex-1 items-center gap-3 rounded-ui py-2 pl-2 text-left',
-          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
         )}
       >
         <DeckArt url={view.artUrl} className="h-10 w-14 shrink-0 rounded-ui-sm" />

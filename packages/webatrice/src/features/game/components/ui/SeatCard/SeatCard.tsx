@@ -149,7 +149,7 @@ function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters
           className="absolute top-1 left-1 right-1 font-semibold leading-tight line-clamp-2"
           style={{ fontSize: CARD_INFO_FONT_SIZE }}
         >
-          <span className="bg-over-art-backdrop text-over-art-text rounded box-decoration-clone">
+          <span className="bg-over-art-backdrop text-over-art-text rounded-sm box-decoration-clone">
             {displayName}
           </span>
         </div>
@@ -161,7 +161,7 @@ function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters
         <div className="absolute bottom-1 right-1 flex justify-end">
           <span
             className={[
-              'bg-over-art-backdrop font-semibold leading-none px-1.5 py-0.5 rounded tabular-nums',
+              'bg-over-art-backdrop font-semibold leading-none px-1.5 py-0.5 rounded-sm tabular-nums',
               ptModified ? 'text-pt-modified' : 'text-over-art-text',
             ].join(' ')}
             style={{ fontSize: `calc(${CARD_INFO_FONT_SIZE} * 0.85)` }}
@@ -230,7 +230,7 @@ function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters
           className="absolute inset-x-1 top-1/2 -translate-y-1/2 text-center font-semibold leading-tight line-clamp-3"
           style={{ fontSize: CARD_INFO_FONT_SIZE }}
         >
-          <span className="bg-over-art-backdrop text-over-art-text rounded box-decoration-clone">
+          <span className="bg-over-art-backdrop text-over-art-text rounded-sm box-decoration-clone">
             {annotation}
           </span>
         </div>

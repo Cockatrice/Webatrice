@@ -98,7 +98,7 @@ export default function ZoneRevealPanel({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded hover:bg-bg-elevated text-text-muted hover:text-text-primary"
+            className="p-1 rounded-sm hover:bg-bg-elevated text-text-muted hover:text-text-primary"
             aria-label={t('Common.action.close')}
           >
             <X size={18} />

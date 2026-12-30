@@ -147,7 +147,7 @@ export default function GamesList({ room, header }: GamesListProps) {
                   onClick={roomFilters.clear}
                   className={[
                     'rounded-ui-sm px-1 font-medium text-accent hover:underline',
-                    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                    'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
                   ].join(' ')}
                 >
                   {t('QuickFilterBar.clearAll')}

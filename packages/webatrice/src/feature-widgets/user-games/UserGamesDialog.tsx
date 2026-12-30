@@ -128,7 +128,7 @@ export default function UserGamesDialog({ userName, onClose }: UserGamesDialogPr
               onClick={() => setSelectedGameId(info.gameId)}
               onDoubleClick={() => join(info, false, false)}
               className={[
-                'cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 '
+                'cursor-pointer transition-colors focus-visible:outline-solid focus-visible:outline-2 '
                   + 'focus-visible:-outline-offset-2 focus-visible:outline-accent',
                 info.gameId === selectedGameId ? 'bg-accent/20' : 'hover:bg-bg-elevated',
               ].join(' ')}

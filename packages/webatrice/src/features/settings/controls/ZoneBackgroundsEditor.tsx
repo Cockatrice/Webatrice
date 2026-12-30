@@ -78,7 +78,7 @@ export default function ZoneBackgroundsEditor({ labelId, disabled }: CustomContr
                     <IconButton
                       ref={trigger(`${zone}:crop`)}
                       size="sm"
-                      className="!h-6 !w-6"
+                      className="h-6! w-6!"
                       label={t('SettingsAppearance.zoneBackgrounds.editLabel', { zone: label })}
                       disabled={disabled}
                       aria-expanded={isOpen('crop')}
@@ -89,7 +89,7 @@ export default function ZoneBackgroundsEditor({ labelId, disabled }: CustomContr
                     </IconButton>
                     <IconButton
                       size="sm"
-                      className="!h-6 !w-6 hover:!text-danger"
+                      className="h-6! w-6! hover:text-danger!"
                       label={t('SettingsAppearance.zoneBackgrounds.clearLabel', { zone: label })}
                       disabled={disabled}
                       onClick={() => {
@@ -105,7 +105,7 @@ export default function ZoneBackgroundsEditor({ labelId, disabled }: CustomContr
                   ref={trigger(`${zone}:set`)}
                   size="sm"
                   variant="ghost"
-                  className="!h-6 !px-1.5"
+                  className="h-6! px-1.5!"
                   disabled={disabled}
                   aria-label={t('SettingsAppearance.zoneBackgrounds.chooseLabel', { zone: label })}
                   aria-expanded={isOpen('set')}

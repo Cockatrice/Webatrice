@@ -78,7 +78,7 @@ const CardCallout = ({ name }: CardCalloutProps) => {
       {showPreview && createPortal(
         <div
           ref={previewRef}
-          className="pointer-events-none fixed z-[1500] flex flex-col overflow-hidden rounded bg-bg-surface text-text-primary shadow-pop"
+          className="pointer-events-none fixed z-[1500] flex flex-col overflow-hidden rounded-sm bg-bg-surface text-text-primary shadow-pop"
         >
           {summary && <span id={summaryId} className="sr-only">{summary}</span>}
           {card && (<CardDetails card={card} />)}

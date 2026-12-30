@@ -271,7 +271,7 @@ function ColorControl({ id, value, disabled, describedBy, onCommit }: ColorContr
     <span
       className={cx(
         'inline-flex h-9 items-center gap-2 rounded-ui border border-border-control bg-bg-sunken pl-1.5 pr-2.5',
-        'focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent',
+        'focus-within:outline-solid focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent',
         disabled && 'opacity-45',
       )}
     >
@@ -279,7 +279,7 @@ function ColorControl({ id, value, disabled, describedBy, onCommit }: ColorContr
         id={id}
         type="color"
         className={cx(
-          'h-6 w-6 cursor-pointer appearance-none rounded-ui-sm border-0 bg-transparent p-0 focus:outline-none',
+          'h-6 w-6 cursor-pointer appearance-none rounded-ui-sm border-0 bg-transparent p-0 focus:outline-hidden',
           '[&::-moz-color-swatch]:rounded-ui-sm [&::-moz-color-swatch]:border-0',
           '[&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-ui-sm [&::-webkit-color-swatch]:border-0',
         )}

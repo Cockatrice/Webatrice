@@ -13,7 +13,7 @@ import type { DeckCard } from '../types';
 import { DeckDialogFrame } from './DeckDialogFrame';
 
 const QUANTITY_BUTTON_CLASS =
-  'p-1 rounded hover:bg-bg-base text-text-muted hover:text-text-primary disabled:opacity-40 '
+  'p-1 rounded-sm hover:bg-bg-base text-text-muted hover:text-text-primary disabled:opacity-40 '
   + 'disabled:cursor-not-allowed disabled:hover:bg-transparent';
 
 export interface CardDetailDialogProps {
@@ -81,7 +81,7 @@ export function CardDetailDialog({
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-3 right-3 p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
+          className="absolute top-3 right-3 p-1 rounded-sm text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
           aria-label={t('Common.action.close')}
         >
           <X size={18} />

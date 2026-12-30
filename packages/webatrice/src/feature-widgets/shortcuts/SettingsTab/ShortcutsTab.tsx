@@ -137,7 +137,7 @@ const ShortcutsTab = () => {
           className={[
             'w-full bg-bg-base border border-border-control rounded-md',
             'px-3 py-2 text-sm text-text-primary placeholder:text-text-muted',
-            'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent',
+            'focus:outline-hidden focus:border-accent focus:ring-1 focus:ring-accent',
           ].join(' ')}
         />
       </div>

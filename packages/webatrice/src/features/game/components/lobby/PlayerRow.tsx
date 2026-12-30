@@ -85,7 +85,7 @@ export default function PlayerRow({
           type="button"
           onClick={onKick}
           className={[
-            'text-xs px-2 py-1 rounded text-text-muted hover:text-danger',
+            'text-xs px-2 py-1 rounded-sm text-text-muted hover:text-danger',
             'hover:bg-red-500/10 border border-transparent hover:border-red-500/40 board-motion transition-colors',
           ].join(' ')}
           title={t('PlayerListContextMenu.kick')}

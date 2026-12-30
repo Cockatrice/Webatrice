@@ -171,7 +171,7 @@ export function AnchoredPopover({
         }}
         className={cx(
           'fixed z-[1200] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-ui-lg border border-border-subtle',
-          'bg-bg-surface text-text-primary shadow-pop focus:outline-none',
+          'bg-bg-surface text-text-primary shadow-pop focus:outline-hidden',
           className,
         )}
       >

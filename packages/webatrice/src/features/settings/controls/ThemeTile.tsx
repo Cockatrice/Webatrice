@@ -11,7 +11,7 @@ function MiniApp({ themeName, shade }: { themeName: ThemeName; shade: ColorSchem
   return (
     <span aria-hidden style={previewVars(themeName, shade)} className="absolute inset-0 flex bg-bg-base">
       <span className="w-[18%] border-r border-border-subtle bg-bg-surface p-1.5">
-        <span className="mb-1.5 block h-2.5 w-2.5 rounded-sm bg-accent" />
+        <span className="mb-1.5 block h-2.5 w-2.5 rounded-xs bg-accent" />
         <span className="mb-1 block h-1.5 rounded-full bg-accent/60" />
         <span className="mb-1 block h-1.5 rounded-full bg-text-muted/40" />
         <span className="block h-1.5 rounded-full bg-text-muted/40" />
@@ -78,7 +78,7 @@ export function ThemeTile({ id, name, value, checked, disabled, onSelect, icon: 
       <span
         className={cx(
           'flex flex-col gap-1.5 rounded-ui-lg border p-1.5 transition-colors',
-          'peer-focus-visible:outline peer-focus-visible:outline-2',
+          'peer-focus-visible:outline-solid peer-focus-visible:outline-2',
           'peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent',
           checked ? 'border-accent bg-accent/10 ring-1 ring-accent' : 'border-border-subtle group-hover:border-border-strong',
         )}

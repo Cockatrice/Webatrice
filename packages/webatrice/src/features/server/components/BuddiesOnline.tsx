@@ -28,7 +28,7 @@ function BuddyRow({ buddy }: { buddy: OnlineBuddy }) {
             onClick={() => navigate(generatePath(RouteEnum.PLAYER, { name }))}
             className={[
               'truncate rounded-ui-sm text-[13px] font-medium text-text-primary hover:text-accent',
-              'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+              'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
             ].join(' ')}
           >
             {name}

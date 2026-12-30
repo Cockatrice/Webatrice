@@ -27,7 +27,7 @@ type SubmitState = 'editing' | 'confirming' | 'submitting' | 'submitted';
 
 const INPUT_CLASS =
   'w-full bg-bg-base border border-border-control rounded-md px-3 py-2 text-sm '
-  + 'text-text-primary focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent';
+  + 'text-text-primary focus:outline-hidden focus:border-accent focus:ring-1 focus:ring-accent';
 
 const GROUP_CLASS = 'flex flex-col gap-2 rounded-md border border-border-subtle p-3';
 

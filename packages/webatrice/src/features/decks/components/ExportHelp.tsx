@@ -23,7 +23,8 @@ export function ExportHelp() {
   return (
     <details className="rounded-md border border-border-subtle bg-bg-elevated px-3 py-2 text-xs text-text-secondary">
       <summary
-        className="cursor-pointer font-medium text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className={'cursor-pointer font-medium text-text-primary '
+          + 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent'}
       >
         {t('ExportHelp.title')}
       </summary>

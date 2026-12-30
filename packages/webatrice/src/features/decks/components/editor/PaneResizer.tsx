@@ -103,7 +103,7 @@ export function PaneResizer({ label, hint, side, width, range, onResize, onResiz
       onKeyDown={onKeyDown}
       className={cx(
         'group absolute inset-y-0 z-10 flex w-2 -translate-x-1/2 cursor-col-resize touch-none select-none justify-center',
-        'focus:outline-none',
+        'focus:outline-hidden',
       )}
     >
       <span

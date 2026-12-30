@@ -37,7 +37,7 @@ const BanTypeRow = ({ control, toggle, text, label }: {
   text: TextField;
   label: string;
 }) => (
-  <div className="grid grid-cols-[minmax(9rem,auto),1fr] items-start gap-3">
+  <div className="grid grid-cols-[minmax(9rem,auto)_1fr] items-start gap-3">
     <Controller
       name={toggle}
       control={control}

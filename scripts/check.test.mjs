@@ -32,7 +32,8 @@ test('an app edit runs the specs that reach it', () => {
 test('changes no import graph can follow run every app spec', () => {
   for (const path of ['vite.config.mts', 'package.json', 'src/setupTests.ts', 'src/__test-utils__/index.ts',
     'src/hooks/__mocks__/useSettings.ts', 'public/preflight.js', 'tsconfig.json',
-    'src/styles/tokens.css', 'tailwind.config.ts', 'src/services/replay/__fixtures__/game.cor', 'integration/src/helpers/setup.ts']) {
+    'src/styles/tokens.css', 'src/styles/theme.css', 'src/styles/font-scale.mts',
+    'src/services/replay/__fixtures__/game.cor', 'integration/src/helpers/setup.ts']) {
     assert.deepEqual(plan(`packages/webatrice/${path}`).specs, appSpecs(''), path);
   }
   const { specs } = planChecks([{ status: 'D', path: 'packages/webatrice/src/old.ts' }], options);

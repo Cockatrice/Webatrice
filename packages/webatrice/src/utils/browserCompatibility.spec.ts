@@ -17,6 +17,7 @@ const caniuse = require('caniuse-lite') as {
 const PACKAGE_JSON = JSON.parse(readFileSync(resolve(__dirname, '../../package.json'), 'utf8')) as {
   browserslist: { production: string[] };
 };
+const VITE_CONFIG = readFileSync(resolve(__dirname, '../../vite.config.mts'), 'utf8');
 const PREFLIGHT = readFileSync(resolve(__dirname, '../../public/preflight.js'), 'utf8');
 
 const API_COMPATIBILITY = {
@@ -30,6 +31,9 @@ const API_COMPATIBILITY = {
   indexedDB: ['indexeddb'],
   resizeObserver: ['resizeobserver'],
 } as const;
+
+// https://tailwindcss.com/docs/compatibility: older versions lack @property or color-mix(), and no script can add those.
+const TAILWIND_FLOORS: Record<Browser, string> = { chrome: '111', edge: '111', firefox: '128', safari: '16.4', ios_saf: '16.4' };
 
 const SYNTAX_COMPATIBILITY = [
   'transform-classes',
@@ -107,6 +111,16 @@ describe('declared browser compatibility', () => {
     for (const plugin of SYNTAX_COMPATIBILITY) {
       expect(hasSyntaxSupport(plugin, browser, version), `${browser} ${version}: ${plugin}`).toBe(true);
     }
+  });
+
+  it.each(productionFloors())('$browser $version can show the Tailwind styles', ({ browser, version }) => {
+    expect(compareVersions(version, TAILWIND_FLOORS[browser])).toBeGreaterThanOrEqual(0);
+  });
+
+  it('builds for the declared browsers', () => {
+    const target = /target: \[([^\]]+)\]/.exec(VITE_CONFIG)![1].match(/[a-z]+[\d.]+/g);
+    const declared = productionFloors().filter(({ browser }) => browser !== 'ios_saf').map(({ browser, version }) => browser + version);
+    expect(target).toEqual(declared);
   });
 
   it('records primary browser sources for structuredClone support', () => {

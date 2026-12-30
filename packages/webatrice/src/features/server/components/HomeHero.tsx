@@ -33,7 +33,7 @@ export default function HomeHero({ home }: { home: HomeData }) {
           />
           <span
             aria-hidden
-            className="absolute inset-0 bg-gradient-to-r from-bg-surface from-[42%] via-bg-surface/80 via-[60%] to-bg-surface/10"
+            className="absolute inset-0 bg-linear-to-r/srgb from-bg-surface from-[42%] via-bg-surface/80 via-[60%] to-bg-surface/10"
           />
         </>
       )}

@@ -73,7 +73,7 @@ export function Tabs<T extends string>({ label, items, value, onChange, tabsId, 
           className={cx(
             'inline-flex h-9 shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-[13px] font-medium',
             item.value === value ? 'border-accent text-text-primary' : 'border-transparent text-text-muted hover:text-text-primary',
-            'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+            'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
           )}
         >
           {item.label}

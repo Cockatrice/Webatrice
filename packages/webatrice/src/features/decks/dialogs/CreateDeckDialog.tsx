@@ -56,7 +56,7 @@ export function CreateDeckDialog({ open, onClose, onCreate, destination }: Creat
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
+            className="p-1 rounded-sm text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
             aria-label={t('Common.action.close')}
           >
             <X size={16} />
@@ -85,7 +85,7 @@ export function CreateDeckDialog({ open, onClose, onCreate, destination }: Creat
               className={[
                 'mt-1 w-full bg-bg-base border border-border-subtle rounded-md px-3 py-2',
                 'text-sm text-text-primary placeholder:text-text-muted',
-                'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors',
+                'focus:outline-hidden focus:border-accent focus:ring-1 focus:ring-accent transition-colors',
               ].join(' ')}
             />
           </label>

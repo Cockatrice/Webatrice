@@ -86,7 +86,7 @@ export default function PrivateChat({ peerName, selfName, entries, isOnline, isI
           aria-label={t('PrivateChat.input', { name: peerName })}
           className={cx(
             'w-full min-w-0 flex-1 rounded-ui border border-border-control bg-bg-sunken px-2.5 text-[13px] text-text-primary',
-            'placeholder:text-text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 transition-colors',
+            'placeholder:text-text-muted focus:border-accent focus:outline-hidden focus:ring-2 focus:ring-accent/25 transition-colors',
             compact ? 'h-8' : 'h-9',
           )}
         />
@@ -95,7 +95,7 @@ export default function PrivateChat({ peerName, selfName, entries, isOnline, isI
           disabled={!draft.trim() || blockedReason !== null}
           className={cx(
             'inline-flex shrink-0 items-center justify-center rounded-ui bg-accent text-on-accent hover:bg-accent-hover transition-colors',
-            'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+            'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
             'disabled:opacity-40 disabled:cursor-not-allowed',
             compact ? 'h-8 w-8' : 'h-9 w-9',
           )}
@@ -133,7 +133,7 @@ const PrivateTranscript = memo(function PrivateTranscript({ peerName, selfName, 
       tabIndex={0}
       className={cx(
         'flex flex-1 min-h-0 flex-col overflow-y-auto',
-        'bg-bg-base/40 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+        'bg-bg-base/40 focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
         compact ? 'gap-1 px-3 py-3' : 'gap-1.5 px-4 py-3',
       )}
     >

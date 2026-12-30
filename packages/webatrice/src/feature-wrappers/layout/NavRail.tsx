@@ -5,7 +5,7 @@ import UnreadBadge from './UnreadBadge';
 import { useNavRailController } from './hooks/useNavRailController';
 import { PLACE_LABEL_KEYS } from './navPlaces';
 
-const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+const focusRing = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent';
 
 // A translation can hold soft hyphens where a word too long for the rail may break. Other labels stay on one line.
 function PlaceLabel({ label }: { label: string }) {

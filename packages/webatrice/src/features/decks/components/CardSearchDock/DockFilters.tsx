@@ -69,7 +69,7 @@ const RARITY_NAME_KEYS: Record<FilterRarity, string> = {
   mythic: 'CardSearch.rarity.mythic.name',
 };
 
-const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent';
+const FOCUS = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent';
 const FIELD = 'rounded-ui-sm border border-border-control bg-bg-sunken text-[12px] text-text-primary';
 const FILTER_LABEL = 'text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted';
 
@@ -141,7 +141,7 @@ export function DockFilters({
                 onClick={() => onChange(toggleDockColour(value, c, colorIdentity))}
                 className={cx(
                   'h-[18px] w-[18px] rounded-full',
-                  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
                   PIP_BG[c],
                   on ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg-surface' : 'opacity-30 ring-1 ring-inset ring-border-strong',
                 )}
@@ -177,7 +177,7 @@ export function DockFilters({
                 onChange({ ...initialDockFilters(colorIdentity, format), showAdvanced: value.showAdvanced });
                 onClear();
               }}
-              className="ml-auto !h-6 !w-6"
+              className="ml-auto h-6! w-6!"
             >
               <FilterX size={13} aria-hidden />
             </IconButton>

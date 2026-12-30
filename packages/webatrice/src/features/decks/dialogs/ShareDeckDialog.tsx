@@ -143,7 +143,7 @@ export function ShareDeckDialog({
                     aria-invalid={fieldState.invalid}
                     className={[
                       'mt-1 w-full bg-bg-base border border-border-subtle rounded-md px-3 py-2 text-sm text-text-primary',
-                      'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent',
+                      'focus:outline-hidden focus:border-accent focus:ring-1 focus:ring-accent',
                     ].join(' ')}
                   />
                 </label>
@@ -152,9 +152,10 @@ export function ShareDeckDialog({
           )}
           {!created && <FolderCheckNotice check={check} />}
           {state.status === 'pending' && <p>{t('DeckSharing.creating')}</p>}
-          <p role="status" className="sr-only">{announcement}</p>
           {state.status === 'failed' && <p role="alert" className="text-danger">{state.message}</p>}
         </div>
+        {/* Outside the spaced list, where a hidden last item would leave a gap. */}
+        <p role="status" className="sr-only">{announcement}</p>
         <div className="shrink-0 px-5 py-3 border-t border-border-subtle flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"

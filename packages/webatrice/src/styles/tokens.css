@@ -1,5 +1,5 @@
-/* Design tokens as space-separated RGB channels, so Tailwind's <alpha-value> slot works,
-   e.g. rgb(var(--accent-primary) / 0.35).
+/* Design tokens as space-separated RGB channels, so a rule can add its own opacity,
+   e.g. rgb(var(--accent-primary) / 0.35). theme.css gives them their Tailwind names.
 
    @critical Keep in sync with src/services/theme/palettes.ts (palettes.spec.ts checks every token
    and the contrast of every pair the UI uses) and with public/preflight.css.

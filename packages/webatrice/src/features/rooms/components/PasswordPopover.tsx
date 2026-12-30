@@ -57,7 +57,7 @@ export default function PasswordPopover({
           onChange={(event) => setPassword(event.target.value)}
           className={[
             'mt-1.5 h-9 w-full rounded-ui border border-border-control bg-bg-sunken px-2.5 text-[13px] text-text-primary',
-            'focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25',
+            'focus:border-accent focus:outline-hidden focus:ring-2 focus:ring-accent/25',
           ].join(' ')}
         />
         <div className="mt-2.5 flex justify-end gap-2">

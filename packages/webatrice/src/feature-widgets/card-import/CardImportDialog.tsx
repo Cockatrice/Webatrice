@@ -40,7 +40,7 @@ const OpenCardImportDialog = ({ handleClose, initialTab = 'import' }: Omit<CardI
       handleClose={() => askBeforeLeaving(handleClose)}
       title={t('CardImportDialog.title')}
       maxWidth="max-w-[900px]"
-      contentClassName="flex flex-col !p-0"
+      contentClassName="flex flex-col p-0!"
     >
       <Tabs
         tabsId={tabsId}

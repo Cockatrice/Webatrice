@@ -174,7 +174,7 @@ const KnownHosts = ({ onChange, error, touched, disabled, variant = 'field' }: K
         className={[
           'w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm bg-bg-elevated border transition-colors',
           showError ? 'border-danger' : 'border-border-control hover:border-text-muted',
-          'focus-within:outline-none focus-within:ring-1 focus-within:border-accent focus-within:ring-accent',
+          'focus-within:outline-hidden focus-within:ring-1 focus-within:border-accent focus-within:ring-accent',
           disabled ? 'opacity-60' : '',
         ].join(' ')}
       >
@@ -187,7 +187,7 @@ const KnownHosts = ({ onChange, error, touched, disabled, variant = 'field' }: K
           aria-expanded={open}
           aria-controls={open ? popupId : undefined}
           className={[
-            'flex-1 min-w-0 flex items-center gap-2 text-left bg-transparent focus:outline-none',
+            'flex-1 min-w-0 flex items-center gap-2 text-left bg-transparent focus:outline-hidden',
             disabled ? 'cursor-not-allowed' : 'cursor-pointer',
           ].join(' ')}
         >
@@ -206,7 +206,7 @@ const KnownHosts = ({ onChange, error, touched, disabled, variant = 'field' }: K
               refreshConnection();
             }}
             className={[
-              'shrink-0 p-1 rounded text-text-muted transition-colors',
+              'shrink-0 p-1 rounded-sm text-text-muted transition-colors',
               disabled || testConnectionStatus === TestConnection.TESTING
                 ? 'cursor-not-allowed'
                 : 'hover:text-text-primary hover:bg-border-subtle cursor-pointer',
@@ -228,7 +228,7 @@ const KnownHosts = ({ onChange, error, touched, disabled, variant = 'field' }: K
           aria-expanded={open}
           aria-controls={open ? popupId : undefined}
           className={[
-            'shrink-0 text-text-muted focus:outline-none',
+            'shrink-0 text-text-muted focus:outline-hidden',
             disabled ? 'cursor-not-allowed' : 'cursor-pointer',
           ].join(' ')}
         >
@@ -320,7 +320,7 @@ const KnownHosts = ({ onChange, error, touched, disabled, variant = 'field' }: K
             aria-activedescendant={activeHost?.id != null ? optionId(activeHost.id) : undefined}
             tabIndex={0}
             onKeyDown={onListKeyDown}
-            className="focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+            className="focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
           >
             {hosts.map((host) => {
               const hostPort = getHostPort(host);
@@ -388,7 +388,7 @@ const KnownHosts = ({ onChange, error, touched, disabled, variant = 'field' }: K
               type="button"
               onClick={refreshPublicServers}
               disabled={publicServers.status === LoadingState.LOADING}
-              className="p-1 rounded hover:text-text-primary hover:bg-border-subtle disabled:cursor-not-allowed"
+              className="p-1 rounded-sm hover:text-text-primary hover:bg-border-subtle disabled:cursor-not-allowed"
               title={t('KnownHosts.public.refresh')}
               aria-label={t('KnownHosts.public.refresh')}
             >
