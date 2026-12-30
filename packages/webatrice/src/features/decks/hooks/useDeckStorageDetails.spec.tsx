@@ -94,6 +94,28 @@ it('renames by patching only the stored deck name and uploading over the same de
   expect(ctx.result.current.deck?.name).toBe('Fire & Ice');
 });
 
+it('uploads the old name when Rename is reopened after a rename elsewhere and a list refresh', async () => {
+  const ctx = setup();
+  await ctx.ready();
+  ctx.unmount();
+
+  const deck = { id: 7, name: 'Theirs', path: '', creationTime: 0, visibility: 'private', colorIdentity: 'UB' } as const;
+  const refreshed = xml.replace('>Deck<', '>Theirs<');
+  const onClose = vi.fn();
+  render(<DeckStorageEditDialog kind="rename" deck={deck} xml={refreshed} onSaved={ctx.onSaved} onClose={onClose} />,
+    { wrapper: ctx.Wrapper });
+  fireEvent.change(await screen.findByDisplayValue('Theirs'), { target: { value: 'Deck' } });
+  fireEvent.click(screen.getByRole('button', { name: 'DeckStorageEditDialog.save' }));
+  await ctx.serve(refreshed);
+
+  expect.soft(ctx.onSaved).not.toHaveBeenCalled();
+  expect.soft(onClose).not.toHaveBeenCalled();
+  expect(ctx.client.request.session.deckUpdate).toHaveBeenCalledExactlyOnceWith(7, xml, undefined, 'UB', expect.any(Function));
+  ctx.respond();
+  await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+  expect(ctx.onSaved).toHaveBeenCalledExactlyOnceWith(7, xml);
+});
+
 it('checks the freshly patched bytes, keeps the failed edit and retries without dropping unknown XML', async () => {
   const ctx = setup();
   await ctx.ready();
@@ -262,6 +284,23 @@ it('does not upload when the editor changed the deck while the download was in f
   await ctx.serve();
   await act(async () => expect(await saved()).toBe(false));
   expect(ctx.client.request.session.deckUpdate).not.toHaveBeenCalled();
+});
+
+it('keeps editor changes made while loading a newer download for a rename', async () => {
+  const ctx = setup();
+  await ctx.ready();
+  const registry = getDeckSaveRegistry(ctx.store, ctx.client);
+  const loading = Promise.withResolvers<HydratedDeck>();
+  vi.mocked(hydrateDeck).mockReturnValueOnce(loading.promise);
+  const saved = start(ctx, { name: 'Renamed' });
+  await ctx.serve(xml.replace('Keep', 'Changed'));
+  act(() => registry.markDirty(7));
+  await act(async () => {
+    loading.resolve(hydrated());
+    expect(await saved()).toBe(false);
+  });
+  expect(ctx.client.request.session.deckUpdate).not.toHaveBeenCalled();
+  expect(ctx.result.current.editorHasChanges).toBe(true);
 });
 
 it('does not apply late save results after disconnect', async () => {
