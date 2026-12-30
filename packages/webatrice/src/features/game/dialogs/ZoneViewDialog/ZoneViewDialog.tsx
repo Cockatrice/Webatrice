@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ZoneEntry } from '@cockatrice/datatrice';
 import { ZoneName, isBuiltinZone } from '@cockatrice/sockatrice';
 
 import { useMergedRefs, usePreference } from '@app/hooks';
@@ -23,10 +24,11 @@ import {
   type SeatDropTarget,
   type SeatZone,
 } from '../../hooks/seatDropPlan';
-import { makeCardKey } from '../../utils/CardRegistry/CardRegistryContext';
+import { makeCardKey, parseCardKey } from '../../utils/CardRegistry/CardRegistryContext';
 import { EMPTY_SELECTION } from '../../utils/selection';
 import ZoneRevealPanel from './ZoneRevealPanel';
 import ZoneViewPanel, { type ZoneViewCardScope } from './ZoneViewPanel';
+import { useZoneViewClickToPlay } from './useZoneViewClickToPlay';
 import { useZoneViewDialog } from './useZoneViewDialog';
 import { readShuffleOnClose } from '../shared/zoneViewPreferences';
 import { isOrderedView, offersShuffleOnClose } from './zoneViewTarget';
@@ -56,7 +58,7 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
   const readOnly = useGameReadOnly();
   const gameId = useGameId();
   const { playerId, zoneName } = view;
-  const { cards, count, title, isLocal } = useZoneViewDialog(gameId, view);
+  const { zone, cards, count, title, isLocal } = useZoneViewDialog(gameId, view);
   const ordered = isOrderedView(view);
   const seatZone = useMemo<SeatZone | undefined>(
     () => SEAT_ZONE[zoneName] ?? (isBuiltinZone(zoneName) ? undefined : { kind: 'custom', name: zoneName }),
@@ -76,15 +78,13 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
 
   const canActFor = useCanActFor();
   const viewId = `zone-view-${playerId}-${zoneName}`;
+  const interactive = !readOnly && seatZone != null && (isLocal || canActFor(playerId));
   const startDrag = useSeatDragSource(viewId, {
     seatPlayerId: playerId,
     zone: seatZone ?? 'library',
-    canMoveFor: canActFor,
-    disabled: readOnly || !isLocal || seatZone == null,
+    canMoveFor: (owner) => isLocal && canActFor(owner),
+    disabled: !interactive,
   });
-  const onCardPointerDown = !readOnly && isLocal && seatZone != null
-    ? (e: React.PointerEvent<HTMLElement>, card: { id: string }) => startDrag(e, [card])
-    : undefined;
 
   const activeDrag = useActiveSeatDrag();
   const draggingCardIds = activeDrag?.seatPlayerId === playerId && seatZoneName(activeDrag.zone) === zoneName
@@ -130,7 +130,7 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
   );
   const panelDropRef = useMergedRefs(panelRef, dropRef);
 
-  const { selectedIds, setSelectedIds } = useZoneViewSelection(playerId, zoneName, cards);
+  const { selectedIds, setSelectedIds } = useZoneViewSelection(playerId, zoneName, cards, zone?.revealedCards);
 
   const requestKeyboardMove = useKeyboardMove();
   const onCardMove = !readOnly && isLocal && seatZone != null && requestKeyboardMove && canActFor(playerId)
@@ -146,6 +146,14 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
   const { openSeatCardMenu } = useGameDialogsContext();
   const { pending, pickArrowAt, cancel: cancelPick } = usePendingTargetContext();
 
+  const { onCardPointerDown, onCardClick } = useZoneViewClickToPlay({
+    playerId,
+    zone,
+    enabled: interactive && canActFor(playerId) && !pending,
+    startDrag,
+    selectedIds,
+    setSelectedIds,
+  });
   const { cardProps: orderedCardProps } = useCardFocus<(typeof cards)[number]>({
     zone: ZoneName.DECK,
     cards,
@@ -194,10 +202,13 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
           }
           return String(libraryPos + 1);
         })}
-        onCardPointerDown={onCardPointerDown}
+        onCardPointerDown={interactive ? onCardPointerDown : undefined}
         dropRef={panelDropRef}
         draggingCardIds={draggingCardIds}
-        cardInteraction={orderedCardProps}
+        cardInteraction={(card) => ({
+          ...orderedCardProps(card),
+          onClick: (event) => onCardClick(event, card, cards),
+        })}
         onClose={() => handleClose(false)}
       />
     );
@@ -209,7 +220,8 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
       library={cards}
       showShuffleOnClose={!readOnly && offersShuffleOnClose(view)}
       onClose={handleClose}
-      onCardPointerDown={onCardPointerDown}
+      onCardPointerDown={interactive ? onCardPointerDown : undefined}
+      onCardClick={onCardClick}
       onCardContextMenu={onCardContextMenu}
       onCardActivate={readOnly ? undefined : (_card, element) => pickArrowAt(element)}
       onCardMove={onCardMove}
@@ -240,7 +252,12 @@ function dropPriority(view: ZoneViewTarget): number {
   }
 }
 
-function useZoneViewSelection(playerId: number, zoneName: string, cards: readonly { id: string }[]) {
+function useZoneViewSelection(
+  playerId: number,
+  zoneName: string,
+  cards: readonly { id: string }[],
+  revealedCards: ZoneEntry['revealedCards'],
+) {
   const game = useGameSelectionState();
   const [localKeys, setLocalKeys] = useState<ReadonlySet<string>>(EMPTY_SELECTION);
   const selectedCardKeys = game?.selectedCardKeys ?? localKeys;
@@ -258,21 +275,17 @@ function useZoneViewSelection(playerId: number, zoneName: string, cards: readonl
     [setSelectedCardKeys, keyOf],
   );
 
-  const shownKeys = useRef<string[]>([]);
-  shownKeys.current = cards.map((c) => keyOf(c.id));
-  useEffect(
-    () => () => {
-      const shown = new Set(shownKeys.current);
-      setSelectedCardKeys((prev) => {
-        if (![...prev].some((key) => shown.has(key))) {
-          return prev;
-        }
-        const kept = new Set([...prev].filter((key) => !shown.has(key)));
-        return kept.size === 0 ? EMPTY_SELECTION : kept;
-      });
-    },
-    [setSelectedCardKeys],
-  );
+  // A hidden view's ids are positions. Once the dump changes, a selection
+  // at the same positions could play entirely different cards.
+  useEffect(() => () => {
+    setSelectedCardKeys((prev) => {
+      const kept = new Set([...prev].filter((key) => {
+        const card = parseCardKey(key);
+        return card?.playerId !== playerId || card.zone !== zoneName;
+      }));
+      return kept.size === prev.size ? prev : kept;
+    });
+  }, [setSelectedCardKeys, playerId, zoneName, revealedCards]);
 
   return { selectedIds, setSelectedIds };
 }

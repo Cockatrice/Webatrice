@@ -66,6 +66,7 @@ type Props = {
     e: React.PointerEvent<HTMLElement>,
     card: HandCard,
   ) => void;
+  onCardClick?: (e: React.MouseEvent<HTMLElement>, card: HandCard, shown: readonly HandCard[]) => void;
   onCardContextMenu?: (
     at: { x: number; y: number },
     card: HandCard,
@@ -95,6 +96,7 @@ export default function ZoneViewPanel({
   title,
   showShuffleOnClose = true,
   onCardPointerDown,
+  onCardClick,
   onCardContextMenu,
   onCardActivate,
   onEscapeCancel,
@@ -190,7 +192,7 @@ export default function ZoneViewPanel({
       return;
     }
     const target = e.target as HTMLElement | null;
-    // Skip clicks on cards themselves (future: card interaction) and any
+    // Skip clicks on cards themselves and any
     // controls that shouldn't kick off a marquee.
     if (target?.closest('[data-card]')) {
       return;
@@ -247,7 +249,8 @@ export default function ZoneViewPanel({
   );
 
   const totalShown = groups.reduce((n, g) => n + g.cards.length, 0);
-  const shownIds = groups.flatMap((g) => g.cards.map((c) => c.handCard.id));
+  const shown = groups.flatMap((g) => g.cards.map((c) => c.handCard));
+  const shownIds = shown.map((c) => c.id);
   const pile = pileView && groupBy !== 'none';
   const scopeOf = (cardId: string): ZoneViewCardScope => ({
     shownIds,
@@ -255,7 +258,7 @@ export default function ZoneViewPanel({
   });
   const { cardProps } = useCardFocus<HandCard>({
     zone: cardOwner?.zone ?? '',
-    cards: groups.flatMap((g) => g.cards.map((c) => c.handCard)),
+    cards: shown,
     orientation: pile ? 'vertical' : 'horizontal',
     lines: groups.map((g) => g.cards.map((c) => c.handCard.id)),
     ownerOf: () => cardOwner?.playerId ?? -1,
@@ -414,7 +417,10 @@ export default function ZoneViewPanel({
                   onContextMenu={onCardContextMenu && ((e) => {
                     onCardContextMenu({ x: e.clientX, y: e.clientY }, c.handCard, scopeOf(c.handCard.id));
                   })}
-                  interaction={cardProps(c.handCard)}
+                  interaction={{
+                    ...cardProps(c.handCard),
+                    onClick: (event) => onCardClick?.(event, c.handCard, shown),
+                  }}
                 />
               )}
             />
