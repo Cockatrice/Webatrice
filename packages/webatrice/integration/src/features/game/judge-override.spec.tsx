@@ -90,7 +90,8 @@ describe('Judge override', () => {
   ])('moves cards before shuffling them in, as the server runs a judge\'s commands in order: %s', async (label, isReversed, range) => {
     await renderAsJudge([301, 302]);
     const click = async (name: string) => {
-      await act(async () => fireEvent.click(await within(screen.getAllByRole('menu').at(-1)!).findByRole('menuitem', { name })));
+      const menu = within(screen.getAllByRole('menu').at(-1)!);
+      fireEvent.click(await menu.findByRole('menuitem', { name }));
     };
     fireEvent.contextMenu(document.querySelector('[data-arrow-anchor-owner="2"][data-arrow-anchor-zone="grave"]')!);
     await click('View graveyard');
