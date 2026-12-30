@@ -149,7 +149,8 @@
         "SettingsUserInterface.doubleClickToPlay.label", "CommandFailureNotices.deckUpload.serverError",
         "ServerNotices.idle.message", "ServerNotices.promoted.message", "ServerNotices.warning.title",
         "ServerNotices.custom.message", "JoinGameError.notInRoom", "JoinGameError.ignored",
-        "GamePhase.beginCombat.title", "GamePhase.endCombat.title", "NavRail.place.replays"
+        "GamePhase.beginCombat.title", "GamePhase.endCombat.title", "NavRail.place.replays",
+        "Replays.server.deleteTitle", "ReplayPreview.phase.4", "ReplayPreview.phase.8"
       ],
       "Uses the word for tapping a card, not turning it over": ["ShortcutsTab.action.game.flipCard"],
       "A status or a thing where Webatrice has a command, or the reverse": [

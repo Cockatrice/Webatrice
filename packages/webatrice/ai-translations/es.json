@@ -1555,6 +1555,14 @@
     "english": "Main 1",
     "text": "Principal 1"
   },
+  "ReplayPreview.phase.4": {
+    "english": "Start combat",
+    "text": "Inicio combate"
+  },
+  "ReplayPreview.phase.8": {
+    "english": "End combat",
+    "text": "Fin combate"
+  },
   "ReplayPreview.phase.9": {
     "english": "Main 2",
     "text": "Principal 2"
@@ -2741,7 +2749,7 @@
   },
   "ShortcutsTab.action.game.setPhase4": {
     "english": "Phase: Start combat",
-    "text": "Fase: Comenzar combate"
+    "text": "Fase: Inicio combate"
   },
   "ShortcutsTab.action.game.setPhase5": {
     "english": "Phase: Attack",
@@ -2757,7 +2765,7 @@
   },
   "ShortcutsTab.action.game.setPhase8": {
     "english": "Phase: End combat",
-    "text": "Fase: Terminar combate"
+    "text": "Fase: Fin combate"
   },
   "ShortcutsTab.action.game.setPhase9": {
     "english": "Phase: Second main phase",
@@ -8805,13 +8813,17 @@
     "english": "{name} (#{id})",
     "text": "{name} (#{id})"
   },
+  "Replays.server.deleteTitle": {
+    "english": "Delete remote replay",
+    "text": "Borrar las repeticiones del encuentro"
+  },
   "Replays.server.deleteMessage": {
     "english": "Are you sure you want to delete this match's replays from the server?",
     "text": "¿Seguro que quieres borrar del servidor las repeticiones de todas las partidas de este encuentro?"
   },
   "Replays.server.deleteFailed": {
     "english": "Could not delete the replay.",
-    "text": "No se pudo borrar la repetición."
+    "text": "No se pudieron borrar las repeticiones del encuentro."
   },
   "Replays.server.keepFailed": {
     "english": "Could not change the expiration lock.",
