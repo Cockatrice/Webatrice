@@ -8253,7 +8253,7 @@
   },
   "Replays.detail.shareCode": {
     "english": "Share code",
-    "text": "Condividi"
+    "text": "Condividi incontro"
   },
   "Replays.detail.download": {
     "english": "Download",
@@ -8273,7 +8273,7 @@
   },
   "Replays.detail.deleteFromServer": {
     "english": "Delete from server",
-    "text": "Elimina dall'elenco sul server"
+    "text": "Rimuovi incontro dall'elenco"
   },
   "Replays.detail.saveAsFile": {
     "english": "Save as file",
@@ -8381,7 +8381,7 @@
   },
   "Replays.server.deleteTitle": {
     "english": "Delete remote replay",
-    "text": "Elimina dal server tutti i replay dell'incontro"
+    "text": "Rimuovi i replay dell'incontro dal tuo elenco"
   },
   "Replays.server.deleteMessage": {
     "english": "Are you sure you want to delete this match's replays from the server?",
@@ -8425,7 +8425,7 @@
   },
   "Replays.share.found": {
     "english": "Replay was added, or you already had access to it.",
-    "text": "Il replay è stato aggiunto oppure vi avevi già accesso."
+    "text": "I replay dell'incontro sono stati aggiunti al tuo elenco oppure li avevi già."
   },
   "Reports.loading": {
     "english": "Loading...",
