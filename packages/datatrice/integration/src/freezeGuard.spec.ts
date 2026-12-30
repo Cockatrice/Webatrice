@@ -242,6 +242,7 @@ describe('freeze guard (bridge → store seam)', () => {
     }));
     response.game.cardsRevealed(GAME_ID, 1, create(Event_RevealCardsSchema, {
       zoneName: 'deck',
+      cardId: [0],
       cards: [create(ServerInfo_CardSchema, { id: 100, name: 'Forest' })],
     }));
 
