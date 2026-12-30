@@ -53,6 +53,7 @@ const base = connected31State;
 // One of its three games is saved in this browser, which shows every button a replay can have.
 const replayMatch = makeReplayMatch({
   gameId: 1, gameName: 'Pod night', roomName: 'Magic', playerNames: ['Alex', 'Kess'], doNotHide: true,
+  timeStarted: Date.UTC(2024, 8, 25, 16, 30) / 1000, length: 3600,
   replayList: [1, 2, 3].map((replayId) => ({ replayId, replayName: `Game ${replayId}`, duration: 1200 })),
 });
 if (replays && !(await ReplayFileDTO.getAll()).length) {
