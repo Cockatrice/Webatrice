@@ -1382,7 +1382,7 @@
   },
   "NotificationCentre.drawer.settings": {
     "english": "Notification settings",
-    "text": "Impostazioni notifiche"
+    "text": "Impostazioni"
   },
   "NotificationCentre.filter.all": {
     "english": "All",
@@ -2884,6 +2884,10 @@
     "english": "My Reports",
     "text": "Le mie segnalazioni"
   },
+  "UserMenu.administration": {
+    "english": "Administration",
+    "text": "Admin"
+  },
   "UserMenu.moderation": {
     "english": "Moderation",
     "text": "Moderazione"
@@ -4190,7 +4194,7 @@
   },
   "CardSearchDock.filter.any": {
     "english": "any",
-    "text": "tutti"
+    "text": "—"
   },
   "CardSearchDock.filter.legalIn": {
     "english": "Legal in {format}",
@@ -4534,7 +4538,7 @@
   },
   "DeckHeader.sideboardCount": {
     "english": "{count} sideboard",
-    "text": "{count} in sideboard"
+    "text": "{count} sideboard"
   },
   "DeckHeader.saving": {
     "english": "Saving…",
@@ -4670,7 +4674,7 @@
   },
   "DeckInspector.mainDeck": {
     "english": "Main deck",
-    "text": "Mazzo principale"
+    "text": "Principale"
   },
   "DeckInspector.decreaseMain": {
     "english": "Remove one {card} from the main deck",
@@ -5910,7 +5914,7 @@
   },
   "Game.toast.kicked": {
     "english": "You were kicked from the game",
-    "text": "Ti hanno cacciato dalla partita"
+    "text": "Ti hanno espulso dalla partita"
   },
   "Game.toast.closed": {
     "english": "The game was closed",
@@ -5982,15 +5986,15 @@
   },
   "GameLobby.player.readyWithDeck": {
     "english": "Ready · {name}",
-    "text": "Conferma data · {name}"
+    "text": "Ha confermato · {name}"
   },
   "GameLobby.player.waitingWithDeck": {
     "english": "{name} · waiting to ready",
-    "text": "{name} · manca la conferma per iniziare"
+    "text": "Deve confermare · {name}"
   },
   "GameLobby.player.deckSubmittedWaiting": {
     "english": "Deck submitted · waiting to ready",
-    "text": "Mazzo inviato · manca la conferma per iniziare"
+    "text": "Mazzo inviato · deve confermare"
   },
   "GameLobby.player.choosingDeck": {
     "english": "Choosing a deck…",
@@ -5998,7 +6002,7 @@
   },
   "GameLobby.player.kick": {
     "english": "Kick",
-    "text": "Caccia"
+    "text": "Espelli"
   },
   "GameLobby.player.waiting": {
     "english": "Waiting for player…",
@@ -6014,7 +6018,7 @@
   },
   "GameLobby.player.ready": {
     "english": "Ready",
-    "text": "Conferma data"
+    "text": "Ha confermato"
   },
   "GameLobby.action.readyStart": {
     "english": "Ready to start",
@@ -6050,7 +6054,7 @@
   },
   "GameLobby.forceStart.message": {
     "english": "This will kick all non-ready players from the game.",
-    "text": "Chi non ha ancora dato la conferma verrà cacciato dalla partita."
+    "text": "Chi non ha ancora dato la conferma verrà espulso dalla partita."
   },
   "GameLobby.deckSelectFailed": {
     "english": "The server did not accept this deck.",
@@ -6080,6 +6084,10 @@
     "english": "Quick actions",
     "text": "Azioni rapide"
   },
+  "BoardTray.action.untapAll": {
+    "english": "Untap all",
+    "text": "STAPpa"
+  },
   "BoardTray.action.draw": {
     "english": "Draw",
     "text": "Pesca"
@@ -6088,9 +6096,13 @@
     "english": "Draw N",
     "text": "Pesca N"
   },
+  "BoardTray.action.rollDie": {
+    "english": "Roll die",
+    "text": "Dado"
+  },
   "BoardTray.action.createToken": {
     "english": "Create token",
-    "text": "Crea pedina"
+    "text": "Pedina"
   },
   "CardPreviewPane.label": {
     "english": "Card preview",
@@ -6580,6 +6592,10 @@
     "english": "Add to ignore list",
     "text": "Aggiungi alla lista ignorati"
   },
+  "PlayerListContextMenu.kick": {
+    "english": "Kick from game",
+    "text": "Espelli dalla partita"
+  },
   "PlayerListDialogs.unknownUser": {
     "english": "(unknown user)",
     "text": "(utente sconosciuto)"
@@ -6587,6 +6603,14 @@
   "PlayerListDialogs.country": {
     "english": "Country",
     "text": "Paese"
+  },
+  "PlayerListDialogs.accountAge": {
+    "english": "Account age",
+    "text": "Età dell'account"
+  },
+  "PlayerListDialogs.userLevel": {
+    "english": "User level",
+    "text": "Livello utente"
   },
   "HandZone.button": {
     "english": "Hand — {count, plural, one {# card} other {# cards}}",
@@ -7757,7 +7781,7 @@
   },
   "ModerationPage.level.admin": {
     "english": "Admin",
-    "text": "Amministratore"
+    "text": "Admin"
   },
   "ModerationPage.level.developer": {
     "english": "Developer",
@@ -7874,6 +7898,10 @@
   "ModerationPage.basic.role": {
     "english": "Role",
     "text": "Ruolo"
+  },
+  "ModerationPage.basic.accountAge": {
+    "english": "Account age",
+    "text": "Età dell'account"
   },
   "ModerationPage.basic.country": {
     "english": "Country",
@@ -8058,6 +8086,18 @@
   "Player.moderation": {
     "english": "Moderation",
     "text": "Moderazione"
+  },
+  "Player.label.location": {
+    "english": "Location",
+    "text": "Paese"
+  },
+  "Player.label.userLevel": {
+    "english": "User Level",
+    "text": "Livello utente"
+  },
+  "Player.label.accountAge": {
+    "english": "Account Age",
+    "text": "Età dell'account"
   },
   "Player.action.addBuddy": {
     "english": "Add to Buddy List",
@@ -8405,7 +8445,7 @@
   },
   "Reports.column.reportedUser": {
     "english": "Reported user",
-    "text": "Utente segnalato"
+    "text": "Segnalato"
   },
   "Reports.column.status": {
     "english": "Status",
@@ -8509,7 +8549,7 @@
   },
   "Reports.thread.commentPlaceholder": {
     "english": "Add to your report (moderators will see it)",
-    "text": "Aggiungi dettagli (visibili ai moderatori)"
+    "text": "Dettagli (visibili ai moderatori)"
   },
   "Reports.thread.replyPlaceholder": {
     "english": "Comment to {name} (they will see it)",
@@ -9065,23 +9105,27 @@
   },
   "QuickFilterBar.chip.hidePassword": {
     "english": "Hide password",
-    "text": "Solo senza password"
+    "text": "No password"
   },
   "QuickFilterBar.chip.hideBuddiesOnly": {
     "english": "Hide buddies-only games",
-    "text": "Nascondi partite per soli amici"
+    "text": "No “Solo amici”"
   },
   "QuickFilterBar.chip.hideIgnored": {
     "english": "Hide games by ignored users",
-    "text": "Nascondi partite di utenti ignorati"
+    "text": "No ignorati"
   },
   "QuickFilterBar.chip.hideNotBuddy": {
     "english": "Only games by buddies",
-    "text": "Solo partite create da amici"
+    "text": "Solo di amici"
   },
   "QuickFilterBar.chip.hideOpenDecklist": {
     "english": "Hide open-decklist games",
-    "text": "Nascondi partite con liste mazzi visibili"
+    "text": "No liste visibili"
+  },
+  "QuickFilterBar.chip.spectators": {
+    "english": "Spectators can watch",
+    "text": "Spettatori ammessi"
   },
   "QuickFilterBar.sort.label": {
     "english": "Sort: {sort}",

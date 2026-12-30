@@ -240,7 +240,10 @@
     },
     "it": {
       "Too long for its place in Webatrice, or unclear there. ai-translations/it.json has the right text": [
-        "NavRail.place.settings"
+        "NavRail.place.settings", "PlayerListContextMenu.kick", "BoardTray.action.untapAll", "BoardTray.action.rollDie",
+        "UserMenu.administration", "Player.label.location", "Player.label.userLevel", "PlayerListDialogs.userLevel",
+        "Player.label.accountAge", "PlayerListDialogs.accountAge", "ModerationPage.basic.accountAge",
+        "QuickFilterBar.chip.spectators"
       ],
       "Mistakes, or terms the rest of the Italian doesn't use. ai-translations/it.json has the right text": [
         "OpenDeckButton.confirmTitle", "PlayerListDialogs.country", "ModerationPage.basic.country",
