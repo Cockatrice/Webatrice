@@ -222,7 +222,7 @@ describe('CockatriceXmlParser', () => {
           <extra><text><b>Structured</b></text><text>Again</text></extra>
         </card></cards></cockatrice_carddatabase>
       `);
-      expect(card).toEqual({
+      expect(card).toMatchObject({
         name: { value: 'Example' }, text: { value: ' A BC & D ', lang: 'en' },
         prop: { source: 'custom', value: {
           type: { value: 'Token Creature — Spirit', note: 'kept' }, pt: { value: '' },
@@ -232,6 +232,7 @@ describe('CockatriceXmlParser', () => {
         related: [{ value: 'One', count: '2' }, { value: 'Two' }],
         extra: { value: { text: [{ value: { b: { value: 'Structured' } } }, { value: 'Again' }] } },
       });
+      expect(card.prop?.value).not.toHaveProperty('obsolete');
     });
 
     it('uses the local name of each property, including names shared with object methods', () => {
@@ -240,7 +241,7 @@ describe('CockatriceXmlParser', () => {
           <name>Example</name><prop><type>Old</type><x:type>New</x:type><constructor>A</constructor></prop>
         </card></cards></cockatrice_carddatabase>
       `);
-      expect(card.prop?.value).toEqual({ type: { value: 'New' }, constructor: { value: 'A' } });
+      expect(card.prop?.value).toMatchObject({ type: { value: 'New' }, constructor: { value: 'A' } });
     });
 
     it('captures <set> attributes (picurl, num, rarity, uuid) on the printing', () => {

@@ -17,31 +17,47 @@ function escapeAttribute(value: string): string {
 
 function writeNode(tag: string, node: XmlNode<string | XmlFields>, indent: string, parent?: string): string {
   const attrs = Object.entries(node)
-    .map(([key, value]) => key !== 'value' && typeof value === 'string'
+    .map(([key, value]) => key !== 'value' && key !== '$qualifiedName' && typeof value === 'string'
       ? ` ${key === XML_VALUE_ATTRIBUTE ? 'value' : key}="${escapeAttribute(value)}"` : '')
     .join('');
   const { value } = node;
+  const name = node.$qualifiedName ?? tag;
   const newline = indent ? '\n' : '';
   if (value !== null && typeof value === 'object') {
     // Older records can still contain markup. Indentation inside a text field becomes part of its value on import.
     const inline = !indent || tag === 'text' || parent === 'prop';
-    const children = writeChildren(value, inline ? '' : `${indent}  `, tag);
+    const children = writeChildren(value, inline ? '' : `${indent}  `, tag, node.$order);
     const content = inline ? children : `\n${children}${indent}`;
-    return `${indent}<${tag}${attrs}>${content}</${tag}>${newline}`;
+    return `${indent}<${name}${attrs}>${content}</${name}>${newline}`;
   }
-  return `${indent}<${tag}${attrs}>${escapeXml(String(value ?? ''))}</${tag}>${newline}`;
+  const content = node.$markup && node.$markup.text === value ? node.$markup.innerXml : escapeXml(String(value ?? ''));
+  return `${indent}<${name}${attrs}>${content}</${name}>${newline}`;
 }
 
-function writeChildren(record: XmlFields, indent: string, parent: string): string {
-  return Object.entries(record)
-    .flatMap(([tag, value]) => {
-      if (value === undefined) {
-        return [];
-      }
-      const nodes = Array.isArray(value) ? value : [value];
-      return nodes.map(node => writeNode(tag, node, indent, parent));
-    })
-    .join('');
+function writeChildren(record: XmlFields, indent: string, parent: string, order?: string[]): string {
+  const fields = new Map<string, XmlNode<string | XmlFields>[]>();
+  for (const [tag, value] of Object.entries(record)) {
+    if (value !== undefined) {
+      fields.set(tag, Array.isArray(value) ? value : [...(value.$previous ?? []), value]);
+    }
+  }
+  // Repeated properties can be interleaved. An edit may have removed a field or added a new one.
+  const written = new Map<string, number>();
+  const parts: string[] = [];
+  for (const tag of order ?? []) {
+    const index = written.get(tag) ?? 0;
+    const node = fields.get(tag)?.[index];
+    if (node) {
+      parts.push(writeNode(tag, node, indent, parent));
+      written.set(tag, index + 1);
+    }
+  }
+  for (const [tag, nodes] of fields) {
+    for (let i = written.get(tag) ?? 0; i < nodes.length; i++) {
+      parts.push(writeNode(tag, nodes[i], indent, parent));
+    }
+  }
+  return parts.join('');
 }
 
 function writeRecords(tag: string, records: Readonly<Set | Card | Token>[]): string {

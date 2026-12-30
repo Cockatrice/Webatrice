@@ -18,6 +18,36 @@ export function xmlText(node: XmlSiblings<XmlNode<unknown>> | undefined): string
   return !Array.isArray(node) && typeof node?.value === 'string' ? node.value : undefined;
 }
 
+// Keep only the extra source data needed to export the field alongside its desktop value.
+function retainV4Field(child: Element, node: ParsedNode, previous: XmlFields[string], textField: boolean) {
+  if (previous && !Array.isArray(previous)) {
+    // Keep a flat list so a long run of repeats takes linear time and space.
+    const earlier = previous.$previous ?? [];
+    delete previous.$previous;
+    earlier.push(previous);
+    node.$previous = earlier;
+  }
+  if (textField && child.children.length && typeof node.value === 'string') {
+    // Serialize only parsed DOM nodes. XML normalizes literal carriage returns on the next read.
+    const serializer = new XMLSerializer();
+    const innerXml = Array.from(child.childNodes, part => serializer.serializeToString(part)).join('').replace(/\r/g, '&#13;');
+    node.$markup = { text: node.value, innerXml };
+  }
+  if (typeof node.value === 'object' && Object.keys(node.value).length !== child.children.length) {
+    node.$order = Array.from(child.children, property => property.localName);
+  }
+  // The namespace declaration may have been on the database root, which isn't stored on the card.
+  if (child.prefix) {
+    node.$qualifiedName = child.tagName;
+    node[`xmlns:${child.prefix}`] = child.namespaceURI;
+  }
+  for (const attr of child.attributes) {
+    if (attr.prefix && attr.prefix !== 'xmlns' && attr.prefix !== 'xml') {
+      node[`xmlns:${attr.prefix}`] = attr.namespaceURI;
+    }
+  }
+}
+
 class CockatriceXmlParser {
   private parsedSources = new WeakMap<CardSourceRecords, string>();
 
@@ -189,6 +219,7 @@ class CockatriceXmlParser {
 
       if (textField || propertyBlock) {
         // QXmlStreamReader::name() returns the local name. A second block replaces the entire first one.
+        retainV4Field(child, parsedAttributes, attributes[child.localName], textField);
         attributes[child.localName] = parsedAttributes;
         return attributes;
       }

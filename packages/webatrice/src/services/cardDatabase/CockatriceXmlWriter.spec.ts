@@ -59,10 +59,36 @@ describe('writeCockatriceXml', () => {
     expect(cards[0].text?.value).toBe('A spell');
     expect(xmlText(cards[0].prop?.value.custom)).toBe('XYZ');
     const xml = writeCockatriceXml({ cards });
-    expect(xml).toContain('<text value="label">A spell</text>');
+    expect(xml).toContain('<text value="label">A <b>spell</b></text>');
     expect(xml).toContain('<prop value="source">');
-    expect(xml).toContain('<custom value="A &amp; B">XYZ</custom>');
+    expect(xml).toContain('<custom value="A &amp; B">X<b>Y</b>Z</custom>');
     expect(cockatriceXmlParser.parseSource(xml).cards).toEqual(cards);
+  });
+
+  it('preserves whitespace and literal markup in mixed text without interpreting it as elements', () => {
+    const { cards } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><cards><card><name>Example</name>
+        <prop><custom> &lt;a&gt;&#13;<i label="A&#10;B&#9;C">A&#13;B</i><![CDATA[<&>]]> </custom></prop>
+      </card></cards></cockatrice_carddatabase>
+    `);
+    const doc = new DOMParser().parseFromString(writeCockatriceXml({ cards }), 'application/xml');
+    const field = doc.querySelector('prop > custom')!;
+    expect(field.textContent).toBe(' <a>\rA\rB<&> ');
+    expect(field.children).toHaveLength(1);
+    expect(field.querySelector('i')?.getAttribute('label')).toBe('A\nB\tC');
+  });
+
+  it('keeps the namespaces of property elements and attributes declared on an ancestor', () => {
+    const { cards } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4" xmlns:x="urn:test" xmlns:y="urn:attr"><cards><card>
+        <name>Example</name><prop><type>Old</type><x:type y:source="custom">A <x:b>spell</x:b></x:type></prop>
+      </card></cards></cockatrice_carddatabase>
+    `);
+    const doc = new DOMParser().parseFromString(writeCockatriceXml({ cards }), 'application/xml');
+    const field = doc.getElementsByTagNameNS('urn:test', 'type')[0];
+    expect(field.getAttributeNS('urn:attr', 'source')).toBe('custom');
+    expect(field.getElementsByTagNameNS('urn:test', 'b')[0].textContent).toBe('spell');
+    expect(xmlText(cards[0].prop?.value.type)).toBe('A spell');
   });
 
   it('round-trips single and repeated relations in both directions without requiring a printing', () => {

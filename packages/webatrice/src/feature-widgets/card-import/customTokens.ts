@@ -42,10 +42,11 @@ export function readTokenData(token: Token): TokenData {
 function setProperty(props: CardProperties['value'], key: 'colors' | 'pt', value: string) {
   const node = lastNode(props[key]);
   // Removing the last of several siblings would reveal the previous value.
-  if (!value && !Array.isArray(props[key])) {
+  if (!value && !Array.isArray(props[key]) && !node?.$previous) {
     delete props[key];
   } else if (node) {
     node.value = value;
+    delete node.$markup;
   } else {
     props[key] = { value };
   }
@@ -63,6 +64,7 @@ export function applyTokenData(token: Token, data: TokenData): Token | null {
   if (data.annotation !== current.annotation) {
     const text = lastNode(edited.text) ?? (edited.text = { value: '' });
     text.value = data.annotation;
+    delete text.$markup;
   }
   if (propertiesChanged) {
     const prop = lastNode(edited.prop) ?? (edited.prop = { value: {} });
