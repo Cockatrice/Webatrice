@@ -108,17 +108,17 @@ function fromContext(
   const possessive = actingIsSourceOwner ? 'their' : `${sourceOwner}'s`;
   switch (data.startZone) {
     case ZoneName.TABLE:
-      return { from: ' from play' };
+      return { from: actingIsSourceOwner ? ' from play' : ` from ${possessive} battlefield` };
     case ZoneName.GRAVE:
       return { from: ` from ${possessive} graveyard` };
     case ZoneName.EXILE:
-      return { from: ' from exile' };
+      return { from: actingIsSourceOwner ? ' from exile' : ` from ${possessive} exile` };
     case ZoneName.HAND:
       return { from: ` from ${possessive} hand` };
     case ZoneName.SIDEBOARD:
       return { from: actingIsSourceOwner ? ' from sideboard' : ` from ${possessive} sideboard` };
     case ZoneName.STACK:
-      return { from: ' from the stack' };
+      return { from: actingIsSourceOwner ? ' from the stack' : ` from ${possessive} stack` };
     case ZoneName.DECK: {
       const postCount =
         data.sourceCount;
@@ -148,7 +148,9 @@ function fromContext(
       return { from: ` from ${possessive} library` };
     }
     default:
-      return { from: ` from custom zone '${data.startZone}'` };
+      return { from: actingIsSourceOwner
+        ? ` from custom zone '${data.startZone}'`
+        : ` from ${possessive} custom zone '${data.startZone}'` };
   }
 }
 
@@ -184,64 +186,79 @@ const LEAVE_REASON_MESSAGES: Record<number, string> = {
 };
 
 function renderCardMoved(params: LogParamsByKind['cardMoved']): LegacyLogText | null {
+  const actor = p(playerName(params.actor));
+  const ownSource = params.sourceOwner.id === params.actor.id;
+  const ownTarget = params.targetOwner.id === params.actor.id;
+  const target = ownTarget ? actor : p(playerName(params.targetOwner));
 
-  const sameOwner = params.sourceOwner.id === params.targetOwner.id;
-
-  const actor = playerName(params.actor);
-  const rawCardName = params.cardName;
-  const actingIsSourceOwner = params.sourceOwner.id === params.actor.id;
-  const { nameOverride, from } = fromContext(
-    params,
-    actingIsSourceOwner,
-    !!rawCardName,
-  );
-  // `card` becomes either a card-name segment (linkable/hoverable) or
-  // a plain descriptor phrase ("the top card of their library" / "a
-  // card") — the descriptor case is not a real card name so the hover
-  // preview shouldn't fire on it.
-  const cardSeg: LogSegment = nameOverride ? t(nameOverride) : c(rawCardName);
-  const faceDown = params.faceDown ? ' face down' : '';
-
-  // Cross-owner control-transfer stays out of the zone-specific
-  // switch below — desktop logs this as a distinct event.
-  if (!sameOwner && params.sourceOwner.id === params.actor.id) {
-    return L`${p(actor)} gives ${p(playerName(params.targetOwner))} control over ${cardSeg}.`;
+  const betweenBattlefields = params.startZone === ZoneName.TABLE && params.targetZone === ZoneName.TABLE;
+  if (betweenBattlefields && params.sourceOwner.id !== params.targetOwner.id) {
+    const card = c(params.cardName);
+    if (ownSource) {
+      return L`${actor} gives ${target} control over ${card}.`;
+    }
+    const source = p(playerName(params.sourceOwner));
+    const status = params.faceDown ? ' (face down)' : '';
+    return ownTarget
+      ? L`${actor} takes control of ${card}${status} from ${source}.`
+      : L`${actor} transfers control of ${card}${status} from ${source} to ${target}.`;
   }
 
+  const { nameOverride, from } = fromContext(params, ownSource, !!params.cardName);
+  // Unknown cards and library positions are plain text, never preview links.
+  const card = nameOverride ? t(nameOverride) : c(params.cardName);
+  const faceDown = params.faceDown ? ' face down' : '';
   switch (params.targetZone) {
     case ZoneName.TABLE:
-      return L`${p(actor)} puts ${cardSeg} into play${from}${faceDown}.`;
+      return ownTarget
+        ? L`${actor} puts ${card} into play${from}${faceDown}.`
+        : L`${actor} puts ${card}${from} onto ${target}'s battlefield${faceDown}.`;
     case ZoneName.GRAVE:
-      return L`${p(actor)} puts ${cardSeg}${from} into their graveyard${faceDown}.`;
+      return ownTarget
+        ? L`${actor} puts ${card}${from} into their graveyard${faceDown}.`
+        : L`${actor} puts ${card}${from} into ${target}'s graveyard${faceDown}.`;
     case ZoneName.EXILE:
-      return L`${p(actor)} exiles ${cardSeg}${from}${faceDown}.`;
+      return ownTarget
+        ? L`${actor} exiles ${card}${from}${faceDown}.`
+        : L`${actor} moves ${card}${from} to ${target}'s exile${faceDown}.`;
     case ZoneName.HAND:
-      return L`${p(actor)} moves ${cardSeg}${from} to their hand.`;
+      return ownTarget
+        ? L`${actor} moves ${card}${from} to their hand.`
+        : L`${actor} moves ${card}${from} to ${target}'s hand.`;
     case ZoneName.SIDEBOARD:
-      return L`${p(actor)} moves ${cardSeg}${from} to sideboard.`;
+      return ownTarget
+        ? L`${actor} moves ${card}${from} to sideboard.`
+        : L`${actor} moves ${card}${from} to ${target}'s sideboard.`;
     case ZoneName.STACK:
-      return L`${p(actor)} plays ${cardSeg}${from}${faceDown}.`;
+      return ownTarget
+        ? L`${actor} plays ${card}${from}${faceDown}.`
+        : L`${actor} puts ${card}${from} onto ${target}'s stack${faceDown}.`;
     case ZoneName.DECK: {
-      const targetCount =
-        params.targetCount;
-      const x = params.targetPosition;
+      const { targetCount, targetPosition: x } = params;
       if (x === -1) {
-        return L`${p(actor)} puts ${cardSeg}${from} into their library.`;
+        return ownTarget
+          ? L`${actor} puts ${card}${from} into their library.`
+          : L`${actor} puts ${card}${from} into ${target}'s library.`;
       }
       if (targetCount > 0 && x >= targetCount - 1) {
-        return L`${p(actor)} puts ${cardSeg}${from} onto the bottom of their library.`;
+        return ownTarget
+          ? L`${actor} puts ${card}${from} onto the bottom of their library.`
+          : L`${actor} puts ${card}${from} onto the bottom of ${target}'s library.`;
       }
       if (x === 0) {
-        return L`${p(actor)} puts ${cardSeg}${from} on top of their library.`;
+        return ownTarget
+          ? L`${actor} puts ${card}${from} on top of their library.`
+          : L`${actor} puts ${card}${from} on top of ${target}'s library.`;
       }
-      return L`${p(actor)} puts ${cardSeg}${from} into their library ${n(x + 1)} cards from the top.`;
+      return ownTarget
+        ? L`${actor} puts ${card}${from} into their library ${n(x + 1)} cards from the top.`
+        : L`${actor} puts ${card}${from} into ${target}'s library ${n(x + 1)} cards from the top.`;
     }
     default:
-      return faceDown
-        ? L`${p(actor)} moves ${cardSeg}${from} to custom zone '${params.targetZone}' face down.`
-        : L`${p(actor)} moves ${cardSeg}${from} to custom zone '${params.targetZone}'.`;
+      return ownTarget
+        ? L`${actor} moves ${card}${from} to custom zone '${params.targetZone}'${faceDown}.`
+        : L`${actor} moves ${card}${from} to ${target}'s custom zone '${params.targetZone}'${faceDown}.`;
   }
-
 }
 
 function renderCardFlipped(params: LogParamsByKind['cardFlipped']): LegacyLogText | null {

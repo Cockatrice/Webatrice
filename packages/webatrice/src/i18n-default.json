@@ -1015,7 +1015,21 @@
       "top": "{actor} puts {card}{from} on top of their library.",
       "position": "{actor} puts {card}{from} into their library {position} cards from the top.",
       "customFaceDown": "{actor} moves {card}{from} to custom zone ''{targetZone}'' face down.",
-      "custom": "{actor} moves {card}{from} to custom zone ''{targetZone}''."
+      "custom": "{actor} moves {card}{from} to custom zone ''{targetZone}''.",
+      "takeControl": "{actor} takes control of {card}{status} from {source}.",
+      "transferControl": "{actor} transfers control of {card}{status} from {source} to {target}.",
+      "otherPlay": "{actor} puts {card}{from} onto {target}''s battlefield{faceDown}.",
+      "otherGrave": "{actor} puts {card}{from} into {target}''s graveyard{faceDown}.",
+      "otherExile": "{actor} moves {card}{from} to {target}''s exile{faceDown}.",
+      "otherHand": "{actor} moves {card}{from} to {target}''s hand.",
+      "otherSideboard": "{actor} moves {card}{from} to {target}''s sideboard.",
+      "otherStack": "{actor} puts {card}{from} onto {target}''s stack{faceDown}.",
+      "otherLibrary": "{actor} puts {card}{from} into {target}''s library.",
+      "otherBottom": "{actor} puts {card}{from} onto the bottom of {target}''s library.",
+      "otherTop": "{actor} puts {card}{from} on top of {target}''s library.",
+      "otherPosition": "{actor} puts {card}{from} into {target}''s library {position} cards from the top.",
+      "otherCustom": "{actor} moves {card}{from} to {target}''s custom zone ''{targetZone}''{faceDown}.",
+      "faceDownStatus": " (face down)"
     },
     "cardFlipped": {
       "down": "{actor} turns {card} face-down.",
@@ -1217,13 +1231,22 @@
       "4": "player disconnected from server"
     },
     "source": {
-      "custom": " from custom zone ''{zone}''",
-      "battlefield": " from play",
+      "custom": {
+        "own": " from custom zone ''{zone}''",
+        "other": " from {owner}''s custom zone ''{zone}''"
+      },
+      "battlefield": {
+        "own": " from play",
+        "other": " from {owner}''s battlefield"
+      },
       "graveyard": {
         "own": " from their graveyard",
         "other": " from {owner}''s graveyard"
       },
-      "exile": " from exile",
+      "exile": {
+        "own": " from exile",
+        "other": " from {owner}''s exile"
+      },
       "hand": {
         "own": " from their hand",
         "other": " from {owner}''s hand"
@@ -1232,7 +1255,10 @@
         "own": " from sideboard",
         "other": " from {owner}''s sideboard"
       },
-      "stack": " from the stack",
+      "stack": {
+        "own": " from the stack",
+        "other": " from {owner}''s stack"
+      },
       "library": {
         "top": {
           "own": " from the top of their library",

@@ -1,69 +1,66 @@
 import type { TFunction } from 'i18next';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { CardAttribute } from '@cockatrice/sockatrice/generated';
-import type { LogDescriptor, LogParamsByKind, LogSegment } from '@cockatrice/datatrice';
+import type { LogDescriptor, LogParamsByKind } from '@cockatrice/datatrice';
 import { createLogContext, type LogContext } from './logContext';
 import { plain, p, n, type FormattedLog } from './logTranslation';
 
 function renderCardMoved(params: LogParamsByKind['cardMoved'], context: LogContext): FormattedLog | null {
   const { playerName, c, line, fromContext, label } = context;
-  const sameOwner = params.sourceOwner.id === params.targetOwner.id;
+  const actor = p(playerName(params.actor));
+  const ownSource = params.sourceOwner.id === params.actor.id;
+  const ownTarget = params.targetOwner.id === params.actor.id;
+  const target = ownTarget ? actor : p(playerName(params.targetOwner));
 
-  const actor = playerName(params.actor);
-  const rawCardName = params.cardName;
-  const actingIsSourceOwner = params.sourceOwner.id === params.actor.id;
-  const { nameOverride, from } = fromContext(
-    params,
-    actingIsSourceOwner,
-    !!rawCardName,
-  );
-  // `card` becomes either a card-name segment (linkable/hoverable) or
-  // a plain descriptor phrase ("the top card of their library" / "a
-  // card") — the descriptor case is not a real card name so the hover
-  // preview shouldn't fire on it.
-  const cardSeg: LogSegment = nameOverride ? plain(nameOverride) : c(rawCardName);
-  const faceDown = params.faceDown ? label('faceDown') : '';
-
-  // Cross-owner control-transfer stays out of the zone-specific
-  // switch below — desktop logs this as a distinct event.
-  if (!sameOwner && params.sourceOwner.id === params.actor.id) {
-    return line('GameLog.cardMoved.control', { actor: p(actor), target: p(playerName(params.targetOwner)), card: cardSeg });
+  const betweenBattlefields = params.startZone === ZoneName.TABLE && params.targetZone === ZoneName.TABLE;
+  if (betweenBattlefields && params.sourceOwner.id !== params.targetOwner.id) {
+    const card = c(params.cardName);
+    if (ownSource) {
+      return line('GameLog.cardMoved.control', { actor, card, target });
+    }
+    const source = p(playerName(params.sourceOwner));
+    const status = params.faceDown ? label('cardMoved.faceDownStatus') : '';
+    return ownTarget
+      ? line('GameLog.cardMoved.takeControl', { actor, card, source, status })
+      : line('GameLog.cardMoved.transferControl', { actor, card, source, target, status });
   }
 
+  const { nameOverride, from } = fromContext(params, ownSource, !!params.cardName);
+  // Unknown cards and library positions are plain text, never preview links.
+  const card = nameOverride ? plain(nameOverride) : c(params.cardName);
+  const faceDown = params.faceDown ? label('faceDown') : '';
+  const values = { actor, card, from, target, faceDown };
   switch (params.targetZone) {
     case ZoneName.TABLE:
-      return line('GameLog.cardMoved.play', { actor: p(actor), card: cardSeg, from, faceDown });
+      return line(ownTarget ? 'GameLog.cardMoved.play' : 'GameLog.cardMoved.otherPlay', values);
     case ZoneName.GRAVE:
-      return line('GameLog.cardMoved.grave', { actor: p(actor), card: cardSeg, from, faceDown });
+      return line(ownTarget ? 'GameLog.cardMoved.grave' : 'GameLog.cardMoved.otherGrave', values);
     case ZoneName.EXILE:
-      return line('GameLog.cardMoved.exile', { actor: p(actor), card: cardSeg, from, faceDown });
+      return line(ownTarget ? 'GameLog.cardMoved.exile' : 'GameLog.cardMoved.otherExile', values);
     case ZoneName.HAND:
-      return line('GameLog.cardMoved.hand', { actor: p(actor), card: cardSeg, from });
+      return line(ownTarget ? 'GameLog.cardMoved.hand' : 'GameLog.cardMoved.otherHand', values);
     case ZoneName.SIDEBOARD:
-      return line('GameLog.cardMoved.sideboard', { actor: p(actor), card: cardSeg, from });
+      return line(ownTarget ? 'GameLog.cardMoved.sideboard' : 'GameLog.cardMoved.otherSideboard', values);
     case ZoneName.STACK:
-      return line('GameLog.cardMoved.stack', { actor: p(actor), card: cardSeg, from, faceDown });
+      return line(ownTarget ? 'GameLog.cardMoved.stack' : 'GameLog.cardMoved.otherStack', values);
     case ZoneName.DECK: {
-      const targetCount =
-        params.targetCount;
-      const x = params.targetPosition;
+      const { targetCount, targetPosition: x } = params;
       if (x === -1) {
-        return line('GameLog.cardMoved.library', { actor: p(actor), card: cardSeg, from });
+        return line(ownTarget ? 'GameLog.cardMoved.library' : 'GameLog.cardMoved.otherLibrary', values);
       }
       if (targetCount > 0 && x >= targetCount - 1) {
-        return line('GameLog.cardMoved.bottom', { actor: p(actor), card: cardSeg, from });
+        return line(ownTarget ? 'GameLog.cardMoved.bottom' : 'GameLog.cardMoved.otherBottom', values);
       }
       if (x === 0) {
-        return line('GameLog.cardMoved.top', { actor: p(actor), card: cardSeg, from });
+        return line(ownTarget ? 'GameLog.cardMoved.top' : 'GameLog.cardMoved.otherTop', values);
       }
-      return line('GameLog.cardMoved.position', { actor: p(actor), card: cardSeg, from, position: x + 1 });
+      return line(ownTarget ? 'GameLog.cardMoved.position' : 'GameLog.cardMoved.otherPosition', { ...values, position: x + 1 });
     }
-    default:
-      return faceDown
-        ? line('GameLog.cardMoved.customFaceDown', { actor: p(actor), card: cardSeg, from, targetZone: params.targetZone })
-        : line('GameLog.cardMoved.custom', { actor: p(actor), card: cardSeg, from, targetZone: params.targetZone });
+    default: {
+      const ownKey = faceDown ? 'GameLog.cardMoved.customFaceDown' : 'GameLog.cardMoved.custom';
+      return line(ownTarget ? ownKey : 'GameLog.cardMoved.otherCustom', { ...values, targetZone: params.targetZone });
+    }
   }
-
 }
 
 function renderCardFlipped(params: LogParamsByKind['cardFlipped'], context: LogContext): FormattedLog | null {
