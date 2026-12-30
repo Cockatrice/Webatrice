@@ -8,9 +8,14 @@ import { API } from '@typescript/native/sync';
 
 const api = new API();
 
-for (const file of globSync('dist/**/*.d.ts')) {
+try {
+  for (const file of globSync('dist/**/*.d.ts')) addExtensions(file);
+} finally {
+  api.close();
+}
+
+function addExtensions(file) {
   const text = readFileSync(file, 'utf8');
-  const parsed = api.createSourceFile(resolve(file), text);
   const edits = [];
 
   function visit(node) {
@@ -24,12 +29,14 @@ for (const file of globSync('dist/**/*.d.ts')) {
     node.forEachChild(visit);
   }
 
-  visit(parsed.sourceFile);
-  parsed.dispose();
+  const parsed = api.createSourceFile(resolve(file), text);
+  try {
+    visit(parsed.sourceFile);
+  } finally {
+    parsed.dispose();
+  }
   // Insert before each closing quote, from the end so offsets stay valid.
   let output = text;
   for (const [at, suffix] of edits.reverse()) output = output.slice(0, at) + suffix + output.slice(at);
   if (output !== text) writeFileSync(file, output);
 }
-
-api.close();
