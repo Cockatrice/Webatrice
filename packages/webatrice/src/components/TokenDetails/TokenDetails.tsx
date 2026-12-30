@@ -22,7 +22,7 @@ const TokenDetails = ({ token }: TokenProps) => {
       </div>
 
       {
-        token && token.prop?.value && (
+        token && (
           <>
             <div className='tokenDetails-attributes'>
               <div className='tokenDetails-attribute'>

@@ -1,4 +1,5 @@
 import type { Card, SetPreference } from '../dexie/types';
+import { cockatriceXmlParser } from './CockatriceXmlParser';
 import { printingProperties, resolveCardImageUrls, resolvePrintingImageUrls } from './cardImageUrls';
 
 const pref = (code: string, sortKey: number, enabled = true): SetPreference => ({
@@ -22,6 +23,17 @@ const scryfallByName = (name: string) =>
   `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&format=image&version=normal`;
 
 describe('cardImageUrls', () => {
+  it('resolves an imported __proto__ property without inheriting object methods', () => {
+    const { cards: [imported] } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><cards><card><name>Example</name>
+        <prop><__proto__>front</__proto__></prop>
+      </card></cards></cockatrice_carddatabase>
+    `);
+    expect(resolvePrintingImageUrls(imported, undefined, {
+      templates: ['https://img.example/!prop:__proto__!', 'https://img.example/!prop:constructor!'],
+    })).toEqual(['https://img.example/front']);
+  });
+
   it('uses the pinned printing ahead of set preferences', () => {
     const urls = resolveCardImageUrls(card, { templates, setPreferences: new Map(), pinnedPrintingId: 'cccc' });
     expect(urls[0]).toBe('https://img.example/OFF/cccc.jpg');

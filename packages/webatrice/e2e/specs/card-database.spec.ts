@@ -1,3 +1,5 @@
+import { text } from 'node:stream/consumers';
+
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures/test';
@@ -58,12 +60,68 @@ async function holdWrites(page: Page, table: string) {
   return () => page.evaluate(() => (window as unknown as { releaseWrites: () => void }).releaseWrites());
 }
 
+async function failNextTokenWrite(page: Page) {
+  await page.evaluate(() => {
+    const { put } = IDBObjectStore.prototype;
+    IDBObjectStore.prototype.put = function failOnce(this: IDBObjectStore, ...args: Parameters<typeof put>) {
+      if (this.name !== 'cardSources') {
+        return put.apply(this, args);
+      }
+      IDBObjectStore.prototype.put = put;
+      throw new DOMException('Full', 'QuotaExceededError');
+    };
+  });
+}
+
 async function holdEnter(page: Page) {
   for (let press = 0; press < 6; press++) {
     await page.keyboard.down('Enter');
   }
   await page.keyboard.up('Enter');
 }
+
+test('TK.xml waits for a token save and exports only saved edits', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { dialog } = await openCardDatabase(page, 'Custom tokens');
+  const newName = dialog.getByRole('textbox', { name: 'Please enter the name of the token:' });
+  const pt = dialog.getByRole('textbox', { name: 'P/T' });
+  const save = dialog.getByRole('button', { name: 'Save token' });
+  const exportButton = dialog.getByRole('button', { name: 'Export TK.xml' });
+  const checkExport = async (expected: string) => {
+    await expect(exportButton).toBeEnabled();
+    const [download] = await Promise.all([page.waitForEvent('download'), exportButton.click()]);
+    expect(download.suggestedFilename()).toBe('TK.xml');
+    expect(await text(await download.createReadStream())).toContain(`<pt>${expected}</pt>`);
+  };
+
+  await newName.fill('Spirit');
+  await newName.press('Enter');
+  await pt.fill('2/3');
+  await save.click();
+  await pt.fill('4/4');
+  await expect(save).toBeEnabled();
+
+  const release = await holdWrites(page, 'cardSources');
+  try {
+    await save.click();
+    await expect(exportButton).toBeDisabled();
+    await pt.fill('5/5');
+    await expect(exportButton).toBeDisabled();
+  } finally {
+    await release();
+  }
+  await checkExport('4/4');
+  await expect(pt).toHaveValue('5/5');
+  await expect(save).toBeEnabled();
+
+  await failNextTokenWrite(page);
+  await save.click();
+  await expect(dialog.getByRole('alert')).toContainText('Could not save your tokens');
+  await checkExport('4/4');
+  await expect(pt).toHaveValue('5/5');
+  await save.click();
+  await checkExport('5/5');
+});
 
 test('unsaved token edits are only lost after a question', async ({ page }) => {
   test.setTimeout(90_000);
@@ -173,16 +231,7 @@ test('unsaved token edits are only lost after a question', async ({ page }) => {
   await test.step('a failed save leaves the edits and focus in place', async () => {
     await annotation.fill('C');
     await expect(dialog.getByRole('button', { name: 'Save token' })).toBeEnabled(); // The save before this one is done.
-    await page.evaluate(() => {
-      const { put } = IDBObjectStore.prototype;
-      IDBObjectStore.prototype.put = function failOnce(this: IDBObjectStore, ...args: Parameters<typeof put>) {
-        if (this.name !== 'cardSources') {
-          return put.apply(this, args);
-        }
-        IDBObjectStore.prototype.put = put;
-        throw new DOMException('Full', 'QuotaExceededError');
-      };
-    });
+    await failNextTokenWrite(page);
     await annotation.press('Enter');
     await expect(dialog.getByRole('alert')).toContainText('Could not save your tokens');
     await expect(annotation).toHaveValue('C');
