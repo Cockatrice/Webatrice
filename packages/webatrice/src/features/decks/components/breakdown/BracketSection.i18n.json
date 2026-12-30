@@ -8,7 +8,7 @@
     "methodology": "Minimum bracket per <0>edhpowerlevel</0>’s algorithm: Game Changers, MLD, extra turns, and early game-defining combos.",
     "provenance": "Card data from Scryfall; combos from Commander Spellbook, which receives the main deck’s card names and quantities.",
     "consent": {
-      "prompt": "Bracket analysis sends this deck’s card names to Scryfall (Game Changers list and card text), and the main deck’s card names and quantities to Commander Spellbook (combos). Choose Enable to estimate when you ask, or Automatic to estimate whenever the deck changes.",
+      "prompt": "Bracket analysis sends the names of all cards in this deck, sideboard included, to Scryfall (card text). It sends the main deck’s card names and quantities, and which cards are commanders, to Commander Spellbook (combos). It also downloads the Game Changers list from Scryfall. Choose Enable to estimate when you ask, or Automatic to estimate whenever you open or change the deck.",
       "enable": "Enable",
       "automatic": "Automatic",
       "disable": "Disable",
@@ -17,7 +17,7 @@
     "estimate": "Estimate bracket",
     "partialNotice": "Partial estimate: this deck may sit in a higher bracket. It isn’t saved with the deck until every source answers.",
     "sourceUnavailable": "{source} unavailable ({reason})",
-    "sourcePartial": "{source}: {missing} of {total} cards missing ({reason})",
+    "sourcePartial": "{source}: {missing} of {total} results missing ({reason})",
     "retry": "Retry",
     "source": {
       "gameChangers": "Scryfall Game Changers list",

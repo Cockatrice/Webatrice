@@ -3628,8 +3628,8 @@
     "text": "Mazo principal"
   },
   "DeckEditor.row.unknown": {
-    "english": "Not in your card DB and Scryfall couldn''t find it. The card is saved but details/images can''t be shown.",
-    "text": "No está en tu base de datos de cartas y Scryfall no la encontró. La carta queda guardada, pero no se pueden mostrar sus detalles ni imágenes."
+    "english": "Couldn''t get this card''s data, so its details and image can''t be shown. The card stays in the deck.",
+    "text": "No se pudieron obtener los datos de esta carta, así que no se pueden mostrar sus detalles ni su imagen. La carta sigue en el mazo."
   },
   "DeckEditor.row.label": {
     "english": "{count} × {card}",
@@ -4012,8 +4012,8 @@
     "text": "No se pudieron cargar tus mazos del servidor."
   },
   "Decks.moveFailed": {
-    "english": "Couldn’t move {name}. The original deck is unchanged.",
-    "text": "No se pudo mover “{name}”. El mazo original no ha cambiado."
+    "english": "Couldn’t move {name}. Check My Decks before you try again.",
+    "text": "No se pudo mover “{name}”. Revisa “Mis mazos” antes de volver a intentarlo."
   },
   "Decks.uploadFailed": {
     "english": "Couldn’t save {name} to the server.",
@@ -4560,8 +4560,8 @@
     "text": "Datos de cartas de Scryfall; combos de Commander Spellbook, que recibe los nombres y las cantidades de las cartas del mazo principal."
   },
   "DeckBracket.consent.prompt": {
-    "english": "Bracket analysis sends this deck’s card names to Scryfall (Game Changers list and card text), and the main deck’s card names and quantities to Commander Spellbook (combos). Choose Enable to estimate when you ask, or Automatic to estimate whenever the deck changes.",
-    "text": "El análisis de Bracket envía a Scryfall los nombres de las cartas de este mazo (para la lista de Game Changers y el texto de las cartas), y a Commander Spellbook los nombres y las cantidades de las cartas del mazo principal (para los combos). Elige “Activar” para estimarlo cuando lo pidas o “Automático” para estimarlo cada vez que cambie el mazo."
+    "english": "Bracket analysis sends the names of all cards in this deck, sideboard included, to Scryfall (card text). It sends the main deck’s card names and quantities, and which cards are commanders, to Commander Spellbook (combos). It also downloads the Game Changers list from Scryfall. Choose Enable to estimate when you ask, or Automatic to estimate whenever you open or change the deck.",
+    "text": "El análisis de Bracket envía a Scryfall los nombres de todas las cartas de este mazo, incluido el banquillo (para el texto de las cartas). Envía a Commander Spellbook los nombres y las cantidades de las cartas del mazo principal, e indica cuáles son comandantes (para los combos). También descarga de Scryfall la lista de Game Changers. Elige “Activar” para estimarlo cuando lo pidas o “Automático” para estimarlo cada vez que abras o cambies el mazo."
   },
   "DeckBracket.consent.enable": {
     "english": "Enable",
@@ -4592,8 +4592,8 @@
     "text": "{source}: no disponible ({reason})"
   },
   "DeckBracket.sourcePartial": {
-    "english": "{source}: {missing} of {total} cards missing ({reason})",
-    "text": "{source}: faltan {missing} de {total} cartas ({reason})"
+    "english": "{source}: {missing} of {total} results missing ({reason})",
+    "text": "{source}: faltan {missing} de {total} resultados ({reason})"
   },
   "DeckBracket.source.gameChangers": {
     "english": "Scryfall Game Changers list",
@@ -5624,8 +5624,8 @@
     "text": "Guarda tus cambios en “{name}” antes de mover el mazo."
   },
   "MoveDeck.keptOriginal": {
-    "english": "The copy was saved, but the move couldn’t finish. The original deck is still in its folder.",
-    "text": "La copia se guardó, pero no se pudo terminar de mover el mazo. El original sigue en su carpeta."
+    "english": "The copy was saved, but the move couldn’t finish. Check whether the original deck is still in its folder.",
+    "text": "La copia se guardó, pero no se pudo terminar de mover el mazo. Comprueba si el original sigue en su carpeta."
   },
   "PrintingPicker.title": {
     "english": "Choose printing",
@@ -10426,8 +10426,8 @@
     "text": "La mano horizontal empieza a la izquierda en lugar de centrarse."
   },
   "SettingsAppearance.displayCardNames.description": {
-    "english": "A face-down card, and a card whose picture cannot be loaded, always shows its name.",
-    "text": "Una carta boca abajo, o cuya imagen no se puede cargar, siempre muestra su nombre."
+    "english": "A face-down card shows a number instead of its name. A face-up card whose picture cannot be loaded always shows its name.",
+    "text": "Una carta boca abajo muestra un número en lugar de su nombre. Una carta boca arriba cuya imagen no se puede cargar siempre muestra su nombre."
   },
   "SettingsAppearance.autoRotateSidewaysLayoutCards.description": {
     "english": "Battles, split cards and planes are turned sideways in the card preview so they read upright.",
@@ -10998,8 +10998,8 @@
     "text": "Permitir notificaciones"
   },
   "SettingsUserInterface.openDeckInNewTab.description": {
-    "english": "Applies to Open deck in the deck editor. On, the deck opens in a new tab; off, it replaces the deck you are editing, asking first if that deck has unsaved changes. Decks opened from My Decks always get their own tab.",
-    "text": "Se aplica a “Abrir mazo” en el editor de mazos. Si está activado, el mazo se abre en una pestaña nueva. Si está desactivado, reemplaza el mazo que estás editando y pregunta antes si ese mazo tiene cambios sin guardar. Los mazos abiertos desde “Mis mazos” siempre tienen su propia pestaña."
+    "english": "Applies to Open deck in the deck editor. On, the deck opens in a new tab, or in the current one if that is still empty; off, it replaces the deck you are editing, asking first if that deck has unsaved changes. Decks opened from My Decks always get their own tab.",
+    "text": "Se aplica a “Abrir mazo” en el editor de mazos. Si está activado, el mazo se abre en una pestaña nueva, o en la actual si todavía está vacía. Si está desactivado, reemplaza el mazo que estás editando y pregunta antes si ese mazo tiene cambios sin guardar. Los mazos abiertos desde “Mis mazos” siempre tienen su propia pestaña."
   },
   "SettingsUserInterface.commanderSpellbookIntegration.label": {
     "english": "CommanderSpellbook integration",

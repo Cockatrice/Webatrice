@@ -1876,7 +1876,7 @@
       "main": "Main deck"
     },
     "row": {
-      "unknown": "Not in your card DB and Scryfall couldn''t find it. The card is saved but details/images can''t be shown.",
+      "unknown": "Couldn''t get this card''s data, so its details and image can''t be shown. The card stays in the deck.",
       "label": "{count} × {card}",
       "commander": "Commander"
     },
@@ -2008,7 +2008,7 @@
   "Decks": {
     "listError": "Failed to load your decks from the server.",
     "retry": "Retry",
-    "moveFailed": "Couldn’t move {name}. The original deck is unchanged.",
+    "moveFailed": "Couldn’t move {name}. Check My Decks before you try again.",
     "uploadFailed": "Couldn’t save {name} to the server.",
     "folderPathTooLong": "This folder path is too long for the server to identify safely. Choose a shorter path.",
     "folderPathAmbiguous": "The server may confuse these folder names. Choose a different folder.",
@@ -2230,7 +2230,7 @@
     "methodology": "Minimum bracket per <0>edhpowerlevel</0>’s algorithm: Game Changers, MLD, extra turns, and early game-defining combos.",
     "provenance": "Card data from Scryfall; combos from Commander Spellbook, which receives the main deck’s card names and quantities.",
     "consent": {
-      "prompt": "Bracket analysis sends this deck’s card names to Scryfall (Game Changers list and card text), and the main deck’s card names and quantities to Commander Spellbook (combos). Choose Enable to estimate when you ask, or Automatic to estimate whenever the deck changes.",
+      "prompt": "Bracket analysis sends the names of all cards in this deck, sideboard included, to Scryfall (card text). It sends the main deck’s card names and quantities, and which cards are commanders, to Commander Spellbook (combos). It also downloads the Game Changers list from Scryfall. Choose Enable to estimate when you ask, or Automatic to estimate whenever you open or change the deck.",
       "enable": "Enable",
       "automatic": "Automatic",
       "disable": "Disable",
@@ -2239,7 +2239,7 @@
     "estimate": "Estimate bracket",
     "partialNotice": "Partial estimate: this deck may sit in a higher bracket. It isn’t saved with the deck until every source answers.",
     "sourceUnavailable": "{source} unavailable ({reason})",
-    "sourcePartial": "{source}: {missing} of {total} cards missing ({reason})",
+    "sourcePartial": "{source}: {missing} of {total} results missing ({reason})",
     "retry": "Retry",
     "source": {
       "gameChangers": "Scryfall Game Changers list",
@@ -2656,7 +2656,7 @@
     "staysPublic": "This deck will stay public through the destination folder. Other players will see future changes you save.",
     "visibilityChanged": "The destination folder’s visibility changed. Review the folder before moving this deck.",
     "unsaved": "Save your changes to {name} before moving it.",
-    "keptOriginal": "The copy was saved, but the move couldn’t finish. The original deck is still in its folder."
+    "keptOriginal": "The copy was saved, but the move couldn’t finish. Check whether the original deck is still in its folder."
   },
   "PrintingPicker": {
     "title": "Choose printing",
@@ -4645,7 +4645,7 @@
     },
     "displayCardNames": {
       "label": "Display card names on cards having a picture",
-      "description": "A face-down card, and a card whose picture cannot be loaded, always shows its name."
+      "description": "A face-down card shows a number instead of its name. A face-up card whose picture cannot be loaded always shows its name."
     },
     "autoRotateSidewaysLayoutCards": {
       "label": "Auto-Rotate cards with sideways layout",
@@ -4981,7 +4981,7 @@
     },
     "openDeckInNewTab": {
       "label": "Open deck in new tab by default",
-      "description": "Applies to Open deck in the deck editor. On, the deck opens in a new tab; off, it replaces the deck you are editing, asking first if that deck has unsaved changes. Decks opened from My Decks always get their own tab."
+      "description": "Applies to Open deck in the deck editor. On, the deck opens in a new tab, or in the current one if that is still empty; off, it replaces the deck you are editing, asking first if that deck has unsaved changes. Decks opened from My Decks always get their own tab."
     },
     "commanderSpellbookIntegration": {
       "label": "CommanderSpellbook integration",

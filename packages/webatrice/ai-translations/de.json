@@ -3396,8 +3396,8 @@
     "text": "Hauptdeck"
   },
   "DeckEditor.row.unknown": {
-    "english": "Not in your card DB and Scryfall couldn''t find it. The card is saved but details/images can''t be shown.",
-    "text": "Diese Karte ist nicht in Ihrer Kartendatenbank und wurde auch bei Scryfall nicht gefunden. Sie ist gespeichert, aber Details und Bilder können nicht angezeigt werden."
+    "english": "Couldn''t get this card''s data, so its details and image can''t be shown. The card stays in the deck.",
+    "text": "Die Daten dieser Karte konnten nicht abgerufen werden. Details und Bild können deshalb nicht angezeigt werden. Die Karte bleibt im Deck."
   },
   "DeckEditor.row.label": {
     "english": "{count} × {card}",
@@ -3788,8 +3788,8 @@
     "text": "Ihre Decks konnten nicht vom Server geladen werden."
   },
   "Decks.moveFailed": {
-    "english": "Couldn’t move {name}. The original deck is unchanged.",
-    "text": "Das Deck „{name}“ konnte nicht verschoben werden. Das ursprüngliche Deck ist unverändert."
+    "english": "Couldn’t move {name}. Check My Decks before you try again.",
+    "text": "Das Deck „{name}“ konnte nicht verschoben werden. Sehen Sie unter „Meine Decks“ nach, bevor Sie es erneut versuchen."
   },
   "Decks.uploadFailed": {
     "english": "Couldn’t save {name} to the server.",
@@ -4328,8 +4328,8 @@
     "text": "Kartendaten von Scryfall, Combos von Commander Spellbook. Commander Spellbook erhält dafür die Kartennamen und Anzahlen des Hauptdecks."
   },
   "DeckBracket.consent.prompt": {
-    "english": "Bracket analysis sends this deck’s card names to Scryfall (Game Changers list and card text), and the main deck’s card names and quantities to Commander Spellbook (combos). Choose Enable to estimate when you ask, or Automatic to estimate whenever the deck changes.",
-    "text": "Für die Bracket-Schätzung werden die Kartennamen dieses Decks an Scryfall gesendet (Game-Changers-Liste und Kartentext) sowie die Kartennamen und Anzahlen des Hauptdecks an Commander Spellbook (Combos). Wählen Sie „Aktivieren“, um nur auf Anforderung zu schätzen, oder „Automatisch“, um bei jeder Änderung des Decks zu schätzen."
+    "english": "Bracket analysis sends the names of all cards in this deck, sideboard included, to Scryfall (card text). It sends the main deck’s card names and quantities, and which cards are commanders, to Commander Spellbook (combos). It also downloads the Game Changers list from Scryfall. Choose Enable to estimate when you ask, or Automatic to estimate whenever you open or change the deck.",
+    "text": "Für die Bracket-Schätzung werden die Namen aller Karten dieses Decks, einschließlich Sideboard, an Scryfall gesendet (Kartentext). An Commander Spellbook werden die Kartennamen und Anzahlen des Hauptdecks gesendet sowie die Angabe, welche Karten Kommandeure sind (Combos). Außerdem wird die Game-Changers-Liste von Scryfall heruntergeladen. Wählen Sie „Aktivieren“, um nur auf Anforderung zu schätzen, oder „Automatisch“, um bei jedem Öffnen oder Ändern des Decks zu schätzen."
   },
   "DeckBracket.consent.enable": {
     "english": "Enable",
@@ -4360,8 +4360,8 @@
     "text": "{source}: nicht verfügbar ({reason})"
   },
   "DeckBracket.sourcePartial": {
-    "english": "{source}: {missing} of {total} cards missing ({reason})",
-    "text": "{source}: Fehlende Karten: {missing} von {total} ({reason})"
+    "english": "{source}: {missing} of {total} results missing ({reason})",
+    "text": "{source}: Fehlende Ergebnisse: {missing} von {total} ({reason})"
   },
   "DeckBracket.source.gameChangers": {
     "english": "Scryfall Game Changers list",
@@ -5352,8 +5352,8 @@
     "text": "Speichern Sie Ihre Änderungen am Deck „{name}“, bevor Sie es verschieben."
   },
   "MoveDeck.keptOriginal": {
-    "english": "The copy was saved, but the move couldn’t finish. The original deck is still in its folder.",
-    "text": "Die Kopie wurde gespeichert, aber das Verschieben konnte nicht abgeschlossen werden. Das ursprüngliche Deck liegt weiterhin in seinem Ordner."
+    "english": "The copy was saved, but the move couldn’t finish. Check whether the original deck is still in its folder.",
+    "text": "Die Kopie wurde gespeichert, aber das Verschieben konnte nicht abgeschlossen werden. Prüfen Sie, ob das ursprüngliche Deck noch in seinem Ordner liegt."
   },
   "PrintingPicker.title": {
     "english": "Choose printing",
@@ -9987,8 +9987,8 @@
     "text": "Eine horizontale Hand beginnt links, statt zentriert zu sein."
   },
   "SettingsAppearance.displayCardNames.description": {
-    "english": "A face-down card, and a card whose picture cannot be loaded, always shows its name.",
-    "text": "Bei verdeckten Karten und bei Karten, deren Bild nicht geladen werden kann, wird der Name immer angezeigt."
+    "english": "A face-down card shows a number instead of its name. A face-up card whose picture cannot be loaded always shows its name.",
+    "text": "Verdeckte Karten zeigen statt ihres Namens eine Nummer. Bei offenen Karten, deren Bild nicht geladen werden kann, wird der Name immer angezeigt."
   },
   "SettingsAppearance.autoRotateSidewaysLayoutCards.description": {
     "english": "Battles, split cards and planes are turned sideways in the card preview so they read upright.",
@@ -10511,8 +10511,8 @@
     "text": "Benachrichtigungen erlauben"
   },
   "SettingsUserInterface.openDeckInNewTab.description": {
-    "english": "Applies to Open deck in the deck editor. On, the deck opens in a new tab; off, it replaces the deck you are editing, asking first if that deck has unsaved changes. Decks opened from My Decks always get their own tab.",
-    "text": "Gilt für „Deck öffnen“ im Deckeditor. Wenn eingeschaltet, öffnet sich das Deck in einem neuen Tab. Wenn ausgeschaltet, ersetzt es das Deck, das Sie gerade bearbeiten. Hat dieses nicht gespeicherte Änderungen, werden Sie vorher gefragt. Decks, die Sie unter „Meine Decks“ öffnen, erhalten immer einen eigenen Tab."
+    "english": "Applies to Open deck in the deck editor. On, the deck opens in a new tab, or in the current one if that is still empty; off, it replaces the deck you are editing, asking first if that deck has unsaved changes. Decks opened from My Decks always get their own tab.",
+    "text": "Gilt für „Deck öffnen“ im Deckeditor. Wenn eingeschaltet, öffnet sich das Deck in einem neuen Tab oder im aktuellen, falls dieser noch leer ist. Wenn ausgeschaltet, ersetzt es das Deck, das Sie gerade bearbeiten. Hat dieses nicht gespeicherte Änderungen, werden Sie vorher gefragt. Decks, die Sie unter „Meine Decks“ öffnen, erhalten immer einen eigenen Tab."
   },
   "SettingsUserInterface.commanderSpellbookIntegration.label": {
     "english": "CommanderSpellbook integration",

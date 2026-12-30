@@ -43,7 +43,7 @@
     },
     "displayCardNames": {
       "label": "Display card names on cards having a picture",
-      "description": "A face-down card, and a card whose picture cannot be loaded, always shows its name."
+      "description": "A face-down card shows a number instead of its name. A face-up card whose picture cannot be loaded always shows its name."
     },
     "autoRotateSidewaysLayoutCards": {
       "label": "Auto-Rotate cards with sideways layout",

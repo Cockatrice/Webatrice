@@ -74,7 +74,7 @@
     },
     "openDeckInNewTab": {
       "label": "Open deck in new tab by default",
-      "description": "Applies to Open deck in the deck editor. On, the deck opens in a new tab; off, it replaces the deck you are editing, asking first if that deck has unsaved changes. Decks opened from My Decks always get their own tab."
+      "description": "Applies to Open deck in the deck editor. On, the deck opens in a new tab, or in the current one if that is still empty; off, it replaces the deck you are editing, asking first if that deck has unsaved changes. Decks opened from My Decks always get their own tab."
     },
     "commanderSpellbookIntegration": {
       "label": "CommanderSpellbook integration",

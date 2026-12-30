@@ -14,6 +14,6 @@
     "staysPublic": "This deck will stay public through the destination folder. Other players will see future changes you save.",
     "visibilityChanged": "The destination folder’s visibility changed. Review the folder before moving this deck.",
     "unsaved": "Save your changes to {name} before moving it.",
-    "keptOriginal": "The copy was saved, but the move couldn’t finish. The original deck is still in its folder."
+    "keptOriginal": "The copy was saved, but the move couldn’t finish. Check whether the original deck is still in its folder."
   }
 }

@@ -3461,8 +3461,8 @@
     "text": "Mazzo principale"
   },
   "DeckEditor.row.unknown": {
-    "english": "Not in your card DB and Scryfall couldn''t find it. The card is saved but details/images can''t be shown.",
-    "text": "Questa carta non è nel tuo database carte e Scryfall non l'ha trovata. La carta è salvata, ma non è possibile mostrarne dettagli e immagini."
+    "english": "Couldn''t get this card''s data, so its details and image can''t be shown. The card stays in the deck.",
+    "text": "Non è stato possibile ottenere i dati di questa carta, quindi non si possono mostrare i dettagli e l'immagine. La carta resta nel mazzo."
   },
   "DeckEditor.row.label": {
     "english": "{count} × {card}",
@@ -3849,8 +3849,8 @@
     "text": "Non è stato possibile caricare i tuoi mazzi dal server."
   },
   "Decks.moveFailed": {
-    "english": "Couldn’t move {name}. The original deck is unchanged.",
-    "text": "Non è stato possibile spostare “{name}”. Il mazzo originale è rimasto invariato."
+    "english": "Couldn’t move {name}. Check My Decks before you try again.",
+    "text": "Non è stato possibile spostare “{name}”. Controlla “I miei mazzi” prima di riprovare."
   },
   "Decks.uploadFailed": {
     "english": "Couldn’t save {name} to the server.",
@@ -4381,8 +4381,8 @@
     "text": "Dati delle carte da Scryfall; combo da Commander Spellbook, che riceve i nomi e le quantità delle carte del mazzo principale."
   },
   "DeckBracket.consent.prompt": {
-    "english": "Bracket analysis sends this deck’s card names to Scryfall (Game Changers list and card text), and the main deck’s card names and quantities to Commander Spellbook (combos). Choose Enable to estimate when you ask, or Automatic to estimate whenever the deck changes.",
-    "text": "L'analisi del bracket invia i nomi delle carte di questo mazzo a Scryfall (lista dei Game Changers e testo delle carte) e i nomi e le quantità delle carte del mazzo principale a Commander Spellbook (combo). Scegli “Attiva” per ottenere la stima quando la chiedi o “Automatica” per ottenerla a ogni modifica del mazzo."
+    "english": "Bracket analysis sends the names of all cards in this deck, sideboard included, to Scryfall (card text). It sends the main deck’s card names and quantities, and which cards are commanders, to Commander Spellbook (combos). It also downloads the Game Changers list from Scryfall. Choose Enable to estimate when you ask, or Automatic to estimate whenever you open or change the deck.",
+    "text": "L'analisi del bracket invia a Scryfall i nomi di tutte le carte di questo mazzo, sideboard compresa (testo delle carte). Invia a Commander Spellbook i nomi e le quantità delle carte del mazzo principale e indica quali sono comandanti (combo). Scarica inoltre da Scryfall la lista dei Game Changers. Scegli “Attiva” per ottenere la stima quando la chiedi o “Automatica” per ottenerla ogni volta che apri o modifichi il mazzo."
   },
   "DeckBracket.consent.enable": {
     "english": "Enable",
@@ -4413,8 +4413,8 @@
     "text": "{source}: non disponibile ({reason})"
   },
   "DeckBracket.sourcePartial": {
-    "english": "{source}: {missing} of {total} cards missing ({reason})",
-    "text": "{source}: carte mancanti {missing} su {total} ({reason})"
+    "english": "{source}: {missing} of {total} results missing ({reason})",
+    "text": "{source}: risultati mancanti {missing} su {total} ({reason})"
   },
   "DeckBracket.source.gameChangers": {
     "english": "Scryfall Game Changers list",
@@ -5401,8 +5401,8 @@
     "text": "Salva le modifiche a “{name}” prima di spostarlo."
   },
   "MoveDeck.keptOriginal": {
-    "english": "The copy was saved, but the move couldn’t finish. The original deck is still in its folder.",
-    "text": "La copia è stata salvata, ma non è stato possibile completare lo spostamento. Il mazzo originale è ancora nella sua cartella."
+    "english": "The copy was saved, but the move couldn’t finish. Check whether the original deck is still in its folder.",
+    "text": "La copia è stata salvata, ma non è stato possibile completare lo spostamento. Controlla se il mazzo originale è ancora nella sua cartella."
   },
   "PrintingPicker.title": {
     "english": "Choose printing",
@@ -7997,7 +7997,7 @@
   },
   "People.myGame.hintOthers": {
     "english": "No buddies online to invite. With a registered account, you can add some from Everyone else online.",
-    "text": "Nessun amico online. Per invitare da qui serve un account registrato. In “Altri giocatori online”, aggiungi agli amici chi non è già in partita."
+    "text": "Nessun amico online da invitare. Con un account registrato puoi aggiungere amici da “Altri giocatori online”."
   },
   "People.myGame.hintNoLink": {
     "english": "To invite from here, set this server's desktop port in its settings.",
@@ -9944,8 +9944,8 @@
     "text": "La mano orizzontale inizia da sinistra invece di essere centrata."
   },
   "SettingsAppearance.displayCardNames.description": {
-    "english": "A face-down card, and a card whose picture cannot be loaded, always shows its name.",
-    "text": "Le carte a faccia in giù e quelle la cui immagine non può essere caricata mostrano sempre il nome."
+    "english": "A face-down card shows a number instead of its name. A face-up card whose picture cannot be loaded always shows its name.",
+    "text": "Le carte a faccia in giù mostrano un numero al posto del nome. Le carte a faccia in su la cui immagine non può essere caricata mostrano sempre il nome."
   },
   "SettingsAppearance.autoRotateSidewaysLayoutCards.description": {
     "english": "Battles, split cards and planes are turned sideways in the card preview so they read upright.",
@@ -10476,8 +10476,8 @@
     "text": "Consenti notifiche"
   },
   "SettingsUserInterface.openDeckInNewTab.description": {
-    "english": "Applies to Open deck in the deck editor. On, the deck opens in a new tab; off, it replaces the deck you are editing, asking first if that deck has unsaved changes. Decks opened from My Decks always get their own tab.",
-    "text": "Vale per “Apri mazzo” nell'editor dei mazzi. Se attivata, il mazzo si apre in una nuova scheda. Se disattivata, sostituisce il mazzo che stai modificando e, se ci sono modifiche non salvate, prima te lo chiede. I mazzi aperti da “I miei mazzi” hanno sempre una scheda propria."
+    "english": "Applies to Open deck in the deck editor. On, the deck opens in a new tab, or in the current one if that is still empty; off, it replaces the deck you are editing, asking first if that deck has unsaved changes. Decks opened from My Decks always get their own tab.",
+    "text": "Vale per “Apri mazzo” nell'editor dei mazzi. Se attivata, il mazzo si apre in una nuova scheda, o in quella attuale se è ancora vuota. Se disattivata, sostituisce il mazzo che stai modificando e, se ci sono modifiche non salvate, prima te lo chiede. I mazzi aperti da “I miei mazzi” hanno sempre una scheda propria."
   },
   "SettingsUserInterface.commanderSpellbookIntegration.label": {
     "english": "CommanderSpellbook integration",
