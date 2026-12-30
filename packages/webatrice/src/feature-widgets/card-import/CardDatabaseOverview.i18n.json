@@ -35,6 +35,11 @@
       "updateSpoilers": "Update spoilers",
       "checkCards": "Check for card updates"
     },
+    "removeFile": {
+      "title": "Remove {file}?",
+      "message": "This removes what the file added to your card database. To get it back, you will need to import or download it again.",
+      "confirm": "Remove file"
+    },
     "newSets": {
       "title": "New sets found",
       "text": "{count, plural, one {# new set found} other {# new sets found}} in the card database. Set code(s): {codes}. Do you want to enable it/them?",

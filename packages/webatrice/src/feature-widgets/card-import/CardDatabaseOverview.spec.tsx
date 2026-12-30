@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { renderWithProviders } from '../../__test-utils__';
 
@@ -19,6 +20,9 @@ const source = (overrides = {}) => ({
   sourceVersion: '5.2.1',
   ...overrides,
 });
+
+const confirmButton = () => screen.getByRole('button', { name: 'CardDatabaseOverview.removeFile.confirm' });
+const cancelButton = () => screen.getByRole('button', { name: 'Common.action.cancel' });
 
 function makeHook(overrides = {}) {
   return {
@@ -63,6 +67,8 @@ describe('CardDatabaseOverview', () => {
     const removes = screen.getAllByRole('button', { name: /CardDatabaseOverview.button.remove/ });
     expect(removes).toHaveLength(1);
     fireEvent.click(removes[0]);
+    expect(hook.removeSource).not.toHaveBeenCalled();
+    fireEvent.click(confirmButton());
     expect(hook.removeSource).toHaveBeenCalledWith('custom:01:cube.xml');
   });
 
@@ -72,7 +78,93 @@ describe('CardDatabaseOverview', () => {
     renderWithProviders(<CardDatabaseOverview />);
 
     fireEvent.click(screen.getByRole('button', { name: /CardDatabaseOverview.button.remove/ }));
+    fireEvent.click(confirmButton());
     expect(hook.removeSource).toHaveBeenCalledWith('legacy');
+  });
+
+  describe('removing one of several files', () => {
+    const custom = (name: string) => source({ id: name, kind: 'custom', fileName: name });
+    const remove = (name: string) => screen.getByRole('button', { name: `CardDatabaseOverview.button.remove ${name}` });
+
+    // Like the real hook: busy at once, and the row goes when the removal ends.
+    function renderFiles(names: string[], removes = true) {
+      let finish = () => {};
+      const removeSource = vi.fn();
+      hoisted.useCardDatabaseOverview.mockImplementation(() => {
+        const [files, setFiles] = useState(names);
+        const [busy, setBusy] = useState<string | null>(null);
+        return makeHook({
+          sources: files.map(custom),
+          busy,
+          removeSource: (id: string) => {
+            removeSource(id);
+            setBusy('remove');
+            finish = () => {
+              setFiles(files.filter((name) => name !== id || !removes));
+              setBusy(null);
+            };
+          },
+        });
+      });
+      renderWithProviders(<div role="dialog" tabIndex={-1}><CardDatabaseOverview /></div>);
+      return { removeSource, finish: () => act(() => finish()) };
+    }
+
+    it('asks first, starting on Cancel, and a double-click neither answers nor dismisses the question', () => {
+      const { removeSource } = renderFiles(['a.xml', 'b.xml']);
+      fireEvent.click(remove('a.xml'), { detail: 1 });
+      const prompt = screen.getByRole('dialog', { name: 'CardDatabaseOverview.removeFile.title' });
+      expect(cancelButton()).toHaveFocus();
+
+      fireEvent.click(prompt.previousElementSibling!, { detail: 2 });
+      fireEvent.click(confirmButton(), { detail: 2 });
+      expect(prompt).toBeInTheDocument();
+      expect(removeSource).not.toHaveBeenCalled();
+
+      fireEvent.click(cancelButton());
+      expect(prompt).not.toBeInTheDocument();
+      expect(remove('a.xml')).toHaveFocus();
+      expect(removeSource).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the file that took its place', ['a.xml', 'b.xml', 'c.xml'], 'b.xml', 'c.xml'],
+      ['the file before it when it was the last', ['a.xml', 'b.xml'], 'b.xml', 'a.xml'],
+    ])('moves focus to %s', (_name, names, chosen, next) => {
+      const { removeSource, finish } = renderFiles(names);
+      fireEvent.click(remove(chosen));
+      fireEvent.click(confirmButton());
+      expect(removeSource.mock.calls).toEqual([[chosen]]);
+      finish();
+      expect(remove(next)).toHaveFocus();
+    });
+
+    it('moves focus to "Add custom sets/cards" when no removable file is left', () => {
+      const { finish } = renderFiles(['a.xml']);
+      fireEvent.click(remove('a.xml'));
+      fireEvent.click(confirmButton());
+      finish();
+      expect(screen.getByRole('button', { name: 'CardDatabaseOverview.button.addCustom' })).toHaveFocus();
+    });
+
+    it('returns focus to the same file when it could not be removed', () => {
+      const { finish } = renderFiles(['a.xml', 'b.xml'], false);
+      fireEvent.click(remove('a.xml'));
+      fireEvent.click(confirmButton());
+      finish();
+      expect(remove('a.xml')).toHaveFocus();
+    });
+
+    it('leaves focus alone if the player moved it while the file was being removed', () => {
+      const { finish } = renderFiles(['a.xml', 'b.xml']);
+      fireEvent.click(remove('a.xml'));
+      fireEvent.click(confirmButton());
+      const input = document.body.appendChild(document.createElement('input'));
+      input.focus();
+      finish();
+      expect(input).toHaveFocus();
+      input.remove();
+    });
   });
 
   it('runs the database actions', () => {

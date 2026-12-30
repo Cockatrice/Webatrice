@@ -7,6 +7,7 @@ vi.mock('@app/services', async (importOriginal) => ({ ...await importOriginal<ob
 
 import { ToastProvider } from '../Toast';
 import { notificationStore, type NotificationInput } from '../../services/notifications/notificationStore';
+import { setLeaveGuard } from '../../services/leaveGuard';
 import { getChatDockState } from '../../hooks/useChatDock';
 import { useNotify } from './useNotify';
 
@@ -61,6 +62,26 @@ describe('useNotify', () => {
     }));
     expect(screen.queryByText('chat page')).not.toBeInTheDocument();
     expect(notificationStore.getState().entries[0].read).toBe(true);
+  });
+
+  it('leaves the page only once unsaved edits may go', () => {
+    const { result } = renderHook(() => useNotify(), { wrapper });
+    let leave = () => {};
+    const release = setLeaveGuard((go) => {
+      leave = go;
+    });
+    act(() => {
+      result.current({ entry: { ...message, target: { type: 'route', path: '/player/bob' } }, system: false, toast: true });
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications.action.message' }));
+    expect(screen.queryByText('chat page')).not.toBeInTheDocument();
+    expect(notificationStore.getState().entries[0].read).toBe(false);
+
+    act(() => leave());
+    expect(screen.getByText('chat page')).toBeInTheDocument();
+    expect(notificationStore.getState().entries[0].read).toBe(true);
+    release();
   });
 
   it('skips the OS notification when the user turned the popup off', () => {

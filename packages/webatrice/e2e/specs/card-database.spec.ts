@@ -1,0 +1,269 @@
+import type { Page } from '@playwright/test';
+
+import { expect, test } from '../fixtures/test';
+import { registerAndReachRooms } from '../fixtures/flows';
+
+const setXml = (code: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_carddatabase version="4">
+  <sets><set><name>${code}</name><longname>Set ${code}</longname><settype>Custom</settype><releasedate>2020-01-01</releasedate></set></sets>
+  <cards><card><name>Card ${code}</name><text/><prop><type>Artifact</type></prop><set>${code}</set></card></cards>
+</cockatrice_carddatabase>`;
+
+async function openCardDatabase(page: Page, tabName: string) {
+  const { user } = await registerAndReachRooms(page);
+  const menu = page.getByRole('button', { name: user.username, exact: true });
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Import cards' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Card database' });
+  const tab = (name: string) => dialog.getByRole('tab', { name });
+  await tab(tabName).click();
+  return { dialog, tab, menu };
+}
+
+/** A real double-click: both presses at one spot, whatever has opened there in between. */
+async function doubleClick(page: Page, target: ReturnType<Page['locator']>) {
+  await target.scrollIntoViewIfNeeded();
+  const box = (await target.boundingBox())!;
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+/** Makes the app's next card data write wait behind another one, until the returned function is called. */
+async function holdWrites(page: Page) {
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('Webatrice');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('cardSources', 'readwrite');
+    let held = true;
+    Object.assign(window, { releaseWrites: () => {
+      held = false;
+    } });
+    await new Promise<void>((resolve) => {
+      const wait = () => {
+        const request = transaction.objectStore('cardSources').count();
+        request.onsuccess = () => {
+          resolve();
+          if (held) {
+            wait();
+          } else {
+            db.close();
+          }
+        };
+      };
+      wait();
+    });
+  });
+  return () => page.evaluate(() => (window as unknown as { releaseWrites: () => void }).releaseWrites());
+}
+
+async function holdEnter(page: Page) {
+  for (let press = 0; press < 6; press++) {
+    await page.keyboard.down('Enter');
+  }
+  await page.keyboard.up('Enter');
+}
+
+test('unsaved token edits are only lost after a question', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { dialog, tab, menu } = await openCardDatabase(page, 'Custom tokens');
+  const token = (name: string) => dialog.getByRole('option', { name });
+  const annotation = dialog.getByRole('textbox', { name: 'Annotation' });
+  const prompt = page.getByRole('dialog', { name: 'Discard unsaved changes?' });
+  const keep = prompt.getByRole('button', { name: 'Keep editing' });
+  const discard = prompt.getByRole('button', { name: 'Discard changes' });
+  const newName = dialog.getByRole('textbox', { name: 'Please enter the name of the token:' });
+
+  for (const name of ['Angel', 'Zombie']) {
+    await newName.fill(name);
+    await newName.press('Enter');
+    await expect(token(name)).toHaveAttribute('aria-selected', 'true');
+  }
+
+  await test.step('keeping them leaves everything as it was, whichever way out was tried', async () => {
+    await annotation.fill('Decayed');
+    for (const leave of [
+      () => page.keyboard.press('Escape'),
+      () => tab('Loaded data').click(),
+      () => dialog.getByRole('button', { name: 'Close', exact: true }).click(),
+      () => page.mouse.click(5, 5),
+      () => token('Angel').click(),
+      () => doubleClick(page, token('Angel')),
+      async () => {
+        await token('Zombie').focus();
+        await page.keyboard.press('ArrowUp');
+      },
+      async () => {
+        await newName.fill('Cat');
+        await newName.press('Enter');
+      },
+    ]) {
+      await leave();
+      await expect(prompt).toHaveAccessibleDescription(/Your changes to Zombie/);
+      await expect(keep).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(prompt).toBeHidden();
+      await expect(dialog).toBeVisible();
+      await expect(token('Zombie')).toHaveAttribute('aria-selected', 'true');
+      await expect(annotation).toHaveValue('Decayed');
+      await expect(annotation).toBeFocused();
+    }
+    await expect(token('Cat')).toHaveCount(0);
+  });
+
+  await test.step('answering with Enter does not save the token', async () => {
+    await page.keyboard.press('Escape');
+    await expect(keep).toBeFocused();
+    await holdEnter(page);
+    await expect(annotation).toBeFocused();
+    await expect(dialog.getByRole('button', { name: 'Save token' })).toBeEnabled();
+  });
+
+  await test.step('discarding them carries on, with focus where it was headed', async () => {
+    await token('Angel').click();
+    await discard.click();
+    await expect(token('Angel')).toBeFocused();
+    await expect(annotation).toHaveValue('');
+    await page.keyboard.press('ArrowDown');
+    await expect(token('Zombie')).toHaveAttribute('aria-selected', 'true');
+    await expect(annotation).toHaveValue('');
+
+    await annotation.fill('Decayed');
+    await tab('Loaded data').click();
+    await discard.click();
+    await expect(tab('Loaded data')).toBeFocused();
+    await expect(dialog.getByRole('tabpanel', { name: 'Loaded data' })).toBeVisible();
+  });
+
+  await test.step('a saved token leaves without a question', async () => {
+    await tab('Custom tokens').click();
+    await token('Zombie').click();
+    await annotation.fill('Decayed');
+    await dialog.getByRole('button', { name: 'Save token' }).click();
+    await tab('Loaded data').click();
+    await expect(dialog.getByRole('tabpanel', { name: 'Loaded data' })).toBeVisible();
+    await expect(prompt).toBeHidden();
+    await tab('Custom tokens').click();
+    await token('Zombie').click();
+    await expect(annotation).toHaveValue('Decayed');
+  });
+
+  await test.step('typing goes on during a slow save, and what came later is not lost', async () => {
+    const save = dialog.getByRole('button', { name: 'Save token' });
+    await annotation.fill('A');
+    const release = await holdWrites(page);
+    await annotation.press('Enter');
+    await expect(save).toBeDisabled();
+    await expect(annotation).toBeFocused();
+    await tab('Loaded data').click();
+    await expect(prompt).toBeHidden();
+    await annotation.fill('B');
+    await release();
+    await expect(keep).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(annotation).toHaveValue('B');
+    await expect(annotation).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(save).toBeDisabled();
+    await expect(annotation).toBeFocused();
+  });
+
+  await test.step('a failed save leaves the edits and focus in place', async () => {
+    await annotation.fill('C');
+    await expect(dialog.getByRole('button', { name: 'Save token' })).toBeEnabled(); // The save before this one is done.
+    await page.evaluate(() => {
+      const { put } = IDBObjectStore.prototype;
+      IDBObjectStore.prototype.put = function failOnce(this: IDBObjectStore, ...args: Parameters<typeof put>) {
+        if (this.name !== 'cardSources') {
+          return put.apply(this, args);
+        }
+        IDBObjectStore.prototype.put = put;
+        throw new DOMException('Full', 'QuotaExceededError');
+      };
+    });
+    await annotation.press('Enter');
+    await expect(dialog.getByRole('alert')).toContainText('Could not save your tokens');
+    await expect(annotation).toHaveValue('C');
+    await expect(annotation).toBeFocused();
+    await tab('Loaded data').click();
+    await expect(keep).toBeFocused();
+    await page.keyboard.press('Escape');
+  });
+
+  await test.step('adding a token and closing the window work after a discard', async () => {
+    await annotation.fill('Other');
+    await newName.fill('Cat');
+    await newName.press('Enter');
+    await discard.click();
+    await expect(token('Cat')).toHaveAttribute('aria-selected', 'true');
+    await expect(token('Cat')).toBeFocused();
+    await annotation.fill('Other');
+    await page.keyboard.press('Escape');
+    await discard.click();
+    await expect(dialog).toBeHidden();
+    await expect(menu).toBeFocused();
+  });
+});
+
+test('one action removes at most one card file', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { dialog } = await openCardDatabase(page, 'Loaded data');
+  const remove = (name: string) => dialog.getByRole('button', { name: `Remove ${name}` });
+  const removable = dialog.getByRole('button', { name: /^Remove / });
+  const question = page.getByRole('dialog', { name: /^Remove .*\?$/ });
+  const confirm = question.getByRole('button', { name: 'Remove file' });
+  const codes = ['AAA', 'BBB', 'CCC', 'DDD'];
+  await dialog.locator('input[type=file]').setInputFiles(codes.map((code) => ({
+    name: `${code}.xml`, mimeType: 'text/xml', buffer: Buffer.from(setXml(code)),
+  })));
+  await expect(removable).toHaveCount(4);
+  const newSets = dialog.getByRole('alertdialog', { name: 'New sets found' });
+  if (await newSets.isVisible()) {
+    await newSets.getByRole('button', { name: 'Yes', exact: true }).click();
+  }
+
+  for (const width of [1280, 480]) {
+    await test.step(`a double-click asks once and removes nothing, ${width} px wide`, async () => {
+      await page.setViewportSize({ width, height: 720 });
+      await doubleClick(page, remove('AAA.xml'));
+      await expect(page.getByRole('dialog', { name: 'Remove AAA.xml?' })).toBeVisible();
+      await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(question).toBeHidden();
+      await expect(remove('AAA.xml')).toBeFocused();
+      await expect(removable).toHaveCount(4);
+    });
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  await test.step('Enter held on Remove neither answers nor closes the question', async () => {
+    await holdEnter(page);
+    await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(remove('AAA.xml')).toBeFocused();
+    await expect(removable).toHaveCount(4);
+  });
+
+  await test.step('a double-click on the answer removes only the chosen file', async () => {
+    await remove('AAA.xml').click();
+    await doubleClick(page, confirm);
+    await expect(remove('AAA.xml')).toHaveCount(0);
+    await expect(removable).toHaveCount(3);
+    await expect(question).toBeHidden();
+  });
+
+  await test.step('focus moves to the next file, then to a button that is always there', async () => {
+    for (const [name, next] of [['BBB', 'CCC'], ['DDD', 'CCC'], ['CCC', null]]) {
+      await remove(`${name}.xml`).focus();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Tab');
+      await expect(confirm).toBeFocused();
+      await holdEnter(page);
+      await expect(remove(`${name}.xml`)).toHaveCount(0);
+      await expect(next ? remove(`${next}.xml`) : dialog.getByRole('button', { name: 'Add custom sets/cards' })).toBeFocused();
+      await expect(question).toBeHidden();
+    }
+  });
+});

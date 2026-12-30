@@ -1,0 +1,71 @@
+name: WebKit system packages
+description: |
+  Installs the Ubuntu packages Playwright's WebKit needs that the runner image
+  lacks, from a cache instead of Ubuntu's mirrors. The cache only matches the
+  same runner image and Playwright version, so its packages always fit.
+
+inputs:
+  install:
+    description: "'false' only makes sure the cache exists."
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Compute cache key
+      id: key
+      shell: bash
+      run: |
+        version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
+        echo "playwright=$version" >> "$GITHUB_OUTPUT"
+        echo "key=webkit-packages-${ImageOS:?}-${ImageVersion:?}-${RUNNER_ARCH:?}-$version" >> "$GITHUB_OUTPUT"
+
+    # A stalled download counts as a miss. The default limit is 10 minutes, which
+    # would leave too little of the job for the mirrors.
+    - name: Cache WebKit's system packages
+      id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      env:
+        SEGMENT_DOWNLOAD_TIMEOUT_MINS: 2
+      with:
+        path: ~/.cache/webkit-packages
+        key: ${{ steps.key.outputs.key }}
+        lookup-only: ${{ inputs.install != 'true' }}
+
+    # Playwright picks the packages; the apt settings make it only download them.
+    # This normally takes about 15 seconds, but a slow mirror can take longer than
+    # the whole job is allowed. The second try keeps what the first one finished.
+    - name: Download the packages
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        PLAYWRIGHT: playwright@${{ steps.key.outputs.playwright }}
+      run: |
+        packages="$HOME/.cache/webkit-packages"
+        settings="$RUNNER_TEMP/webkit-packages.conf"
+        mkdir -p "$packages/partial"
+        printf 'APT::Get::Download-Only "true";\nDir::Cache::Archives "%s";\n' "$packages" > "$settings"
+        download() {
+          sudo env "PATH=$PATH" "APT_CONFIG=$settings" \
+            timeout --kill-after=10 "$1" npx --yes "$PLAYWRIGHT" install-deps webkit
+        }
+        if ! download 2m; then
+          echo "::warning::The usual Ubuntu mirror failed or was too slow. Trying the others."
+          sudo sed -i '/azure\.archive/d' /etc/apt/apt-mirrors.txt || true
+          download 4m
+        fi
+        sudo rm -rf "$packages/partial" "$packages/lock"
+
+    # dpkg never uses the network, and refuses packages that don't fit together.
+    - name: Install the packages
+      if: inputs.install == 'true'
+      shell: bash
+      env:
+        PLAYWRIGHT: playwright@${{ steps.key.outputs.playwright }}
+      run: |
+        if ! sudo dpkg --install "$HOME"/.cache/webkit-packages/*.deb; then
+          echo "::warning::The downloaded packages did not install. Installing from Ubuntu's mirrors."
+          sudo env "PATH=$PATH" timeout --kill-after=10 5m sh -c '
+            apt-get update && apt-get install -y --fix-broken && npx --yes "$1" install-deps webkit
+          ' sh "$PLAYWRIGHT"
+        fi

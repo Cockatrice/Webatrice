@@ -76,7 +76,7 @@ describe('EditTokens', () => {
 
     typeName('Angel');
     fireEvent.click(screen.getByRole('button', { name: 'EditTokens.button.add' }));
-    await waitFor(() => expect(hook.addToken).toHaveBeenCalledWith('Angel'));
+    await waitFor(() => expect(hook.addToken).toHaveBeenCalledWith('Angel', expect.any(Function)));
   });
 
   it('shows desktop\'s conflict error when the name is taken', async () => {

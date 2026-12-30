@@ -5,6 +5,7 @@ export * from './decks';
 export * from './debugLog';
 export * from './dexie';
 export * from './imports';
+export * from './leaveGuard';
 export * from './cardDatabase';
 export * from './PublicServersService';
 export * from './replay';
