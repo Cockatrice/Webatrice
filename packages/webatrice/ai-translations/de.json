@@ -674,6 +674,18 @@
     "english": "Update tokens",
     "text": "Spielsteine aktualisieren"
   },
+  "CardDatabaseOverview.removeFile.title": {
+    "english": "Remove {file}?",
+    "text": "{file} entfernen?"
+  },
+  "CardDatabaseOverview.removeFile.message": {
+    "english": "This removes what the file added to your card database. To get it back, you will need to import or download it again.",
+    "text": "Alles, was diese Datei zu Ihrer Kartendatenbank hinzugefügt hat, wird entfernt. Um es zurückzubekommen, müssen Sie die Datei erneut importieren oder herunterladen."
+  },
+  "CardDatabaseOverview.removeFile.confirm": {
+    "english": "Remove file",
+    "text": "Datei entfernen"
+  },
   "CardDatabaseOverview.newSets.text": {
     "english": "{count, plural, one {# new set found} other {# new sets found}} in the card database. Set code(s): {codes}. Do you want to enable it/them?",
     "text": "{count, plural, one {# neue Edition} other {# neue Editionen}} in der Kartendatenbank gefunden. Editionscode(s): {codes}. Möchten Sie sie aktivieren?"
@@ -857,6 +869,22 @@
   "EditTokens.validation.conflict": {
     "english": "A card or token with this name already exists. Choose another name.",
     "text": "Eine Karte oder ein Spielstein mit diesem Namen ist bereits vorhanden. Wählen Sie einen anderen Namen."
+  },
+  "EditTokens.unsaved.title": {
+    "english": "Discard unsaved changes?",
+    "text": "Nicht gespeicherte Änderungen verwerfen?"
+  },
+  "EditTokens.unsaved.message": {
+    "english": "Your changes to {name} haven't been saved. If you discard them, they will be lost.",
+    "text": "Ihre Änderungen an „{name}“ wurden nicht gespeichert. Wenn Sie sie verwerfen, gehen sie verloren."
+  },
+  "EditTokens.unsaved.keep": {
+    "english": "Keep editing",
+    "text": "Weiter bearbeiten"
+  },
+  "EditTokens.unsaved.discard": {
+    "english": "Discard changes",
+    "text": "Änderungen verwerfen"
   },
   "EditTokens.selectHint": {
     "english": "Select a token to edit it.",

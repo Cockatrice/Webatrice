@@ -704,6 +704,18 @@
     "english": "Check for card updates",
     "text": "Buscar actualizaciones de cartas"
   },
+  "CardDatabaseOverview.removeFile.title": {
+    "english": "Remove {file}?",
+    "text": "¿Quitar {file}?"
+  },
+  "CardDatabaseOverview.removeFile.message": {
+    "english": "This removes what the file added to your card database. To get it back, you will need to import or download it again.",
+    "text": "Se quitará todo lo que este archivo añadió a tu base de datos de cartas. Para recuperarlo, tendrás que volver a importar o descargar el archivo."
+  },
+  "CardDatabaseOverview.removeFile.confirm": {
+    "english": "Remove file",
+    "text": "Quitar archivo"
+  },
   "CardDatabaseOverview.newSets.text": {
     "english": "{count, plural, one {# new set found} other {# new sets found}} in the card database. Set code(s): {codes}. Do you want to enable it/them?",
     "text": "{count, plural, one {Se encontró # edición nueva en la base de datos de cartas. Código de edición: {codes}. ¿Quieres activarla?} other {Se encontraron # ediciones nuevas en la base de datos de cartas. Códigos de edición: {codes}. ¿Quieres activarlas?}}"
@@ -915,6 +927,22 @@
   "EditTokens.validation.conflict": {
     "english": "A card or token with this name already exists. Choose another name.",
     "text": "Ya existe una carta o ficha con este nombre. Elige otro nombre."
+  },
+  "EditTokens.unsaved.title": {
+    "english": "Discard unsaved changes?",
+    "text": "¿Descartar los cambios sin guardar?"
+  },
+  "EditTokens.unsaved.message": {
+    "english": "Your changes to {name} haven't been saved. If you discard them, they will be lost.",
+    "text": "Tus cambios en “{name}” no se han guardado. Si los descartas, se perderán."
+  },
+  "EditTokens.unsaved.keep": {
+    "english": "Keep editing",
+    "text": "Seguir editando"
+  },
+  "EditTokens.unsaved.discard": {
+    "english": "Discard changes",
+    "text": "Descartar cambios"
   },
   "EditTokens.selectHint": {
     "english": "Select a token to edit it.",
