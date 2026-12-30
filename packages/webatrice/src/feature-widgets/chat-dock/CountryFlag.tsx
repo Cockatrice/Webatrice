@@ -1,14 +1,11 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { countryName as formatCountryName } from '@app/components';
 import { Images } from '@app/images';
 
 export function countryName(code: string, locale: string): string {
-  try {
-    return new Intl.DisplayNames([locale.replaceAll('_', '-'), 'en'], { type: 'region' }).of(code.toUpperCase()) ?? code.toUpperCase();
-  } catch {
-    return code.toUpperCase();
-  }
+  return formatCountryName(code.toUpperCase(), locale);
 }
 
 export function CountryFlag({ cc }: { cc: string | undefined }) {
