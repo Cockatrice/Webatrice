@@ -237,5 +237,12 @@ export function useSeatShortcutOperations(seat: SeatShortcutSeat): void {
   const operations: SeatShortcutOperations = Object.fromEntries(
     SEAT_SHORTCUT_ACTIONS.map((id) => [id, () => shortcuts[id](context)]),
   );
-  usePublishSeatShortcuts(seat.isSelf ? operations : null);
+  // A selected attachment can move to another board. Never use just part of the group's power.
+  const battlefield = seat.selection?.zone === 'battlefield' ? seat.selection : null;
+  if (seat.isSelf && battlefield && battlefield.ids.size < seat.selectedCardKeys.size) {
+    delete operations['game.reduceLifeByPower'];
+  }
+  // Only a board with the entire selection can occupy the single remote shortcut slot.
+  const publish = seat.isSelf || (battlefield && battlefield.ids.size === seat.selectedCardKeys.size);
+  usePublishSeatShortcuts(publish ? operations : null, seat.isSelf ? 'local' : 'remoteBattlefield');
 }

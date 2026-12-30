@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 
 import { useMergedRefs } from '@app/hooks';
 
+import { seatCardKey } from '../../../utils/selection';
 import { SEAT_DROP_PRIORITY, type SeatDragSource, type FixedSeatZone } from '../../../hooks/seatDropPlan';
 import type { SeatSelection, SeatSelectionApi } from '../../../hooks/useSeatSelection';
 import { layoutVerticalPile, verticalPileDropIndex, type VerticalPileOptions } from '../VerticalPile/verticalPile';
@@ -76,11 +77,11 @@ export function useSeatDnd({
    *  Only returns true after the pointer has moved past the threshold —
    *  a click that never becomes a drag doesn't hide its source. */
   const isDragging = (id: string, zone: DragSourceZone) =>
-    seatDrag?.zone === zone && seatDrag.cards.some((c) => c.id === id);
+    seatDrag?.zone === zone && seatDrag.cards.some((c) => seatCardKey(c) === id);
 
   const releaseCardPress = (zone: DragSourceZone, card: HandCard, e: PointerEvent) => {
-    const clickedCardId = card.id;
-    const clickedCardIdNum = Number(clickedCardId);
+    const clickedCardId = seatCardKey(card);
+    const clickedCardIdNum = Number(card.id);
     if (zone === 'battlefield' && Number.isFinite(clickedCardIdNum) && resolveAttachPress(card)) {
       return;
     }
@@ -164,11 +165,11 @@ export function useSeatDnd({
   };
 
   const movedGroup = (card: HandCard, zone: Selection['zone'], zoneCards: readonly HandCard[]): readonly HandCard[] | null => {
-    if (!selection || selection.zone !== zone || !selection.ids.has(card.id)) {
+    if (!selection || selection.zone !== zone || !selection.ids.has(seatCardKey(card))) {
       return null;
     }
     const ownerOf = (c: HandCard) => c.ownerPlayerId ?? seatId;
-    return zoneCards.filter((c) => selection.ids.has(c.id) && ownerOf(c) === ownerOf(card));
+    return zoneCards.filter((c) => selection.ids.has(seatCardKey(c)) && ownerOf(c) === ownerOf(card));
   };
 
   const startSeatCardDrag = (

@@ -4,12 +4,13 @@ import { ZoneName } from '@cockatrice/sockatrice';
 
 import { useGameSelectionState } from '../components/ui/GameSelectionContext';
 import { makeCardKey } from '../utils/CardRegistry/CardRegistryContext';
-import { EMPTY_SELECTION } from '../utils/selection';
+import { EMPTY_SELECTION, seatCardKey } from '../utils/selection';
 
 export type SeatSelectionZone = 'hand' | 'battlefield' | 'stack';
 
 export interface SeatSelection {
   zone: SeatSelectionZone;
+  // Seat-local keys, including the owner for foreign attachments.
   ids: Set<string>;
 }
 
@@ -63,7 +64,7 @@ export function useSeatSelection(playerId: number, cards: SeatSelectableCards): 
       return null;
     }
     for (const zone of SEAT_ZONES) {
-      const ids = cards[zone].filter((card) => selectedCardKeys.has(keyOf(zone, card))).map((card) => card.id);
+      const ids = cards[zone].filter((card) => selectedCardKeys.has(keyOf(zone, card))).map(seatCardKey);
       if (ids.length > 0) {
         return { zone, ids: new Set(ids) };
       }
@@ -75,9 +76,14 @@ export function useSeatSelection(playerId: number, cards: SeatSelectableCards): 
     (next: SeatSelection | null) => {
       if (next) {
         const zoneCards: readonly { id: string; ownerPlayerId?: number }[] = cards[next.zone];
-        const byId = new Map(zoneCards.map((card) => [card.id, card] as const));
+        const byId = new Map(zoneCards.map((card) => [seatCardKey(card), card] as const));
         const keys = new Set<string>();
-        next.ids.forEach((id) => keys.add(keyOf(next.zone, byId.get(id) ?? { id })));
+        next.ids.forEach((id) => {
+          const card = byId.get(id);
+          if (card) {
+            keys.add(keyOf(next.zone, card));
+          }
+        });
         setSelectedCardKeys((previous) => haveSameOrderedKeys(previous, keys) ? previous : keys);
         return;
       }

@@ -33,7 +33,7 @@ const bf = (id: number, extra: Partial<BattlefieldCardViewModel> = {}): Battlefi
 });
 
 const BOARD = [
-  bf(10, { pt: '3/3', counters: [{ id: 0, value: 2 }] }),
+  bf(10, { ownerPlayerId: 1, pt: '3/3', counters: [{ id: 0, value: 2 }] }),
   bf(11, { faceDown: true, slot: { row: 0, col: 5 } }),
   bf(12, { slot: { row: 2, col: 0 } }),
 ];
@@ -121,7 +121,6 @@ function setup({
       cardMetaByName: CARD_META,
       tokenMetaByName: new Map(),
       deckCount,
-      lifeControl,
       cardCommands,
       counterCommands,
       targetCommands,
@@ -174,6 +173,23 @@ describe('useSeatShortcutOperations', () => {
     expect(SEAT_SHORTCUT_ACTIONS.filter((id) => !run(id))).toEqual([]);
     const other = setup({ isSelf: false });
     expect(SEAT_SHORTCUT_ACTIONS.some((id) => other.run(id))).toBe(false);
+  });
+
+  it('only routes life reduction to a selected remote battlefield', () => {
+    const { run, counterCommands } = setup({
+      isSelf: false, selection: selected(10), selectedCardKeys: new Set([makeCardKey(1, ZoneName.TABLE, 10)]),
+    });
+    expect(SEAT_SHORTCUT_ACTIONS.filter((id) => run(id))).toEqual(['game.reduceLifeByPower']);
+    expect(counterCommands.reduceLifeByPower).toHaveBeenCalledExactlyOnceWith(3, 1);
+  });
+
+  it.each([true, false])('ignores a selection split across battlefields (local seat %s)', (isSelf) => {
+    const { run, counterCommands } = setup({
+      isSelf, selection: selected(10),
+      selectedCardKeys: new Set([makeCardKey(1, ZoneName.TABLE, 10), makeCardKey(2, ZoneName.TABLE, 10)]),
+    });
+    expect(run('game.reduceLifeByPower')).toBe(false);
+    expect(counterCommands.reduceLifeByPower).not.toHaveBeenCalled();
   });
 
   it('reveals the selected hand or library-view cards to every player', () => {
@@ -294,14 +310,14 @@ describe('useSeatShortcutOperations', () => {
   });
 
   it('adds card counters in one batch and reduces life by the selection\'s power', () => {
-    const { run, counterCommands, props } = setup({ selection: selected(10, 12) });
+    const { run, counterCommands } = setup({ selection: selected(10, 12) });
     run('game.addCounterA');
     expect(counterCommands.setCardCounters).toHaveBeenCalledWith([
       { cardId: 10, counterId: 0, value: 3 },
       { cardId: 12, counterId: 0, value: 1 },
     ]);
     run('game.reduceLifeByPower');
-    expect(props.lifeControl.onDelta).toHaveBeenCalledWith(-3);
+    expect(counterCommands.reduceLifeByPower).toHaveBeenCalledWith(3, 1);
   });
 
   it('selects a row or column from the first selected card', () => {
@@ -317,7 +333,7 @@ describe('useSeatShortcutOperations', () => {
     run('game.attachCard');
     expect(props.startAttach).toHaveBeenCalledWith([10, 11], 'Card 10');
     run('game.drawArrow');
-    expect(props.startArrow).toHaveBeenCalledWith(10, 'Card 10');
+    expect(props.startArrow).toHaveBeenCalledWith(10, 'Card 10', 1);
   });
 
   it('runs the library and token actions only when they have something to act on', () => {

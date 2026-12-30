@@ -1,5 +1,5 @@
-
 import type { SeatSelection } from '../../../hooks/useSeatSelection';
+import { seatCardKey } from '../../../utils/selection';
 import { applyPTDelta, parsePT } from '../../context-menus/CardContextMenu/cardAttributeEdits';
 import { MAX_COUNTER_VALUE } from './counterLimits';
 import type { BattlefieldCardViewModel, CardCloneSource } from './playerBoard.types';
@@ -18,18 +18,18 @@ export function resolveTargets(
 ): BattlefieldTargets | null {
   const battlefieldSelection = selection?.zone === 'battlefield' ? selection.ids : null;
   if (anchorId != null) {
-    const anchor = cards.find((c) => c.id === anchorId);
+    const anchor = cards.find((c) => seatCardKey(c) === anchorId);
     if (!anchor) {
       return null;
     }
-    return battlefieldSelection?.has(anchor.id)
-      ? { cards: cards.filter((c) => battlefieldSelection.has(c.id)), anchor }
+    return battlefieldSelection?.has(seatCardKey(anchor))
+      ? { cards: cards.filter((c) => battlefieldSelection.has(seatCardKey(c))), anchor }
       : { cards: [anchor], anchor };
   }
   if (!battlefieldSelection) {
     return null;
   }
-  const selected = cards.filter((c) => battlefieldSelection.has(c.id));
+  const selected = cards.filter((c) => battlefieldSelection.has(seatCardKey(c)));
   return selected.length > 0 ? { cards: selected, anchor: selected[0] } : null;
 }
 
@@ -38,7 +38,7 @@ export function selectionOrAll(
   selection: SeatSelection | null,
 ): readonly BattlefieldCardViewModel[] {
   return selection?.zone === 'battlefield' && selection.ids.size > 0
-    ? cards.filter((c) => selection.ids.has(c.id))
+    ? cards.filter((c) => selection.ids.has(seatCardKey(c)))
     : cards;
 }
 
@@ -128,7 +128,7 @@ export function sameSlotIds(
   anchor: BattlefieldCardViewModel,
   field: 'row' | 'col',
 ): Set<string> {
-  return new Set(cards.filter((c) => c.slot[field] === anchor.slot[field]).map((c) => c.id));
+  return new Set(cards.filter((c) => c.slot[field] === anchor.slot[field]).map(seatCardKey));
 }
 
 function withIds(cards: readonly BattlefieldCardViewModel[]): [number, BattlefieldCardViewModel][] {

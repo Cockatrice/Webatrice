@@ -4,6 +4,7 @@ import { useMenuShortcut } from '@app/feature-widgets/shortcuts';
 import { useBoardAnimations, usePreference } from '@app/hooks';
 import { useTranslation } from 'react-i18next';
 
+import { seatCardKey } from '../../../utils/selection';
 import { useMoveTopUntil } from '../../../hooks/useMoveTopUntil';
 import { useSeatSelection, type SeatSelectionZone } from '../../../hooks/useSeatSelection';
 import {
@@ -257,11 +258,12 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     [startPendingAttach, playerId],
   );
   const startTableArrow = useCallback(
-    (sourceCardId: number, sourceCardName: string) => startDrawArrow({ sourceCardId, sourceCardName, sourceZone: ZoneName.TABLE }),
-    [startDrawArrow],
+    (cardId: number, name: string, ownerPlayerId = playerId) =>
+      startPendingArrow({ playerId: ownerPlayerId, zone: ZoneName.TABLE, cardId, name }),
+    [startPendingArrow, playerId],
   );
   const battlefieldTarget = (card: { id: string; ownerPlayerId?: number }): ArrowTarget => {
-    const onTable = zones.battlefield.cards.find((c) => c.id === card.id);
+    const onTable = zones.battlefield.cards.find((c) => seatCardKey(c) === seatCardKey(card));
     return {
       kind: 'card',
       playerId: card.ownerPlayerId ?? onTable?.ownerPlayerId ?? playerId,
@@ -279,7 +281,6 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     cardMetaByName,
     tokenMetaByName,
     deckCount,
-    lifeControl,
     cardCommands,
     counterCommands,
     targetCommands,
@@ -437,7 +438,7 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     onCardActivate(zone, card);
   };
   const openCardMenuAt = (zone: SeatSelectionZone, card: { id: string }, rect: DOMRect) =>
-    openSeatCardMenu({ kind: zone, playerId: menuOwnerId, cardId: card.id, x: rect.left, y: rect.bottom });
+    openSeatCardMenu({ kind: zone, playerId: menuOwnerId, cardId: seatCardKey(card), x: rect.left, y: rect.bottom });
 
   const {
     startPileDrag,

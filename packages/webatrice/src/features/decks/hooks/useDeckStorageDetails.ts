@@ -159,7 +159,7 @@ export function useDeckStorageDetails(
       const conflict = storageEditConflict(basis, freshXml, edit);
       if (conflict || freshXml !== base.xml) {
         const fresh = { xml: freshXml, deck: await hydrateDeck(parseCod(freshXml)) };
-        if (!requests.isCurrent(request)) {
+        if (!requests.isCurrent(request) || blockedByEditor(registry.getSnapshot(deckId))) {
           return false;
         }
         if (conflict && storageFailed(registry.getSnapshot(deckId))) {
@@ -177,6 +177,9 @@ export function useDeckStorageDetails(
           setError(t('DeckStorageEditDialog.changedElsewhere'));
           return false;
         }
+      } else {
+        // A list refresh can update the dialog's XML while the registry still remembers an earlier name.
+        registry.rebase(deckId, deckSaveSignature(base.deck));
       }
       const { next, document } = applyEdit(base.deck, base.xml, edit);
       deleteCachedDeck(deckId);

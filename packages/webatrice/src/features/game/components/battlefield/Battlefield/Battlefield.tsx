@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { useAnimationPreference, useMergedRefs, useSnapGridVisible } from '@app/hooks';
 
+import { seatCardKey } from '../../../utils/selection';
 import ContextMenu from '../../context-menus/ContextMenu/ContextMenu';
 import { PlaymatArt, usePlayerPlaymat } from '../../PlayerPlaymat';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
@@ -208,8 +209,8 @@ export default function Battlefield() {
       const wireRow = (parent ?? c).slot.row;
       byRow[handOnTop ? BATTLEFIELD_ROWS - 1 - wireRow : wireRow]?.push(c);
     }
-    const x = (c: BattlefieldCardViewModel) => battlefieldPositions.get(c.id)?.x ?? 0;
-    return byRow.map((row) => row.sort((a, b) => x(a) - x(b)).map((c) => c.id));
+    const x = (c: BattlefieldCardViewModel) => battlefieldPositions.get(seatCardKey(c))?.x ?? 0;
+    return byRow.map((row) => row.sort((a, b) => x(a) - x(b)).map(seatCardKey));
   })();
   const { cardProps } = useSeatCardFocus('battlefield', {
     cards: battlefieldDisplayList,
@@ -359,29 +360,29 @@ export default function Battlefield() {
               // attached children fan diagonally under their parent, and
               // free cards fall back to slotOriginPx. See the
               // battlefieldPositions builder for the full algorithm.
-              const origin = battlefieldPositions.get(c.id) ?? {
+              const key = seatCardKey(c);
+              const origin = battlefieldPositions.get(key) ?? {
                 x: 0,
                 y: 0,
               };
-              const dragging = isDragging(c.id, 'battlefield');
-              const selected =
-            selection?.zone === 'battlefield' && selection.ids.has(c.id);
+              const dragging = isDragging(key, 'battlefield');
+              const selected = selection?.zone === 'battlefield' && selection.ids.has(key);
               // Attach source ring — green while pending so the user
               // can see which cards they're about to attach. Primary
               // source drives the pending arrow anchor; extras (from a
               // multi-selection attach) get the ring too.
               const cardIdNum = Number(c.id);
               const isAttachSource =
-            attachPending != null &&
-            (cardIdNum === attachPending.sourceCardId ||
-              attachExtraSourceIds.includes(cardIdNum));
+                !c.foreignKey && attachPending != null &&
+                (cardIdNum === attachPending.sourceCardId || attachExtraSourceIds.includes(cardIdNum));
               return (
                 <div
-                  key={c.id}
+                  key={key}
                   {...cardProps(c)}
                   data-card
                   data-zone="battlefield"
                   data-card-id={c.id}
+                  data-seat-card-key={key}
                   data-slot-col={c.slot.col}
                   data-selected={selected || undefined}
                   // Arrow interaction: the useGameArrowInteractions hook
@@ -424,7 +425,7 @@ export default function Battlefield() {
                         openSeatCardMenu({
                           kind: 'battlefield',
                           playerId: menuOwnerId,
-                          cardId: c.id,
+                          cardId: key,
                           x: e.clientX,
                           y: e.clientY,
                         });

@@ -119,24 +119,28 @@ export type SeatShortcutActionId = (typeof SEAT_SHORTCUT_ACTIONS)[number];
 
 export type SeatShortcutOperations = Partial<Record<SeatShortcutActionId, () => void>>;
 
+type ShortcutSource = 'local' | 'remoteBattlefield';
+
 export interface SeatShortcutRegistry {
-  publish: (getOperations: () => SeatShortcutOperations) => () => void;
+  publish: (getOperations: () => SeatShortcutOperations, source?: ShortcutSource) => () => void;
   run: (actionId: SeatShortcutActionId) => boolean;
 }
 
 export function createSeatShortcutRegistry(): SeatShortcutRegistry {
-  let current: (() => SeatShortcutOperations) | null = null;
+  const sources: Partial<Record<ShortcutSource, () => SeatShortcutOperations>> = {};
   return {
-    publish: (getOperations) => {
-      current = getOperations;
+    publish: (getOperations, source = 'local') => {
+      sources[source] = getOperations;
       return () => {
-        if (current === getOperations) {
-          current = null;
+        if (sources[source] === getOperations) {
+          delete sources[source];
         }
       };
     },
     run: (actionId) => {
-      const operation = current?.()[actionId];
+      // Desktop offers this action even on an opponent's card. All other shortcuts stay local.
+      const source = actionId === 'game.reduceLifeByPower' ? sources.remoteBattlefield ?? sources.local : sources.local;
+      const operation = source?.()[actionId];
       if (!operation) {
         return false;
       }
@@ -152,7 +156,7 @@ export function SeatShortcutsProvider({ registry, children }: { registry: SeatSh
   return <SeatShortcutsContext.Provider value={registry}>{children}</SeatShortcutsContext.Provider>;
 }
 
-export function usePublishSeatShortcuts(operations: SeatShortcutOperations | null): void {
+export function usePublishSeatShortcuts(operations: SeatShortcutOperations | null, source: ShortcutSource = 'local'): void {
   const registry = useContext(SeatShortcutsContext);
   const operationsRef = useRef(operations);
   operationsRef.current = operations;
@@ -162,6 +166,6 @@ export function usePublishSeatShortcuts(operations: SeatShortcutOperations | nul
     if (!registry || !publishing) {
       return;
     }
-    return registry.publish(() => operationsRef.current ?? {});
-  }, [registry, publishing]);
+    return registry.publish(() => operationsRef.current ?? {}, source);
+  }, [registry, publishing, source]);
 }

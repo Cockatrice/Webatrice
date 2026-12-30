@@ -378,6 +378,9 @@ export function useGameShortcuts({
   useShortcutGroup(
     SEAT_SHORTCUT_ACTIONS,
     (actionId, event) => {
+      if (actionId === 'game.reduceLifeByPower' && !isParticipant && !game?.judge) {
+        return;
+      }
       if (seatShortcuts.run(actionId as SeatShortcutActionId)) {
         event.preventDefault();
       }
