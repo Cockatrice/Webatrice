@@ -329,6 +329,9 @@
       "Garbled": ["SettingsUserInterface.replayRewindBufferingMs.label"]
     },
     "pt_BR": {
+      "Says both in the masculine, but image and description are feminine": [
+        "CardPreviewPane.modeBoth"
+      ],
       "Says unknown in the masculine, but age is feminine": [
         "Account.age.unknown"
       ],

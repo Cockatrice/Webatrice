@@ -6459,6 +6459,10 @@
     "english": "Card info view",
     "text": "Modo de exibição da carta"
   },
+  "CardPreviewPane.modeBoth": {
+    "english": "Both",
+    "text": "Ambas"
+  },
   "CardPreviewPane.hide": {
     "english": "Hide card info",
     "text": "Ocultar informações da carta"
@@ -7365,7 +7369,7 @@
   },
   "LobbyGameInfoDialog.spectators": {
     "english": "{allowed, select, no {No one can watch} other {Allowed{chat, select, yes {, can chat} other {}}{seeAll, select, yes {, see every hand} other {}}{needPassword, select, yes {, need the password} other {}}}}",
-    "text": "{allowed, select, no {Ninguém pode assistir} other {Permitidos{chat, select, yes {, podem usar o chat} other {}}{seeAll, select, yes {, veem todas as mãos} other {}}{needPassword, select, yes {, precisam da senha} other {}}}}"
+    "text": "{allowed, select, no {Ninguém pode assistir} other {Permitidos{chat, select, yes {, podem usar o chat} other {}}{seeAll, select, yes {, veem todas as mãos} other {}}{needPassword, select, yes {, precisam da senha se houver} other {}}}}"
   },
   "LobbyGameInfoDialog.decklists": {
     "english": "{shared, select, yes {Shared when decks load} other {Not shared}}",
