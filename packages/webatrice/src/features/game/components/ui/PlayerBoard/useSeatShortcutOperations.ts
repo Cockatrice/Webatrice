@@ -239,8 +239,10 @@ export function useSeatShortcutOperations(seat: SeatShortcutSeat): void {
   );
   // A selected attachment can move to another board. Never use just part of the group's power.
   const battlefield = seat.selection?.zone === 'battlefield' ? seat.selection : null;
-  if (battlefield && battlefield.ids.size < seat.selectedCardKeys.size) {
+  if (seat.isSelf && battlefield && battlefield.ids.size < seat.selectedCardKeys.size) {
     delete operations['game.reduceLifeByPower'];
   }
-  usePublishSeatShortcuts(seat.isSelf || battlefield ? operations : null, seat.isSelf ? 'local' : 'remoteBattlefield');
+  // Only a board with the entire selection can occupy the single remote shortcut slot.
+  const publish = seat.isSelf || (battlefield && battlefield.ids.size === seat.selectedCardKeys.size);
+  usePublishSeatShortcuts(publish ? operations : null, seat.isSelf ? 'local' : 'remoteBattlefield');
 }

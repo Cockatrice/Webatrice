@@ -1,8 +1,11 @@
 
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { create } from '@bufbuild/protobuf';
+import { games } from '@cockatrice/datatrice';
 import { makeArrow, makeCard } from '@cockatrice/datatrice/testing';
-import { CardAttribute, Command_IncCounter_ext } from '@cockatrice/sockatrice/generated';
+import { ZoneName } from '@cockatrice/sockatrice';
+import { CardAttribute, Command_IncCounter_ext, Event_AttachCardSchema } from '@cockatrice/sockatrice/generated';
 
 import { ShortcutProvider, type ActionId } from '@app/feature-widgets/shortcuts';
 import { usePreferences } from '@app/hooks';
@@ -106,6 +109,34 @@ describe('Game seat shortcuts', () => {
       await select(10);
       reduce();
       expect(vi.mocked(game.incCounter).mock.calls.map(([, args]) => args.delta)).toEqual([-2, -3]);
+    });
+
+    it('resumes after selected cards split across two remote boards and reunite', async () => {
+      const child = makeCard({
+        id: 30, name: 'Wolf', pt: '3/3', attachPlayerId: 2, attachZone: ZoneName.TABLE, attachCardId: 20,
+      });
+      const { game, store } = await renderGame({ seats: [...seats, { playerId: 3, table: [child] }] });
+      const setAttached = async (attached: boolean) => act(async () => {
+        store.dispatch(games.Actions.cardAttached({
+          gameId: 1, playerId: 3,
+          data: create(Event_AttachCardSchema, {
+            startZone: ZoneName.TABLE, cardId: 30,
+            ...(attached ? { targetPlayerId: 2, targetZone: ZoneName.TABLE, targetCardId: 20 } : {}),
+          }),
+        }));
+      });
+      await select(20);
+      await select(30);
+      reduce();
+      expect(game.incCounter).toHaveBeenCalledExactlyOnceWith(1, { counterId: LIFE_COUNTER_ID, delta: -5 }, expect.any(Object));
+
+      await setAttached(false);
+      reduce();
+      expect(game.incCounter).toHaveBeenCalledTimes(1);
+
+      await setAttached(true);
+      reduce();
+      expect(vi.mocked(game.incCounter).mock.calls.map(([, args]) => args.delta)).toEqual([-5, -5]);
     });
 
     it.each([
