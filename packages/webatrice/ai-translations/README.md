@@ -46,3 +46,5 @@ For a wrong desktop text, list its key under `wrongOnDesktop` in [rules.json](..
 ## Notes for translators
 
 A translation can use `plural` or `select` on a variable where the English doesn't. `plural` needs the code to pass a number, and `select` needs the exact words the code passes, plus `other`.
+
+The side bar is narrow. A `NavRail.place` label that is too long for it can hold a soft hyphen (U+00AD) where the word may break, as in the German "Wieder-holungen". The label then uses two lines, and screen readers get the plain word.

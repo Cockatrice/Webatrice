@@ -1,4 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
+import type { i18n as I18n } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
 import { rooms, server } from '@cockatrice/datatrice';
@@ -171,6 +173,27 @@ describe('NavRail', () => {
     renderRail();
 
     expect(screen.getByRole('link', { name: 'NavRail.place.play' })).not.toHaveTextContent(/\d/);
+  });
+
+  it('lets a label break at its soft hyphens and gives screen readers the plain word', () => {
+    let i18n!: I18n;
+    function I18nProbe() {
+      i18n = useTranslation().i18n;
+      return null;
+    }
+    renderWithProviders(<I18nProbe />).unmount();
+    i18n.addResourceBundle('en-US', 'translation', { NavRail: { place: { replays: 'Wieder\u00adholungen' } } });
+    try {
+      renderRail();
+
+      const link = screen.getByRole('link', { name: 'Wiederholungen' });
+      expect(within(link).getByText('Wieder\u00adholungen')).toHaveAttribute('aria-hidden', 'true');
+      expect(within(link).getByText('Wieder\u00adholungen')).not.toHaveClass('truncate');
+      expect(within(screen.getByRole('link', { name: 'NavRail.place.decks' })).getByText('NavRail.place.decks')).toHaveClass('truncate');
+    } finally {
+      i18n.removeResourceBundle('en-US', 'translation');
+      i18n.addResourceBundle('en-US', 'translation', {});
+    }
   });
 
   it('opens the account menu from the avatar and reaches Shortcuts', () => {

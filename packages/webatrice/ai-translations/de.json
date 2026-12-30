@@ -2702,6 +2702,10 @@
     "english": "Decks",
     "text": "Decks"
   },
+  "NavRail.place.replays": {
+    "english": "Replays",
+    "text": "Wieder­holungen"
+  },
   "NavRail.place.people": {
     "english": "People",
     "text": "Spieler"
@@ -2709,6 +2713,10 @@
   "NavRail.place.staff": {
     "english": "Staff",
     "text": "Team"
+  },
+  "NavRail.place.settings": {
+    "english": "Settings",
+    "text": "Ein­stellungen"
   },
   "NavRail.toggle.hide": {
     "english": "Hide the navigation rail",

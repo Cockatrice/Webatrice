@@ -41,7 +41,8 @@
       "Too long for its place in Webatrice, or unclear there. ai-translations/de.json has the right text": [
         "BoardTray.action.untapAll", "ZoneStack.library", "Administration.moderator.replayId",
         "MoreFilters.section.hide", "CreateGameDialog.advanced.hide", "SettingsUserInterface.group.notifications",
-        "SettingsUserInterface.doNotDeleteArrowsInSubPhases.label", "Replays.share.codeLabel"
+        "SettingsUserInterface.doNotDeleteArrowsInSubPhases.label", "Replays.share.codeLabel",
+        "NavRail.place.replays", "NavRail.place.settings"
       ],
       "Mistakes, or terms the rest of the German doesn't use. ai-translations/de.json has the right text": [
         "DebugLogDialog.clearOnClose", "CardDatabaseOverview.button.reload", "CardDatabaseOverview.button.addCustom",

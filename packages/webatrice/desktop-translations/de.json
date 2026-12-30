@@ -218,8 +218,6 @@
   "UserGamesDialog.error.userNotFound": "Dieser Benutzer existiert nicht.",
   "UserGamesDialog.error.joinRoomFirst": "Bitte betreten Sie zuerst den entsprechenden Raum.",
   "NavRail.place.play": "Spielen",
-  "NavRail.place.replays": "Wiederholungen",
-  "NavRail.place.settings": "Einstellungen",
   "TopBar.replays.tab": "Wiederholungen",
   "TopBar.replayTab": "Wiederholung",
   "TopBar.group.rooms": "Räume",
