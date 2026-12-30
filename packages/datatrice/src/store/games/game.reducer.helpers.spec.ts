@@ -311,6 +311,16 @@ describe('carryForwardResyncState', () => {
     expect(next[1].zones.hand.revealedCards).toBeUndefined();
   });
 
+  it.each(['before', 'after'])('does not restore a library when the player is conceded %s a resync', (when) => {
+    const prev = previous();
+    const next = previous();
+    (when === 'before' ? prev : next)[1].properties.conceded = true;
+    delete next[1].zones.deck.revealedCards;
+    carryForwardResyncState(prev, next);
+    expect(next[1].zones.deck.revealedCards).toBeUndefined();
+    expect(next[1].zones.deck.viewInvalidated).toBe(true);
+  });
+
   it('keeps userInfo the resync does carry', () => {
     const bob = create(ServerInfo_UserSchema, { name: 'Bob' });
     const next = { 1: makePlayerEntry({ properties: makePlayerProperties({ playerId: 1, userInfo: bob }) }) };

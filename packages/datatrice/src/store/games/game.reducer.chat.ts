@@ -7,6 +7,7 @@ import {
   Event_Shuffle,
   ServerInfo_Zone_ZoneType,
 } from '@cockatrice/sockatrice/generated';
+import { ZoneName } from '@cockatrice/sockatrice';
 import { GamesState } from './game.interfaces';
 import { MAX_GAME_MESSAGES, clearZoneKnownCards, gameSecondsNow, pushEventMessage } from './game.reducer.helpers';
 import {
@@ -49,7 +50,8 @@ export const chatReducers = {
     // identity tracking so the library doesn't render a known face-up top card or
     // leak the moved cards. Only hidden zones lose knowledge this way — a visible or
     // private zone's identities are still known to its owner, so never blank those.
-    const zone = game.players[playerId]?.zones[data.zoneName];
+    // Servatrice's mulligan sends Event_Shuffle() without a zone name.
+    const zone = game.players[playerId]?.zones[data.zoneName || ZoneName.DECK];
     if (zone?.type === ServerInfo_Zone_ZoneType.HiddenZone) {
       clearZoneKnownCards(zone);
     }

@@ -69,6 +69,18 @@ describe('GamePointerSensor', () => {
     expect(props.onAbort).not.toHaveBeenCalled();
   });
 
+  it('cancels a click-only source on movement without activating a drag', () => {
+    const onRelease = vi.fn();
+    const { props } = start({ activationDistance: 4, dragDisabled: true, onRelease });
+    window.dispatchEvent(pointer('pointermove', 200, 100));
+    window.dispatchEvent(pointer('pointermove', 100, 100));
+    window.dispatchEvent(pointer('pointerup', 100, 100));
+    expect(props.onStart).not.toHaveBeenCalled();
+    expect(props.onMove).not.toHaveBeenCalled();
+    expect(props.onCancel).toHaveBeenCalledTimes(1);
+    expect(onRelease).not.toHaveBeenCalled();
+  });
+
   it('starts a structured drag on any motion', () => {
     const { props } = start(undefined);
 

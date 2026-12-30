@@ -2253,7 +2253,7 @@ describe('2I: Zone operations', () => {
     const revealed = makeCard({ id: 0, name: 'Sol Ring' });
 
     const result = gamesReducer(state, Actions.cardsRevealed({
-      gameId: 1, playerId: 1, data: create(Event_RevealCardsSchema, { zoneName: 'deck', cards: [revealed] }),
+      gameId: 1, playerId: 1, data: create(Event_RevealCardsSchema, { zoneName: 'deck', cardId: [0], cards: [revealed] }),
     }));
 
     expect(result.games[1].players[1].zones['deck'].topRevealedCard?.name).toBe('Sol Ring');
@@ -2278,7 +2278,7 @@ describe('2I: Zone operations', () => {
 
     const result = gamesReducer(state, Actions.cardsRevealed({
       gameId: 1, playerId: 1,
-      data: create(Event_RevealCardsSchema, { zoneName: 'deck', cards: [makeCard({ id: 0, name: 'Forest' })] }),
+      data: create(Event_RevealCardsSchema, { zoneName: 'deck', cardId: [0], cards: [makeCard({ id: 0, name: 'Forest' })] }),
     }));
 
     expect(result.games[1].players[1].zones['deck'].topRevealedCard?.name).toBe('Forest');
@@ -2607,6 +2607,20 @@ describe('2K: Log-only actions', () => {
     const state = makeState();
     const result = gamesReducer(state, Actions.zoneShuffled({ gameId: 999, playerId: 1, data: create(Event_ShuffleSchema) }));
     expect(result).toBe(state);
+  });
+
+  it.each([undefined, 'sb'])('ZONE_SHUFFLED clears only the targeted hidden zone (%s)', (zoneName) => {
+    const card = makeCard({ id: 0, name: 'Opt' });
+    const hidden = (name: string) => makeZoneEntry({ name, type: 2, cardCount: 3, revealedCards: [card] });
+    const state = makeState({ games: { 1: makeGameEntry({
+      players: { 1: makePlayerEntry({ zones: { deck: hidden('deck'), sb: hidden('sb') } }) },
+    }) } });
+    const result = gamesReducer(state, Actions.zoneShuffled({
+      gameId: 1, playerId: 1, data: create(Event_ShuffleSchema, { zoneName }),
+    }));
+    const { deck, sb } = result.games[1].players[1].zones;
+    expect((zoneName ? sb : deck).revealedCards).toBeUndefined();
+    expect((zoneName ? deck : sb).revealedCards).toEqual([card]);
   });
 
   it('ZONE_SHUFFLED on a HiddenZone (deck) → clears known-card tracking and appends log', () => {

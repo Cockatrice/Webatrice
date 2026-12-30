@@ -25,7 +25,7 @@ export interface ClickModifiers {
 
 const NO_MODIFIERS: ClickModifiers = { shiftKey: false, altKey: false, ctrlKey: false, metaKey: false };
 
-function isAltOnly({ shiftKey, altKey, ctrlKey, metaKey }: ClickModifiers): boolean {
+export function isAltOnly({ shiftKey, altKey, ctrlKey, metaKey }: ClickModifiers): boolean {
   return altKey && !shiftKey && !ctrlKey && !metaKey;
 }
 

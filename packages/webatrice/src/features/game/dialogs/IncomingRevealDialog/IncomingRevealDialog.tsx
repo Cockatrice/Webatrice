@@ -15,7 +15,7 @@ import { useGameSelectionState } from '../../components/ui/GameSelectionContext'
 import { usePlayerCardCommands } from '../../components/ui/GameBoardCell/usePlayerCardCommands';
 import { useSeatDragSource } from '../../components/ui/SeatDragContext';
 import { useKeyboardMove } from '../../components/ui/KeyboardMoveContext';
-import { makeCardKey } from '../../utils/CardRegistry/CardRegistryContext';
+import { makeCardKey, makeRevealKey } from '../../utils/CardRegistry/CardRegistryContext';
 import { useCardCatalogMeta } from '../shared/useCardCatalogMeta';
 import { zoneLabel } from '../shared/zoneLabels';
 import { useFloatingPanelGeometry } from '../shared/useFloatingPanelGeometry';
@@ -100,7 +100,9 @@ function IncomingRevealPanel({
   const selection = useGameSelectionState();
   const setSelectedCardKeys = selection?.setSelectedCardKeys;
   const revealKey = useCallback(
-    (id: string) => makeCardKey(reveal.sourceOwnerId, reveal.zoneName, Number(id)),
+    (id: string) => reveal.snapshotOnly
+      ? makeRevealKey(Number(id))
+      : makeCardKey(reveal.sourceOwnerId, reveal.zoneName, Number(id)),
     [reveal],
   );
   const selectedIds = useMemo(() => new Set(

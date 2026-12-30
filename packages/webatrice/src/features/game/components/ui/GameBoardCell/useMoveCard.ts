@@ -7,6 +7,7 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import type { MoveCardParams, ServerInfo_Card } from '@cockatrice/sockatrice/generated';
 import { ServerInfo_CardSchema } from '@cockatrice/sockatrice/generated';
 import { useAppDispatch, type RootState } from '@app/store';
+import { isHiddenZone } from '../../../utils/zones';
 
 export function resolveBattlefieldDropX(params: MoveCardParams, targetBattlefield: ZoneEntry): number {
   const x = params.x ?? 0;
@@ -92,9 +93,13 @@ export function useMoveCard(gameId: number | undefined): ((params: MoveCardParam
 
       const { startPlayerId, startZone, cardsToMove, targetPlayerId, targetZone, x, y } = params;
 
+      // Open hidden views use the authoritative count to number positions.
+      // Applying an insertion optimistically can count it again on the event.
+      const target = games.Selectors.getZone(store.getState(), gameId, targetPlayerId, targetZone);
+      const openHiddenTarget = target?.revealedCards && isHiddenZone(target);
       const cardIdsFromParams = cardsToMove?.card ?? [];
       const isHiddenSource = startZone === ZoneName.DECK || startZone === ZoneName.SIDEBOARD;
-      if (isHiddenSource || cardIdsFromParams.length !== 1 || startPlayerId !== targetPlayerId) {
+      if (openHiddenTarget || isHiddenSource || cardIdsFromParams.length !== 1 || startPlayerId !== targetPlayerId) {
         game.moveCard(gameId, params);
         return;
       }

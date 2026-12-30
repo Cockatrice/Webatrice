@@ -1,6 +1,6 @@
 import { ZoneName } from '@cockatrice/sockatrice';
 import { Enriched } from '../../types';
-import { Event_MoveCard, ServerInfo_Card, ServerInfo_CardSchema } from '@cockatrice/sockatrice/generated';
+import { Event_MoveCard, ServerInfo_Card, ServerInfo_CardSchema, ServerInfo_Zone_ZoneType } from '@cockatrice/sockatrice/generated';
 import { cloneWith } from '../../common';
 import type { GamesState } from './game.interfaces';
 import { buildEmptyCard, resetCardState } from './game.reducer.helpers';
@@ -22,7 +22,8 @@ export function resolveMoveIdentity(sourceZone: Enriched.ZoneEntry, data: Event_
   let resolvedCardId = -1;
   if (cardId >= 0) {
     resolvedCardId = cardId;
-  } else if (position >= 0 && position < sourceZone.order.length) {
+  } else if (sourceZone.type !== ServerInfo_Zone_ZoneType.HiddenZone && position >= 0 && position < sourceZone.order.length) {
+    // A hidden zone's order records known ids, never their deck positions.
     resolvedCardId = sourceZone.order[position];
   }
   const sourceCard = resolvedCardId >= 0 ? sourceZone.byId[resolvedCardId] : undefined;
@@ -108,6 +109,19 @@ export function planOptimisticReconcile(
     return { kind: 'patch', fields: { x: movedCard.x, y: movedCard.y, faceDown: movedCard.faceDown } };
   }
   return null;
+}
+
+// An ordered drop after the last card addresses the old end slot.
+// Server_CardZone::insertCard appends after removal but echoes the original x.
+export function viewReorderPosition(zone: Enriched.ZoneEntry, x: number): number {
+  return x === zone.cardCount ? x - 1 : x;
+}
+
+// Event_MoveCard can omit a position for a recipient without visibility.
+// A positional snapshot is unsafe once we cannot place a change in it.
+export function invalidViewPosition(zone: Enriched.ZoneEntry, position: number, inserting = false): boolean {
+  return !!zone.revealedCards && zone.type === ServerInfo_Zone_ZoneType.HiddenZone
+    && (position < 0 || (inserting ? position > zone.cardCount : position >= zone.cardCount));
 }
 
 export interface ZoneViewSync {

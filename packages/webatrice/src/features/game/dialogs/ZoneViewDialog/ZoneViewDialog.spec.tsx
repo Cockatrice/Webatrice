@@ -1,3 +1,6 @@
+import { DndContext, useSensor, useSensors } from '@dnd-kit/core';
+import { create } from '@bufbuild/protobuf';
+import { games } from '@cockatrice/datatrice';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import {
@@ -8,11 +11,16 @@ import {
   makeZoneEntry,
 } from '@cockatrice/datatrice/testing';
 import type { ServerInfo_Card } from '@cockatrice/sockatrice/generated';
-import { ServerInfo_Zone_ZoneType } from '@cockatrice/sockatrice/generated';
+import { Event_MoveCardSchema, ServerInfo_Zone_ZoneType } from '@cockatrice/sockatrice/generated';
 
 import { makeStoreState, makeUser } from '../../../../__test-utils__';
 import { renderGameView } from '../../__test-utils__/renderGameView';
 import { getSettings, settingsStore } from '../../../../hooks/useSettings';
+import { lookupCardsCached } from '../../../../services/cards/catalog/lookup';
+import { GamePointerSensor } from '../../hooks/gamePointerSensor';
+import { ActiveSeatDragProvider } from '../../components/ui/SeatDragContext';
+import { GameReadOnlyProvider } from '../../components/ui/GameReadOnlyContext';
+import { usePendingTargetContext } from '../../components/ui/PendingTargetContext';
 import { GameSelectionProvider } from '../../components/ui/GameSelectionContext';
 import type { ZoneViewTarget } from '../../hooks/dialogs/gameDialogs.types';
 import ZoneViewDialog from './ZoneViewDialog';
@@ -325,5 +333,299 @@ describe('ZoneViewDialog', () => {
 
     act(() => unmount());
     expect([...keys]).toEqual(['1-table-3']);
+  });
+});
+
+describe('playing from a zone view', () => {
+  afterEach(() => games.clearOptimistic());
+
+  function InteractiveView({ view }: { view: ZoneViewTarget }) {
+    const sensors = useSensors(useSensor(GamePointerSensor, { activationDistance: 0 }));
+    const { startAttach } = usePendingTargetContext();
+    return (
+      <DndContext sensors={sensors}>
+        <button onClick={() => startAttach({ playerId: 1, zone: ZoneName.TABLE, cardId: 10, name: 'Aura' })}>Attach</button>
+        <ActiveSeatDragProvider value={null}>
+          <ZoneViewDialog view={view} handleClose={vi.fn()} />
+        </ActiveSeatDragProvider>
+      </DndContext>
+    );
+  }
+
+  async function open(
+    zone: ZoneSpec,
+    { playerId = 1, judge = false, spectator = false, readOnly = false, canAct = true, ...view }: {
+      playerId?: number; judge?: boolean; spectator?: boolean; readOnly?: boolean; canAct?: boolean;
+      numberCards?: number; isReversed?: boolean;
+    } = {},
+  ) {
+    const preloadedState = stateWith(zone);
+    const game = preloadedState.games!.games[1];
+    Object.assign(game, { judge, spectator, started: true });
+    const zones = game.players[playerId].zones;
+    zones[zone.name].revealedIsReversed = view.isReversed;
+    zones[ZoneName.TABLE] = makeZoneEntry({ name: ZoneName.TABLE });
+    zones[ZoneName.STACK] = makeZoneEntry({ name: ZoneName.STACK });
+    const result = await renderGameView(
+      <GameReadOnlyProvider value={readOnly}>
+        <InteractiveView view={{ playerId, zoneName: zone.name, ...view }} />
+      </GameReadOnlyProvider>,
+      { preloadedState, cardVisualState: { canActFor: () => canAct } },
+    );
+    return { ...result, move: vi.mocked(result.webClient.request.game.moveCard) };
+  }
+
+  function click(el: HTMLElement, detail = 1, modifiers: MouseEventInit = {}) {
+    fireEvent.pointerDown(el, { button: 0, ...modifiers });
+    fireEvent.pointerUp(el, { button: 0, ...modifiers });
+    fireEvent.click(el, { detail, ...modifiers });
+    if (detail === 2) {
+      fireEvent.doubleClick(el, { detail, ...modifiers });
+    }
+  }
+
+  const option = (name: string) => screen.getByRole('option', { name });
+  const grave = { name: ZoneName.GRAVE, cards: [OPT, DURESS], cardCount: 2 };
+  const deck = { name: ZoneName.DECK, revealedCards: [OPT, DURESS], cardCount: 9 };
+
+  it.each([
+    { double: false, selected: false, modifier: 'ctrlKey', expected: [8] },
+    { double: false, selected: true, modifier: 'metaKey', expected: [8, 7] },
+    { double: true, selected: false, modifier: 'metaKey', expected: [8, 7] },
+    { double: true, selected: true, modifier: 'ctrlKey', expected: [8] },
+  ])('plays the clicked card or its group with $modifier (double=$double, selected=$selected)', async ({
+    double, selected, modifier, expected,
+  }) => {
+    settingsStore.setValue(Object.assign(await getSettings(), { doubleClickToPlay: double, clickPlaysAllSelected: true }));
+    const { move } = await open(grave);
+    const duress = option('Duress');
+    fireEvent.keyDown(option('Opt'), { key: ' ' });
+    if (selected) {
+      fireEvent.keyDown(duress, { key: ' ' });
+    }
+    const modifiers = { [modifier]: true };
+    await act(async () => click(duress, 1, modifiers));
+    expect(duress).toHaveAttribute('aria-selected', String(!selected));
+    expect(move).toHaveBeenCalledTimes(double ? 0 : expected.length);
+    await act(async () => click(duress, 2, modifiers));
+    expect(move.mock.calls.map(([, params]) => params.cardsToMove?.card)).toEqual(expected.map((cardId) => [{ cardId }]));
+  });
+
+  it('plays the selected bottom cards face down in descending deck positions, once each', async () => {
+    const { move } = await open(deck, { numberCards: 2, isReversed: true });
+    const opt = option('Opt');
+    click(opt);
+    click(option('Duress'), 1, { ctrlKey: true });
+    click(opt, 1, { shiftKey: true });
+    expect(move).not.toHaveBeenCalled();
+    click(opt, 2, { shiftKey: true });
+    expect(move.mock.calls).toEqual([8, 7].map((cardId) => [1, {
+      startPlayerId: 1, startZone: ZoneName.DECK, targetPlayerId: 1, targetZone: ZoneName.TABLE,
+      cardsToMove: { card: [{ cardId, faceDown: true }] }, x: -1, y: 0,
+    }]));
+  });
+
+  it('uses the clicked card alone when requested and sends printed values only for a face-up permanent', async () => {
+    settingsStore.setValue(Object.assign(await getSettings(), { clickPlaysAllSelected: false, playToStack: false }));
+    const bear = makeCard({ id: 0, name: 'Bear' });
+    const { move } = await open({ name: ZoneName.SIDEBOARD, revealedCards: [bear, makeCard({ id: 1, name: 'Opt' })], cardCount: 2 });
+    click(option('Opt'));
+    click(option('Bear'), 1, { metaKey: true });
+    vi.mocked(lookupCardsCached).mockResolvedValueOnce(new Map([['Bear', {
+      name: 'Bear', found: true, source: 'dexie', printings: [], tableRow: 2, power: '2', toughness: '3', cipt: true,
+    }]]));
+    click(option('Bear'));
+    await act(async () => click(option('Bear'), 2));
+    expect(move.mock.calls).toEqual([[1, {
+      startPlayerId: 1, startZone: ZoneName.SIDEBOARD, targetPlayerId: 1, targetZone: ZoneName.TABLE,
+      cardsToMove: { card: [{ cardId: 0, pt: '2/3', tapped: true }] }, x: -1, y: 0,
+    }]]);
+  });
+
+  it('plays by public card id independently of pending changes to the graveyard', async () => {
+    const { move, webClient } = await open(grave);
+    const pending = vi.mocked(webClient.protobuf.hasPendingZoneChange);
+    pending.mockClear();
+    click(option('Opt'));
+    click(option('Opt'), 2, { shiftKey: true });
+    expect(move).toHaveBeenCalledOnce();
+    expect(pending).not.toHaveBeenCalled();
+  });
+
+  it('plays once on the first click in single-click mode, skipping Alt alone and filtered selections', async () => {
+    settingsStore.setValue(Object.assign(await getSettings(), { doubleClickToPlay: false }));
+    const { move } = await open(grave);
+    const opt = option('Opt');
+    click(opt, 1, { altKey: true });
+    fireEvent.keyDown(opt, { key: ' ' });
+    fireEvent.keyDown(option('Duress'), { key: ' ' });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Opt' } });
+    expect(move).not.toHaveBeenCalled();
+    await act(async () => click(opt));
+    expect(move).toHaveBeenCalledTimes(1);
+    expect(move.mock.calls[0][1]).toEqual({
+      startPlayerId: 1, startZone: ZoneName.GRAVE, targetPlayerId: 1, targetZone: ZoneName.STACK,
+      cardsToMove: { card: [{ cardId: 7 }] }, x: -1, y: 0,
+    });
+    await act(async () => click(opt, 2));
+    expect(move).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a pending target pick and keyboard or context-menu actions out of single-click play', async () => {
+    settingsStore.setValue(Object.assign(await getSettings(), { doubleClickToPlay: false }));
+    const { move } = await open(grave);
+    const opt = option('Opt');
+    fireEvent.keyDown(opt, { key: 'Enter' });
+    fireEvent.contextMenu(opt, { button: 2 });
+    fireEvent.click(screen.getByRole('button', { name: 'Attach' }));
+    await act(async () => click(opt, 1, { shiftKey: true }));
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('ignores browser clicks after a drag or cancellation, and a double-click split across cards', async () => {
+    const { move } = await open(grave);
+    const opt = option('Opt');
+    click(opt);
+    click(option('Duress'), 2, { shiftKey: true });
+    for (const cancel of [false, true]) {
+      click(opt);
+      fireEvent.pointerDown(opt, { button: 0, clientX: 10, clientY: 10 });
+      if (cancel) {
+        fireEvent.pointerCancel(opt);
+      } else {
+        fireEvent.pointerMove(opt, { clientX: 16, clientY: 10 });
+        fireEvent.pointerUp(opt, { clientX: 10, clientY: 10 });
+      }
+      fireEvent.click(opt, { detail: 2, shiftKey: true });
+      fireEvent.doubleClick(opt, { detail: 2, shiftKey: true });
+    }
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { playerId: 2, canAct: false },
+    { playerId: 2, canAct: true },
+    { spectator: true },
+    { readOnly: true },
+    { canAct: false },
+  ])('sends nothing without control of a live seat %o', async (access) => {
+    const { move } = await open(grave, access);
+    click(option('Opt'));
+    click(option('Opt'), 2, { shiftKey: true });
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('cancels a judge’s out-and-back press without starting a drag or playing', async () => {
+    settingsStore.setValue(Object.assign(await getSettings(), { doubleClickToPlay: false }));
+    const { move } = await open({ ...grave, name: ZoneName.EXILE }, { playerId: 2, judge: true });
+    const opt = option('Opt');
+    const press = { button: 0, clientX: 10, clientY: 10, shiftKey: true };
+    fireEvent.pointerDown(opt, press);
+    fireEvent.pointerMove(window, { ...press, clientX: 110 });
+    fireEvent.pointerMove(window, press);
+    fireEvent.pointerUp(opt, press);
+    fireEvent.click(opt, { ...press, detail: 1 });
+    expect(move).not.toHaveBeenCalled();
+    click(opt, 1, { shiftKey: true });
+    expect(move).toHaveBeenCalledTimes(1);
+  });
+
+  it('finishes a slow graveyard play after a different card moves immediately', async () => {
+    settingsStore.setValue(Object.assign(await getSettings(), { doubleClickToPlay: false }));
+    const { move } = await open(grave);
+    const lookup = Promise.withResolvers<Awaited<ReturnType<typeof lookupCardsCached>>>();
+    vi.mocked(lookupCardsCached).mockReturnValueOnce(lookup.promise);
+    click(option('Opt'));
+    click(option('Duress'), 1, { shiftKey: true });
+    expect(screen.queryByRole('option', { name: 'Duress' })).toBeNull();
+    await act(async () => lookup.resolve(new Map()));
+    expect(move.mock.calls.map(([, params]) => [params.targetZone, params.cardsToMove?.card])).toEqual([
+      [ZoneName.TABLE, [{ cardId: 8, faceDown: true }]],
+      [ZoneName.STACK, [{ cardId: 7 }]],
+    ]);
+  });
+
+  it.each([true, false])('cancels a delayed play if the card leaves, replaced = %s', async (replace) => {
+    const { move, store } = await open(grave);
+    const lookup = Promise.withResolvers<Awaited<ReturnType<typeof lookupCardsCached>>>();
+    vi.mocked(lookupCardsCached).mockReturnValueOnce(lookup.promise);
+    click(option('Opt'));
+    click(option('Opt'), 2);
+    const source = { gameId: 1, playerId: 1, zoneName: ZoneName.GRAVE };
+    act(() => {
+      store.dispatch(games.Actions.cardRemovedFromZone({ ...source, cardId: 7 }));
+      if (replace) {
+        store.dispatch(games.Actions.cardInsertedIntoZone({ ...source, card: makeCard({ id: 7, name: 'Opt' }) }));
+      }
+    });
+    await act(async () => lookup.resolve(new Map()));
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('plays the surviving bottom card at its new position after the first move arrives', async () => {
+    settingsStore.setValue(Object.assign(await getSettings(), { doubleClickToPlay: false }));
+    const { move, store } = await open(deck, { numberCards: 2, isReversed: true });
+    click(option('Opt'), 1, { shiftKey: true });
+    act(() => {
+      store.dispatch(games.Actions.cardMoved({
+        gameId: 1, playerId: 1,
+        data: create(Event_MoveCardSchema, {
+          startPlayerId: 1, startZone: ZoneName.DECK, position: 7, cardId: 101, cardName: 'Opt',
+          targetPlayerId: 1, targetZone: ZoneName.TABLE, newCardId: 201, faceDown: true, x: 0,
+        }),
+      }));
+    });
+    expect(screen.queryByRole('option', { name: 'Opt' })).toBeNull();
+    click(option('Duress'), 1, { shiftKey: true });
+    expect(move.mock.calls.map(([, params]) => params.cardsToMove?.card)).toEqual([
+      [{ cardId: 7, faceDown: true }], [{ cardId: 7, faceDown: true }],
+    ]);
+  });
+
+  it('rejects a stale bottom position even before the server updates the view', async () => {
+    const { move } = await open({ ...deck, cardCount: 8 }, { isReversed: true });
+    click(option('Opt'));
+    click(option('Opt'), 2, { shiftKey: true });
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('wraps a judge’s play as the owner of the viewed exile', async () => {
+    const { move } = await open({ ...grave, name: ZoneName.EXILE }, { playerId: 2, judge: true });
+    click(option('Opt'));
+    click(option('Opt'), 2, { altKey: true, shiftKey: true });
+    expect(move.mock.calls).toEqual([[1, {
+      startPlayerId: 2, startZone: ZoneName.EXILE, targetPlayerId: 2, targetZone: ZoneName.TABLE,
+      cardsToMove: { card: [{ cardId: 7, faceDown: true }] }, x: -1, y: 0,
+    }, 2]]);
+  });
+
+  it('does not resolve a position after the view closes', async () => {
+    const { move, unmount } = await open(deck, { isReversed: true });
+    const lookup = Promise.withResolvers<Awaited<ReturnType<typeof lookupCardsCached>>>();
+    vi.mocked(lookupCardsCached).mockReturnValueOnce(lookup.promise);
+    click(option('Opt'));
+    click(option('Opt'), 2);
+    unmount();
+    await act(async () => lookup.resolve(new Map()));
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('discards a repeated or stale play even if the next card at that position has the same name', async () => {
+    const { move, store } = await open({ ...deck, revealedCards: [makeCard({ id: 8, name: 'Opt' })] }, { isReversed: true });
+    const lookup = Promise.withResolvers<Awaited<ReturnType<typeof lookupCardsCached>>>();
+    vi.mocked(lookupCardsCached).mockReturnValueOnce(lookup.promise);
+    const opt = option('Opt');
+    click(opt);
+    click(opt, 2);
+    click(opt);
+    click(opt, 2, { shiftKey: true });
+    act(() => {
+      store.dispatch(games.Actions.zoneViewRevealed({
+        gameId: 1, playerId: 1, zoneName: ZoneName.DECK, cards: [makeCard({ name: 'Opt' })], isReversed: true,
+      }));
+    });
+    expect(option('Opt')).toHaveAttribute('aria-selected', 'false');
+    await act(async () => lookup.resolve(new Map()));
+    expect(move).not.toHaveBeenCalled();
   });
 });

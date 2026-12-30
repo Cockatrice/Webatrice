@@ -6,6 +6,11 @@ export function makeCardKey(playerId: number, zone: string, cardId: number): Car
   return `${playerId}-${zone}-${cardId}`;
 }
 
+// Server ids in a read-only reveal must never select positions in a dump.
+export function makeRevealKey(cardId: number): CardKey {
+  return `reveal:${cardId}`;
+}
+
 export function makePlayerKey(playerId: number): CardKey {
   return `player:${playerId}`;
 }

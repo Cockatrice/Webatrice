@@ -55,7 +55,10 @@ export function ActiveSeatDragProvider({ value, children }: ProviderProps<SeatDr
         lenderPlayerId: options.lenderPlayerId,
         cards,
         onRelease,
-        activationDistance: canDrag ? SEAT_DRAG_THRESHOLD_PX : Number.POSITIVE_INFINITY,
+        // A non-draggable battlefield card still selects on release. A
+        // zone view can play on release, so it must cancel on movement.
+        activationDistance: canDrag || options.cancelClickOnMove ? SEAT_DRAG_THRESHOLD_PX : Number.POSITIVE_INFINITY,
+        dragDisabled: !canDrag,
       });
       setNodeRef(event.currentTarget);
       listeners.onPointerDown(event);
@@ -83,6 +86,7 @@ export interface SeatDragSourceOptions {
   lenderPlayerId?: number;
   canMoveFor?: (ownerPlayerId: number) => boolean;
   disabled?: boolean;
+  cancelClickOnMove?: boolean;
 }
 
 export type SeatDragStart = (

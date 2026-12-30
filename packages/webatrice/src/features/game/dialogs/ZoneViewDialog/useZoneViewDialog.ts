@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { ZoneName } from '@cockatrice/sockatrice';
-import { games } from '@cockatrice/datatrice';
+import { games, type ZoneEntry } from '@cockatrice/datatrice';
 
 import { useAppSelector } from '@app/store';
 
@@ -18,6 +18,7 @@ import { isOrderedView } from './zoneViewTarget';
 import { isHiddenZone } from '../../utils/zones';
 
 export interface ZoneViewData {
+  zone: ZoneEntry | undefined;
   cards: PlayerCardViewModel[];
   count: number;
   title: string;
@@ -54,5 +55,5 @@ export function useZoneViewDialog(gameId: number | undefined, view: ZoneViewTarg
   const count = zone?.cardCount ?? cards.length;
   const title = zoneViewTitle(t, view, seatDisplayName(t, realName, isLocal, playerId), cards.length);
 
-  return { cards, count, title, isLocal };
+  return { zone, cards, count, title, isLocal };
 }

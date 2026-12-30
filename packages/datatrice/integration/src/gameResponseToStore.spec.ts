@@ -719,3 +719,127 @@ describe('integration: counters, arrows, turn state', () => {
     }))).not.toThrow();
   });
 });
+
+describe('open library positions through game events', () => {
+  function withView(isReversed = true, playerId = 1) {
+    const { store, response } = seedGame();
+    const resync = (count: number) => {
+      const player = playerWithZones(playerId, 'Alice');
+      player.zoneList.find((z) => z.name === 'deck')!.cardCount = count;
+      response.game.gameStateChanged(GAME_ID, create(Event_GameStateChangedSchema, { playerList: [player] }));
+    };
+    resync(9);
+    response.game.zoneViewRevealed(GAME_ID, playerId, 'deck', [
+      makeCard({ id: 101, name: 'A' }), makeCard({ id: 102, name: 'B' }),
+    ], isReversed);
+    const zone = (name = 'deck') => games.Selectors.getZone(store.getState(), GAME_ID, playerId, name)!;
+    const view = () => zone().revealedCards?.map(({ name, id }) => [name, id]);
+    const move = (position: number, targetZone: string, x = 0, cardId = -1, startZone = 'deck') => {
+      response.game.cardMoved(GAME_ID, playerId, create(Event_MoveCardSchema, {
+        startPlayerId: playerId, targetPlayerId: playerId, startZone, targetZone, position, x, cardId, newCardId: cardId,
+      }));
+    };
+    const draw = (number: number, cards: string[]) => response.game.cardsDrawn(GAME_ID, playerId, create(Event_DrawCardsSchema, {
+      number, cards: cards.map((name, i) => makeCard({ id: 40 + i, name })),
+    }));
+    const reveal = (cardId: number[], cards: string[], grantWriteAccess = false) =>
+      response.game.cardsRevealed(GAME_ID, playerId, create(Event_RevealCardsSchema, {
+        zoneName: 'deck', cardId, grantWriteAccess, numberOfCards: cards.length,
+        cards: cards.map((name, i) => makeCard({ id: 100 + i, name })),
+      }));
+    const incoming = () => games.Selectors.getIncomingReveal(store.getState());
+    return { resync, view, zone, move, draw, reveal, incoming };
+  }
+
+  it('appends at the post-removal end when the server echoes the original end slot', () => {
+    const { move, view, zone } = withView();
+    move(7, '', 9, 101);
+    expect(view()).toEqual([['B', 7], ['A', 8]]);
+    expect(zone().cardCount).toBe(9);
+  });
+
+  it.each([1, -2, 0, undefined])('keeps a reveal separate from the owner’s bottom view, card id %s', (id) => {
+    const { view, zone, reveal, incoming } = withView();
+    const snapshot = zone().revealedCards;
+    reveal(id === undefined ? [] : [id], ['Other']);
+    expect(incoming()).toMatchObject({ cards: [{ name: 'Other', id: 100 }], grantWriteAccess: false, snapshotOnly: true });
+    expect(zone().revealedCards).toBe(snapshot);
+    expect(view()).toEqual([['A', 7], ['B', 8]]);
+    expect(zone().topRevealedCard).toBeUndefined();
+  });
+
+  it('keeps a non-positional grant read-only but updates positions in a full library loan', () => {
+    const { reveal, view, incoming, move, zone } = withView(false, 2);
+    reveal([-2], ['B'], true);
+    expect(incoming()).toMatchObject({ grantWriteAccess: false, snapshotOnly: true });
+    expect(view()).toEqual([['A', 0], ['B', 1]]);
+    reveal([], ['First', 'Second', 'C', 'D', 'E', 'F', 'G', 'H', 'I'], true);
+    expect(incoming()?.grantWriteAccess).toBe(true);
+    expect(view()?.slice(0, 2)).toEqual([['First', 0], ['Second', 1]]);
+    move(0, 'hand');
+    expect(view()?.[0]).toEqual(['Second', 0]);
+    expect(zone().cardCount).toBe(8);
+  });
+
+  it('removes A from the old bottom window before numbering B in the smaller deck', () => {
+    const { move, view, zone } = withView();
+    expect(view()).toEqual([['A', 7], ['B', 8]]);
+    move(7, 'table', 0, 101);
+    expect(zone().cardCount).toBe(8);
+    expect(view()).toEqual([['B', 7]]);
+    move(7, 'table', 1, 102);
+    expect(view()).toBeUndefined();
+    expect(zone().cardCount).toBe(7);
+  });
+
+  it('shifts the bottom window on unseen removals and insertions, even across a resync', () => {
+    const { move, view, zone, resync } = withView();
+    resync(9);
+    move(0, 'hand');
+    expect(view()).toEqual([['A', 6], ['B', 7]]);
+    expect(zone('hand')).toMatchObject({ cardCount: 1, order: [], byId: {} });
+    move(-1, 'deck', 0, -1, 'hand');
+    expect(view()).toEqual([['A', 7], ['B', 8]]);
+    expect(zone()).toMatchObject({ cardCount: 9, order: [], byId: {} });
+    resync(8);
+    expect(view()).toBeUndefined();
+  });
+
+  it.each([true, false])('prunes a top view for a draw, identities supplied = %s', (known) => {
+    const { draw, view, zone } = withView(false, known ? 1 : 2);
+    draw(1, known ? ['A'] : []);
+    expect(view()).toEqual([['B', 0]]);
+    expect(zone().cardCount).toBe(8);
+    expect(zone('hand').cardCount).toBe(1);
+    expect(zone('hand').order).toEqual(known ? [40] : []);
+    draw(2, []);
+    expect(view()).toBeUndefined();
+    expect(zone().cardCount).toBe(6);
+    expect(zone('hand').cardCount).toBe(3);
+  });
+
+  it('counts a partial draw once and prunes only the overlapping part of a bottom view', () => {
+    const { draw, view, zone } = withView();
+    draw(2, ['Known']);
+    expect(view()).toEqual([['A', 5], ['B', 6]]);
+    draw(6, []);
+    expect(view()).toEqual([['B', 0]]);
+    expect(zone().cardCount).toBe(1);
+    expect(zone('hand')).toMatchObject({ cardCount: 8, order: [40] });
+  });
+
+  it('removes cards moved out of a partial view and never invents a card entering it', () => {
+    const { move, view, zone } = withView();
+    move(8, '', 0);
+    expect(view()).toEqual([['A', 8]]);
+    move(1, '', 8);
+    expect(view()).toBeUndefined();
+    expect(zone()).toMatchObject({ cardCount: 9, order: [], byId: {} });
+  });
+
+  it('invalidates an open deck when an exit position is unknown', () => {
+    const { move, view } = withView(false);
+    move(-1, 'hand');
+    expect(view()).toBeUndefined();
+  });
+});
