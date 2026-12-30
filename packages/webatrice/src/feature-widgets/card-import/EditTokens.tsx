@@ -1,11 +1,12 @@
-import { useEffect, useMemo } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 
 import { Button, InputField, SelectField } from '@app/components';
 import { useGridRows } from '@app/hooks';
-import type { Token } from '@app/services';
+import { askBeforeLeaving, setLeaveGuard, type Token } from '@app/services';
 
 import {
   buildAddTokenSchema,
@@ -15,6 +16,8 @@ import {
   type AddTokenValues,
   type TokenData,
 } from './customTokens';
+import { focusIsLost } from './focusIsLost';
+import LossPrompt from './LossPrompt';
 import { useEditTokens } from './useEditTokens';
 
 import './CardDatabase.css';
@@ -45,9 +48,42 @@ const TokenDataForm = ({ token, onSubmit, onRemove }: TokenDataFormProps) => {
     resolver,
   });
 
+  // Compared with the token as last saved, so anything typed while a save runs stays and still counts as unsaved.
+  const values = useWatch({ control });
+  const dirty = values.color !== original.color || values.pt !== original.pt || values.annotation !== original.annotation;
+  const [leaving, setLeaving] = useState<{ go: () => void; stay?: () => void } | null>(null);
+  const editedField = useRef<HTMLElement | null>(null);
+
+  useLayoutEffect(() => setLeaveGuard((go, stay) => {
+    if (dirty) {
+      leaving?.stay?.();
+      setLeaving({ go, stay });
+    } else {
+      go();
+    }
+  }));
+
+  // A save that was still running when they left has finished, so there is nothing to ask.
   useEffect(() => {
-    reset(original);
-  }, [original, reset]);
+    if (leaving && !dirty) {
+      setLeaving(null);
+      leaving.go();
+    }
+  }, [leaving, dirty]);
+
+  // Both answers close the prompt first, so that focus is back in the window before they move it.
+  const keep = () => {
+    flushSync(() => setLeaving(null));
+    leaving?.stay?.();
+    editedField.current?.focus();
+  };
+  const discard = () => {
+    flushSync(() => {
+      setLeaving(null);
+      reset(original);
+    });
+    leaving?.go();
+  };
 
   const colorOptions = TOKEN_COLORS.map((color) => ({
     value: color,
@@ -55,7 +91,14 @@ const TokenDataForm = ({ token, onSubmit, onRemove }: TokenDataFormProps) => {
   }));
 
   return (
-    <form className="cardDatabase-tokenForm" onSubmit={handleSubmit(onSubmit)} aria-label={t('EditTokens.data')}>
+    <form
+      className="cardDatabase-tokenForm"
+      onSubmit={handleSubmit(onSubmit)}
+      onChange={(e) => {
+        editedField.current = e.target as HTMLElement;
+      }}
+      aria-label={t('EditTokens.data')}
+    >
       <InputField label={t('EditTokens.label.name')} value={token.name.value} onChange={() => {}} disabled />
       <Controller
         name="color"
@@ -95,10 +138,20 @@ const TokenDataForm = ({ token, onSubmit, onRemove }: TokenDataFormProps) => {
       />
       <div className="cardDatabase-actions">
         <Button variant="danger" onClick={onRemove}>{t('EditTokens.button.remove')}</Button>
-        <Button type="submit" variant="primary" disabled={!formState.isDirty || formState.isSubmitting}>
+        <Button type="submit" variant="primary" disabled={!dirty || formState.isSubmitting}>
           {t('EditTokens.button.apply')}
         </Button>
       </div>
+      {leaving && !formState.isSubmitting && (
+        <LossPrompt
+          title={t('EditTokens.unsaved.title')}
+          message={t('EditTokens.unsaved.message', { name: token.name.value })}
+          cancelLabel={t('EditTokens.unsaved.keep')}
+          confirmLabel={t('EditTokens.unsaved.discard')}
+          onCancel={keep}
+          onConfirm={discard}
+        />
+      )}
     </form>
   );
 };
@@ -112,19 +165,43 @@ const EditTokens = () => {
     resolver,
   });
 
+  const list = useRef<HTMLUListElement>(null);
+  const selectedName = editor.selected?.name.value;
+  const select = (name: string) => {
+    if (name === selectedName) {
+      return;
+    }
+    askBeforeLeaving(() => {
+      editor.select(name);
+      const index = editor.tokens.findIndex((token) => token.name.value === name);
+      list.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]?.focus();
+    });
+  };
+
+  // The field a new token is named in is disabled while it's added, so it can't keep focus.
+  useEffect(() => {
+    if (selectedName !== undefined && focusIsLost()) {
+      list.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+    }
+  }, [selectedName]);
+
   const { getRowProps } = useGridRows({
     keys: editor.tokens.map((token) => token.name.value),
-    selectedKey: editor.selected?.name.value ?? null,
-    onSelect: editor.select,
-    onActivate: editor.select,
+    selectedKey: selectedName ?? null,
+    onSelect: select,
+    onActivate: select,
   });
 
   const add = handleSubmit(async ({ name }) => {
-    if (await editor.addToken(name) === 'conflict') {
+    const confirm = () => new Promise<boolean>((resolve) => {
+      askBeforeLeaving(() => resolve(true), () => resolve(false));
+    });
+    const outcome = await editor.addToken(name, confirm);
+    if (outcome === 'conflict') {
       setError('name', { type: 'server', message: t('EditTokens.validation.conflict') });
-      return;
+    } else if (outcome === 'added') {
+      reset({ name: '' });
     }
-    reset({ name: '' });
   });
 
   return (
@@ -134,7 +211,7 @@ const EditTokens = () => {
         {editor.tokens.length === 0 && !editor.loading ? (
           <div className="cardDatabase-empty">{t('EditTokens.empty')}</div>
         ) : (
-          <ul role="listbox" aria-label={t('EditTokens.list')}>
+          <ul ref={list} role="listbox" aria-label={t('EditTokens.list')}>
             {editor.tokens.map((token) => (
               <li
                 key={token.name.value}
@@ -142,7 +219,7 @@ const EditTokens = () => {
                 role="option"
                 aria-selected={editor.selected === token}
                 className={editor.selected === token ? 'is-selected' : ''}
-                onClick={() => editor.select(token.name.value)}
+                onClick={() => select(token.name.value)}
               >
                 {token.name.value}
               </li>
@@ -177,7 +254,12 @@ const EditTokens = () => {
       <div className="cardDatabase-tokenData">
         <h3>{t('EditTokens.data')}</h3>
         {editor.selected ? (
-          <TokenDataForm token={editor.selected} onSubmit={editor.updateSelected} onRemove={editor.removeSelected} />
+          <TokenDataForm
+            key={selectedName}
+            token={editor.selected}
+            onSubmit={editor.updateSelected}
+            onRemove={editor.removeSelected}
+          />
         ) : (
           <div className="cardDatabase-empty">{t('EditTokens.selectHint')}</div>
         )}

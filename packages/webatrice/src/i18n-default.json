@@ -571,6 +571,11 @@
       "updateSpoilers": "Update spoilers",
       "checkCards": "Check for card updates"
     },
+    "removeFile": {
+      "title": "Remove {file}?",
+      "message": "This removes what the file added to your card database. To get it back, you will need to import or download it again.",
+      "confirm": "Remove file"
+    },
     "newSets": {
       "title": "New sets found",
       "text": "{count, plural, one {# new set found} other {# new sets found}} in the card database. Set code(s): {codes}. Do you want to enable it/them?",
@@ -684,6 +689,12 @@
     "validation": {
       "tooLong": "At most {max} characters",
       "conflict": "A card or token with this name already exists. Choose another name."
+    },
+    "unsaved": {
+      "title": "Discard unsaved changes?",
+      "message": "Your changes to {name} haven't been saved. If you discard them, they will be lost.",
+      "keep": "Keep editing",
+      "discard": "Discard changes"
     },
     "selectHint": "Select a token to edit it.",
     "error": {

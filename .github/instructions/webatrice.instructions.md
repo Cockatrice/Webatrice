@@ -97,6 +97,7 @@ We use our own controls and [no component library](../../architecture/dependenci
 
 - **Buttons and fields.** `Button`, `IconButton`, `TextInput`, `Checkbox`, `Toggle` and `Segmented` are in [`ds`](../../packages/webatrice/src/components/ds/ds.tsx). `InputField` shows its own error, and `SelectField` is a native list. Code in `src/dialogs/` can't import components, so it styles a plain button with `buttonClass` from `@app/utils`.
 - **Asking or telling.** Use `ConfirmDialog`, `PromptDialog` or `AlertDialog` from [`@app/dialogs`](../../packages/webatrice/src/dialogs/). In `ConfirmDialog` only, set `cancelDefault` to start on Cancel instead of the confirm button, and `destructive` for a red button.
+- **Unsaved edits.** A form that would lose them registers `setLeaveGuard`, and whatever closes or replaces it goes through `askBeforeLeaving` ([leaveGuard](../../packages/webatrice/src/services/leaveGuard.ts)). `EditTokens` is the worked example. A notification that opens another page asks too. A page change the server causes, such as a disconnect, doesn't.
 - **Any other dialog.** Use [`DialogShell`](../../packages/webatrice/src/dialogs/DialogShell/DialogShell.tsx), with its buttons in `footer`. It handles focus, Escape, outside clicks, stacking and long content. Mark the first field with `data-autofocus`. [Roll Dice](../../packages/webatrice/src/features/game/dialogs/RollDieDialog/RollDieDialog.tsx) is the worked example.
 - **Colors.** Use the Tailwind names from `tailwind.config.ts`, such as `bg-bg-surface` and `text-danger`, so every theme works.
 
@@ -157,7 +158,7 @@ Coercion is one-way: `JSON.parse` does not round-trip back to `BigInt`. Acceptab
 
 The polyfill must execute before any module creates the store, or the first devtools dump throws. Enforced by making `./polyfills` the first import in [src/boot.tsx](../../packages/webatrice/src/boot.tsx) and [src/setupTests.ts](../../packages/webatrice/src/setupTests.ts).
 
-Before any of that, [public/preflight.js](../../packages/webatrice/public/preflight.js) runs as a classic script and checks that the browser can run the client (syntax, ES modules, BigInt, WebSocket, …). The module entry [src/index.tsx](../../packages/webatrice/src/index.tsx) only reads its result and dynamic-imports `./boot` when nothing required is missing; otherwise the preflight renders the unsupported screen itself and the app bundle is never fetched. Keep `index.tsx` free of other static imports, and keep `preflight.js` ES5 (lint parses it as ES5).
+Before any of that, [public/preflight.js](../../packages/webatrice/public/preflight.js) runs as a classic script and checks that the browser can run the client (syntax, ES modules, BigInt, WebSocket, …). It also sets the theme, because the stylesheet is dark until something does and arrives before the app. The module entry [src/index.tsx](../../packages/webatrice/src/index.tsx) only reads its result and dynamic-imports `./boot` when nothing required is missing; otherwise the preflight renders the unsupported screen itself and the app bundle is never fetched. Keep `index.tsx` free of other static imports, and keep `preflight.js` ES5 (lint parses it as ES5).
 
 ## Shared store pattern
 

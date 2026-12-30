@@ -29,6 +29,12 @@
       "tooLong": "At most {max} characters",
       "conflict": "A card or token with this name already exists. Choose another name."
     },
+    "unsaved": {
+      "title": "Discard unsaved changes?",
+      "message": "Your changes to {name} haven't been saved. If you discard them, they will be lost.",
+      "keep": "Keep editing",
+      "discard": "Discard changes"
+    },
     "selectHint": "Select a token to edit it.",
     "error": {
       "load": "Could not read your tokens: {error}",

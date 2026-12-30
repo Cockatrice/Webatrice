@@ -94,6 +94,31 @@ describe('useCardDatabaseOverview', () => {
 
 
 
+  it('runs one action at a time, even before the buttons are disabled', async () => {
+    let finish = () => {};
+    hoisted.db.removeSource.mockImplementation(() => new Promise((resolve) => {
+      finish = () => resolve(rebuild());
+    }));
+    const { result } = await renderLoaded();
+
+    let actions: Promise<void>[] = [];
+    act(() => {
+      const { removeSource, reload } = result.current;
+      actions = [removeSource('a'), removeSource('b'), reload()];
+    });
+    await act(async () => {
+      finish();
+      await Promise.all(actions);
+    });
+    expect(hoisted.db.removeSource.mock.calls).toEqual([['a']]);
+    expect(hoisted.db.reload).not.toHaveBeenCalled();
+    expect(result.current.busy).toBeNull();
+
+    hoisted.db.removeSource.mockResolvedValue(rebuild());
+    await act(() => result.current.removeSource('b'));
+    expect(hoisted.db.removeSource).toHaveBeenLastCalledWith('b');
+  });
+
   it('reloads and raises the new-sets question', async () => {
 
     hoisted.db.reload.mockResolvedValue(rebuild(['NEO']));

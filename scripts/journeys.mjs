@@ -29,7 +29,7 @@ export const JOURNEYS = {
     'game-create-and-play', 'game-keyboard', 'game-keyboard-cards', 'game-menu', 'card-menus', 'bulk-card-actions',
     'lobby-sideboard-force-start', 'concede-focus', 'spectator',
   ],
-  decks: ['decks', 'deck-keyboard', 'deck-sharing'],
+  decks: ['decks', 'card-database', 'deck-keyboard', 'deck-sharing'],
   replays: ['replays', 'reports'],
   moderation: ['staff-tools', 'moderation-room-user', 'keyboard-moderation', 'reports'],
 };

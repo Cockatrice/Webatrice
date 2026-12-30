@@ -1,0 +1,223 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+
+import type { Token } from '@app/services';
+import { renderWithProviders } from '../../__test-utils__';
+
+const hoisted = vi.hoisted(() => ({ getCustomTokens: vi.fn(), saveCustomTokens: vi.fn(), isNameTaken: vi.fn() }));
+
+vi.mock('@app/services', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@app/services')>()),
+  cardDatabaseService: hoisted,
+}));
+vi.mock('./CardImportForm', () => ({ default: () => null }));
+vi.mock('./CardDatabaseOverview', () => ({ default: () => null }));
+vi.mock('./ManageSets', () => ({ default: () => null }));
+
+import { askBeforeLeaving } from '../../services/leaveGuard';
+import CardImportDialog from './CardImportDialog';
+import { createCustomToken } from './customTokens';
+
+const handleClose = vi.fn();
+const prompt = () => screen.queryByRole('dialog', { name: 'EditTokens.unsaved.title' });
+const keepButton = () => screen.getByRole('button', { name: 'EditTokens.unsaved.keep' });
+const keep = () => fireEvent.click(keepButton());
+const discard = () => fireEvent.click(screen.getByRole('button', { name: 'EditTokens.unsaved.discard' }));
+const annotation = () => screen.getByLabelText('Annotation');
+const token = (name: string) => screen.getByRole('option', { name });
+const tab = (name: string) => screen.getByRole('tab', { name: `CardImportDialog.tab.${name}` });
+const edit = (value: string) => {
+  annotation().focus();
+  fireEvent.change(annotation(), { target: { value } });
+};
+const add = (name: string) => {
+  fireEvent.change(screen.getByLabelText('EditTokens.label.newName'), { target: { value: name } });
+  fireEvent.click(screen.getByRole('button', { name: 'EditTokens.button.add' }));
+};
+const cardDatabase = () => screen.getByRole('dialog', { name: 'CardImportDialog.title' });
+
+async function openSpirit() {
+  let stored: Token[] = [createCustomToken('Spirit'), createCustomToken('Zombie')];
+  hoisted.getCustomTokens.mockResolvedValue(stored);
+  hoisted.isNameTaken.mockResolvedValue(false);
+  hoisted.saveCustomTokens.mockImplementation(async (changed: Token[]) => {
+    const names = changed.map((item) => item.name.value);
+    stored = [...stored.filter((item) => !names.includes(item.name.value)), ...changed];
+    return stored;
+  });
+  renderWithProviders(<CardImportDialog isOpen handleClose={handleClose} initialTab="tokens" />);
+  fireEvent.click(await screen.findByRole('option', { name: 'Spirit' }));
+}
+
+/** Holds the next save until the returned function is called. */
+function holdSave() {
+  let finish = () => {};
+  const save = hoisted.saveCustomTokens.getMockImplementation()!;
+  hoisted.saveCustomTokens.mockImplementationOnce(async (changed: Token[]) => {
+    await new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    return save(changed);
+  });
+  return () => finish();
+}
+
+const elsewhere = vi.fn();
+const exits: [string, () => void, () => void | Promise<unknown>][] = [
+  ['another tab', () => fireEvent.click(tab('database')), () => expect(tab('database')).toHaveAttribute('aria-selected', 'true')],
+  ['the close button', () => fireEvent.click(screen.getByRole('button', { name: 'Common.action.close' })),
+    () => expect(handleClose).toHaveBeenCalledTimes(1)],
+  ['Escape', () => fireEvent.keyDown(annotation(), { key: 'Escape' }), () => expect(handleClose).toHaveBeenCalledTimes(1)],
+  ['the backdrop', () => fireEvent.click(cardDatabase().previousElementSibling!), () => expect(handleClose).toHaveBeenCalledTimes(1)],
+  ['another token', () => fireEvent.click(token('Zombie')), () => {
+    expect(token('Zombie')).toHaveAttribute('aria-selected', 'true');
+    expect(token('Zombie')).toHaveFocus();
+    expect(annotation()).toHaveValue('');
+  }],
+  ['an arrow key in the token list', () => fireEvent.keyDown(token('Spirit'), { key: 'ArrowDown' }), () => {
+    expect(token('Zombie')).toHaveAttribute('aria-selected', 'true');
+    expect(token('Zombie')).toHaveFocus();
+  }],
+  ['a new token', () => add('Angel'), () => waitFor(() => expect(token('Angel')).toHaveAttribute('aria-selected', 'true'))],
+  ['a page opened from a notification', () => act(() => askBeforeLeaving(elsewhere)), () => expect(elsewhere).toHaveBeenCalledTimes(1)],
+];
+
+describe('unsaved token edits', () => {
+  it.each(exits)('asks before %s discards them', async (_name, leave, left) => {
+    await openSpirit();
+    edit('Flying');
+
+    leave();
+    await waitFor(() => expect(prompt()).toBeInTheDocument());
+    keep();
+    expect(prompt()).toBeNull();
+    expect(token('Spirit')).toHaveAttribute('aria-selected', 'true');
+    expect(annotation()).toHaveValue('Flying');
+    expect(annotation()).toHaveFocus();
+    expect(handleClose).not.toHaveBeenCalled();
+    expect(elsewhere).not.toHaveBeenCalled();
+    expect(hoisted.saveCustomTokens).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'EditTokens.button.add' })).toBeEnabled());
+
+    leave();
+    await waitFor(() => expect(prompt()).toBeInTheDocument());
+    discard();
+    await left();
+    expect(prompt()).toBeNull();
+  });
+
+  it.each(exits)('goes straight to %s when an edit was undone', async (_name, leave, left) => {
+    await openSpirit();
+    edit('Flying');
+    edit('');
+    leave();
+    await left();
+    expect(prompt()).toBeNull();
+  });
+
+  it('starts on Keep editing, and Escape closes only the prompt', async () => {
+    await openSpirit();
+    edit('Flying');
+    fireEvent.click(tab('database'));
+    expect(keepButton()).toHaveFocus();
+    fireEvent.keyDown(keepButton(), { key: 'Escape' });
+    expect(prompt()).toBeNull();
+    expect(cardDatabase()).toBeInTheDocument();
+    expect(annotation()).toHaveValue('Flying');
+  });
+
+  it('does not ask after a save, even when leaving while it runs', async () => {
+    await openSpirit();
+    edit('Flying');
+    const finish = holdSave();
+    fireEvent.click(screen.getByRole('button', { name: 'EditTokens.button.apply' }));
+    await waitFor(() => expect(hoisted.saveCustomTokens).toHaveBeenCalled());
+
+    fireEvent.click(tab('database'));
+    expect(prompt()).toBeNull();
+    expect(tab('tokens')).toHaveAttribute('aria-selected', 'true');
+    await act(async () => finish());
+    await waitFor(() => expect(tab('database')).toHaveAttribute('aria-selected', 'true'));
+    expect(prompt()).toBeNull();
+  });
+
+  it.each([true, false])('keeps what is typed while a save runs (leaving meanwhile: %s)', async (leaves) => {
+    await openSpirit();
+    edit('A');
+    const finish = holdSave();
+    fireEvent.click(screen.getByRole('button', { name: 'EditTokens.button.apply' }));
+    await waitFor(() => expect(hoisted.saveCustomTokens).toHaveBeenCalled());
+    if (leaves) {
+      fireEvent.click(tab('database'));
+    }
+    edit('B');
+    await act(async () => finish());
+
+    const save = screen.getByRole('button', { name: 'EditTokens.button.apply' });
+    await waitFor(() => expect(save).toBeEnabled());
+    expect(annotation()).toHaveValue('B');
+    if (!leaves) {
+      fireEvent.click(tab('database'));
+    }
+    expect(prompt()).toBeInTheDocument();
+    keep();
+    expect(annotation()).toHaveValue('B');
+
+    fireEvent.click(save);
+    await waitFor(() => expect(hoisted.saveCustomTokens).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(save).toBeDisabled());
+    fireEvent.click(tab('database'));
+    expect(prompt()).toBeNull();
+    expect(tab('database')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('asks before a new token takes the place of what was typed while it was being added', async () => {
+    await openSpirit();
+    const finish = holdSave();
+    add('Angel');
+    await waitFor(() => expect(hoisted.saveCustomTokens).toHaveBeenCalled());
+    edit('Flying');
+    await act(async () => finish());
+
+    await waitFor(() => expect(prompt()).toBeInTheDocument());
+    keep();
+    expect(token('Angel')).toHaveAttribute('aria-selected', 'false');
+    expect(token('Spirit')).toHaveAttribute('aria-selected', 'true');
+    expect(annotation()).toHaveValue('Flying');
+  });
+
+  it('asks when the save they left behind fails', async () => {
+    await openSpirit();
+    edit('Flying');
+    hoisted.saveCustomTokens.mockRejectedValueOnce(new Error('quota'));
+    fireEvent.click(screen.getByRole('button', { name: 'EditTokens.button.apply' }));
+    fireEvent.click(tab('database'));
+    await waitFor(() => expect(prompt()).toBeInTheDocument());
+    keep();
+    expect(annotation()).toHaveValue('Flying');
+  });
+
+  it('keeps the edits without asking when the new name is taken', async () => {
+    await openSpirit();
+    edit('Flying');
+    add('Zombie');
+    expect(await screen.findByText('EditTokens.validation.conflict')).toBeInTheDocument();
+    expect(prompt()).toBeNull();
+    expect(annotation()).toHaveValue('Flying');
+  });
+
+  it('ignores the second half of the double-click that opened the prompt', async () => {
+    await openSpirit();
+    edit('Flying');
+    fireEvent.click(token('Zombie'), { detail: 1 });
+    const answer = screen.getByRole('button', { name: 'EditTokens.unsaved.discard' });
+    expect(fireEvent.mouseDown(answer, { detail: 2 })).toBe(false); // Focus stays on Keep editing.
+    fireEvent.click(answer, { detail: 2 });
+    fireEvent.click(prompt()!.previousElementSibling!, { detail: 2 });
+    expect(keepButton()).toHaveFocus();
+    expect(annotation()).toHaveValue('Flying');
+
+    fireEvent.mouseDown(answer, { detail: 1 });
+    fireEvent.click(answer, { detail: 1 });
+    expect(token('Zombie')).toHaveAttribute('aria-selected', 'true');
+  });
+});

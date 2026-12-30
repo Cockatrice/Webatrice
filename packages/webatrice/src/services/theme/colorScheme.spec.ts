@@ -71,7 +71,7 @@ describe('colorScheme', () => {
 
   test('round-trips the boot mirror and ignores junk in it', () => {
     expect(readBootThemeMode()).toBeUndefined();
-    expect(bootThemeMode()).toBe(ThemeMode.Dark);
+    expect(bootThemeMode()).toBe(PREFERENCE_DEFAULTS.themeMode);
 
     writeBootThemeMode(ThemeMode.System);
     expect(readBootThemeMode()).toBe(ThemeMode.System);
@@ -89,12 +89,12 @@ describe('colorScheme', () => {
     expect(document.documentElement.dataset.theme).toBe('light');
   });
 
-  test('boots dark when nothing was mirrored', () => {
-    media = withMockColorSchemeMedia(false);
+  test.each([[true, 'dark'], [false, 'light']])('follows the system when nothing was mirrored (dark: %s)', (dark, expected) => {
+    media = withMockColorSchemeMedia(dark);
 
     bootColorScheme();
 
-    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.documentElement.dataset.theme).toBe(expected);
   });
 
   test('a window that never loads settings follows the mirror and the system', () => {

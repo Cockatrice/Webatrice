@@ -28,3 +28,31 @@ test('the app boots and mounts the root', async ({ page }) => {
 
   expect(errors, `unexpected page/console errors:\n${errors.join('\n')}`).toEqual([]);
 });
+
+test('a first visit starts in the system\'s light theme, without a dark flash', async ({ newContext }) => {
+  const context = await newContext({ colorScheme: 'light' });
+  await context.addInitScript(() => {
+    const shown = new Set<string>();
+    Object.assign(window, { shownSchemes: shown });
+    const look = () => {
+      if (document.documentElement) {
+        shown.add(getComputedStyle(document.documentElement).colorScheme);
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  const page = await context.newPage();
+  // The styles arrive first, as on a slow connection.
+  await page.route(/\/assets\/boot-.*\.js$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await route.continue();
+  });
+
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /^change server$/i }).first()).toBeVisible();
+
+  const shown = await page.evaluate(() => [...(window as unknown as { shownSchemes: Set<string> }).shownSchemes]);
+  expect(shown).toContain('light');
+  expect(shown).not.toContain('dark');
+});

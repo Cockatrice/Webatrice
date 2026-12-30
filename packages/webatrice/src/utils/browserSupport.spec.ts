@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { Language } from '../types/languages';
-import { PREFERENCE_DEFAULTS, ThemeMode, ThemeName } from '../types/settings';
+import { PREFERENCE_DEFAULTS, ThemeName } from '../types/settings';
+import { withMockColorSchemeMedia } from '../__test-utils__/globalGuards';
+import { bootColorScheme } from '../services/theme/colorScheme';
 import { resolveSupportedLanguage } from './locale';
 
 import browserFeatureI18n from '../features/shell/BrowserFeature.i18n.json';
@@ -12,8 +14,6 @@ import { getBrowserSupport, isUnsupportedDevice, type BrowserFeature } from './b
 const PREFLIGHT = readFileSync(resolve(__dirname, '../../public/preflight.js'), 'utf8');
 const PREFLIGHT_CSS = readFileSync(resolve(__dirname, '../../public/preflight.css'), 'utf8');
 const TOKENS_CSS = readFileSync(resolve(__dirname, '../styles/tokens.css'), 'utf8');
-
-const bootThemeModeFallback = ThemeMode.Dark;
 
 function cssBlocks(css: string): Map<string, Record<string, string>> {
   const blocks = new Map<string, Record<string, string>>();
@@ -326,9 +326,14 @@ describe('public/preflight.js', () => {
         expect(painted()).toEqual([expected, 'graphite']);
       });
 
-      it('boots like the app when nothing is saved: dark, in the default theme', () => {
-        runPreflight(supportedBrowser({ WebSocket: undefined }));
-        expect(painted()).toEqual([bootThemeModeFallback, PREFERENCE_DEFAULTS.themeName]);
+      it.each([true, false])('boots like the app on a first visit, following the system (dark: %s)', (dark) => {
+        const media = withMockColorSchemeMedia(dark);
+        bootColorScheme();
+        const app = painted();
+        media.restore();
+        runPreflight(supportedBrowser({ matchMedia: () => ({ matches: dark }) }));
+        expect(painted()).toEqual(app);
+        expect(app).toEqual([dark ? 'dark' : 'light', PREFERENCE_DEFAULTS.themeName]);
       });
 
       it('keeps Midnight for a returning visitor who saved a palette before themes existed', () => {
@@ -342,18 +347,22 @@ describe('public/preflight.js', () => {
           localStorage: { getItem: () => {
             throw new Error('blocked');
           } },
+          matchMedia: () => ({ matches: false }),
         }));
-        expect(painted()).toEqual([bootThemeModeFallback, PREFERENCE_DEFAULTS.themeName]);
+        expect(painted()).toEqual(['light', PREFERENCE_DEFAULTS.themeName]);
         runPreflight(supportedBrowser({
           WebSocket: undefined,
           localStorage: storage({ 'webatrice.themeMode': 'sepia', 'webatrice.themeName': 'neon' }),
+          matchMedia: () => ({ matches: false }),
         }));
-        expect(painted()).toEqual([bootThemeModeFallback, PREFERENCE_DEFAULTS.themeName]);
+        expect(painted()).toEqual(['light', PREFERENCE_DEFAULTS.themeName]);
       });
 
-      it('leaves a supported browser\'s page to the app', () => {
-        runPreflight(supportedBrowser({ localStorage: storage({ 'webatrice.themeMode': 'light' }) }));
-        expect(painted()).toEqual([undefined, undefined]);
+      it('sets the saved theme before the app loads', () => {
+        runPreflight(supportedBrowser({
+          localStorage: storage({ 'webatrice.themeMode': 'light', 'webatrice.themeName': 'carbon' }),
+        }));
+        expect(painted()).toEqual(['light', 'carbon']);
       });
     });
 
