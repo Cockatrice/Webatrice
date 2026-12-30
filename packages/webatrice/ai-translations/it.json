@@ -45,6 +45,71 @@
     "text": "{count, plural, one {Minimo # carattere} other {Minimo # caratteri}}",
     "corrects": "Minimo di {%n} carattere(i) richiesti"
   },
+  "Common.countries.AZ": {
+    "english": "Azerbaijan",
+    "text": "Azerbaigian",
+    "corrects": "Azerbaijan"
+  },
+  "Common.countries.FJ": {
+    "english": "Fiji",
+    "text": "Figi",
+    "corrects": "Fiji"
+  },
+  "Common.countries.GI": {
+    "english": "Gibraltar",
+    "text": "Gibilterra",
+    "corrects": "Gibraltar"
+  },
+  "Common.countries.JM": {
+    "english": "Jamaica",
+    "text": "Giamaica",
+    "corrects": "Jamaica"
+  },
+  "Common.countries.KZ": {
+    "english": "Kazakhstan",
+    "text": "Kazakistan",
+    "corrects": "Kazakhstan"
+  },
+  "Common.countries.MD": {
+    "english": "Moldova",
+    "text": "Moldavia",
+    "corrects": "Moldova"
+  },
+  "Common.countries.PE": {
+    "english": "Peru",
+    "text": "Perù",
+    "corrects": "Peru"
+  },
+  "Common.countries.RW": {
+    "english": "Rwanda",
+    "text": "Ruanda",
+    "corrects": "Rwanda"
+  },
+  "Common.countries.SK": {
+    "english": "Slovakia",
+    "text": "Slovacchia",
+    "corrects": "Slovakia"
+  },
+  "Common.countries.TD": {
+    "english": "Chad",
+    "text": "Ciad",
+    "corrects": "Chad"
+  },
+  "Common.countries.TH": {
+    "english": "Thailand",
+    "text": "Thailandia",
+    "corrects": "Thailand"
+  },
+  "Common.countries.TJ": {
+    "english": "Tajikistan",
+    "text": "Tagikistan",
+    "corrects": "Tajikistan"
+  },
+  "Common.countries.VN": {
+    "english": "Viet Nam",
+    "text": "Vietnam",
+    "corrects": "Viet Nam"
+  },
   "Common.languageIncomplete": {
     "english": "Partly in English",
     "text": "In parte in inglese"

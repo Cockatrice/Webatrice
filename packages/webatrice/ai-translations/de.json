@@ -25,6 +25,16 @@
     "english": "Emails don't match",
     "text": "Die E-Mail-Adressen stimmen nicht überein"
   },
+  "Common.countries.BW": {
+    "english": "Botswana",
+    "text": "Botsuana",
+    "corrects": "Botswana"
+  },
+  "Common.countries.FJ": {
+    "english": "Fiji",
+    "text": "Fidschi",
+    "corrects": "Fiji"
+  },
   "Common.countries.IO": {
     "english": "British Indian Ocean Territory",
     "text": "Britisches Territorium im Indischen Ozean",
