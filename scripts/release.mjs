@@ -1,18 +1,16 @@
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
-import { checkSource, checkVersions, run, verifyTag } from './release-checks.mjs';
+import { checkPackedLibraries, checkSource, checkVersions, libraryIdentity, run, verifyTag } from './release-checks.mjs';
 
 const repository = 'Cockatrice/Webatrice';
 const registry = 'https://npm.pkg.github.com';
 
 function libraryInfo(dir, git) {
   const pkg = JSON.parse(git('show', `HEAD:packages/${dir}/package.json`));
-  if (pkg.private || pkg.publishConfig || pkg.name !== `@cockatrice/${dir}`) throw new Error(`Unexpected package in ${dir}`);
-  const { name, version } = pkg;
-  const tag = `${name}@${version}`;
+  const identity = libraryIdentity(dir, pkg);
   const [heading, ...body] = git('show', `HEAD:packages/${dir}/CHANGELOG.md`).split(/^## /m)[1]?.split(/\r?\n/) ?? [];
   const notes = body.join('\n').trim();
-  if (heading !== version || !notes) throw new Error(`Missing changelog entry for ${tag}`);
-  return { name, version, tag, notes, file: `cockatrice-${dir}-${version}.tgz` };
+  if (heading !== identity.version || !notes) throw new Error(`Missing changelog entry for ${identity.tag}`);
+  return { ...identity, notes };
 }
 
 export function release(phase, env = process.env, execute = run) {
@@ -27,10 +25,12 @@ export function release(phase, env = process.env, execute = run) {
   const verify = file => gh('attestation', 'verify', file, '--repo', repository,
     '--signer-workflow', `${repository}/.github/workflows/release.yml`, '--source-ref', 'refs/heads/master', '--source-digest', sha);
 
-  function verifyLibrary(file, tag) {
+  function verifyLibrary(file, { name, version, tag }) {
     verify(file);
     const pkg = JSON.parse(execute('tar', '-xOzf', file, 'package/package.json'));
-    if (pkg.private || pkg.publishConfig || `${pkg.name}@${pkg.version}` !== tag) throw new Error(`Unexpected tarball for ${tag}`);
+    if (pkg.private || pkg.publishConfig || pkg.name !== name || pkg.version !== version) {
+      throw new Error(`Unexpected tarball for ${tag}`);
+    }
   }
 
   // List all pages, including drafts. A failed lookup is never evidence of absence.
@@ -109,11 +109,20 @@ export function release(phase, env = process.env, execute = run) {
 
   // Both libraries are established. Require a successful version list, even on retries.
   function isPublished(name, version) {
-    const result = JSON.parse(npm('view', name, 'versions', 'dist-tags', 'dist', '--json', '--prefer-online'));
+    const fields = ['name', 'version', 'versions', 'dist-tags', 'dist'];
+    const response = JSON.parse(npm('view', name, ...fields, '--json', '--prefer-online'));
+    // npm 12 wraps even a single result in an array.
+    const [result, ...extra] = Array.isArray(response) ? response : [response];
+    if (extra.length || result?.name !== name || Object.keys(result).some(key => !fields.includes(key))) {
+      throw new Error(`Expected one registry result for ${name}`);
+    }
     const { versions } = result;
     const latest = result['dist-tags']?.latest;
     if (!Array.isArray(versions) || !versions.includes(latest)) throw new Error(`Missing versions or latest for ${name}`);
-    if (typeof result.dist?.tarball !== 'string' || !result.dist.tarball) {
+    if (result.version !== latest || !versions.every(v => typeof v === 'string') || new Set(versions).size !== versions.length) {
+      throw new Error(`Inconsistent registry versions for ${name}`);
+    }
+    if (typeof result.dist?.tarball !== 'string' || !result.dist.tarball.trim()) {
       throw new Error(`Missing registry tarball metadata for ${name}@${latest}`);
     }
     checkVersions(version, versions);
@@ -132,35 +141,36 @@ export function release(phase, env = process.env, execute = run) {
 
   if (phase === 'pack') {
     mkdirSync('attest');
-    for (const { published, name, tag, file } of packages) {
-      if (published) continue;
-      const packed = JSON.parse(npm('pack', '-w', name, '--ignore-scripts', '--json', '--pack-destination', 'attest'));
-      if (packed.length !== 1 || packed[0].id !== tag || packed[0].filename !== file) throw new Error(`Unexpected tarball for ${tag}`);
+    for (const pkg of packages) {
+      if (pkg.published) continue;
+      const packed = JSON.parse(npm('pack', '-w', pkg.name, '--ignore-scripts', '--json', '--pack-destination', 'attest'));
+      checkPackedLibraries(packed, [pkg]);
     }
     if (packages.some(pkg => !pkg.published)) console.log('attest=true');
     return;
   }
 
   mkdirSync('download');
-  function download(tag, file) {
-    npm('pack', tag, '--ignore-scripts', '--prefer-online', '--pack-destination', 'download');
-    verifyLibrary(`download/${file}`, tag);
+  function download(pkg) {
+    npm('pack', pkg.tag, '--ignore-scripts', '--prefer-online', '--pack-destination', 'download');
+    verifyLibrary(`download/${pkg.file}`, pkg);
   }
 
   // Check all existing bytes before any publication, including after a lost response.
-  for (const { published, tag, file } of packages) {
-    if (published) download(tag, file);
-    else verifyLibrary(`./attest/${file}`, tag);
+  for (const pkg of packages) {
+    if (pkg.published) download(pkg);
+    else verifyLibrary(`./attest/${pkg.file}`, pkg);
   }
 
   appendFileSync(summary, '### Published libraries\n\n');
-  for (const { published, tagged, released, tag, file, notes, name, version } of packages) {
+  for (const pkg of packages) {
+    const { published, tagged, released, tag, file, notes, name, version } = pkg;
     if (!published) {
       // Without ./ npm can interpret this as a GitHub owner/repository shorthand.
       const local = `./attest/${file}`;
       npm('publish', local, '--ignore-scripts', '--access=public');
       if (!isPublished(name, version)) throw new Error(`Registry does not yet list ${tag}`);
-      download(tag, file);
+      download(pkg);
       if (!readFileSync(local).equals(readFileSync(`download/${file}`))) throw new Error(`Mismatched registry tarball for ${tag}`);
     }
     if (!tagged) {
