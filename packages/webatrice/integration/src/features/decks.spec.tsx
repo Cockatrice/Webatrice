@@ -111,12 +111,12 @@ function acknowledge(cmdId: number) {
 }
 
 describe('Decks (integration)', () => {
-  it('labels the private storage section Private decks in the source and generated copy', () => {
+  it('labels the storage section Your decks in the source and generated copy', () => {
     renderDecks();
     const section = screen.getByRole('navigation', { name: 'DeckStorageSidebar.folders' });
     expect(within(section).getByText('DeckStorageSidebar.folders')).toBeInTheDocument();
-    expect(sidebarCopy.DeckStorageSidebar.folders).toBe('Private decks');
-    expect(defaultCopy.DeckStorageSidebar.folders).toBe('Private decks');
+    expect(sidebarCopy.DeckStorageSidebar.folders).toBe('Your decks');
+    expect(defaultCopy.DeckStorageSidebar.folders).toBe('Your decks');
   });
 
   it('renders the My Decks heading when the user is connected', () => {
