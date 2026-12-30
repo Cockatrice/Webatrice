@@ -44,7 +44,7 @@ async function stubExternal(route: Route): Promise<void> {
 export interface HarnessOptions {
   players?: number;
   as?: 'player' | 'spectator';
-  route?: 'game' | 'home' | 'room' | 'deck' | 'people';
+  route?: 'game' | 'home' | 'room' | 'deck' | 'people' | 'replays';
   lobby?: boolean;
   previewMode?: 'image' | 'text' | 'both';
 }
