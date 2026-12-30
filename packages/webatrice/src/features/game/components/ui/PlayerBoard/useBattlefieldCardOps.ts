@@ -30,7 +30,7 @@ import type {
 } from './playerBoard.types';
 import { moveSelectedCards } from './selectionMoves';
 import type { SeatCardMeta } from './useSeatCardMetadata';
-import type { LifeControl, useSeatPrompts } from './useSeatPrompts';
+import type { useSeatPrompts } from './useSeatPrompts';
 
 type SeatPrompts = ReturnType<typeof useSeatPrompts>;
 
@@ -41,7 +41,6 @@ export interface UseBattlefieldCardOpsArgs {
   cardMetaByName: ReadonlyMap<string, SeatCardMeta>;
   tokenMetaByName: ReadonlyMap<string, LookupResult>;
   deckCount: number;
-  lifeControl: LifeControl | undefined;
   cardCommands: PlayerCardCommands;
   counterCommands: PlayerCounterCommands;
   targetCommands: PlayerTargetCommands;
@@ -92,7 +91,6 @@ export function useBattlefieldCardOps({
   cardMetaByName,
   tokenMetaByName,
   deckCount,
-  lifeControl,
   cardCommands,
   counterCommands,
   targetCommands,
@@ -186,7 +184,7 @@ export function useBattlefieldCardOps({
         reduceLifeByPower: () => {
           const total = totalPower(targetCards);
           if (total > 0) {
-            lifeControl?.onDelta(-total);
+            counterCommands.reduceLifeByPower(total, anchor.ownerPlayerId);
           }
         },
         selectRow: () => select(sameSlotIds(cards, anchor, 'row')),
@@ -222,7 +220,7 @@ export function useBattlefieldCardOps({
       incrementAllCounters: () => setCounters(incrementAllCounterEntries(selectionOrAll(cards, selection))),
     };
   }, [
-    cards, selection, setSelection, cardMetaByName, tokenMetaByName, deckCount, lifeControl, cardCommands, counterCommands,
+    cards, selection, setSelection, cardMetaByName, tokenMetaByName, deckCount, cardCommands, counterCommands,
     targetCommands, zoneCommands, openAnnotationPrompt, openPTPrompt, openCardCounterPrompt, openMoveXFromTopPrompt,
     openTokenCountPrompt, setLastToken, startAttach, startArrow, annotateTokens,
   ]);

@@ -22,7 +22,7 @@ const bf = (id: string, extra: Partial<BattlefieldCardViewModel> = {}): Battlefi
 });
 
 const BOARD = [
-  bf('10', { pt: '3/3', tapped: true, annotation: 'big', counters: [{ id: 1, value: 4 }] }),
+  bf('10', { ownerPlayerId: 2, pt: '3/3', tapped: true, annotation: 'big', counters: [{ id: 1, value: 4 }] }),
   bf('11', { faceDown: true }),
   bf('12', { slot: { row: 2, col: 10 }, doesntUntap: true }),
 ];
@@ -49,7 +49,6 @@ function setup(args: Partial<UseBattlefieldCardOpsArgs> = {}) {
     cardMetaByName: new Map([['Card 11', { typeLine: 'Creature', pt: '2/2' }]]),
     tokenMetaByName: new Map(),
     deckCount: 33,
-    lifeControl: { value: 20, onDelta: vi.fn(), onSet: vi.fn() },
     cardCommands: ports<PlayerCardCommands>(),
     counterCommands: ports<PlayerCounterCommands>(),
     targetCommands: ports<PlayerTargetCommands>(),
@@ -179,7 +178,7 @@ describe('useBattlefieldCardOps', () => {
     selected.reduceLifeByPower();
     expect(vi.mocked(props.targetCommands.unattach).mock.calls).toEqual([[10], [11]]);
     expect(vi.mocked(props.cardCommands.clone).mock.calls.map(([source]) => source.name)).toEqual(['Card 10', 'Card 11']);
-    expect(props.lifeControl!.onDelta).toHaveBeenCalledWith(-3);
+    expect(props.counterCommands.reduceLifeByPower).toHaveBeenCalledWith(3, 2);
   });
 
   it('selects all, a row or a column of the battlefield', () => {

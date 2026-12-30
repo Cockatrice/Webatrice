@@ -44,7 +44,7 @@ const READ_ONLY_COMMANDS: PlayerBoardCommands = {
     clone: noop,
     createToken: async () => {},
   },
-  counter: { increment: noop, set: noop, setCardCounters: noop, flipCoin: noop },
+  counter: { reduceLifeByPower: noop, increment: noop, set: noop, setCardCounters: noop, flipCoin: noop },
   target: {
     attach: noop, playAndAttach: noop, unattach: noop, createArrow: noop, playAndCreateArrow: noop, clearOwnArrows: noop,
   },

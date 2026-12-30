@@ -9,11 +9,12 @@
 // spec needs updating. Assertions are on the wire (`webClient.request.game.*`).
 
 import './__test-utils__/mockGameNavigationAndDock';
+import { create } from '@bufbuild/protobuf';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { games, Phase } from '@cockatrice/datatrice';
 import { makeArrow, makeCard } from '@cockatrice/datatrice/testing';
 import { ZoneName } from '@cockatrice/sockatrice';
-import { CardAttribute } from '@cockatrice/sockatrice/generated';
+import { CardAttribute, Command_IncCounter_ext, Event_SetCounterSchema } from '@cockatrice/sockatrice/generated';
 
 import { ArrowColor, PREFERENCE_DEFAULTS } from '@app/types';
 import { usePreference } from '../../hooks/useSettings';
@@ -677,9 +678,43 @@ describe('battlefield card menu actions', () => {
     expect(wire(game)).toEqual([['attachCard', { startZone: ZoneName.TABLE, cardId: 12 }]]);
   });
 
+  it('reduces only my displayed life before the reply when I use an opponent’s card', async () => {
+    const { game } = await renderReadyGame();
+    const mine = screen.getByRole('spinbutton', { name: 'P1\'s life' });
+    const theirs = screen.getByRole('group', { name: 'P2\'s life' });
+    openContextMenu(cardEl(BEAR.id, 'battlefield'));
+    chooseMenuPath('Reduce life by power');
+    expect(wire(game)).toEqual([['incCounter', { counterId: LIFE_COUNTER_ID, delta: -2 }, 'options']]);
+    expect.soft(mine).toHaveAttribute('aria-valuenow', '18');
+    expect.soft(theirs).toHaveTextContent('20');
+    // A response without a counter event rolls the optimistic change back.
+    act(() => vi.mocked(game.incCounter).mock.calls[0][2]!.onSuccess!());
+    expect(mine).toHaveAttribute('aria-valuenow', '20');
+    expect(theirs).toHaveTextContent('20');
+  });
+
+  it('sends a judge’s life reduction as the card owner even when attached to another player’s card', async () => {
+    const attached = makeCard({ ...BEAR, attachPlayerId: 1, attachZone: ZoneName.TABLE, attachCardId: OGRE.id });
+    const { game, store } = await renderReadyGame({
+      ...SPEC, judge: true, localPlayerId: 9, spectator: true,
+      seats: [SPEC.seats[0], { ...SPEC.seats[1], table: [attached] }],
+    });
+    openContextMenu(cardEl(BEAR.id, 'battlefield'));
+    chooseMenuPath('Reduce life by power');
+    expect(game.sendGameCommands).toHaveBeenCalledExactlyOnceWith(1, [{
+      ext: Command_IncCounter_ext, value: expect.objectContaining({ counterId: LIFE_COUNTER_ID, delta: -2 }), judgeTargetId: 2,
+    }]);
+    expect(game.incCounter).not.toHaveBeenCalled();
+    const life = (id: number) => store.getState().games.games[1].players[id].counters[LIFE_COUNTER_ID].count;
+    expect([life(1), life(2)]).toEqual([20, 20]);
+    act(() => store.dispatch(games.Actions.counterSet({
+      gameId: 1, playerId: 2, data: create(Event_SetCounterSchema, { counterId: LIFE_COUNTER_ID, value: 18 }),
+    })));
+    expect([life(1), life(2)]).toEqual([20, 18]);
+  });
+
   const OPPONENT: Array<[string, { wire?: unknown[]; selected?: string[] }]> = [
     ['Clone', { wire: [['createToken', clone('Bear', '2/2')]] }],
-    ['Reduce life by power', { wire: [['incCounter', { counterId: LIFE_COUNTER_ID, delta: -2 }, 'options']] }],
     ['Select All', { selected: ['battlefield:20'] }],
     ['Select Row', { selected: ['battlefield:20'] }],
   ];

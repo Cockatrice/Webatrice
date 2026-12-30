@@ -33,7 +33,7 @@ const bf = (id: number, extra: Partial<BattlefieldCardViewModel> = {}): Battlefi
 });
 
 const BOARD = [
-  bf(10, { pt: '3/3', counters: [{ id: 0, value: 2 }] }),
+  bf(10, { ownerPlayerId: 1, pt: '3/3', counters: [{ id: 0, value: 2 }] }),
   bf(11, { faceDown: true, slot: { row: 0, col: 5 } }),
   bf(12, { slot: { row: 2, col: 0 } }),
 ];
@@ -121,7 +121,6 @@ function setup({
       cardMetaByName: CARD_META,
       tokenMetaByName: new Map(),
       deckCount,
-      lifeControl,
       cardCommands,
       counterCommands,
       targetCommands,
@@ -294,14 +293,14 @@ describe('useSeatShortcutOperations', () => {
   });
 
   it('adds card counters in one batch and reduces life by the selection\'s power', () => {
-    const { run, counterCommands, props } = setup({ selection: selected(10, 12) });
+    const { run, counterCommands } = setup({ selection: selected(10, 12) });
     run('game.addCounterA');
     expect(counterCommands.setCardCounters).toHaveBeenCalledWith([
       { cardId: 10, counterId: 0, value: 3 },
       { cardId: 12, counterId: 0, value: 1 },
     ]);
     run('game.reduceLifeByPower');
-    expect(props.lifeControl.onDelta).toHaveBeenCalledWith(-3);
+    expect(counterCommands.reduceLifeByPower).toHaveBeenCalledWith(3, 1);
   });
 
   it('selects a row or column from the first selected card', () => {

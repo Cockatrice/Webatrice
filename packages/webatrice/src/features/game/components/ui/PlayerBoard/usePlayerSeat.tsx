@@ -279,7 +279,6 @@ export function usePlayerSeat({ model, commands, onOpenDeckInEditor, onSay }: Pl
     cardMetaByName,
     tokenMetaByName,
     deckCount,
-    lifeControl,
     cardCommands,
     counterCommands,
     targetCommands,

@@ -52,6 +52,28 @@ describe('usePlayerCounterCommands', () => {
       { ownerPlayerId: 1, zone: ZoneName.TABLE, cardId: 11, counterId: 0, counterValue: 3 },
     ]);
   });
+
+  it('uses the ordinary counter command for a judge’s own card', () => {
+    const { result, game, store } = renderSeatHook(() => usePlayerCounterCommands(1), { ...SPEC, judge: true });
+    act(() => result()!.reduceLifeByPower(3, 1));
+    expect(game.incCounter).toHaveBeenCalledExactlyOnceWith(1, { counterId: LIFE_COUNTER_ID, delta: -3 }, expect.any(Object));
+    expect(game.sendGameCommands).not.toHaveBeenCalled();
+    expect(store.getState().games.games[1].players[1].counters[LIFE_COUNTER_ID].count).toBe(17);
+  });
+
+  it('does not send a life reduction for a spectator or a card owner without life', () => {
+    const spectator = renderSeatHook(() => usePlayerCounterCommands(1), { ...SPEC, spectator: true, localPlayerId: 9 });
+    spectator.result()!.reduceLifeByPower(3, 1);
+    expect(spectator.game.incCounter).not.toHaveBeenCalled();
+    expect(spectator.game.sendGameCommands).not.toHaveBeenCalled();
+
+    const judge = renderSeatHook(() => usePlayerCounterCommands(1), { ...SPEC, judge: true, localPlayerId: 9 }, state => {
+      delete state.games.games[1].players[1].counters[LIFE_COUNTER_ID];
+    });
+    judge.result()!.reduceLifeByPower(3, 1);
+    expect(judge.game.incCounter).not.toHaveBeenCalled();
+    expect(judge.game.sendGameCommands).not.toHaveBeenCalled();
+  });
 });
 
 describe('counter command confirmation', () => {

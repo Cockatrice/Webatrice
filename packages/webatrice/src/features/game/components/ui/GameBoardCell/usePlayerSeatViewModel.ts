@@ -25,7 +25,7 @@ import type {
 
 // Life is just a counter named "life" (case-insensitive) in Cockatrice's
 // protocol — no special-cased life field on players.
-function isLifeCounter(c: { name: string }): boolean {
+export function isLifeCounter(c: { name: string }): boolean {
   return c.name.trim().toLowerCase() === 'life';
 }
 

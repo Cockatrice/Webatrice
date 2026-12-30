@@ -183,6 +183,7 @@ export interface PlayerCardCommands {
 }
 
 export interface PlayerCounterCommands {
+  reduceLifeByPower(power: number, ownerPlayerId?: number): void;
   increment(counterId: number, delta: number): void;
   set(counterId: number, value: number): void;
   setCardCounters(entries: readonly { cardId: number; counterId: number; value: number }[]): void;

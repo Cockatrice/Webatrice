@@ -5,14 +5,18 @@ import { create } from '@bufbuild/protobuf';
 import { games } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import { ZoneName } from '@cockatrice/sockatrice';
-import { Event_SetCounterSchema } from '@cockatrice/sockatrice/generated';
+import { Command_IncCounter_ext, Command_IncCounterSchema, Event_SetCounterSchema } from '@cockatrice/sockatrice/generated';
 import { useAppDispatch, type RootState } from '@app/store';
 
+import { computeCanAct } from '../../../hooks/useGameAccess';
+import { useJudgeTarget } from '../../../hooks/useJudgeTarget';
 import { useGameId } from '../GameIdContext';
 import type { PlayerCounterCommands } from '../PlayerBoard/playerBoard.types';
+import { isLifeCounter } from './usePlayerSeatViewModel';
 
 export function usePlayerCounterCommands(playerId: number): PlayerCounterCommands | undefined {
   const gameId = useGameId();
+  const judgeTarget = useJudgeTarget(gameId);
   const webClient = useWebClient();
   const dispatch = useAppDispatch();
   const store = useStore<RootState>();
@@ -22,34 +26,50 @@ export function usePlayerCounterCommands(playerId: number): PlayerCounterCommand
       return undefined;
     }
     const game = webClient.request.game;
-    const applyCounter = (counterId: number, value: number) =>
-      dispatch(games.Actions.counterValueUpdated({
-        gameId,
-        playerId,
-        data: create(Event_SetCounterSchema, { counterId, value }),
-      }));
-    const currentCount = (counterId: number) =>
-      store.getState().games.games[gameId]?.players[playerId]?.counters[counterId]?.count ?? 0;
+    const changeCounter = (targetId: number, counterId: number, change: (value: number) => number) => {
+      const count = store.getState().games.games[gameId]?.players[targetId]?.counters[counterId]?.count ?? 0;
+      return games.beginOptimisticValue(
+        games.counterOpKey(gameId, targetId, counterId), count, change,
+        value => dispatch(games.Actions.counterValueUpdated({
+          gameId, playerId: targetId, data: create(Event_SetCounterSchema, { counterId, value }),
+        })),
+      );
+    };
+    const increment = (counterId: number, delta: number, targetId = playerId) => {
+      const token = changeCounter(targetId, counterId, value => value + delta);
+      game.incCounter(gameId, { counterId, delta }, {
+        onSuccess: () => games.rollbackOptimistic(token),
+        onError: (code) => {
+          console.warn(`incCounter rejected (${code}); rolling back counter ${counterId}`);
+          games.rollbackOptimistic(token);
+        },
+      });
+    };
 
     return {
-      increment: (counterId, delta) => {
-        const key = games.counterOpKey(gameId, playerId, counterId);
-        const token = games.beginOptimisticValue(
-          key, currentCount(counterId), value => value + delta, value => applyCounter(counterId, value),
-        );
-        game.incCounter(gameId, { counterId, delta }, {
-          onSuccess: () => games.rollbackOptimistic(token),
-          onError: (code) => {
-            console.warn(`incCounter rejected (${code}); rolling back counter ${counterId}`);
-            games.rollbackOptimistic(token);
-          },
-        });
+      increment,
+      reduceLifeByPower: (power, ownerPlayerId = playerId) => {
+        const entry = games.Selectors.getGame(store.getState(), gameId);
+        if (!entry || !computeCanAct(entry)) {
+          return;
+        }
+        // Desktop takes the counter id from the card owner, but a bare IncCounter acts on the sender.
+        const life = Object.values(entry.players[ownerPlayerId]?.counters ?? {}).find(isLifeCounter);
+        if (!life) {
+          return;
+        }
+        const judgeTargetId = judgeTarget(ownerPlayerId);
+        if (judgeTargetId == null) {
+          increment(life.id, -power, entry.localPlayerId);
+        } else {
+          // cmdJudge can succeed even when the inner command fails. Wait for the owner's counter event.
+          game.sendGameCommands(gameId, [{
+            ext: Command_IncCounter_ext, value: create(Command_IncCounterSchema, { counterId: life.id, delta: -power }), judgeTargetId,
+          }]);
+        }
       },
       set: (counterId, value) => {
-        const key = games.counterOpKey(gameId, playerId, counterId);
-        const token = games.beginOptimisticValue(
-          key, currentCount(counterId), () => value, value => applyCounter(counterId, value),
-        );
+        const token = changeCounter(playerId, counterId, () => value);
         game.setCounter(gameId, { counterId, value }, {
           onSuccess: () => games.rollbackOptimistic(token),
           onError: (code) => {
@@ -77,5 +97,5 @@ export function usePlayerCounterCommands(playerId: number): PlayerCounterCommand
         game.rollDie(gameId, { sides: 2, count: 1 });
       },
     };
-  }, [gameId, webClient, dispatch, store, playerId]);
+  }, [gameId, webClient, dispatch, store, playerId, judgeTarget]);
 }
