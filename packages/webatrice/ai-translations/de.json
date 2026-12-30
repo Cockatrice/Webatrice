@@ -25,6 +25,11 @@
     "english": "Emails don't match",
     "text": "Die E-Mail-Adressen stimmen nicht überein"
   },
+  "Common.countries.IO": {
+    "english": "British Indian Ocean Territory",
+    "text": "Britisches Territorium im Indischen Ozean",
+    "corrects": " Britisches Territorium im Indischen Ozean"
+  },
   "Common.languageIncomplete": {
     "english": "Partly in English",
     "text": "Teilweise auf Englisch"
@@ -8440,6 +8445,10 @@
   "Replays.share.codeRequired": {
     "english": "Enter a share code.",
     "text": "Geben Sie einen Wiederholungscode ein."
+  },
+  "Replays.share.getFailed": {
+    "english": "Could not get replay code",
+    "text": "Der Wiederholungscode konnte nicht abgerufen werden."
   },
   "Replays.share.notPermitted": {
     "english": "Either this server does not support replay sharing, or does not permit replay sharing for you.",

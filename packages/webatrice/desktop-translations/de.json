@@ -593,7 +593,6 @@
   "Replays.share.copy": "In die Zwischenablage kopieren",
   "Replays.share.ok": "OK",
   "Replays.share.getFailedTitle": "Erhalten des Codes fehlgeschlagen",
-  "Replays.share.getFailed": "Wiederholungs-Code konnte nicht erhalten werden",
   "Replays.share.submitFailedTitle": "Einreichen des Codes fehlgeschlagen",
   "Replays.share.foundTitle": "Wiederholungscode gefunden",
   "Replays.share.notFound": "Wiederholungscode nicht gefunden",

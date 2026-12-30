@@ -45,7 +45,7 @@
         "NavRail.place.replays", "NavRail.place.settings"
       ],
       "Mistakes, or terms the rest of the German doesn't use. ai-translations/de.json has the right text": [
-        "DebugLogDialog.clearOnClose", "CardDatabaseOverview.button.reload", "CardDatabaseOverview.button.addCustom",
+        "Replays.share.getFailed", "DebugLogDialog.clearOnClose", "CardDatabaseOverview.button.reload", "CardDatabaseOverview.button.addCustom",
         "EditTokens.label.annotation", "ManageSets.button.useSorting", "ManageSets.tooltip.defaultOrder",
         "ManageSets.tooltip.useSorting", "PrivateChat.notice.ignoredByRecipient", "KnownHosts.public.refresh",
         "Moderation.menu.warnUser", "Moderation.menu.warnHistory", "Moderation.menu.banHistory", "Moderation.menu.promoteMod",
