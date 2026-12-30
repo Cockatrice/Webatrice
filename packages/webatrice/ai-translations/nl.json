@@ -592,7 +592,7 @@
   },
   "ReportUserDialog.categoryLabel.cheating": {
     "english": "Cheating / Unsporting behavior",
-    "text": "Vals of onsportief spel"
+    "text": "Vals / onsportief"
   },
   "ReportUserDialog.categoryLabel.bug_abuse": {
     "english": "Bug Abuse",
@@ -1309,6 +1309,10 @@
     "english": "No server selected",
     "text": "Geen server gekozen"
   },
+  "Moderation.menu.warnHistory": {
+    "english": "View user's warn history",
+    "text": "Bekijk waarschuwingen van gebruiker"
+  },
   "Moderation.menu.banUser": {
     "english": "Ban from server",
     "text": "Van de server bannen"
@@ -1515,7 +1519,7 @@
   },
   "NotificationCentre.drawer.settings": {
     "english": "Notification settings",
-    "text": "Notificatie-instellingen"
+    "text": "Instellingen"
   },
   "NotificationCentre.filter.all": {
     "english": "All",
@@ -2771,7 +2775,7 @@
   },
   "ShortcutsTab.action.game.setPhase2": {
     "english": "Phase: Draw",
-    "text": "Fase: trekken"
+    "text": "Fase: trek"
   },
   "ShortcutsTab.action.game.setPhase3": {
     "english": "Phase: First main phase",
@@ -2783,7 +2787,7 @@
   },
   "ShortcutsTab.action.game.setPhase5": {
     "english": "Phase: Attack",
-    "text": "Fase: aanvallen"
+    "text": "Fase: aanval"
   },
   "ShortcutsTab.action.game.setPhase6": {
     "english": "Phase: Block",
@@ -3103,7 +3107,7 @@
   },
   "UserMenu.cardArtRules": {
     "english": "Card Art Rules",
-    "text": "Afbeeldingsregels"
+    "text": "Regels voor afbeeldingen"
   },
   "UserMenu.developer": {
     "english": "Developer",
@@ -4247,7 +4251,7 @@
   },
   "CardSearch.filter.subtypePlaceholder": {
     "english": "e.g. Elemental or Human Warrior",
-    "text": "Engels, bijv. Elemental of Human Warrior"
+    "text": "Engels, bijv. Human Warrior"
   },
   "CardSearch.filter.oracle": {
     "english": "Oracle text contains",
@@ -4423,7 +4427,7 @@
   },
   "CardSearchDock.filter.mode.withinIdentity": {
     "english": "Within commander",
-    "text": "Binnen identiteit"
+    "text": "Commander"
   },
   "CardSearchDock.filter.mode.includes": {
     "english": "Includes",
@@ -6433,6 +6437,10 @@
     "english": "Quick actions",
     "text": "Snelle acties"
   },
+  "BoardTray.action.untapAll": {
+    "english": "Untap all",
+    "text": "Untap"
+  },
   "BoardTray.action.draw": {
     "english": "Draw",
     "text": "Trekken"
@@ -6444,6 +6452,10 @@
   "BoardTray.action.rollDie": {
     "english": "Roll die",
     "text": "Dobbelen"
+  },
+  "BoardTray.action.createToken": {
+    "english": "Create token",
+    "text": "Token"
   },
   "CardPreviewPane.label": {
     "english": "Card preview",
@@ -7076,6 +7088,10 @@
   "PlayerListDialogs.unknownUser": {
     "english": "(unknown user)",
     "text": "(onbekende gebruiker)"
+  },
+  "PlayerListDialogs.accountAge": {
+    "english": "Account age",
+    "text": "Leeftijd van account"
   },
   "HandZone.button": {
     "english": "Hand — {count, plural, one {# card} other {# cards}}",
@@ -8472,6 +8488,10 @@
     "english": "Role",
     "text": "Rol"
   },
+  "ModerationPage.basic.accountAge": {
+    "english": "Account age",
+    "text": "Leeftijd van account"
+  },
   "ModerationPage.basic.clientId": {
     "english": "Client ID",
     "text": "Client-ID"
@@ -8655,6 +8675,10 @@
   "Player.moderation": {
     "english": "Moderation",
     "text": "Moderatie"
+  },
+  "Player.label.accountAge": {
+    "english": "Account Age",
+    "text": "Leeftijd van account"
   },
   "Player.action.addBuddy": {
     "english": "Add to Buddy List",
@@ -8999,6 +9023,10 @@
   "Reports.count": {
     "english": "{count, plural, one {# report} other {# reports}}",
     "text": "{count, plural, one {# melding} other {# meldingen}}"
+  },
+  "Reports.column.age": {
+    "english": "Age",
+    "text": "Geleden"
   },
   "Reports.column.reportedUser": {
     "english": "Reported user",
@@ -10330,7 +10358,7 @@
   },
   "PlaymatSettings.mode.label": {
     "english": "Default collection behavior",
-    "text": "Gebruik van de standaardverzameling"
+    "text": "Gebruik van de standaardcollectie"
   },
   "PlaymatSettings.mode.overrideDeck": {
     "english": "Override deck playmat",

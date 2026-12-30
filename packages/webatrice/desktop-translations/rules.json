@@ -304,6 +304,9 @@
       "Says a wait after the key press, not time to press it again": ["SettingsUserInterface.replayRewindBufferingMs.label"]
     },
     "nl": {
+      "Too long for its place in Webatrice, or unclear there. ai-translations/nl.json has the right text": [
+        "BoardTray.action.untapAll", "BoardTray.action.createToken", "Reports.column.age", "Moderation.menu.warnHistory"
+      ],
       "Mistakes, or terms the rest of the Dutch doesn't use. ai-translations/nl.json has the right text": [
         "GameLink.anchor.plain", "GameLink.confirm.title", "UserActionsMenu.removeBuddy",
         "UserActionsMenu.removeIgnore", "DesignSystem.availability.buddies", "DesignSystem.role.admin",
@@ -376,7 +379,8 @@
         "ServerNotices.idle.title", "ServerNotices.idle.message", "ServerNotices.custom.message",
         "JoinGameError.buddiesOnly", "GameInfo.restriction.buddiesOnly", "GamePhase.untap.short",
         "GamePhase.upkeep.title", "GamePhase.beginCombat.short", "GamePhase.declareAttackers.title",
-        "GamePhase.declareBlockers.title", "GamePhase.combatDamage.title", "GamePhase.endCombat.short"
+        "GamePhase.declareBlockers.title", "GamePhase.combatDamage.title", "GamePhase.endCombat.short",
+        "PlayerListDialogs.accountAge", "ModerationPage.basic.accountAge", "Player.label.accountAge"
       ],
       "Same words as moving one place up or down": [
         "ManageSets.move.top", "ManageSets.move.bottom"
