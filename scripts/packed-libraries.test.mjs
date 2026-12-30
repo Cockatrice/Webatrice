@@ -51,15 +51,15 @@ test('the packed libraries work as ESM and expose valid declarations', (t) => {
   }
 
   const run = (...args) => execFileSync(process.execPath, args, { cwd, stdio: 'inherit' });
-  for (const file of ['library-consumer.mts', 'library-hooks.spec.ts']) {
+  for (const file of ['library-consumer.mts', 'library-types.mts', 'library-hooks.spec.ts']) {
     copyFileSync(join(root, 'scripts/fixtures', file), join(cwd, file));
   }
   writeFileSync(join(cwd, 'entries.mts'), imports.join('\n'));
   writeFileSync(join(cwd, 'package.json'), JSON.stringify({ type: 'module', private: true }));
   writeFileSync(join(cwd, 'tsconfig.json'), JSON.stringify({
-    compilerOptions: { strict: true, skipLibCheck: false, target: 'ES2022', types: ['node'] },
+    compilerOptions: { strict: true, declaration: true, skipLibCheck: false, target: 'ES2022', types: ['node'] },
     files: [
-      'entries.mts', 'library-consumer.mts', 'library-hooks.spec.ts',
+      'entries.mts', 'library-consumer.mts', 'library-types.mts', 'library-hooks.spec.ts',
       ...globSync('node_modules/@cockatrice/*/dist/**/*.d.ts', { cwd }),
     ],
   }));

@@ -61,7 +61,7 @@ against those proto sources into `src/generated/`.
 | `npm run test:integration` | Integration tests against a mocked WebSocket. |
 | `npm run typecheck` | Checks the library and all three test suites with TypeScript 7. Run `npm run build` first in this package because e2e tests import `dist/`. The root typecheck builds it automatically. |
 | `npm run lint` | ESLint with module boundaries. |
-| `npm run build` | Runs `proto:generate` via the `prebuild` hook, bundles ESM with `tsup`, then emits `.d.ts` with TypeScript 6. |
+| `npm run build` | Runs `proto:generate` via the `prebuild` hook, bundles ESM with `tsup`, then emits `.d.ts` with TypeScript 7. |
 | `npm run proto:generate` | Runs `buf generate` from `../../vendor/cockatrice/libcockatrice_protocol/` into `src/generated/`. |
 
 ## Public API

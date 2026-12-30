@@ -42,7 +42,7 @@
   ],
   "scripts": {
     "build": "tsup && npm run build:types",
-    "build:types": "node ../../node_modules/typescript/bin/tsc -p tsconfig.build.json --emitDeclarationOnly && node ../../scripts/declaration-imports.mjs",
+    "build:types": "node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.build.json --emitDeclarationOnly && node ../../scripts/declaration-imports.mjs",
     "dev": "tsup --watch src --onSuccess \"npm run build:types\"",
     "typecheck": "node ../../node_modules/@typescript/native/bin/tsc -p tsconfig.build.json --noEmit && node ../../node_modules/@typescript/native/bin/tsc --noEmit",
     "lint": "eslint src integration",

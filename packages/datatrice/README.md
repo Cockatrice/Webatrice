@@ -55,7 +55,7 @@ npm run -w @cockatrice/datatrice test
 node --test scripts/packed-libraries.test.mjs
 ```
 
-The last command packs both libraries, links their declared dependencies from the workspace and checks the tarballs offline. It checks types with TypeScript 6 and 7 in strict Bundler and NodeNext modes and exercises the Vitest setup hooks. It also renders both React providers and checks that `useWebClient()` returns the supplied client.
+The last command packs both libraries, links their declared dependencies from the workspace and checks the tarballs offline. It checks types with TypeScript 6 and 7 in strict Bundler and NodeNext modes, including inferred selector types that another library re-exports. It exercises the Vitest setup hooks. It also renders both React providers and checks that `useWebClient()` returns the supplied client.
 
 Before releasing, also install the versioned tarballs together in a fresh project outside the workspace. Use `npm install --strict-peer-deps --install-strategy=nested` with both tarball paths, `@bufbuild/protobuf@2.17.0` and `@reduxjs/toolkit@2.11.2`. Verify the core example above without React or Vitest. Then add React and React DOM 18.2.0, React Redux 9.1.0, Vitest 5.1.2 and matching type packages. Run the [consumer fixtures](../../scripts/fixtures/) in both TypeScript modes with `skipLibCheck: false`. Repeat with the versions in the workspace lockfile.
 
