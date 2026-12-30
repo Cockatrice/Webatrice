@@ -122,8 +122,10 @@ export function release(phase, env = process.env, execute = run) {
     if (result.version !== latest || !versions.every(v => typeof v === 'string') || new Set(versions).size !== versions.length) {
       throw new Error(`Inconsistent registry versions for ${name}`);
     }
-    if (typeof result.dist?.tarball !== 'string' || !result.dist.tarball.trim()) {
-      throw new Error(`Missing registry tarball metadata for ${name}@${latest}`);
+    const tarball = result.dist?.tarball;
+    // URL.canParse alone accepts shorthand like https:pkg and repairs extra slashes.
+    if (typeof tarball !== 'string' || !/^https?:\/\/[^/]/i.test(tarball) || /[\s\\]/.test(tarball) || !URL.canParse(tarball)) {
+      throw new Error(`Missing or invalid registry tarball metadata for ${name}@${latest}`);
     }
     checkVersions(version, versions);
     checkVersions(latest, versions.filter(v => !v.includes('-')));

@@ -237,10 +237,35 @@ test('ambiguous or malformed registry results stop both libraries before packing
     r => [{ ...r, dist: { tarball: ' ' } }],
   ]) {
     state.view = view;
-    assert.throws(() => state.attempt('pack', 'publish'), /registry result|Inconsistent registry versions|Missing registry tarball/);
+    assert.throws(() => state.attempt('pack', 'publish'), /registry result|Inconsistent registry versions|registry tarball metadata/);
   }
   assert.ok(!state.calls.some(c => /npm (pack|publish)|git push|gh release create/.test(c)));
 });
+
+for (const npm of [11, 12]) {
+  test(`npm ${npm} checks both registry tarball URLs before packing or publishing either library`, t => {
+    const state = publication(t);
+    if (npm === 12) state.pack = result => ({ [result.name]: result });
+    let location;
+    state.view = result => {
+      result.dist.tarball = result.name === sock ? 'http://localhost:8080/pkg.tgz' : location;
+      return npm === 12 ? [result] : result;
+    };
+    for (location of [
+      'not-a-url', '/pkg.tgz', 'file:///pkg.tgz', 'https:pkg', 'https:///pkg.tgz',
+      'https://bad host/pkg.tgz', 'https://example.org:99999/pkg.tgz', 'https://example.org\\pkg.tgz',
+    ]) {
+      for (const phase of ['pack', 'publish']) {
+        assert.throws(() => state.attempt(phase), /registry tarball metadata for @cockatrice\/datatrice/);
+      }
+    }
+    assert.ok(!state.calls.some(c => /npm (pack|publish)|git push|gh release create/.test(c)));
+
+    location = 'https://cdn.example.org/path%20to/pkg.tgz?signature=a%2Bb%3D&expires=123';
+    state.attempt('pack', 'publish');
+    assert.deepEqual(state.releases.map(r => r.tag_name), [tag(sock), tag(data)]);
+  });
+}
 
 test('single-library packs reject extra results, mismatched keys and inconsistent identities', t => {
   const state = publication(t, { sockatriceReleased: 'true' });
@@ -290,7 +315,7 @@ test('registry uncertainty, newer versions, unsigned bytes and byte mismatches s
   assert.throws(() => attempt('pack'), /registry unavailable/);
   state.registryError = null;
   state.dist = {};
-  assert.throws(() => attempt('pack'), /Missing registry tarball metadata/);
+  assert.throws(() => attempt('pack'), /registry tarball metadata/);
   state.dist = null;
   versions[sock] = {};
   assert.throws(() => attempt('pack'), /Missing versions/);
