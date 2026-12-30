@@ -25,7 +25,7 @@
       "hint": "Counts the seats a game has, not who has joined."
     },
     "hideFullAndStarted": "Hide full & started",
-    "hidePassword": "Hide password",
+    "hidePassword": "No password",
     "more": "More filters",
     "moreActive": "{count, plural, one {# filter on} other {# filters on}}",
     "count": "<b>{visible}</b> of {total, plural, one {# game} other {# games}}",
@@ -34,7 +34,7 @@
     "chip": {
       "creators": "Created by {names}",
       "maxAge": "Created: {age}",
-      "hidePassword": "Hide password",
+      "hidePassword": "No password",
       "hideBuddiesOnly": "Hide buddies-only games",
       "hideIgnored": "Hide games by ignored users",
       "hideNotBuddy": "Only games by buddies",

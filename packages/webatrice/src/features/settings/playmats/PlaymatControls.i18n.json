@@ -6,14 +6,14 @@
       "label": "Playmat visibility",
       "all": "Show all playmats",
       "ownOnly": "Show own playmat only",
-      "none": "Don't use playmats"
+      "none": "Hide all playmats"
     },
     "mode": {
       "label": "Default collection behavior",
       "overrideDeck": "Override deck playmat",
       "fallback": "Fallback if deck has none",
       "deckOnly": "Deck only, ignore collection",
-      "description": "When a deck has its own playmat, which one you see."
+      "description": "Decides which playmat you use. Other players can see it too, unless they hide playmats."
     },
     "collection": {
       "title": "Default playmat collection",

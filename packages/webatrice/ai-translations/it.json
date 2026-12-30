@@ -734,7 +734,7 @@
     "text": "{url} ha risposto con HTTP {status}; non è stato modificato nulla."
   },
   "CardDatabaseOverview.message.failed": {
-    "english": "The update failed and nothing was changed: {error}",
+    "english": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again. Error: {error}",
     "text": "Operazione non riuscita. Prima di riprovare controlla i file caricati: alcune modifiche potrebbero essere già state salvate. Errore: {error}"
   },
   "CardImportDialog.tab.import": {
@@ -1721,8 +1721,8 @@
     "text": "{actor} sbircia la carta a faccia in giù n. {cardId}."
   },
   "GameLog.cardsRevealed.lendAll": {
-    "english": "{actor} reveals {zone}.",
-    "text": "{actor} rivela le carte {zone}."
+    "english": "{actor} lends {zone} to all players.",
+    "text": "{actor} presta le carte {zone} a tutti i giocatori."
   },
   "GameLog.cardsRevealed.lendTarget": {
     "english": "{actor} lends {zone} to {target}.",
@@ -3033,7 +3033,7 @@
     "text": "Prima di procedere si apre un modulo con motivo e conferma"
   },
   "Staff.sanctions.lockedHint": {
-    "english": "Unlock functions to warn or ban.",
+    "english": "Not available: functions are locked, or this is your own account.",
     "text": "Non disponibile: le funzioni sono bloccate oppure questo è il tuo account."
   },
   "Account.buddies.online": {
@@ -4253,7 +4253,7 @@
     "text": "Nessuna stampa trovata."
   },
   "CardSearchDock.printings.choose": {
-    "english": "{set} #{number}: add this printing",
+    "english": "{set} #{number}: choose this printing",
     "text": "{set} #{number}: scegli questa stampa"
   },
   "CardSearchDock.printings.chosen": {
@@ -4329,7 +4329,7 @@
     "text": "Salva il mazzo come file .dek o .txt e aprilo qui, oppure incolla il suo testo qui sotto."
   },
   "ExportHelp.source.cockatrice.steps": {
-    "english": "Open a .cod or .txt file from your Cockatrice decks folder. To bring over every deck at once, use Import from Cockatrice on the Decks page.",
+    "english": "Open a .cod or .txt file from your Cockatrice decks folder. To bring over every deck at once, open the Import menu on the Decks page and choose From Cockatrice desktop.",
     "text": "Apri un file .cod o .txt dalla cartella dei mazzi di Cockatrice. Per importare tutti i mazzi insieme, vai in “I miei mazzi”, apri il menu “Importa” e scegli “Dall'app desktop Cockatrice…”."
   },
   "FormatPicker.other.dialog": {
@@ -4733,7 +4733,7 @@
     "text": "Rimuovi"
   },
   "DeckInspector.removeCommander": {
-    "english": "Remove commander",
+    "english": "Remove commander from deck",
     "text": "Rimuovi comandante dal mazzo"
   },
   "DeckLegality.checking": {
@@ -5261,7 +5261,7 @@
     "text": "MTG Arena"
   },
   "ExportDeckDialog.format.arena.description": {
-    "english": "Includes set + collector. Works for Arena, Moxfield, Archidekt imports.",
+    "english": "Includes set and collector number where both are known. Works for Arena, Moxfield, Archidekt imports.",
     "text": "Indica set e numero di collezione solo per le carte che li hanno entrambi. Si può importare in Arena, Moxfield e Archidekt."
   },
   "ExportDeckDialog.format.cockatrice.label": {
@@ -7848,7 +7848,7 @@
     "text": "Reimposta password"
   },
   "ModerationPage.confirm.reset": {
-    "english": "Reset the password of {userName}? A temporary password will be generated and shown to you. The user must change it on their first login.",
+    "english": "Reset the password of {userName}? A temporary password will be generated and shown to you. The user must change it before they can sign in again.",
     "text": "Vuoi reimpostare la password di {userName}? Verrà generata una password temporanea, che sarà mostrata a te. L'utente dovrà cambiarla prima di poter accedere."
   },
   "ModerationPage.confirm.avatarTitle": {
@@ -7996,7 +7996,7 @@
     "text": "Invita un amico dalla lista."
   },
   "People.myGame.hintOthers": {
-    "english": "No buddies online. Invite anyone from Everyone else online.",
+    "english": "No buddies online to invite. With a registered account, you can add some from Everyone else online.",
     "text": "Nessun amico online. Per invitare da qui serve un account registrato. In “Altri giocatori online”, aggiungi agli amici chi non è già in partita."
   },
   "People.myGame.hintNoLink": {
@@ -8008,7 +8008,7 @@
     "text": "Amici online"
   },
   "People.online.noBuddies": {
-    "english": "No buddies yet. Search for a player above or open Everyone else online and add the people you play with.",
+    "english": "No buddies yet. With a registered account, you can search for a player above or open Everyone else online and add the people you play with.",
     "text": "Ancora nessun amico. Con un account registrato puoi aggiungere amici cercandoli qui sopra o da “Altri giocatori online”."
   },
   "People.online.noneOnline": {
@@ -8112,7 +8112,7 @@
     "text": "{count, plural, =1 {{first}} =2 {{first}, {second}} other {{first}, {second} e {more, plural, one {un altro giocatore} other {altri # giocatori}}}}"
   },
   "People.join.roomTimeout": {
-    "english": "Could not open the game's room in time. Try again, or join the room from Play first.",
+    "english": "Could not open the game's room in time. Try again, or join the room from the Lobby first.",
     "text": "Non è stato possibile aprire in tempo la stanza della partita. Riprova, oppure entra prima nella stanza dalla pagina “Lobby”."
   },
   "Player.moderation": {
@@ -8232,11 +8232,11 @@
     "text": "Può scadere"
   },
   "Replays.list.savedIn": {
-    "english": "Saved in {folder}",
+    "english": "Local folder: {folder}",
     "text": "File in “{folder}”"
   },
   "Replays.list.savedHere": {
-    "english": "Saved in this browser",
+    "english": "Files in this browser",
     "text": "File nel browser"
   },
   "Replays.list.onlyHere": {
@@ -8284,7 +8284,7 @@
     "text": "Conservato"
   },
   "Replays.detail.shareCode": {
-    "english": "Share code",
+    "english": "Share match",
     "text": "Condividi incontro"
   },
   "Replays.detail.download": {
@@ -8304,7 +8304,7 @@
     "text": "Salva in libreria {count, plural, one {# replay mancante} other {# replay mancanti}}"
   },
   "Replays.detail.deleteFromServer": {
-    "english": "Delete from server",
+    "english": "Delete match from your list",
     "text": "Rimuovi incontro dall'elenco"
   },
   "Replays.detail.saveAsFile": {
@@ -8392,7 +8392,7 @@
     "text": "“{name}” non è un file di replay di Cockatrice (.cor)."
   },
   "Replays.local.tooLarge": {
-    "english": "These files are too large to be replays and were not imported: {names}",
+    "english": "This file is too large to be a replay: {names}",
     "text": "File troppo grande per essere un replay: {names}"
   },
   "Replays.server.disconnected": {
@@ -8412,15 +8412,15 @@
     "text": "{name} (#{id})"
   },
   "Replays.server.deleteTitle": {
-    "english": "Delete remote replay",
+    "english": "Delete match from your list",
     "text": "Rimuovi i replay dell'incontro dal tuo elenco"
   },
   "Replays.server.deleteMessage": {
-    "english": "Are you sure you want to delete this match's replays from the server?",
-    "text": "Vuoi eliminare dal tuo elenco sul server i replay di tutte le partite di questo incontro?"
+    "english": "Are you sure you want to delete the replays of every game in this match from your list on the server? You will need a share code to get them back.",
+    "text": "Vuoi eliminare dal tuo elenco sul server i replay di tutte le partite di questo incontro? Per riaverli ti servirà un codice di condivisione."
   },
   "Replays.server.deleteFailed": {
-    "english": "Could not delete the replay.",
+    "english": "Could not delete the replays of this match.",
     "text": "Non è stato possibile eliminare i replay dell'incontro."
   },
   "Replays.server.keepFailed": {
@@ -8440,7 +8440,7 @@
     "text": "Il server ha inviato un replay illeggibile."
   },
   "Replays.share.codeMessage": {
-    "english": "Others can use this code to add the replay to their list of remote replays:",
+    "english": "Others can use this code to add the replays of every game in this match to their list on the server:",
     "text": "Con questo codice altre persone possono aggiungere al proprio elenco sul server i replay di tutte le partite di questo incontro:"
   },
   "Replays.share.copied": {
@@ -8456,7 +8456,7 @@
     "text": "Inserisci un codice di condivisione."
   },
   "Replays.share.found": {
-    "english": "Replay was added, or you already had access to it.",
+    "english": "The replays of the match were added to your list, or you already had them.",
     "text": "I replay dell'incontro sono stati aggiunti al tuo elenco oppure li avevi già."
   },
   "Reports.loading": {
@@ -8684,8 +8684,8 @@
     "text": "Caricamento del replay…"
   },
   "Reports.queue.noReplay": {
-    "english": "No replay available for this game.",
-    "text": "Nessun replay disponibile per questa partita."
+    "english": "Could not load the replay of this game.",
+    "text": "Non è stato possibile caricare il replay di questa partita."
   },
   "Reports.queue.replayOpened": {
     "english": "Replay opened.",
@@ -8716,12 +8716,12 @@
     "text": "Respingi segnalazione"
   },
   "Reports.queue.resolveNoteLabel": {
-    "english": "Resolution note (optional):",
-    "text": "Nota sull'esito (facoltativa):"
+    "english": "Resolution note (optional, visible to the reporter):",
+    "text": "Nota sull'esito (facoltativa, visibile a chi ha inviato la segnalazione):"
   },
   "Reports.queue.dismissNoteLabel": {
-    "english": "Optional note:",
-    "text": "Nota (facoltativa):"
+    "english": "Note (optional, visible to the reporter):",
+    "text": "Nota (facoltativa, visibile a chi ha inviato la segnalazione):"
   },
   "Reports.queue.ok": {
     "english": "OK",
@@ -9104,7 +9104,7 @@
     "text": "Nascondi piene e iniziate"
   },
   "QuickFilterBar.hidePassword": {
-    "english": "Hide password",
+    "english": "No password",
     "text": "Solo senza password"
   },
   "QuickFilterBar.more": {
@@ -9136,7 +9136,7 @@
     "text": "Create: {age}"
   },
   "QuickFilterBar.chip.hidePassword": {
-    "english": "Hide password",
+    "english": "No password",
     "text": "No password"
   },
   "QuickFilterBar.chip.hideBuddiesOnly": {
@@ -9360,7 +9360,7 @@
     "text": "Ricorda come mie impostazioni predefinite"
   },
   "CreateGameDialog.placeholder.password": {
-    "english": "Anyone who can see the game can join",
+    "english": "Leave empty for no password",
     "text": "Se vuota, si entra senza password"
   },
   "CreateGameDialog.format.any": {
@@ -9768,7 +9768,7 @@
     "text": "Mostra solo il mio tappetino"
   },
   "PlaymatSettings.visibility.none": {
-    "english": "Don't use playmats",
+    "english": "Hide all playmats",
     "text": "Non mostrare tappetini"
   },
   "PlaymatSettings.mode.label": {
@@ -9788,7 +9788,7 @@
     "text": "Mai, usa solo il tappetino del mazzo"
   },
   "PlaymatSettings.mode.description": {
-    "english": "When a deck has its own playmat, which one you see.",
+    "english": "Decides which playmat you use. Other players can see it too, unless they hide playmats.",
     "text": "Scegli quando usare un tappetino della raccolta. Gli altri giocatori possono vedere il tappetino scelto."
   },
   "PlaymatSettings.collection.title": {
@@ -10048,7 +10048,7 @@
     "text": "Immagine di una carta nella schermata di accesso"
   },
   "SettingsAppearance.signInCardArt.description": {
-    "english": "Shows a card illustration from Scryfall behind the sign-in form. Turn it off to use a plain background and contact no other site before you sign in.",
+    "english": "Shows a card illustration from Scryfall behind the sign-in form. Turn it off to use a plain background, with no image requested from Scryfall.",
     "text": "Mostra un'illustrazione di Scryfall dietro il modulo di accesso. Se disattivata, lo sfondo è semplice e Webatrice non richiede immagini a Scryfall per questa schermata."
   },
   "SettingsCardSources.pictureUrls.label": {
@@ -10076,7 +10076,7 @@
     "text": "Quando scrivi @ in una chat, suggerisce i nomi presenti nella stanza, nella partita o nella conversazione. Usa i tasti freccia per scegliere, Enter o Tab per inserire, Esc per chiudere."
   },
   "SettingsChat.chatMentionColor.label": {
-    "english": "Mention highlight color",
+    "english": "Mention background color",
     "text": "Colore di evidenziazione delle menzioni"
   },
   "SettingsChat.invertTextColor.description": {
@@ -10128,7 +10128,7 @@
     "text": "Separa le parole con uno spazio. Usa solo caratteri alfanumerici."
   },
   "SettingsChat.chatHighlightColor.label": {
-    "english": "Alert word highlight color",
+    "english": "Alert word background color",
     "text": "Colore di sfondo delle parole evidenziate"
   },
   "SettingsChat.macros.description": {
@@ -10384,7 +10384,7 @@
     "text": "Non eliminare le frecce al cambio di sottofase"
   },
   "SettingsUserInterface.doNotDeleteArrowsInSubPhases.description": {
-    "english": "An arrow drawn during combat lasts until combat ends, and one drawn in the beginning phase until the first main phase. Off, every arrow goes at the next phase.",
+    "english": "An arrow drawn during combat lasts until combat ends, and one drawn in the beginning phase until the first main phase. Off, every arrow goes at the next step or phase.",
     "text": "Una freccia tracciata durante il combattimento resta fino alla fine del combattimento, una tracciata nella fase iniziale fino alla prima fase principale. Se disattivata, ogni freccia sparisce alla sottofase o fase successiva."
   },
   "SettingsUserInterface.closeEmptyCardView.label": {

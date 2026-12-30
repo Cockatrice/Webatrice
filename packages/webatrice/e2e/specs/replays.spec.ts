@@ -84,14 +84,14 @@ test('a finished game can be found, managed and watched from the replays tab', a
   await expect(replays.detailAction('Kept')).toHaveAttribute('aria-pressed', 'true');
   await expect(match).toContainText('Kept');
 
-  await replays.detailAction('Share code').click();
+  await replays.detailAction('Share match').click();
   const shareDialog = hostPage.getByRole('dialog').filter({ hasText: 'Replay Share Code' });
   await expect(shareDialog.getByTestId('replay-share-code')).toHaveText(/\S+/);
   await shareDialog.getByRole('button', { name: 'OK' }).click();
 
   await replays.detailAction('Save to library').click();
   await expect(replays.detailAction('In library')).toBeDisabled({ timeout: 30_000 });
-  await expect(match).toContainText(new RegExp(`Saved in \\d+_${gameName}`));
+  await expect(match).toContainText(new RegExp(`Local folder: \\d+_${gameName}`));
   await replays.sourceFilter('On this device').click();
   await expect(match).toBeVisible();
   await expect(replays.detailAction('Delete from this browser')).toBeVisible();
@@ -138,8 +138,8 @@ test('a finished game can be found, managed and watched from the replays tab', a
 
   await replays.selectMatch(gameName);
   // Holding Enter opens the confirmation but must not answer it: that takes a second press.
-  const confirm = hostPage.getByRole('dialog').filter({ hasText: 'Delete remote replay' });
-  await replays.detailAction('Delete from server').focus();
+  const confirm = hostPage.getByRole('dialog').filter({ hasText: 'Delete match from your list' });
+  await replays.detailAction('Delete match from your list').focus();
   await hostPage.keyboard.down('Enter');
   await expect(confirm.getByRole('button', { name: 'Delete' })).toBeFocused();
   for (let i = 0; i < 5; i++) {

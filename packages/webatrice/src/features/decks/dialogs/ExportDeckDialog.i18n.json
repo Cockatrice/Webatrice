@@ -9,7 +9,7 @@
       },
       "arena": {
         "label": "MTG Arena",
-        "description": "Includes set + collector. Works for Arena, Moxfield, Archidekt imports."
+        "description": "Includes set and collector number where both are known. Works for Arena, Moxfield, Archidekt imports."
       },
       "cockatrice": {
         "label": "Cockatrice (.cod)",

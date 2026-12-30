@@ -36,7 +36,7 @@
       "remember": "Remember as my default"
     },
     "placeholder": {
-      "password": "Anyone who can see the game can join"
+      "password": "Leave empty for no password"
     },
     "format": {
       "any": "Any"

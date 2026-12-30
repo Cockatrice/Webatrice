@@ -20,7 +20,7 @@
       },
       "cockatrice": {
         "name": "Cockatrice",
-        "steps": "Open a .cod or .txt file from your Cockatrice decks folder. To bring over every deck at once, use Import from Cockatrice on the Decks page."
+        "steps": "Open a .cod or .txt file from your Cockatrice decks folder. To bring over every deck at once, open the Import menu on the Decks page and choose From Cockatrice desktop."
       }
     }
   }

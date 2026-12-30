@@ -104,7 +104,7 @@
     },
     "signInCardArt": {
       "label": "Card art on the sign-in screen",
-      "description": "Shows a card illustration from Scryfall behind the sign-in form. Turn it off to use a plain background and contact no other site before you sign in."
+      "description": "Shows a card illustration from Scryfall behind the sign-in form. Turn it off to use a plain background, with no image requested from Scryfall."
     }
   }
 }

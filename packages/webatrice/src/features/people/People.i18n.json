@@ -17,12 +17,12 @@
       "untitled": "an untitled game",
       "seats": "{seated} of {max} seats taken.",
       "hintBuddies": "Invite a buddy from the list.",
-      "hintOthers": "No buddies online. Invite anyone from Everyone else online.",
+      "hintOthers": "No buddies online to invite. With a registered account, you can add some from Everyone else online.",
       "hintNoLink": "To invite from here, set this server's desktop port in its settings."
     },
     "online": {
       "title": "Buddies online",
-      "noBuddies": "No buddies yet. Search for a player above or open Everyone else online and add the people you play with.",
+      "noBuddies": "No buddies yet. With a registered account, you can search for a player above or open Everyone else online and add the people you play with.",
       "noneOnline": "None of your buddies are online right now."
     },
     "activity": {
@@ -63,7 +63,7 @@
       "preview": "{count, plural, =1 {{first}} =2 {{first} and {second}} other {{first}, {second} and {more} more}}"
     },
     "join": {
-      "roomTimeout": "Could not open the game's room in time. Try again, or join the room from Play first."
+      "roomTimeout": "Could not open the game's room in time. Try again, or join the room from the Lobby first."
     }
   }
 }

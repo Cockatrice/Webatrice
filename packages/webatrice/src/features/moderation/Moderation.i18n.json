@@ -71,7 +71,7 @@
     },
     "confirm": {
       "resetTitle": "Reset Password",
-      "reset": "Reset the password of {userName}? A temporary password will be generated and shown to you. The user must change it on their first login.",
+      "reset": "Reset the password of {userName}? A temporary password will be generated and shown to you. The user must change it before they can sign in again.",
       "avatarTitle": "Remove Avatar",
       "avatar": "Remove the avatar of {userName}? The user will have to upload a new one."
     },

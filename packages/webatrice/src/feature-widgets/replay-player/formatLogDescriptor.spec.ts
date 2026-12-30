@@ -47,6 +47,8 @@ const cases: [LogDescriptor, string][] = [
     'Alice reveals 1 card from play to Bob.'],
   [{ kind: 'cardsRevealed', params: { actor, zoneName: 'grave', target: null, mode: 'cards', count: 2, lend: false } },
     'Alice reveals 2 cards from the graveyard.'],
+  [{ kind: 'cardsRevealed', params: { actor, zoneName: 'deck', target: null, mode: 'zone', count: 0, lend: true } },
+    'Alice lends their library to all players.'],
   [{ kind: 'zoneDumped', params: { actor, owner: other, zoneName: 'deck', count: 1 } },
     'Alice is looking at the top 1 card of Bob\'s library.'],
   [{ kind: 'zoneDumped', params: { actor, owner: actor, zoneName: 'deck', count: 3, isReversed: false } },

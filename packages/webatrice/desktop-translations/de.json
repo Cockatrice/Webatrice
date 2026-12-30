@@ -588,7 +588,6 @@
   "Replays.notice.error": "Fehler",
   "Replays.notice.failed": "Fehlgeschlagen",
   "Replays.local.deleteTitle": "Lokale Datei löschen",
-  "Replays.server.deleteTitle": "Wiederholung vom Server löschen",
   "Replays.share.codeTitle": "Wiederholungscode zum Teilen",
   "Replays.share.copy": "In die Zwischenablage kopieren",
   "Replays.share.ok": "OK",

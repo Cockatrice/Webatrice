@@ -28,7 +28,7 @@
       "warn": "Warn...",
       "ban": "Ban...",
       "hint": "Both ask to confirm, with a reason",
-      "lockedHint": "Unlock functions to warn or ban."
+      "lockedHint": "Not available: functions are locked, or this is your own account."
     }
   }
 }

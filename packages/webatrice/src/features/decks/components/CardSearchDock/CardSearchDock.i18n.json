@@ -51,7 +51,7 @@
       "count": "{count, plural, one {# printing} other {# printings}}",
       "loading": "Loading printings…",
       "empty": "No printings found.",
-      "choose": "{set} #{number}: add this printing",
+      "choose": "{set} #{number}: choose this printing",
       "chosen": "Chosen"
     },
     "gameChanger": {

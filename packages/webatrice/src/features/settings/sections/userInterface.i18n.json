@@ -20,7 +20,7 @@
     },
     "doNotDeleteArrowsInSubPhases": {
       "label": "Do not delete arrows inside of subphases",
-      "description": "An arrow drawn during combat lasts until combat ends, and one drawn in the beginning phase until the first main phase. Off, every arrow goes at the next phase."
+      "description": "An arrow drawn during combat lasts until combat ends, and one drawn in the beginning phase until the first main phase. Off, every arrow goes at the next step or phase."
     },
     "closeEmptyCardView": {
       "label": "Close card view window when last card is removed"

@@ -32,8 +32,8 @@
       "games": "{count} games",
       "kept": "Kept",
       "notKept": "Not kept",
-      "savedIn": "Saved in {folder}",
-      "savedHere": "Saved in this browser",
+      "savedIn": "Local folder: {folder}",
+      "savedHere": "Files in this browser",
       "onlyHere": "Only in this browser",
       "fileSize": "{size} KB"
     },
@@ -47,12 +47,12 @@
       "games": "Games in this match",
       "keep": "Keep",
       "kept": "Kept",
-      "shareCode": "Share code",
+      "shareCode": "Share match",
       "download": "Download",
       "saveToLibrary": "Save to library",
       "inLibrary": "In library",
       "saveMissing": "Save {count} missing to library",
-      "deleteFromServer": "Delete from server",
+      "deleteFromServer": "Delete match from your list",
       "saveAsFile": "Save as file",
       "deleteFile": "Delete from this browser"
     },
@@ -82,16 +82,16 @@
       "missingData": "The replay data for this entry is missing.",
       "readFailed": "Could not read the replay from the local library.",
       "invalidFile": "\"{name}\" is not a Cockatrice replay (.cor) file.",
-      "tooLarge": "These files are too large to be replays and were not imported: {names}"
+      "tooLarge": "This file is too large to be a replay: {names}"
     },
     "server": {
       "disconnected": "Connect to a server to see the replays stored for your account.",
       "unregistered": "Only registered users can store replays on the server.",
       "replayTitle": "Replay #{id}",
       "matchReplayTitle": "{name} (#{id})",
-      "deleteTitle": "Delete remote replay",
-      "deleteMessage": "Are you sure you want to delete this match's replays from the server?",
-      "deleteFailed": "Could not delete the replay.",
+      "deleteTitle": "Delete match from your list",
+      "deleteMessage": "Are you sure you want to delete the replays of every game in this match from your list on the server? You will need a share code to get them back.",
+      "deleteFailed": "Could not delete the replays of this match.",
       "keepFailed": "Could not change the expiration lock.",
       "downloadFailed": "Could not download the replay.",
       "listFailed": "Could not load the replays stored on the server.",
@@ -99,7 +99,7 @@
     },
     "share": {
       "codeTitle": "Replay Share Code",
-      "codeMessage": "Others can use this code to add the replay to their list of remote replays:",
+      "codeMessage": "Others can use this code to add the replays of every game in this match to their list on the server:",
       "copy": "Copy to clipboard",
       "copied": "Copied",
       "ok": "OK",
@@ -110,7 +110,7 @@
       "submitFailedTitle": "Failed to submit code",
       "notPermitted": "Either this server does not support replay sharing, or does not permit replay sharing for you.",
       "foundTitle": "Replay code found",
-      "found": "Replay was added, or you already had access to it.",
+      "found": "The replays of the match were added to your list, or you already had them.",
       "notFound": "Replay code not found",
       "unexpected": "Unexpected error"
     }
