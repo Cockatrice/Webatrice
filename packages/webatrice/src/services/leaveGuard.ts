@@ -1,4 +1,4 @@
-export type LeaveGuard = (go: () => void, stay?: () => void) => void;
+export type LeaveGuard = (go: () => void, stay?: () => void, afterSaving?: boolean) => void;
 
 let guard: LeaveGuard | null = null;
 
@@ -16,6 +16,15 @@ export function setLeaveGuard(next: LeaveGuard): () => void {
 export function askBeforeLeaving(go: () => void, stay?: () => void): void {
   if (guard) {
     guard(go, stay);
+  } else {
+    go();
+  }
+}
+
+/** Closes a form that has saved, unless the player already asked to go somewhere else. Asks about any newer edits. */
+export function leaveAfterSaving(go: () => void): void {
+  if (guard) {
+    guard(go, undefined, true);
   } else {
     go();
   }

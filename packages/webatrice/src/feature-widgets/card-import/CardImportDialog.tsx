@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { tabIds, Tabs } from '@app/components';
 import { DialogShell } from '@app/dialogs';
-import { askBeforeLeaving } from '@app/services';
+import { askBeforeLeaving, leaveAfterSaving } from '@app/services';
 
 import CardDatabaseOverview from './CardDatabaseOverview';
 import CardImportForm from './CardImportForm';
@@ -29,8 +29,6 @@ const OpenCardImportDialog = ({ handleClose, initialTab = 'import' }: Omit<CardI
   const tabsId = useId();
   const ids = tabIds(tabsId, tab);
 
-  const close = () => askBeforeLeaving(handleClose);
-
   const viewSets = () => {
     setTab('sets');
     document.getElementById(tabIds(tabsId, 'sets').tab)?.focus(); // The button that led here goes with its tab.
@@ -39,7 +37,7 @@ const OpenCardImportDialog = ({ handleClose, initialTab = 'import' }: Omit<CardI
   return (
     <DialogShell
       isOpen
-      handleClose={close}
+      handleClose={() => askBeforeLeaving(handleClose)}
       title={t('CardImportDialog.title')}
       maxWidth="max-w-[900px]"
       contentClassName="flex flex-col !p-0"
@@ -55,7 +53,7 @@ const OpenCardImportDialog = ({ handleClose, initialTab = 'import' }: Omit<CardI
       <div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} className="min-h-0 overflow-y-auto px-5 py-4">
         {tab === 'import' && <CardImportForm onSubmit={handleClose} onViewSets={viewSets} />}
         {tab === 'database' && <CardDatabaseOverview onViewSets={viewSets} />}
-        {tab === 'sets' && <ManageSets onSaved={close} onCancel={handleClose} />}
+        {tab === 'sets' && <ManageSets onSaved={() => leaveAfterSaving(handleClose)} onCancel={handleClose} />}
         {tab === 'tokens' && <EditTokens />}
       </div>
     </DialogShell>

@@ -286,6 +286,19 @@ test('unsaved set changes are only lost after a question', async ({ page }) => {
     await expect(set('AAA')).not.toBeChecked();
     await expect(set('BBB')).not.toBeChecked();
   });
+
+  await test.step('a tab chosen during a slow save opens once it is done, and the window stays', async () => {
+    await set('AAA').click();
+    const release = await holdWrites(page, 'setPreferences');
+    await save.click();
+    await expect(save).toBeDisabled();
+    await tab('Loaded data').click();
+    await expect(tab('Manage sets')).toHaveAttribute('aria-selected', 'true');
+    await release();
+    await expect(dialog.getByRole('tabpanel', { name: 'Loaded data' })).toBeVisible();
+    await tab('Manage sets').click();
+    await expect(set('AAA')).toBeChecked();
+  });
 });
 
 test('one action removes at most one card file', async ({ page }) => {

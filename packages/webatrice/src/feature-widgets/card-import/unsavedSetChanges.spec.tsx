@@ -149,6 +149,48 @@ describe('unsaved set changes', () => {
     ]);
   });
 
+  it('waits for the save before leaving when a change was undone meanwhile', async () => {
+    await openSets();
+    toggle('LEA');
+    const finish = holdSave();
+    save();
+    toggle('LEA');
+    fireEvent.click(tab('database'));
+    expect(tab('sets')).toHaveAttribute('aria-selected', 'true');
+    await finish();
+
+    await waitFor(() => expect(prompt()).toBeInTheDocument());
+    keep();
+    expect(set('LEA')).toBeChecked();
+    expect(button('ManageSets.button.save')).toBeEnabled();
+  });
+
+  it('goes where they asked during the save, instead of closing the window', async () => {
+    await openSets();
+    toggle('LEA');
+    const finish = holdSave();
+    save();
+    fireEvent.click(tab('database'));
+    await finish();
+    await waitFor(() => expect(tab('database')).toHaveAttribute('aria-selected', 'true'));
+    expect(prompt()).toBeNull();
+    expect(handleClose).not.toHaveBeenCalled();
+  });
+
+  it('goes where they asked during the save after discarding a newer change', async () => {
+    await openSets();
+    toggle('LEA');
+    const finish = holdSave();
+    save();
+    toggle('NEO');
+    act(() => askBeforeLeaving(elsewhere));
+    await finish();
+    await waitFor(() => expect(prompt()).toBeInTheDocument());
+    discard();
+    expect(elsewhere).toHaveBeenCalledTimes(1);
+    expect(handleClose).not.toHaveBeenCalled();
+  });
+
   it('asks when the save they left behind fails', async () => {
     await openSets();
     toggle('LEA');

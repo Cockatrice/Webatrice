@@ -170,6 +170,23 @@ describe('unsaved token edits', () => {
     expect(tab('database')).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('waits for the save before leaving when the edit was undone meanwhile', async () => {
+    await openSpirit();
+    edit('Flying');
+    const finish = holdSave();
+    fireEvent.click(screen.getByRole('button', { name: 'EditTokens.button.apply' }));
+    await waitFor(() => expect(hoisted.saveCustomTokens).toHaveBeenCalled());
+    edit('');
+    fireEvent.click(tab('database'));
+    expect(tab('tokens')).toHaveAttribute('aria-selected', 'true');
+    await act(async () => finish());
+
+    await waitFor(() => expect(prompt()).toBeInTheDocument());
+    keep();
+    expect(annotation()).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'EditTokens.button.apply' })).toBeEnabled();
+  });
+
   it('asks before a new token takes the place of what was typed while it was being added', async () => {
     await openSpirit();
     const finish = holdSave();

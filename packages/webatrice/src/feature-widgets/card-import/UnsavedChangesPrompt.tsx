@@ -23,22 +23,24 @@ const UnsavedChangesPrompt = ({
 }: UnsavedChangesPromptProps) => {
   const [leaving, setLeaving] = useState<{ go: () => void; stay?: () => void } | null>(null);
 
-  useLayoutEffect(() => setLeaveGuard((go, stay) => {
-    if (dirty) {
+  // What a running save will leave behind isn't known yet: an edit undone meanwhile would come back. So wait for it.
+  const settled = !dirty && !saving;
+
+  useLayoutEffect(() => setLeaveGuard((go, stay, afterSaving) => {
+    if (settled) {
+      go();
+    } else if (!leaving || !afterSaving) {
       leaving?.stay?.();
       setLeaving({ go, stay });
-    } else {
-      go();
     }
   }));
 
-  // A save that was still running when they left has finished, so there is nothing to ask.
   useEffect(() => {
-    if (leaving && !dirty) {
+    if (leaving && settled) {
       setLeaving(null);
       leaving.go();
     }
-  }, [leaving, dirty]);
+  }, [leaving, settled]);
 
   // Both answers close the prompt first, so that focus is back in the window before they move it.
   const keep = () => {
