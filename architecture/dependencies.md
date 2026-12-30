@@ -96,7 +96,7 @@ The [root manifest](../package.json) repeats the workspaces’ Vitest and V8 cov
 
 | Package | Declared by | Current use | Alternative and checks |
 |---|---|---|---|
-| `eslint`, `@eslint/js`, `typescript-eslint`, `globals` | Webatrice dev, Datatrice dev, Sockatrice dev | [Lint configuration](../packages/webatrice/eslint.config.mjs) combines the runner, JS rules, TypeScript parser and rules, and known environment names. | Large. Compare a replacement on deliberate errors and valid browser and Node code in all workspaces. |
+| `eslint`, `@eslint/js`, `typescript-eslint`, `globals` | Webatrice dev, Datatrice dev, Sockatrice dev | Each workspace combines the recommended JS and TypeScript checks with [shared rules](../scripts/eslint-rules.mjs) and its own globals, boundaries and exceptions. | Large. Compare a replacement on deliberate errors and valid browser and Node code in all workspaces. |
 | `eslint-plugin-boundaries`, `eslint-import-resolver-typescript` | Webatrice dev, Datatrice dev, Sockatrice dev | [Layer rules](../packages/webatrice/eslint.boundaries.mjs) resolve TypeScript imports, including aliases. | Medium. A local check must follow aliases and re-exports. Try forbidden and permitted imports. |
 | `eslint-plugin-import-x` | Datatrice dev | [Detects cycles](../packages/datatrice/eslint.config.mjs) even between modules allowed to import each other. | Medium. Consolidate only if a replacement also catches a cycle inside one layer. |
 | `eslint-plugin-react-hooks`, `eslint-plugin-i18next` | Webatrice dev | [App rules](../packages/webatrice/eslint.config.mjs) check hook order, effect dependencies and untranslated text. | Medium. Test local rules against conditional hooks, missing dependencies, raw UI strings and permitted literals. |
