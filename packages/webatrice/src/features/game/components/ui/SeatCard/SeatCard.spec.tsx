@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Images } from '@app/images';
 
 import { deferCardImageLookup } from '../../../__test-utils__/cardImageLookup';
 import { getSettings, settingsStore } from '../../../../../hooks/useSettings';
@@ -105,10 +106,13 @@ describe('SeatCard', () => {
       expect(screen.queryByText('Grizzly Bears')).not.toBeInTheDocument();
 
       unmount();
+      const lookup = deferCardImageLookup();
       const { container: missing } = render(<Card name="Homemade Token" />);
-      await waitFor(() => expect(imgSrc(missing)).toContain('cards.scryfall.io'));
+      // Let CardImage reset its error state for the new source before firing the error.
+      await lookup.finish();
+      expect(imgSrc(missing)).toContain('cards.scryfall.io');
       fireEvent.error(missing.querySelector('img')!);
-      expect(imgSrc(missing)).not.toContain('cards.scryfall.io');
+      expect(imgSrc(missing)).toBe(Images.Logo);
       expect(screen.getByText('Homemade Token')).toBeInTheDocument();
     });
   });

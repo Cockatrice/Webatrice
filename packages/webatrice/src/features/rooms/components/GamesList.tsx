@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { Game, Room } from '@cockatrice/datatrice';
 import { Menu, MenuItem, MenuSeparator, VirtualRows } from '@app/components';
 import { AlertDialog, ConfirmDialog } from '@app/dialogs';
+import { cx } from '@app/utils';
 
 import RoomGameInfoDialog from '../dialogs/RoomGameInfoDialog/RoomGameInfoDialog';
 import GameRow, { gameName } from './GameRow';
@@ -94,7 +95,7 @@ export default function GamesList({ room, header }: GamesListProps) {
       className="flex h-full min-h-0 flex-col overflow-hidden rounded-ui-lg border border-border-subtle bg-bg-surface shadow-panel"
     >
       {header}
-      <div className={header ? 'px-pad pb-3' : 'px-pad pb-3 pt-3'}>
+      <div className={cx('flex flex-col overflow-y-auto px-pad pb-3', header ? '-mt-1 pt-1' : 'pt-3')}>
         <QuickFilterBar
           roomFilters={roomFilters}
           gametypeMap={room.gametypeMap}
@@ -110,7 +111,7 @@ export default function GamesList({ room, header }: GamesListProps) {
         tabIndex={-1}
         aria-label={t('GamesList.heading', { room: room.info.name })}
         aria-rowcount={gameList.length + 1}
-        className="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-border-subtle"
+        className="flex min-h-min flex-1 flex-col overflow-hidden border-t border-border-subtle"
       >
         <div role="rowgroup" className="shrink-0">
           <div
@@ -157,7 +158,9 @@ export default function GamesList({ room, header }: GamesListProps) {
             )}
           </div>
         ) : (
-          <div className="min-h-0 flex-1">
+          // Reserve one row under the column headings before filters take the remaining height.
+          // Size containment keeps the virtual list's full scroll height out of the grid minimum.
+          <div className="flex-1 [contain:size]" style={{ minHeight: height }}>
             <VirtualRows
               items={gameList}
               rowHeight={height}

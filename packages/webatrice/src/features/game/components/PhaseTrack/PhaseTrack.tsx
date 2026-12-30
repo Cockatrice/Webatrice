@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   RotateCcw,
@@ -16,13 +16,12 @@ import {
 } from 'lucide-react';
 
 import { Phase } from '@cockatrice/datatrice';
-import { cx } from '@app/utils';
+import { cx, phaseLabel } from '@app/utils';
 
 import { useGameId } from '../ui/GameIdContext';
 
 import { GAME_FOCUS_RING } from '../ui/focusRing';
 import { usePhaseBar } from './usePhaseBar';
-import { phaseLabel } from '@app/utils';
 
 type PhaseTone = 'success' | 'info' | 'danger';
 
@@ -54,8 +53,42 @@ const ACTIVE_TONE: Record<PhaseTone, string> = {
   danger: 'bg-danger text-bg-base',
 };
 
+function usePhaseTrackFit(language: string) {
+  const trackRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    const row = track?.parentElement;
+    if (!track || !row || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+
+    // The player name, stack and sidebar can all change the space available.
+    // Measure with labels restored so the row can expand again, too.
+    const fit = () => {
+      track.removeAttribute('data-compact');
+      track.toggleAttribute('data-compact', track.scrollWidth > track.clientWidth);
+    };
+    fit();
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    });
+    observer.observe(row);
+    for (const child of row.children) {
+      observer.observe(child);
+    }
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [language]);
+  return trackRef;
+}
+
 export default function PhaseTrack() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const trackRef = usePhaseTrackFit(i18n.language);
   const gameId = useGameId();
   const {
     activePhase,
@@ -85,6 +118,7 @@ export default function PhaseTrack() {
 
   return (
     <nav
+      ref={trackRef}
       data-testid="phase-bar"
       aria-label={t('PhaseTrack.label')}
       className={cx(
@@ -118,7 +152,7 @@ export default function PhaseTrack() {
               }
             }}
             onDoubleClick={canAdvancePhase && builtIn === 'untapAll' ? handleUntapAll : undefined}
-            title={canAdvancePhase ? title : t('PhaseTrack.activePlayerOnly')}
+            title={canAdvancePhase ? title : [label, t('PhaseTrack.activePlayerOnly')].join('\n')}
             className={cx(
               'flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-ui-sm px-[7px] text-[11.5px] font-medium',
               'board-motion transition-colors',
@@ -130,7 +164,7 @@ export default function PhaseTrack() {
             )}
           >
             <Icon size={13} aria-hidden />
-            <span className="max-[1359px]:hidden">{label}</span>
+            <span className="phase-label">{label}</span>
           </button>
         );
       })}

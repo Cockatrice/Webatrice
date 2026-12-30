@@ -10,8 +10,38 @@
 }
 
 .game__turnbar {
+  position: relative;
   grid-column: 1;
   grid-row: 1;
+}
+
+.game__turnbar [data-compact] {
+  gap: 0;
+}
+
+.game__turnbar [data-compact] [data-phase] {
+  width: 29px;
+  min-width: 22px;
+  flex-shrink: 1;
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.game__turnbar [data-compact] .phase-label {
+  display: none;
+}
+
+/* Keep the icons still when tabbing through the compact row. */
+.game__turnbar [data-compact] :focus-visible .phase-label {
+  display: block;
+  position: absolute;
+  top: 100%;
+  z-index: 10;
+  pointer-events: none;
+  background: rgb(var(--bg-elevated));
+  color: rgb(var(--text-primary));
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
 }
 
 .game__board {

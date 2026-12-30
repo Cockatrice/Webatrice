@@ -13,10 +13,12 @@ import { GAME_FOCUS_RING } from '../ui/focusRing';
 const ICON: Record<PileName, LucideIcon> = { library: Layers, graveyard: Skull, exile: Sparkles };
 
 const ROW_CLASS = cx(
-  'flex h-[40px] min-h-0 w-full items-center gap-2 rounded-ui-sm border border-border-subtle bg-bg-sunken px-2',
+  'flex h-[40px] min-h-0 w-full items-center gap-1 rounded-ui-sm border border-border-subtle bg-bg-sunken px-1.5',
   'text-[12px] text-text-secondary hover:border-accent/60 board-motion transition-colors select-none',
   GAME_FOCUS_RING,
 );
+
+const LABEL_CLASS = 'min-w-0 flex-1 break-words text-left leading-none';
 
 function PileRow({ pile, playerId }: { pile: SeatPile; playerId: number }) {
   const { setHoveredCard } = useCardPreviewActions();
@@ -40,7 +42,7 @@ function PileRow({ pile, playerId }: { pile: SeatPile; playerId: number }) {
         }}
       >
         <Icon size={13} className="text-text-muted" aria-hidden />
-        <span className="flex-1 truncate text-left">{pile.zoneLabel}</span>
+        <span className={LABEL_CLASS}>{pile.zoneLabel}</span>
         <span className="font-semibold tabular-nums text-text-primary">{pile.count}</span>
       </div>
       {pile.popup}
@@ -73,7 +75,7 @@ export default function TrayPiles() {
         className={cx(ROW_CLASS, 'disabled:cursor-not-allowed disabled:opacity-45')}
       >
         <Copy size={13} className="text-text-muted" aria-hidden />
-        <span className="flex-1 truncate text-left">{t('BoardTray.sideboard')}</span>
+        <span className={LABEL_CLASS}>{t('BoardTray.sideboard')}</span>
         <span className="font-semibold tabular-nums text-text-primary">{sideboardCount}</span>
       </button>
     </div>
