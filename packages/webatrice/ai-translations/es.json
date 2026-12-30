@@ -554,7 +554,7 @@
   },
   "ReportUserDialog.categoryLabel.cheating": {
     "english": "Cheating / Unsporting behavior",
-    "text": "Trampas / Juego sucio"
+    "text": "Trampas / Antijuego"
   },
   "ReportUserDialog.categoryLabel.bug_abuse": {
     "english": "Bug Abuse",
@@ -1357,7 +1357,7 @@
   },
   "Moderation.ban.byIp": {
     "english": "ban IP address",
-    "text": "banear dirección IP"
+    "text": "banear por dirección IP"
   },
   "Moderation.ban.duration": {
     "english": "Duration of the ban",
@@ -1390,6 +1390,10 @@
   "Moderation.ban.errorBlankClientId": {
     "english": "You must have a value in the clientid ban when selecting the clientid ban checkbox.",
     "text": "Debes introducir un ID de cliente cuando la casilla de baneo por ID de cliente está activada."
+  },
+  "Moderation.banHistory.title": {
+    "english": "Ban History",
+    "text": "Historial de baneos"
   },
   "Moderation.banHistory.banTime": {
     "english": "Ban Time",
@@ -1449,7 +1453,7 @@
   },
   "NotificationCentre.drawer.new": {
     "english": "{count} new",
-    "text": "{count, plural, one {# nueva} other {# nuevas}}"
+    "text": "{count}"
   },
   "NotificationCentre.drawer.markAllRead": {
     "english": "Mark all read",
@@ -3041,7 +3045,7 @@
   },
   "UserMenu.reportQueue": {
     "english": "Report Queue",
-    "text": "Cola de denuncias"
+    "text": "Denuncias"
   },
   "UserMenu.cardArtRules": {
     "english": "Card Art Rules",
@@ -3198,6 +3202,10 @@
   "Account.level.developer": {
     "english": "Developer",
     "text": "Desarrollador"
+  },
+  "Account.age.unknown": {
+    "english": "Unknown",
+    "text": "Desconocida"
   },
   "Account.age.days": {
     "english": "{count, plural, one {# Day} other {# Days}} {date}",
@@ -4325,7 +4333,7 @@
   },
   "CardSearchDock.filter.mode.withinIdentity": {
     "english": "Within commander",
-    "text": "Del comandante"
+    "text": "Comandante"
   },
   "CardSearchDock.filter.types": {
     "english": "Card types",
@@ -4841,7 +4849,7 @@
   },
   "DeckInspector.mainDeck": {
     "english": "Main deck",
-    "text": "Mazo principal"
+    "text": "Principal"
   },
   "DeckInspector.decreaseMain": {
     "english": "Remove one {card} from the main deck",
@@ -6303,6 +6311,10 @@
     "english": "Quick actions",
     "text": "Acciones rápidas"
   },
+  "BoardTray.action.untapAll": {
+    "english": "Untap all",
+    "text": "Enderezar"
+  },
   "BoardTray.action.draw": {
     "english": "Draw",
     "text": "Robar"
@@ -6310,6 +6322,14 @@
   "BoardTray.action.drawN": {
     "english": "Draw N",
     "text": "Robar N"
+  },
+  "BoardTray.action.rollDie": {
+    "english": "Roll die",
+    "text": "Dado"
+  },
+  "BoardTray.action.createToken": {
+    "english": "Create token",
+    "text": "Ficha"
   },
   "CardPreviewPane.label": {
     "english": "Card preview",
@@ -6943,6 +6963,10 @@
     "english": "(unknown user)",
     "text": "(usuario desconocido)"
   },
+  "PlayerListDialogs.accountAge": {
+    "english": "Account age",
+    "text": "Antigüedad de la cuenta"
+  },
   "HandZone.button": {
     "english": "Hand — {count, plural, one {# card} other {# cards}}",
     "text": "Mano — {count, plural, one {# carta} other {# cartas}}"
@@ -7018,6 +7042,10 @@
   "SeatCard.counterBadge": {
     "english": "Counter {letter}: {count}",
     "text": "Contador {letter}: {count}"
+  },
+  "ZoneStack.library": {
+    "english": "Library",
+    "text": "Biblio"
   },
   "ZoneStack.pile": {
     "english": "{zone}, {count, plural, one {# card} other {# cards}}",
@@ -8101,6 +8129,10 @@
     "english": "User",
     "text": "Usuario"
   },
+  "ModerationPage.alts.email": {
+    "english": "Email",
+    "text": "Correo"
+  },
   "ModerationPage.alts.clientId": {
     "english": "Client ID",
     "text": "ID cliente"
@@ -8139,7 +8171,7 @@
   },
   "ModerationPage.sessions.clientId": {
     "english": "Client ID",
-    "text": "ID de cliente"
+    "text": "ID cliente"
   },
   "ModerationPage.sessions.start": {
     "english": "Start",
@@ -8281,6 +8313,10 @@
     "english": "Warn history",
     "text": "Historial de advertencias"
   },
+  "ModerationPage.recordAction.banHistory": {
+    "english": "Ban history",
+    "text": "Historial de baneos"
+  },
   "ModerationPage.recordAction.adminNotes": {
     "english": "Admin notes",
     "text": "Notas de administración"
@@ -8292,6 +8328,10 @@
   "ModerationPage.basic.role": {
     "english": "Role",
     "text": "Rol"
+  },
+  "ModerationPage.basic.accountAge": {
+    "english": "Account age",
+    "text": "Antigüedad de la cuenta"
   },
   "ModerationPage.basic.clientId": {
     "english": "Client ID",
@@ -8476,6 +8516,14 @@
   "Player.moderation": {
     "english": "Moderation",
     "text": "Moderación"
+  },
+  "Player.label.location": {
+    "english": "Location",
+    "text": "Ubicación"
+  },
+  "Player.label.accountAge": {
+    "english": "Account Age",
+    "text": "Antigüedad de la cuenta"
   },
   "Player.action.addIgnore": {
     "english": "Add to Ignore List",
@@ -8855,7 +8903,7 @@
   },
   "Reports.column.reportedUser": {
     "english": "Reported user",
-    "text": "Usuario denunciado"
+    "text": "Denunciado"
   },
   "Reports.column.status": {
     "english": "Status",
@@ -8863,7 +8911,7 @@
   },
   "Reports.column.assignedTo": {
     "english": "Assigned",
-    "text": "Asignada a"
+    "text": "Asignada"
   },
   "Reports.column.nobody": {
     "english": "Nobody",
@@ -8959,7 +9007,7 @@
   },
   "Reports.thread.commentPlaceholder": {
     "english": "Add to your report (moderators will see it)",
-    "text": "Añade algo a tu denuncia (lo verán los moderadores)"
+    "text": "Añadir (lo verán los moderadores)"
   },
   "Reports.thread.replyPlaceholder": {
     "english": "Comment to {name} (they will see it)",
@@ -9259,7 +9307,7 @@
   },
   "GameRow.restriction.openDecklists": {
     "english": "Open decklists",
-    "text": "Listas de mazo visibles"
+    "text": "Listas visibles"
   },
   "GameRow.watching.label": {
     "english": "{count} watching",
@@ -10309,6 +10357,10 @@
     "english": "System follows your operating system's light or dark setting as it changes.",
     "text": "“Sistema” sigue el modo claro u oscuro de tu sistema operativo cuando cambia."
   },
+  "SettingsAppearance.themeMode.dark": {
+    "english": "Dark",
+    "text": "Modo oscuro"
+  },
   "SettingsAppearance.invertVerticalCoordinate.description": {
     "english": "Flip the battlefield rows top to bottom, so lands sit at the top of your side.",
     "text": "Invierte de arriba abajo las filas del campo de batalla, para que las tierras queden en la parte superior de tu lado."
@@ -10399,7 +10451,7 @@
   },
   "SettingsAppearance.zoneBackgrounds.description": {
     "english": "A card's art behind a zone of every player's area, cropped like a playmat. A table background shows where no playmat is drawn.",
-    "text": "La ilustración de una carta detrás de una zona del área de cada jugador, recortada como un tapete. El fondo de la mesa se ve donde no hay ningún tapete."
+    "text": "La ilustración de una carta detrás de una zona del área de cada jugador, recortada como un tapete. El fondo del campo de batalla se ve donde no hay ningún tapete."
   },
   "SettingsAppearance.zoneBackgrounds.zone.stack": {
     "english": "Stack",
@@ -11317,6 +11369,10 @@
     "english": "first main phase",
     "text": "primera fase principal"
   },
+  "GamePhase.beginCombat.short": {
+    "english": "Start Combat",
+    "text": "Inicio combate"
+  },
   "GamePhase.beginCombat.log": {
     "english": "beginning of combat",
     "text": "comienzo del combate"
@@ -11336,6 +11392,10 @@
   "GamePhase.combatDamage.log": {
     "english": "combat damage step",
     "text": "paso de daño de combate"
+  },
+  "GamePhase.endCombat.short": {
+    "english": "End Combat",
+    "text": "Fin combate"
   },
   "GamePhase.endCombat.log": {
     "english": "end of combat",

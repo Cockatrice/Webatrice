@@ -85,6 +85,13 @@
       ]
     },
     "es": {
+      "Too long for its place in Webatrice, or unclear there. ai-translations/es.json has the right text": [
+        "BoardTray.action.untapAll", "BoardTray.action.rollDie", "BoardTray.action.createToken", "ZoneStack.library",
+        "ModerationPage.alts.email", "GamePhase.beginCombat.short", "GamePhase.endCombat.short",
+        "Moderation.banHistory.title", "ModerationPage.recordAction.banHistory", "Account.age.unknown",
+        "PlayerListDialogs.accountAge", "ModerationPage.basic.accountAge", "Player.label.accountAge",
+        "Player.label.location", "SettingsAppearance.themeMode.dark"
+      ],
       "Mistakes, or terms the rest of the Spanish doesn't use. ai-translations/es.json has the right text": [
         "Common.action.reset", "UserActionsMenu.addIgnore", "DebugLogDialog.clearOnClose",
         "CardDatabaseOverview.button.addCustom", "CardDatabaseOverview.button.updateSpoilers",
