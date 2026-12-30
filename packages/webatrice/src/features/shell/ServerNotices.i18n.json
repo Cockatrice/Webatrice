@@ -5,11 +5,11 @@
     },
     "shutdown": {
       "title": "Scheduled server shutdown",
-      "message": "The server is going to be restarted in {countdown}.\nAll running games will be lost.\nReason for shutdown: {reason}"
+      "message": "The server is going to shut down in {countdown}.\nAll running games will be lost.\nReason for shutdown: {reason}"
     },
     "unknown": {
       "title": "Unknown Event",
-      "message": "The server has sent you a message that your client does not understand.\nThis message might mean there is a new version of Cockatrice available or this server is running a custom or pre-release version.\n\nTo update your client, reload this page."
+      "message": "The server has sent you a message that your client does not understand.\nThis message might mean there is a new version of Webatrice available or this server is running a custom or pre-release version.\n\nTo update your client, reload this page."
     },
     "idle": {
       "title": "Idle Timeout",

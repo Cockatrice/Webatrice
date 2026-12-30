@@ -277,6 +277,7 @@
   "Room.createGame": "Luo peli",
   "GameRow.passwordIcon": "Salasana",
   "GameRow.restriction.buddiesOnly": "Vain kaverit",
+  "GameRow.watching.none": "Ei sallittu",
   "GamesList.column.actions": "Toiminnot",
   "MoreFilters.section.spectators": "Katsojat",
   "QuickFilterBar.format.label": "Formaatti",

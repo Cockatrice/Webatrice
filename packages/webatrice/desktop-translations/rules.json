@@ -20,13 +20,12 @@
       "GameInfo.restriction.openDecklists", "ModerationPage.info.active", "ModerationPage.alts.active",
       "ModerationPage.value.activeSession", "ModerationPage.info.inactive", "NotificationCentre.drawer.sectionNew",
       "Reports.stats.weekChangeNew", "SettingsUserInterface.commanderSpellbookIntegration.*", "Common.label.none",
-      "GameRow.watching.none", "CardSearchDock.filter.any", "LobbyGameInfoDialog.format.any", "QuickFilterBar.players.any",
+      "CardSearchDock.filter.any", "LobbyGameInfoDialog.format.any", "QuickFilterBar.players.any",
       "QuickFilterBar.players.preset.any", "CreateGameDialog.format.any", "ReportUserDialog.categoryLabel.other",
       "DeckEditor.section.other", "CardSearch.cardType.Other", "FormatPicker.other.sidebar", "DeckSummary.section.other",
       "GameLobby.deckCategory.other", "ZoneView.group.other", "ImportDeckDialog.review.unknown",
       "LobbyGameInfoDialog.format.unknown", "ModerationPage.value.unknown", "RoomGameInfoDialog.unknown"
-    ],
-    "Names a set and a dialog that Webatrice may show under other names": ["EditTokens.validation.conflict"]
+    ]
   },
   "wrongOnDesktop": {
     "de": {
@@ -45,7 +44,8 @@
         "NavRail.place.replays", "NavRail.place.settings"
       ],
       "Mistakes, or terms the rest of the German doesn't use. ai-translations/de.json has the right text": [
-        "Replays.share.getFailed", "DebugLogDialog.clearOnClose", "CardDatabaseOverview.button.reload", "CardDatabaseOverview.button.addCustom",
+        "Replays.share.getFailed", "ShortcutsTab.action.game.flipCard", "DebugLogDialog.clearOnClose",
+        "CardDatabaseOverview.button.reload", "CardDatabaseOverview.button.addCustom",
         "EditTokens.label.annotation", "ManageSets.button.useSorting", "ManageSets.tooltip.defaultOrder",
         "ManageSets.tooltip.useSorting", "PrivateChat.notice.ignoredByRecipient", "KnownHosts.public.refresh",
         "Moderation.menu.warnUser", "Moderation.menu.warnHistory", "Moderation.menu.banHistory", "Moderation.menu.promoteMod",
@@ -85,6 +85,7 @@
       ]
     },
     "es": {
+      "Uses the word for tapping a card, not turning it over": ["ShortcutsTab.action.game.flipCard"],
       "A status or a thing where Webatrice has a command, or the reverse": [
         "ReplayPreview.stack", "TurnBar.stack", "MoveCardsDialog.zone.stack", "ZoneLabel.title.stack",
         "SettingsAppearance.zoneBackgrounds.zone.stack", "TopBar.replayTab", "GameReplay.sidebar.tag",
@@ -209,6 +210,7 @@
       "Garbled": ["SettingsUserInterface.replayRewindBufferingMs.label"]
     },
     "pt_BR": {
+      "Says turn face up, not turn over": ["ShortcutsTab.action.game.flipCard"],
       "A status or a thing where Webatrice has a command, or the reverse": [
         "ZoneStack.exile", "MoveCardsDialog.zone.exile", "ZoneLabel.title.rfg", "Administration.admin.shutdownServer",
         "Administration.shutdown.title", "ShortcutsTab.action.game.reverseTurn", "GameMenu.item.reverseTurn"

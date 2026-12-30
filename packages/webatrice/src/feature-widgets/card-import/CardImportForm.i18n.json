@@ -12,7 +12,7 @@
       "browseFiles": "Browse files…"
     },
     "message": {
-      "importSummary": "Imported {cards} cards across {sets} sets ({tokens} tokens, {formats} formats).",
+      "importSummary": "Found {cards} cards across {sets} sets ({tokens} tokens, {formats} formats).",
       "dropzone": "Drop cards.xml, tokens.xml, spoiler.xml or custom set files here",
       "oracleHelp": "Desktop Cockatrice keeps these files in its data folder:",
       "acceptedFiles": "Accepted: {files}",

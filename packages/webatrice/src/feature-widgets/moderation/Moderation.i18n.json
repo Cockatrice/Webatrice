@@ -29,7 +29,7 @@
       "userName": "User name",
       "reason": "Warning",
       "redact": "Redact all messages from this user in all rooms",
-      "withLevel": "{warning} (IL {level})",
+      "withLevel": "{warning} (level {level})",
       "errorBlankName": "User name to send a warning to can not be blank, please specify a user to warn.",
       "errorBlankReason": "Warning to use can not be blank, please select a valid warning to send."
     },
@@ -57,7 +57,7 @@
       "title": "Ban History",
       "banTime": "Ban Time",
       "moderator": "Moderator",
-      "banLength": "Ban Length",
+      "banLength": "Minutes (0 = Permanent)",
       "banReason": "Ban Reason",
       "visibleReason": "Visible Reason",
       "empty": "User has never been banned.",

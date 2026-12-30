@@ -607,6 +607,7 @@
   "Room.createGame": "Spiel erstellen",
   "GameRow.passwordIcon": "Passwort",
   "GameRow.restriction.buddiesOnly": "Nur Freunde",
+  "GameRow.watching.none": "Nicht erlaubt",
   "GamesList.column.actions": "Aktionen",
   "GamesList.action.judge": "Als Richter beitreten",
   "GamesList.error.title": "Fehler",

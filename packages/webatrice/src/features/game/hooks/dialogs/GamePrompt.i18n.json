@@ -47,7 +47,8 @@
       "topLibrary": "View top cards of library",
       "bottomLibrary": "View bottom cards of library",
       "action": "View",
-      "revealTop": "Reveal top cards of library"
+      "revealTop": "Reveal top cards of library",
+      "revealAction": "Reveal"
     },
     "playerCounter": {
       "title": "Set counter",

@@ -751,8 +751,8 @@
     "text": "Dateien auswählen…"
   },
   "CardImportForm.message.importSummary": {
-    "english": "Imported {cards} cards across {sets} sets ({tokens} tokens, {formats} formats).",
-    "text": "Gefunden, noch nicht gespeichert. Karten: {cards}, Editionen: {sets}, Spielsteine: {tokens}, Formate: {formats}."
+    "english": "Found {cards} cards across {sets} sets ({tokens} tokens, {formats} formats).",
+    "text": "Gefunden: {cards, plural, one {# Karte} other {# Karten}} in {sets, plural, one {# Edition} other {# Editionen}} ({tokens, plural, one {# Spielstein} other {# Spielsteine}}, {formats, plural, one {# Format} other {# Formate}})."
   },
   "CardImportForm.message.dropzone": {
     "english": "Drop cards.xml, tokens.xml, spoiler.xml or custom set files here",
@@ -855,7 +855,7 @@
     "text": "Höchstens {max} Zeichen"
   },
   "EditTokens.validation.conflict": {
-    "english": "The chosen name conflicts with an existing card or token. Make sure to enable the 'Token' set in the \"Manage sets\" dialog to display them correctly.",
+    "english": "A card or token with this name already exists. Choose another name.",
     "text": "Eine Karte oder ein Spielstein mit diesem Namen ist bereits vorhanden. Wählen Sie einen anderen Namen."
   },
   "EditTokens.selectHint": {
@@ -1212,7 +1212,7 @@
     "text": "Alle Nachrichten dieses Benutzers in allen Räumen entfernen"
   },
   "Moderation.warn.withLevel": {
-    "english": "{warning} (IL {level})",
+    "english": "{warning} (level {level})",
     "text": "{warning} (Stufe {level})"
   },
   "Moderation.warn.errorBlankName": {
@@ -1236,8 +1236,8 @@
     "text": "Gebannt am"
   },
   "Moderation.banHistory.banLength": {
-    "english": "Ban Length",
-    "text": "Dauer (Minuten)"
+    "english": "Minutes (0 = Permanent)",
+    "text": "Minuten (0 = permanent)"
   },
   "Moderation.banHistory.banReason": {
     "english": "Ban Reason",
@@ -2068,7 +2068,7 @@
     "text": "Tastenkürzel"
   },
   "ShortcutsTab.description": {
-    "english": "Customize keyboard shortcuts. Click a row to record a new key combination. Multiple combinations per action are supported.",
+    "english": "Customize keyboard shortcuts. Click the pencil beside an action to record a new key combination. Multiple combinations per action are supported.",
     "text": "Passen Sie die Tastenkürzel an. Klicken Sie neben einer Aktion auf den Stift, um eine neue Tastenkombination aufzunehmen. Pro Aktion sind mehrere Kombinationen möglich."
   },
   "ShortcutsTab.search": {
@@ -2172,7 +2172,7 @@
     "text": "„Enttappen überspringen“ umschalten"
   },
   "ShortcutsTab.action.game.flipCard": {
-    "english": "Flip card face-down",
+    "english": "Turn card over",
     "text": "Karte umdrehen"
   },
   "ShortcutsTab.action.game.hideRevealedCard": {
@@ -2952,16 +2952,16 @@
     "text": "Heben Sie die Sperre auf, um Benutzer zu verwarnen oder zu bannen."
   },
   "Account.buddies.online": {
-    "english": "Buddies Online: ?/{total}",
-    "text": "Freunde online: ?/{total}"
+    "english": "Buddies: {total}",
+    "text": "Freunde: {total}"
   },
   "Account.buddies.add": {
     "english": "Add to Buddies",
     "text": "Zu Freunden hinzufügen"
   },
   "Account.ignored.online": {
-    "english": "Ignored Users Online: ?/{total}",
-    "text": "Ignorierte Benutzer online: ?/{total}"
+    "english": "Ignored Users: {total}",
+    "text": "Ignorierte Benutzer: {total}"
   },
   "Account.ignored.add": {
     "english": "Add to Ignore",
@@ -3568,16 +3568,16 @@
     "text": "Dieses Deck ist für andere Benutzer sichtbar"
   },
   "DeckSharing.deckInherited": {
-    "english": "This deck is private, but a parent folder is public (inherited).",
-    "text": "Dieses Deck ist selbst privat, aber durch einen übergeordneten öffentlichen Ordner für andere sichtbar (geerbt)."
+    "english": "This deck is visible to other users because a parent folder is public",
+    "text": "Dieses Deck ist für andere Benutzer sichtbar, weil ein übergeordneter Ordner öffentlich ist"
   },
   "DeckSharing.folderPublic": {
     "english": "This folder is visible to other users",
     "text": "Dieser Ordner ist für andere Benutzer sichtbar"
   },
   "DeckSharing.folderInherited": {
-    "english": "This folder is private, but a parent folder is public (inherited).",
-    "text": "Dieser Ordner ist selbst privat, aber durch einen übergeordneten öffentlichen Ordner für andere sichtbar (geerbt)."
+    "english": "This folder is visible to other users because a parent folder is public",
+    "text": "Dieser Ordner ist für andere Benutzer sichtbar, weil ein übergeordneter Ordner öffentlich ist"
   },
   "DeckShareLinks.open": {
     "english": "Share links",
@@ -3936,15 +3936,15 @@
     "text": "bis"
   },
   "CardSearch.filter.subtypePlaceholder": {
-    "english": "e.g. Elemental, or \"Human Warrior\" for both",
-    "text": "z. B. Elemental oder Human Warrior"
+    "english": "e.g. Elemental or Human Warrior",
+    "text": "z. B. Goblin oder Human Warrior"
   },
   "CardSearch.filter.oracle": {
     "english": "Oracle text contains",
     "text": "Oracle-Text enthält"
   },
   "CardSearch.filter.oraclePlaceholder": {
-    "english": "e.g. \"draw a card\"",
+    "english": "e.g. draw a card",
     "text": "z. B. draw a card"
   },
   "CardSearch.cardType.Creature": {
@@ -4512,7 +4512,7 @@
     "text": "Spielmatte…"
   },
   "DeckHeader.bracketHint": {
-    "english": "Last bracket estimate; see Deck stats",
+    "english": "Last bracket estimate; details in \"Bracket estimate\"",
     "text": "Letzte Bracket-Schätzung. Details unter „Bracket-Schätzung“"
   },
   "DeckHeader.resetLayout": {
@@ -5120,11 +5120,11 @@
     "text": "Beim Speichern wird das Deck erneut hochgeladen und ersetzt die Fassung auf dem Server."
   },
   "DeckStorageEditDialog.changedElsewhere": {
-    "english": "This deck changed on the server since it was loaded. The latest version is shown now; check it and save again.",
-    "text": "Dieses Deck wurde auf dem Server geändert, nachdem es geladen wurde. Ihre Eingabe wurde nicht gespeichert. Jetzt sehen Sie die neueste Fassung: Prüfen Sie sie, nehmen Sie Ihre Änderung bei Bedarf noch einmal vor und speichern Sie erneut."
+    "english": "This deck changed on the server since it was loaded, so your change was not saved. The latest version is shown now; check it, then make your change again.",
+    "text": "Dieses Deck wurde auf dem Server geändert, nachdem es geladen wurde. Ihre Änderung wurde deshalb nicht gespeichert. Jetzt sehen Sie die neueste Fassung: Prüfen Sie sie und nehmen Sie Ihre Änderung dann noch einmal vor."
   },
   "DeckStorageEditDialog.lastSaveFailed": {
-    "english": "The last change saved from storage did not reach the server. Save again to retry, or discard it.",
+    "english": "The last change saved from storage did not reach the server. Retry, or discard it.",
     "text": "Die letzte Änderung, die Sie unter „Meine Decks“ gespeichert haben, ist nicht beim Server angekommen. Versuchen Sie es erneut oder verwerfen Sie die Änderung."
   },
   "DeckStorageEditDialog.discard": {
@@ -5184,7 +5184,7 @@
     "text": "Cockatrice (.cod)"
   },
   "ExportDeckDialog.format.cockatrice.description": {
-    "english": "XML deck file for Cockatrice — preserves everything.",
+    "english": "XML deck file for Cockatrice. Keeps everything except the bracket estimate.",
     "text": "XML-Deckdatei für Cockatrice. Behält alles außer der Bracket-Schätzung."
   },
   "ImportDeckDialog.title": {
@@ -5488,8 +5488,8 @@
     "text": "{count, plural, one {# unbekannte Karte} other {# unbekannte Karten}}"
   },
   "DeckMigration.preview.onServer": {
-    "english": "Already on server",
-    "text": "Name auf Server vergeben"
+    "english": "Name already taken",
+    "text": "Name bereits vergeben"
   },
   "DeckMigration.preview.destination": {
     "english": "Put them in this folder (subfolders are kept)",
@@ -5560,12 +5560,12 @@
     "text": "Keine Karten in der Datei"
   },
   "DeckMigration.problem.tooLarge": {
-    "english": "Too large for the server (over 2 MB)",
-    "text": "Datei zu groß für den Import (ab 2 MiB)"
+    "english": "Too large to import (over 2 MB)",
+    "text": "Zu groß für den Import (über 2 MB)"
   },
   "DeckMigration.problem.exists": {
-    "english": "skipped, already on the server",
-    "text": "übersprungen, Name im Zielordner bereits vergeben"
+    "english": "skipped, name already taken in the folder",
+    "text": "übersprungen, Name im Ordner bereits vergeben"
   },
   "DeckMigration.problem.pathTooLong": {
     "english": "skipped, folder path too long for the server",
@@ -5628,8 +5628,8 @@
     "text": "Decks, deren Name schon vergeben war, wurden mit einer Zahl hinter dem Namen importiert."
   },
   "DeckMigration.summary.again": {
-    "english": "Run the import again to finish: decks that are already on the server are skipped.",
-    "text": "Starten Sie den Import erneut, um ihn abzuschließen. Bei „Überspringen“ werden Decks ausgelassen, deren Name im Zielordner bereits vergeben ist. Bei „Beide behalten“ werden sie mit einer Zahl hinter dem Namen importiert."
+    "english": "Run the import again to finish. \"Skip it\" leaves out decks whose names are already taken in their folder; \"Keep both\" imports them again with a number after the name.",
+    "text": "Starten Sie den Import erneut, um ihn abzuschließen. Bei „Überspringen“ werden Decks ausgelassen, deren Name in ihrem Ordner bereits vergeben ist. Bei „Beide behalten“ werden sie erneut importiert, mit einer Zahl hinter dem Namen."
   },
   "DeckMigration.summary.more": {
     "english": "Import more",
@@ -5864,7 +5864,7 @@
     "text": "Sie wurden aus dem Spiel geworfen"
   },
   "Game.toast.closed": {
-    "english": "The game was closed by the host",
+    "english": "The game was closed",
     "text": "Das Spiel wurde geschlossen"
   },
   "GameErrorBoundary.title": {
@@ -7205,7 +7205,11 @@
   },
   "GamePrompt.view.action": {
     "english": "View",
-    "text": "Bestätigen"
+    "text": "Ansehen"
+  },
+  "GamePrompt.view.revealAction": {
+    "english": "Reveal",
+    "text": "Vorzeigen"
   },
   "GamePrompt.playerCounter.current": {
     "english": "Current: {count}",
@@ -8875,7 +8879,7 @@
     "text": "Zuschauer: {count}"
   },
   "GameRow.watching.none": {
-    "english": "None",
+    "english": "Not allowed",
     "text": "Nicht erlaubt"
   },
   "GameRow.watching.chat": {
@@ -10371,8 +10375,8 @@
     "text": "Gilt, wenn die angeklickte Karte zur Auswahl gehört. Auf dem Spielfeld tappt oder enttappt ein Klick immer die ganze Auswahl."
   },
   "SettingsUserInterface.playToStack.description": {
-    "english": "When off, double-clicking a permanent in your hand puts it straight onto the battlefield. Instants and sorceries still go to the stack.",
-    "text": "Ist diese Option ausgeschaltet, kommen bleibende Karten beim Ausspielen aus der Hand per Einzel- oder Doppelklick direkt auf das Spielfeld. Spontanzauber und Hexereien gehen weiterhin auf den Stapel."
+    "english": "When off, playing a permanent from your hand puts it straight onto the battlefield. Instants and sorceries still go to the stack.",
+    "text": "Ist diese Option ausgeschaltet, kommen bleibende Karten beim Ausspielen aus der Hand direkt auf das Spielfeld. Spontanzauber und Hexereien gehen weiterhin auf den Stapel."
   },
   "SettingsUserInterface.doNotDeleteArrowsInSubPhases.label": {
     "english": "Do not delete arrows inside of subphases",
@@ -10616,12 +10620,12 @@
     "text": "Geplante Abschaltung des Servers"
   },
   "ServerNotices.shutdown.message": {
-    "english": "The server is going to be restarted in {countdown}.\nAll running games will be lost.\nReason for shutdown: {reason}",
-    "text": "Der Server wird in {countdown} Minuten neu gestartet.\nAlle laufenden Spiele gehen verloren.\nGrund für die Abschaltung: {reason}"
+    "english": "The server is going to shut down in {countdown}.\nAll running games will be lost.\nReason for shutdown: {reason}",
+    "text": "Der Server wird in {countdown} Minuten abgeschaltet.\nAlle laufenden Spiele gehen verloren.\nGrund für die Abschaltung: {reason}"
   },
   "ServerNotices.unknown.message": {
-    "english": "The server has sent you a message that your client does not understand.\nThis message might mean there is a new version of Cockatrice available or this server is running a custom or pre-release version.\n\nTo update your client, reload this page.",
-    "text": "Der Server hat Ihnen eine Nachricht gesendet, die Ihr Client nicht versteht.\nMöglicherweise gibt es eine neue Version von Cockatrice oder der Server verwendet eine angepasste Version oder eine Vorabversion.\n\nUm Ihren Client zu aktualisieren, laden Sie diese Seite neu."
+    "english": "The server has sent you a message that your client does not understand.\nThis message might mean there is a new version of Webatrice available or this server is running a custom or pre-release version.\n\nTo update your client, reload this page.",
+    "text": "Der Server hat Ihnen eine Nachricht gesendet, die Ihr Client nicht versteht.\nMöglicherweise gibt es eine neue Version von Webatrice oder der Server verwendet eine angepasste Version oder eine Vorabversion.\n\nUm Ihren Client zu aktualisieren, laden Sie diese Seite neu."
   },
   "ServerNotices.promoted.message": {
     "english": "You have been promoted. Please log out and back in for changes to take effect.",
@@ -10824,7 +10828,7 @@
     "text": "das Enttappsegment"
   },
   "GamePhase.untap.title": {
-    "english": "Untap step (double-click: untap all)",
+    "english": "Untap step (click: untap all)",
     "text": "Enttappsegment (Klick: alle enttappen)"
   },
   "GamePhase.upkeep.log": {
@@ -10836,7 +10840,7 @@
     "text": "das Ziehsegment"
   },
   "GamePhase.draw.title": {
-    "english": "Draw step (double-click: draw a card)",
+    "english": "Draw step (once active, each click draws a card)",
     "text": "Ziehsegment (bei aktivem Segment pro Klick eine Karte ziehen)"
   },
   "GamePhase.firstMain.short": {

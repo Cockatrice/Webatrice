@@ -16,7 +16,7 @@
     },
     "playToStack": {
       "label": "Play all nonlands onto the stack (not the battlefield) by default",
-      "description": "When off, double-clicking a permanent in your hand puts it straight onto the battlefield. Instants and sorceries still go to the stack."
+      "description": "When off, playing a permanent from your hand puts it straight onto the battlefield. Instants and sorceries still go to the stack."
     },
     "doNotDeleteArrowsInSubPhases": {
       "label": "Do not delete arrows inside of subphases",
