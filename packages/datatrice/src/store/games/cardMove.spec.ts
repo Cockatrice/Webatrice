@@ -43,6 +43,8 @@ describe('resolveMoveIdentity', () => {
     ['the card at `position` when the id is hidden', hand, { position: 0 }, 20, BOLT],
     ['nothing for an out-of-range position', hand, { position: 5 }, -1, undefined],
     ['nothing for a hidden zone', hiddenHand, { position: 0 }, -1, undefined],
+    ['no guessed identity from insertion order in a library', makeZoneEntry({ name: 'deck', type: 2, cards: [BOLT], cardCount: 9 }),
+      { startZone: 'deck', position: 0 }, -1, undefined],
   ])('resolves %s', (_label, zone, init, cardId, sourceCard) => {
     const identity = resolveMoveIdentity(zone, move({ targetZone: 'grave', ...init }));
     expect(identity.cardId).toBe(cardId);

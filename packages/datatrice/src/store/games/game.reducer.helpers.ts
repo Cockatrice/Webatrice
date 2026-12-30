@@ -161,6 +161,7 @@ export function clearZoneKnownCards(zone: Enriched.ZoneEntry): void {
   zone.order = [];
   zone.byId = {};
   delete zone.revealedCards;
+  delete zone.revealedIsReversed;
   delete zone.topRevealedCard;
 }
 
@@ -241,9 +242,11 @@ export function carryForwardResyncState(
     }
     if (prevPlayer) {
       for (const zoneName of Object.keys(next[id].zones)) {
-        const prevRevealed = prevPlayer.zones[zoneName]?.revealedCards;
-        if (prevRevealed) {
-          next[id].zones[zoneName].revealedCards = prevRevealed;
+        const before = prevPlayer.zones[zoneName];
+        const after = next[id].zones[zoneName];
+        if (before?.revealedCards && before.cardCount === after.cardCount) {
+          after.revealedCards = before.revealedCards;
+          after.revealedIsReversed = before.revealedIsReversed;
         }
       }
     }

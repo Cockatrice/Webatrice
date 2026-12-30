@@ -2,13 +2,14 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import { create } from '@bufbuild/protobuf';
 import type { ListenerMiddlewareInstance } from '@reduxjs/toolkit';
 
-import { Event_DeleteArrowSchema } from '@cockatrice/sockatrice/generated';
+import { Event_DeleteArrowSchema, type ServerInfo_Card } from '@cockatrice/sockatrice/generated';
 import { GamesState } from './game.interfaces';
 import { Actions } from './game.actions';
 import {
   arrowsTouchingCard,
   buildMovedCard,
   cardMovedLogEntry,
+  invalidViewPosition,
   planAttachmentReparent,
   planMovePlacement,
   planOptimisticReconcile,
@@ -38,6 +39,29 @@ export function registerZonesListeners(mw: ListenerMiddlewareInstance<unknown>):
       const { targetZone } = move;
       const placement = planMovePlacement(move, sourceZone, data);
 
+      const viewSync = planZoneViewSync(move, sourceZone, targetZoneEntry, data);
+      const syncViews = (movedCard: ServerInfo_Card) => {
+        if (viewSync.removeAt !== undefined) {
+          api.dispatch(Actions.zoneViewCardRemoved({
+            gameId, playerId: startPlayerId, zoneName: startZone, position: viewSync.removeAt,
+          }));
+        }
+        if (viewSync.clearTop) {
+          api.dispatch(Actions.topRevealedCardCleared({ gameId, playerId: startPlayerId, zoneName: startZone }));
+        }
+        if (viewSync.insertAt !== undefined) {
+          api.dispatch(Actions.zoneViewCardInserted({
+            gameId, playerId: targetPlayerId, zoneName: targetZone, position: viewSync.insertAt, card: movedCard,
+          }));
+        }
+      };
+
+      if (invalidViewPosition(sourceZone, position)) {
+        api.dispatch(Actions.zoneViewCleared({ gameId, playerId: startPlayerId, zoneName: startZone }));
+      }
+      if (invalidViewPosition(targetZoneEntry, x, move.crossesZones)) {
+        api.dispatch(Actions.zoneViewCleared({ gameId, playerId: targetPlayerId, zoneName: targetZone }));
+      }
       if (placement === 'view-reorder') {
         api.dispatch(Actions.zoneViewCardReordered({
           gameId, playerId: startPlayerId, zoneName: startZone, fromPosition: position, toPosition: x,
@@ -52,6 +76,7 @@ export function registerZonesListeners(mw: ListenerMiddlewareInstance<unknown>):
         if (placement === 'count-transfer') {
           api.dispatch(Actions.zoneCardCountAdjusted({ gameId, playerId: startPlayerId, zoneName: startZone, delta: -1 }));
           api.dispatch(Actions.zoneCardCountAdjusted({ gameId, playerId: targetPlayerId, zoneName: targetZone, delta: 1 }));
+          syncViews(buildMovedCard(move, data));
         }
         const message = isUndoDraw && placement !== 'view-reorder'
           ? cardMovedLogEntry(game, playerId, data, move, true)
@@ -71,7 +96,6 @@ export function registerZonesListeners(mw: ListenerMiddlewareInstance<unknown>):
         move.sourceCard = remoteSource[1].byId[move.cardId];
       }
       const movedCard = buildMovedCard(move, data);
-      const viewSync = planZoneViewSync(move, sourceZone, targetZoneEntry, data);
       const confirmsOptimistic = confirmation === 'pending' || confirmation === 'confirmed';
 
       if (confirmation === 'pending') {
@@ -125,19 +149,7 @@ export function registerZonesListeners(mw: ListenerMiddlewareInstance<unknown>):
         }
       }
 
-      if (viewSync.removeAt !== undefined) {
-        api.dispatch(Actions.zoneViewCardRemoved({
-          gameId, playerId: startPlayerId, zoneName: startZone, position: viewSync.removeAt,
-        }));
-      }
-      if (viewSync.clearTop) {
-        api.dispatch(Actions.topRevealedCardCleared({ gameId, playerId: startPlayerId, zoneName: startZone }));
-      }
-      if (viewSync.insertAt !== undefined) {
-        api.dispatch(Actions.zoneViewCardInserted({
-          gameId, playerId: targetPlayerId, zoneName: targetZone, position: viewSync.insertAt, card: movedCard,
-        }));
-      }
+      syncViews(movedCard);
 
       if (sweepsArrows(move)) {
         const postMove = api.getState() as { games: GamesState };

@@ -17,6 +17,8 @@ import {
   ServerInfo_CardSchema,
 } from '@cockatrice/sockatrice/generated';
 import type { WebsocketTypes } from '@cockatrice/sockatrice/types';
+import { ZoneName } from '@cockatrice/sockatrice';
+import type { Enriched } from '../../types';
 import { cloneWith } from '../../common';
 import { GamesState, IncomingReveal } from './game.interfaces';
 import { pushEventMessage } from './game.reducer.helpers';
@@ -41,25 +43,32 @@ function reindexRevealed(cards: ServerInfo_Card[], startId: number): ServerInfo_
   });
 }
 
-// Deck position → reveal-array index for the given zone. Top view: identity.
-// Bottom view: subtract the reveal's startId (the deck position of the
-// first revealed card). Returns -1 when the deck position is outside the
-// visible reveal window.
-function deckPositionToRevealIndex(
-  zone: { cardCount: number; revealedCards?: ServerInfo_Card[]; revealedIsReversed?: boolean },
-  deckPosition: number,
-): number {
-  if (!zone.revealedCards) {
-    return -1;
+// The view is a contiguous prefix or suffix. Only the count primitives
+// change cardCount. Number the surviving cards against the post-event size.
+function updateView(zone: Enriched.ZoneEntry, cards: ServerInfo_Card[], size = zone.cardCount) {
+  if (cards.length === 0 || cards.length > size) {
+    delete zone.revealedCards;
+    delete zone.revealedIsReversed;
+    return;
   }
-  const startId = zone.revealedIsReversed
-    ? zone.cardCount - zone.revealedCards.length
-    : 0;
-  const idx = deckPosition - startId;
-  if (idx < 0 || idx >= zone.revealedCards.length) {
-    return -1;
+  zone.revealedCards = reindexRevealed(cards, zone.revealedIsReversed ? size - cards.length : 0);
+}
+
+// As in ZoneViewZoneLogic::prepareAddCard, the insertion index is relative
+// to the window BEFORE insertion, including for the second half of a reorder.
+function insertInView(zone: Enriched.ZoneEntry, cards: ServerInfo_Card[], position: number, card?: ServerInfo_Card) {
+  const start = zone.revealedIsReversed ? zone.cardCount - 1 - cards.length : 0;
+  const index = position - start;
+  if (index >= 0 && index <= cards.length) {
+    if (card?.name) {
+      cards.splice(index, 0, card);
+    } else {
+      // Never fill an unknown slot with a guessed identity. Keep only the
+      // contiguous cards still anchored to the viewed end of the library.
+      cards = zone.revealedIsReversed ? cards.slice(index) : cards.slice(0, index);
+    }
   }
-  return idx;
+  updateView(zone, cards);
 }
 
 export const cardReducers = {
@@ -115,7 +124,19 @@ export const cardReducers = {
     PayloadAction<{ gameId: number; playerId: number; data: Event_SetCardCounter }>
   >,
 
-  cardsDrawn: (() => {}) as CaseReducer<
+  cardsDrawn: ((state, action) => {
+    const { gameId, playerId, data } = action.payload;
+    const zones = state.games[gameId]?.players[playerId]?.zones;
+    const deck = zones?.[ZoneName.DECK];
+    if (!zones?.[ZoneName.HAND] || !deck?.revealedCards || data.number <= 0) {
+      return;
+    }
+    // Event_DrawCards always removes from the top, even when the recipient
+    // sees only a count. The listener will transfer the counts and identities.
+    const size = deck.cardCount - data.number;
+    const first = deck.revealedIsReversed ? deck.cardCount - deck.revealedCards.length : 0;
+    updateView(deck, deck.revealedCards.slice(Math.max(0, data.number - first)), size);
+  }) as CaseReducer<
     GamesState,
     PayloadAction<{ gameId: number; playerId: number; data: Event_DrawCards }>
   >,
@@ -208,62 +229,31 @@ export const cardReducers = {
     delete zone.revealedIsReversed;
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; playerId: number; zoneName: string }>>,
 
-  // Prune a card from the open zone-view snapshot when it moves out, mirroring
-  // Cockatrice's live view (ZoneViewZoneLogic::removeCard → updateCardIds). The
-  // event's `position` is the source DECK POSITION (not a reveal-array index);
-  // for a top view they coincide, for a bottom view we translate through the
-  // reveal's startId. Cross-zone removal has already decremented cardCount
-  // (cardMovedBetweenZones ran first), and the reveal's startId is invariant
-  // across the removal (deckCount-1 - (N-1) = deckCount-N), so we can reindex
-  // with the same isReversed formula.
+  // The count has already fallen, but position addresses the old window.
+  // Removing a card above a bottom view shifts every id without removing a row.
   zoneViewCardRemoved: ((state, action) => {
     const { gameId, playerId, zoneName, position } = action.payload;
     const zone = state.games[gameId]?.players[playerId]?.zones[zoneName];
     if (!zone || !zone.revealedCards) {
       return;
     }
-    const revealIndex = deckPositionToRevealIndex(zone, position);
-    if (revealIndex < 0) {
-      return;
-    }
-    const remaining = zone.revealedCards.filter((_, i) => i !== revealIndex);
-    if (remaining.length === 0) {
-      delete zone.revealedCards;
-      delete zone.revealedIsReversed;
-    } else {
-      const startId = zone.revealedIsReversed
-        ? zone.cardCount - remaining.length
-        : 0;
-      zone.revealedCards = reindexRevealed(remaining, startId);
-    }
+    const first = zone.revealedIsReversed ? zone.cardCount + 1 - zone.revealedCards.length : 0;
+    const remaining = zone.revealedCards.filter((_, i) => first + i !== position);
+    updateView(zone, remaining);
   }) as CaseReducer<
     GamesState,
     PayloadAction<{ gameId: number; playerId: number; zoneName: string; position: number }>
   >,
 
-  // Insert a card into the open zone-view snapshot when a cross-zone move
-  // lands in the viewed zone. The event's `position` here is the destination
-  // deck position (`x` on Event_MoveCard); translate to a reveal-array
-  // index. If the insertion falls outside the visible window we drop it —
-  // the card entered a hidden part of the deck.
   zoneViewCardInserted: ((state, action) => {
     const { gameId, playerId, zoneName, position, card } = action.payload;
     const zone = state.games[gameId]?.players[playerId]?.zones[zoneName];
     if (!zone || !zone.revealedCards) {
       return;
     }
-    // For inserts, cardCount already reflects the added card. Compute
-    // startId from the current cardCount and the SOON-to-grow reveal
-    // length so the resulting invariant still holds after splice.
-    const nextLen = zone.revealedCards.length + 1;
-    const startId = zone.revealedIsReversed ? zone.cardCount - nextLen : 0;
-    const revealIndex = position - startId;
-    if (revealIndex < 0 || revealIndex > zone.revealedCards.length) {
-      return;
+    if (position >= 0 && position < zone.cardCount) {
+      insertInView(zone, [...zone.revealedCards], position, card);
     }
-    const next = [...zone.revealedCards];
-    next.splice(revealIndex, 0, card);
-    zone.revealedCards = reindexRevealed(next, startId);
   }) as CaseReducer<
     GamesState,
     PayloadAction<{
@@ -275,32 +265,22 @@ export const cardReducers = {
     }>
   >,
 
-  // Reorder a card within the open zone-view (deck/library) snapshot. The deck
-  // is a HiddenZone whose real display is revealedCards (byId/order are empty),
-  // so a same-zone drag reorders the snapshot and re-indexes it — never byId.
-  // fromPosition/toPosition are the event's `position` and `x`, both deck
-  // positions; translate to reveal-array indices. Same-zone reorder doesn't
-  // change deck size, so startId is stable.
+  // A move across the view boundary can shrink the snapshot. Clamping
+  // the destination into it would leave the moved card at a false position.
   zoneViewCardReordered: ((state, action) => {
     const { gameId, playerId, zoneName, fromPosition, toPosition } = action.payload;
     const zone = state.games[gameId]?.players[playerId]?.zones[zoneName];
     if (!zone || !zone.revealedCards) {
       return;
     }
-    const fromIdx = deckPositionToRevealIndex(zone, fromPosition);
-    if (fromIdx < 0) {
+    if (fromPosition < 0 || fromPosition >= zone.cardCount || toPosition < 0 || toPosition >= zone.cardCount) {
       return;
     }
-    const startId = zone.revealedIsReversed
-      ? zone.cardCount - zone.revealedCards.length
-      : 0;
-    // Clamp toIdx to [0, length] so drops past the last slot append.
-    const toIdxRaw = toPosition - startId;
-    const toIdx = Math.max(0, Math.min(toIdxRaw, zone.revealedCards.length - 1));
+    const first = zone.revealedIsReversed ? zone.cardCount - zone.revealedCards.length : 0;
+    const from = fromPosition - first;
     const next = [...zone.revealedCards];
-    const [moved] = next.splice(fromIdx, 1);
-    next.splice(toIdx, 0, moved);
-    zone.revealedCards = reindexRevealed(next, startId);
+    const moved = from >= 0 ? next.splice(from, 1)[0] : undefined;
+    insertInView(zone, next, toPosition, moved);
   }) as CaseReducer<
     GamesState,
     PayloadAction<{ gameId: number; playerId: number; zoneName: string; fromPosition: number; toPosition: number }>
