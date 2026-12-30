@@ -22,6 +22,8 @@ export interface IncomingReveal {
   zoneName: string;
   cards: ServerInfo_Card[];
   grantWriteAccess: boolean;
+  /** These cards are a separate read-only list. Their server ids are not deck positions. */
+  snapshotOnly?: true;
 }
 
 export interface GamesState {

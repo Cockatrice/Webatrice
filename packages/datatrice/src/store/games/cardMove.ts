@@ -111,6 +111,12 @@ export function planOptimisticReconcile(
   return null;
 }
 
+// An ordered drop after the last card addresses the old end slot.
+// Server_CardZone::insertCard appends after removal but echoes the original x.
+export function viewReorderPosition(zone: Enriched.ZoneEntry, x: number): number {
+  return x === zone.cardCount ? x - 1 : x;
+}
+
 // Event_MoveCard can omit a position for a recipient without visibility.
 // A positional snapshot is unsafe once we cannot place a change in it.
 export function invalidViewPosition(zone: Enriched.ZoneEntry, position: number, inserting = false): boolean {

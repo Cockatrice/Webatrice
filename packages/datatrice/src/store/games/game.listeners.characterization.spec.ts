@@ -100,7 +100,7 @@ function scriptedState(): GamesState {
     properties: props(BOB, 'Bob'),
     zones: {
       table: table([makeCard({ id: 30, name: 'Gray Ogre', x: 0 })]),
-      hand: hiddenZone('hand', 7),
+      hand: makeZoneEntry({ name: 'hand', type: 0, cardCount: 7 }),
       deck: hiddenZone('deck', 40),
       grave: publicZone('grave'),
     },
@@ -1479,6 +1479,22 @@ describe('game listeners: branch recordings', () => {
           "cardsRevealed",
         ]
       `);
+    });
+
+    it('does not replace an auto-revealed top with a selected or random card', () => {
+      const state = scriptedState();
+      const deck = game(state).players[ALICE].zones.deck;
+      deck.alwaysRevealTopCard = true;
+      deck.topRevealedCard = makeCard({ id: 44, name: 'Island' });
+      const { play, games } = makeRecordingStore(state);
+      for (const cardId of [1, -2]) {
+        play(Actions.cardsRevealed({
+          gameId: 1, playerId: ALICE,
+          data: create(Event_RevealCardsSchema, { zoneName: 'deck', cardId: [cardId], cards: [{ id: 55, name: 'Opt' }] }),
+        }));
+        expect(game(games()).players[ALICE].zones.deck.topRevealedCard?.name).toBe('Island');
+        expect(games().incomingReveal).toMatchObject({ cards: [{ name: 'Opt' }], snapshotOnly: true });
+      }
     });
 
     it('logs each peeked card and opens no dialog', () => {

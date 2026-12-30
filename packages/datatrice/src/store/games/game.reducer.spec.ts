@@ -2253,7 +2253,7 @@ describe('2I: Zone operations', () => {
     const revealed = makeCard({ id: 0, name: 'Sol Ring' });
 
     const result = gamesReducer(state, Actions.cardsRevealed({
-      gameId: 1, playerId: 1, data: create(Event_RevealCardsSchema, { zoneName: 'deck', cards: [revealed] }),
+      gameId: 1, playerId: 1, data: create(Event_RevealCardsSchema, { zoneName: 'deck', cardId: [0], cards: [revealed] }),
     }));
 
     expect(result.games[1].players[1].zones['deck'].topRevealedCard?.name).toBe('Sol Ring');
@@ -2278,7 +2278,7 @@ describe('2I: Zone operations', () => {
 
     const result = gamesReducer(state, Actions.cardsRevealed({
       gameId: 1, playerId: 1,
-      data: create(Event_RevealCardsSchema, { zoneName: 'deck', cards: [makeCard({ id: 0, name: 'Forest' })] }),
+      data: create(Event_RevealCardsSchema, { zoneName: 'deck', cardId: [0], cards: [makeCard({ id: 0, name: 'Forest' })] }),
     }));
 
     expect(result.games[1].players[1].zones['deck'].topRevealedCard?.name).toBe('Forest');

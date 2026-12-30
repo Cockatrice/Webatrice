@@ -16,7 +16,9 @@ import {
   planZoneViewSync,
   resolveMoveIdentity,
   sweepsArrows,
+  viewReorderPosition,
 } from './cardMove';
+import { isAutoTopReveal, isRevealSnapshot } from './game.reducer.helpers';
 import { consumeOptimistic, moveOpKey, reconcileOptimisticMove } from './optimistic';
 import { formatCardPeeked, formatCardsDrawn, formatCardsRevealed } from './messageLog';
 
@@ -59,12 +61,13 @@ export function registerZonesListeners(mw: ListenerMiddlewareInstance<unknown>):
       if (invalidViewPosition(sourceZone, position)) {
         api.dispatch(Actions.zoneViewCleared({ gameId, playerId: startPlayerId, zoneName: startZone }));
       }
-      if (invalidViewPosition(targetZoneEntry, x, move.crossesZones)) {
+      const destination = placement === 'view-reorder' ? viewReorderPosition(sourceZone, x) : x;
+      if (invalidViewPosition(targetZoneEntry, destination, move.crossesZones)) {
         api.dispatch(Actions.zoneViewCleared({ gameId, playerId: targetPlayerId, zoneName: targetZone }));
       }
       if (placement === 'view-reorder') {
         api.dispatch(Actions.zoneViewCardReordered({
-          gameId, playerId: startPlayerId, zoneName: startZone, fromPosition: position, toPosition: x,
+          gameId, playerId: startPlayerId, zoneName: startZone, fromPosition: position, toPosition: destination,
         }));
       }
       if (move.hidden) {
@@ -256,26 +259,15 @@ export function registerZonesListeners(mw: ListenerMiddlewareInstance<unknown>):
         return;
       }
 
-      // Detect Servatrice's auto-reveal from revealTopCardIfNeeded up
-      // front — both the chat log and the receiver dialog want to
-      // suppress those. Both auto-reveals AND cmdRevealCards "top
-      // N=1" emit `cards.length === 1` with `card_id === [0]`, so
-      // the only reliable signal is the zone flag already being on
-      // in state. Order is safe: Cockatrice enqueues
-      // Event_ChangeZoneProperties BEFORE the auto-reveal event
-      // (server_player.cpp:576-583), so the flag is up-to-date by
-      // the time this listener runs.
       const zone = game.players[playerId]?.zones[data.zoneName];
-      const isAutoTopReveal =
-        data.cards.length === 1 &&
-        (zone?.alwaysRevealTopCard || zone?.alwaysLookAtTopCard);
+      const autoTop = isAutoTopReveal(zone, data);
 
       // Chat log fires for EVERY recipient (source, target, spectators),
       // EXCEPT for auto-reveals — those are already announced via the
       // zonePropertiesChanged log ("SonicBliss is now revealing the top
       // card of their library") and re-logging every top-card change
       // would spam the chat on every draw.
-      if (!isAutoTopReveal) {
+      if (!autoTop) {
         const message = formatCardsRevealed(game, playerId, data);
         if (message) {
           api.dispatch(Actions.gameMessageAppended({ gameId, playerId, message }));
@@ -292,7 +284,7 @@ export function registerZonesListeners(mw: ListenerMiddlewareInstance<unknown>):
       // Auto-reveals render on the pile via zone.topRevealedCard (set
       // by the cardsRevealed reducer's isAutoTopReveal branch), not
       // via the popup — matches Cockatrice's desktop UX.
-      if (isAutoTopReveal) {
+      if (autoTop) {
         return;
       }
       // Peek reveals — any card in the payload flagged `faceDown` means
@@ -315,22 +307,12 @@ export function registerZonesListeners(mw: ListenerMiddlewareInstance<unknown>):
         }
         return;
       }
-      // Also seed the source's zone.revealedCards on OUR client, so the
-      // existing zoneViewCardRemoved / zoneViewCardReordered auto-prune
-      // paths keep the reveal snapshot in sync when we (or anyone) move
-      // cards out of the source zone. Without this, a lend recipient
-      // could "Move to my hand" a card from the lender's deck and the
-      // dialog would still show it. isReversed=false because
-      // Event_RevealCards doesn't carry the reveal direction — reveals
-      // are always top-first (server iterates cards[] in list order at
-      // server_abstract_player.cpp:1532).
-      api.dispatch(Actions.zoneViewRevealed({
-        gameId,
-        playerId,
-        zoneName: data.zoneName,
-        cards: data.cards,
-        isReversed: false,
-      }));
+      const snapshotOnly = isRevealSnapshot(zone, data, game.localPlayerId === playerId);
+      if (!snapshotOnly) {
+        api.dispatch(Actions.zoneViewRevealed({
+          gameId, playerId, zoneName: data.zoneName, cards: data.cards, isReversed: false,
+        }));
+      }
       if (game.replay && replayOptions?.skipRevealWindow) {
         return;
       }
@@ -339,7 +321,8 @@ export function registerZonesListeners(mw: ListenerMiddlewareInstance<unknown>):
         sourceOwnerId: playerId,
         zoneName: data.zoneName,
         cards: data.cards,
-        grantWriteAccess: data.grantWriteAccess,
+        grantWriteAccess: !snapshotOnly && data.grantWriteAccess,
+        ...(snapshotOnly && { snapshotOnly: true as const }),
       }));
     },
   });

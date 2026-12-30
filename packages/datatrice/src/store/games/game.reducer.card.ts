@@ -21,7 +21,7 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import type { Enriched } from '../../types';
 import { cloneWith } from '../../common';
 import { GamesState, IncomingReveal } from './game.interfaces';
-import { pushEventMessage } from './game.reducer.helpers';
+import { isAutoTopReveal, pushEventMessage } from './game.reducer.helpers';
 import { formatZonePropertiesChanged } from './messageLog';
 
 // Re-index a zone-view (HiddenZone/deck) snapshot so each card's id equals its
@@ -156,21 +156,7 @@ export const cardReducers = {
       zone.byId[revealedCard.id] = clone(ServerInfo_CardSchema, revealedCard);
     }
 
-    // Detect Servatrice's auto-reveal from revealTopCardIfNeeded
-    // (server_abstract_player.cpp:553-580) and populate the persistent
-    // topRevealedCard slot. Both auto-reveals AND cmdRevealCards's
-    // "Reveal top N=1" path emit `cards.length === 1` with
-    // `card_id === [0]` — indistinguishable on the wire — so the only
-    // reliable signal is the zone-property flag already being on for
-    // this zone (which auto-reveals require and cmdRevealCards
-    // doesn't). Order is safe because Cockatrice's server enqueues
-    // Event_ChangeZoneProperties BEFORE the auto-reveal event
-    // (server_player.cpp:576-583), so the flag is up-to-date by the
-    // time this reducer runs.
-    const isAutoTopReveal =
-      cards.length === 1 &&
-      (zone.alwaysRevealTopCard || zone.alwaysLookAtTopCard);
-    if (isAutoTopReveal) {
+    if (isAutoTopReveal(zone, data)) {
       zone.topRevealedCard = clone(ServerInfo_CardSchema, cards[0]);
     }
   }) as CaseReducer<GamesState, PayloadAction<{

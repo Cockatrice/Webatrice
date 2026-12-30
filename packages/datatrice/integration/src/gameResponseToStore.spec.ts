@@ -742,8 +742,44 @@ describe('open library positions through game events', () => {
     const draw = (number: number, cards: string[]) => response.game.cardsDrawn(GAME_ID, playerId, create(Event_DrawCardsSchema, {
       number, cards: cards.map((name, i) => makeCard({ id: 40 + i, name })),
     }));
-    return { resync, view, zone, move, draw };
+    const reveal = (cardId: number[], cards: string[], grantWriteAccess = false) =>
+      response.game.cardsRevealed(GAME_ID, playerId, create(Event_RevealCardsSchema, {
+        zoneName: 'deck', cardId, grantWriteAccess, numberOfCards: cards.length,
+        cards: cards.map((name, i) => makeCard({ id: 100 + i, name })),
+      }));
+    const incoming = () => games.Selectors.getIncomingReveal(store.getState());
+    return { resync, view, zone, move, draw, reveal, incoming };
   }
+
+  it('appends at the post-removal end when the server echoes the original end slot', () => {
+    const { move, view, zone } = withView();
+    move(7, '', 9, 101);
+    expect(view()).toEqual([['B', 7], ['A', 8]]);
+    expect(zone().cardCount).toBe(9);
+  });
+
+  it.each([1, -2, 0, undefined])('keeps a reveal separate from the owner’s bottom view, card id %s', (id) => {
+    const { view, zone, reveal, incoming } = withView();
+    const snapshot = zone().revealedCards;
+    reveal(id === undefined ? [] : [id], ['Other']);
+    expect(incoming()).toMatchObject({ cards: [{ name: 'Other', id: 100 }], grantWriteAccess: false, snapshotOnly: true });
+    expect(zone().revealedCards).toBe(snapshot);
+    expect(view()).toEqual([['A', 7], ['B', 8]]);
+    expect(zone().topRevealedCard).toBeUndefined();
+  });
+
+  it('keeps a non-positional grant read-only but updates positions in a full library loan', () => {
+    const { reveal, view, incoming, move, zone } = withView(false, 2);
+    reveal([-2], ['B'], true);
+    expect(incoming()).toMatchObject({ grantWriteAccess: false, snapshotOnly: true });
+    expect(view()).toEqual([['A', 0], ['B', 1]]);
+    reveal([], ['First', 'Second', 'C', 'D', 'E', 'F', 'G', 'H', 'I'], true);
+    expect(incoming()?.grantWriteAccess).toBe(true);
+    expect(view()?.slice(0, 2)).toEqual([['First', 0], ['Second', 1]]);
+    move(0, 'hand');
+    expect(view()?.[0]).toEqual(['Second', 0]);
+    expect(zone().cardCount).toBe(8);
+  });
 
   it('removes A from the old bottom window before numbering B in the smaller deck', () => {
     const { move, view, zone } = withView();

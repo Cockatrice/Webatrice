@@ -6,6 +6,7 @@ import {
   Event_CreateToken,
   Event_GameStateChanged,
   Event_GameStateChangedSchema,
+  Event_RevealCards,
   ServerInfo_Arrow,
   ServerInfo_Card,
   ServerInfo_CardCounter,
@@ -13,9 +14,25 @@ import {
   ServerInfo_CardSchema,
   ServerInfo_Counter,
   ServerInfo_Player,
+  ServerInfo_Zone_ZoneType,
 } from '@cockatrice/sockatrice/generated';
 import { cloneWith } from '../../common';
 import type { LogDescriptor, LogEntry } from '../../types/gameLog';
+
+// revealTopCardIfNeeded always marks position zero. A single selected or
+// random card is not the top card even when the pile is auto-revealing.
+export function isAutoTopReveal(zone: Enriched.ZoneEntry | undefined, data: Event_RevealCards): boolean {
+  return data.cards.length === 1 && data.cardId.length === 1 && data.cardId[0] === 0
+    && !!(zone?.alwaysRevealTopCard || zone?.alwaysLookAtTopCard);
+}
+
+// cmdRevealCards sends internal ids, including for an arbitrary selection or
+// random card. Only a whole-zone loan to another player needs a live positional
+// view. A reveal broadcast back to its sender must leave their dump untouched.
+export function isRevealSnapshot(zone: Enriched.ZoneEntry | undefined, data: Event_RevealCards, ownZone: boolean): boolean {
+  return zone?.type === ServerInfo_Zone_ZoneType.HiddenZone
+    && (ownZone || !data.grantWriteAccess || data.cardId.length !== 0 || data.cards.length !== zone.cardCount);
+}
 
 export const MAX_GAME_MESSAGES = 1000;
 
