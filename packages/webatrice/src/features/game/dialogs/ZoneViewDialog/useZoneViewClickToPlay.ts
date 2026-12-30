@@ -6,6 +6,7 @@ import { usePreference } from '@app/hooks';
 import { lookupCardsCached } from '@app/services';
 import type { RootState } from '@app/store';
 import { playCardMoves } from '../../components/context-menus/CardContextMenu/handCardMenu.actions';
+import { hasPendingInsert } from '../../components/ui/GameBoardCell/useMoveCard';
 import { usePlayerZoneCommands } from '../../components/ui/GameBoardCell/usePlayerZoneCommands';
 import { useGameId } from '../../components/ui/GameIdContext';
 import { seatCardMetaFromLookup } from '../../components/ui/PlayerBoard/useSeatCardMetadata';
@@ -78,6 +79,7 @@ export function useZoneViewClickToPlay({ playerId, zone, enabled, startDrag, sel
       const game = games.Selectors.getGame(store.getState(), gameId);
       const current = game?.players[playerId]?.zones[zone.name];
       if (!game || !current || game.replay || !computeCanAct(game, playerId)
+        || hasPendingInsert(store, gameId, playerId, zone.name)
         || !games.seatedPlayersOf(game).includes(game.players[playerId])) {
         return [];
       }

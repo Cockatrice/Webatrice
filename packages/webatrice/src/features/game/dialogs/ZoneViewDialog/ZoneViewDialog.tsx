@@ -84,6 +84,7 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
     zone: seatZone ?? 'library',
     canMoveFor: (owner) => isLocal && canActFor(owner),
     disabled: !interactive,
+    cancelClickOnMove: true,
   });
 
   const activeDrag = useActiveSeatDrag();

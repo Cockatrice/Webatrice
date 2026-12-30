@@ -7,6 +7,32 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import type { MoveCardParams, ServerInfo_Card } from '@cockatrice/sockatrice/generated';
 import { ServerInfo_CardSchema } from '@cockatrice/sockatrice/generated';
 import { useAppDispatch, type RootState } from '@app/store';
+import { onSessionEnd } from '@app/services/session';
+import { isHiddenZone } from '../../../utils/zones';
+
+type GameStore = ReturnType<typeof useStore<RootState>>;
+type PendingInsert = { gameId: number; playerId: number; zone: string };
+let inserts = new WeakMap<GameStore, Set<PendingInsert>>();
+onSessionEnd(() => {
+  inserts = new WeakMap();
+});
+
+export function hasPendingInsert(store: GameStore, gameId: number, playerId: number, zone: string): boolean {
+  for (const pending of inserts.get(store) ?? []) {
+    if (pending.gameId === gameId && pending.playerId === playerId && pending.zone === zone) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function trackInsert(store: GameStore, move: PendingInsert) {
+  const pending = inserts.get(store) ?? new Set<PendingInsert>();
+  inserts.set(store, pending);
+  pending.add(move);
+  const finish = () => pending.delete(move);
+  return { onSuccess: finish, onError: finish };
+}
 
 export function resolveBattlefieldDropX(params: MoveCardParams, targetBattlefield: ZoneEntry): number {
   const x = params.x ?? 0;
@@ -91,6 +117,16 @@ export function useMoveCard(gameId: number | undefined): ((params: MoveCardParam
       }
 
       const { startPlayerId, startZone, cardsToMove, targetPlayerId, targetZone, x, y } = params;
+
+      // Servatrice sends the move events before each response. Keep the
+      // library count authoritative for each insertion, and block positional
+      // plays until every outstanding insertion or reorder has settled.
+      const target = games.Selectors.getZone(store.getState(), gameId, targetPlayerId, targetZone);
+      if (target?.revealedCards && isHiddenZone(target)) {
+        const options = trackInsert(store, { gameId, playerId: targetPlayerId, zone: targetZone });
+        game.moveCard(gameId, params, undefined, options);
+        return;
+      }
 
       const cardIdsFromParams = cardsToMove?.card ?? [];
       const isHiddenSource = startZone === ZoneName.DECK || startZone === ZoneName.SIDEBOARD;

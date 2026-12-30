@@ -148,6 +148,28 @@ describe('IncomingRevealDialog', () => {
     }
   });
 
+  it('tallies a read-only snapshot without selecting or clearing the dump at the same id', async () => {
+    const { result } = renderHook(() => useTallyType());
+    const { store, reveal } = renderReveal();
+    try {
+      act(() => {
+        result.current[1]('power');
+        store.dispatch(games.Actions.incomingRevealShown({
+          gameId: 1, sourceOwnerId: 2, zoneName: ZoneName.DECK, snapshotOnly: true, grantWriteAccess: false,
+          cards: [makeCard({ id: 0, name: 'Dragon', pt: '5/5' })],
+        }));
+      });
+      fireEvent.click(within(popup()).getByRole('button', { name: 'Dragon' }));
+      await act(async () => {});
+      expect(within(screen.getByRole('status', { name: 'Tally' })).getByText('5')).toBeInTheDocument();
+      fireEvent.click(within(popup()).getAllByRole('button', { name: 'Common.action.close' })[0]);
+      expect(selectionCount()).toBeNull();
+      expect(reveal().games[1].players[2].zones[ZoneName.DECK].revealedCards).toEqual(REVEALED);
+    } finally {
+      act(() => result.current[1]('none'));
+    }
+  });
+
   it('says when the sender lent the zone', async () => {
     await renderReadyReveal({ grantWriteAccess: true });
     expect(within(popup()).getByText(/write access granted/)).toBeInTheDocument();

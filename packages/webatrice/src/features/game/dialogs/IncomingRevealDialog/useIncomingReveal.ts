@@ -11,7 +11,7 @@ export function useIncomingReveal() {
   const reveal = useAppSelector(games.Selectors.getIncomingReveal);
   const dispatch = useAppDispatch();
   const gameReadOnly = useGameReadOnly();
-  const readOnly = gameReadOnly || !reveal?.grantWriteAccess;
+  const readOnly = gameReadOnly || !reveal?.grantWriteAccess || !!reveal.snapshotOnly;
 
   const sourceName = useAppSelector((state) =>
     reveal
@@ -19,9 +19,12 @@ export function useIncomingReveal() {
       : undefined,
   );
 
-  const liveCards = useAppSelector((state) =>
-    reveal ? games.Selectors.getRevealedCards(state, reveal.gameId, reveal.sourceOwnerId, reveal.zoneName) : undefined,
-  );
+  const liveCards = useAppSelector((state) => {
+    if (!reveal || reveal.snapshotOnly) {
+      return reveal?.cards;
+    }
+    return games.Selectors.getRevealedCards(state, reveal.gameId, reveal.sourceOwnerId, reveal.zoneName);
+  });
   const cards = useMemo<HandCard[]>(
     () => (liveCards ?? []).map((c, i) => ({ id: String(c.id ?? i), name: c.name, scryfallId: c.providerId })),
     [liveCards],
@@ -40,7 +43,7 @@ export function useIncomingReveal() {
     reveal.sourceOwnerId !== localPlayerId;
 
   const close = useCallback(() => {
-    if (reveal) {
+    if (reveal && !reveal.snapshotOnly) {
       dispatch(games.Actions.zoneViewCleared({
         gameId: reveal.gameId,
         playerId: reveal.sourceOwnerId,
