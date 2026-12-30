@@ -9460,13 +9460,21 @@
     "english": "Every {section} setting goes back to its default. This cannot be undone.",
     "text": "Tous les paramètres de la section « {section} » reprendront leur valeur par défaut. Cette action est irréversible."
   },
+  "Settings.restoreDefaultsConfirm.appearanceMessage": {
+    "english": "Every {section} setting goes back to its default, and your playmat collection and zone backgrounds are deleted. This cannot be undone.",
+    "text": "Tous les paramètres de la section « {section} » reprendront leur valeur par défaut. Votre collection de tapis de jeu et vos arrière-plans de zones seront supprimés. Cette action est irréversible."
+  },
+  "Settings.restoreDefaultsConfirm.chatMessage": {
+    "english": "Every {section} setting goes back to its default, and your message macros and alert words are deleted. This cannot be undone.",
+    "text": "Tous les paramètres de la section « {section} » reprendront leur valeur par défaut. Vos macros de message et vos mots d'alerte seront supprimés. Cette action est irréversible."
+  },
   "Settings.restoreDefaultsConfirm.allTitle": {
     "english": "Restore all defaults?",
     "text": "Rétablir toutes les valeurs par défaut ?"
   },
   "Settings.restoreDefaultsConfirm.allMessage": {
-    "english": "Every setting goes back to its default. Picture download URLs and keyboard shortcuts stay as they are. This cannot be undone.",
-    "text": "Tous les paramètres reprendront leur valeur par défaut. Les URL de téléchargement des images et les raccourcis clavier ne changent pas. Cette action est irréversible."
+    "english": "Every setting goes back to its default, and your playmat collection, zone backgrounds, message macros and alert words are deleted. Picture download URLs and keyboard shortcuts stay as they are. This cannot be undone.",
+    "text": "Tous les paramètres reprendront leur valeur par défaut. Votre collection de tapis de jeu, vos arrière-plans de zones, vos macros de message et vos mots d'alerte seront supprimés. Les URL de téléchargement des images et les raccourcis clavier ne changent pas. Cette action est irréversible."
   },
   "Settings.section.cardSources": {
     "english": "Card Sources",

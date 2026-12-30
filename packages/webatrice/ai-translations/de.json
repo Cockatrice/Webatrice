@@ -9652,15 +9652,23 @@
   },
   "Settings.restoreDefaultsConfirm.message": {
     "english": "Every {section} setting goes back to its default. This cannot be undone.",
-    "text": "Alle Einstellungen im Bereich „{section}“ werden zurückgesetzt. Wenn Sie das Erscheinungsbild zurücksetzen, verlieren Sie auch Ihre Spielmattensammlung und Zonenhintergründe. Wenn Sie die Chat-Einstellungen zurücksetzen, verlieren Sie auch Ihre Nachrichtenmakros und Benachrichtigungswörter. Das kann nicht rückgängig gemacht werden."
+    "text": "Alle Einstellungen im Bereich „{section}“ werden zurückgesetzt. Das kann nicht rückgängig gemacht werden."
+  },
+  "Settings.restoreDefaultsConfirm.appearanceMessage": {
+    "english": "Every {section} setting goes back to its default, and your playmat collection and zone backgrounds are deleted. This cannot be undone.",
+    "text": "Alle Einstellungen im Bereich „{section}“ werden zurückgesetzt. Ihre Spielmattensammlung und Ihre Zonenhintergründe werden gelöscht. Das kann nicht rückgängig gemacht werden."
+  },
+  "Settings.restoreDefaultsConfirm.chatMessage": {
+    "english": "Every {section} setting goes back to its default, and your message macros and alert words are deleted. This cannot be undone.",
+    "text": "Alle Einstellungen im Bereich „{section}“ werden zurückgesetzt. Ihre Nachrichtenmakros und Ihre Benachrichtigungswörter werden gelöscht. Das kann nicht rückgängig gemacht werden."
   },
   "Settings.restoreDefaultsConfirm.allTitle": {
     "english": "Restore all defaults?",
     "text": "Alle Standardwerte wiederherstellen?"
   },
   "Settings.restoreDefaultsConfirm.allMessage": {
-    "english": "Every setting goes back to its default. Picture download URLs and keyboard shortcuts stay as they are. This cannot be undone.",
-    "text": "Alle Einstellungen werden zurückgesetzt. Die Spielmattensammlung, die Zonenhintergründe, die Nachrichtenmakros und die Benachrichtigungswörter werden gelöscht. Die Download-URLs für Bilder und die Tastenkürzel bleiben unverändert. Das kann nicht rückgängig gemacht werden."
+    "english": "Every setting goes back to its default, and your playmat collection, zone backgrounds, message macros and alert words are deleted. Picture download URLs and keyboard shortcuts stay as they are. This cannot be undone.",
+    "text": "Alle Einstellungen werden zurückgesetzt. Ihre Spielmattensammlung, Ihre Zonenhintergründe, Ihre Nachrichtenmakros und Ihre Benachrichtigungswörter werden gelöscht. Die Download-URLs für Bilder und die Tastenkürzel bleiben unverändert. Das kann nicht rückgängig gemacht werden."
   },
   "Settings.section.shortcuts": {
     "english": "Shortcuts",
