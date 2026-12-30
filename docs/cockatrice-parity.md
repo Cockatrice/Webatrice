@@ -36,7 +36,7 @@ and the 3.1 feature table, and do not count as additional open matrix rows.
 |---|---|---|
 | LONG-010 | On the backlog, neither rejected nor complete: double-click to play from zone views, styled user rows until visual design work, tear-off menus until players ask for them, and visual deck workflows (deck art in the lobby picker first, a full visual deck editor later) | `parity/19-settings`, `parity/25a-platform-prefs`, `parity/25b-board-prefs`; remaining work unassigned |
 | LONG-016 | Translations: desktop's cover the texts both clients word the same way, about 20% of ours; Brazilian Portuguese, Dutch, French, German, Italian and Spanish are complete with reviewed AI translations; English details in some card and deck errors; English inside thrown `Error`s, which the checker doesn't catch | `parity/28-i18n-gate`, `parity/31-deck-i18n-a11y`, `parity/32-game-i18n`; rest unassigned |
-| LONG-017 | A listening test with a real screen reader | `parity/26-a11y-primitives`, `parity/27-a11y-keyboard-paths`, `parity/29-game-a11y-1`, `parity/30-game-a11y-2`, `parity/31-deck-i18n-a11y` |
+| LONG-017 | A listening test with a real screen reader, using the [10-minute checklist](screen-reader-check.md) | `parity/26-a11y-primitives`, `parity/27-a11y-keyboard-paths`, `parity/29-game-a11y-1`, `parity/30-game-a11y-2`, `parity/31-deck-i18n-a11y` |
 
 PR 19 and PR 25b disagree on persistent/tear-off menus: 19 and the backlog call them browser-possible follow-ups;
 25b calls them N/A. They are deferred until players ask for them. PR 25b also lists desktop's tally type as a
