@@ -2609,6 +2609,20 @@ describe('2K: Log-only actions', () => {
     expect(result).toBe(state);
   });
 
+  it.each([undefined, 'sb'])('ZONE_SHUFFLED clears only the targeted hidden zone (%s)', (zoneName) => {
+    const card = makeCard({ id: 0, name: 'Opt' });
+    const hidden = (name: string) => makeZoneEntry({ name, type: 2, cardCount: 3, revealedCards: [card] });
+    const state = makeState({ games: { 1: makeGameEntry({
+      players: { 1: makePlayerEntry({ zones: { deck: hidden('deck'), sb: hidden('sb') } }) },
+    }) } });
+    const result = gamesReducer(state, Actions.zoneShuffled({
+      gameId: 1, playerId: 1, data: create(Event_ShuffleSchema, { zoneName }),
+    }));
+    const { deck, sb } = result.games[1].players[1].zones;
+    expect((zoneName ? sb : deck).revealedCards).toBeUndefined();
+    expect((zoneName ? deck : sb).revealedCards).toEqual([card]);
+  });
+
   it('ZONE_SHUFFLED on a HiddenZone (deck) → clears known-card tracking and appends log', () => {
     // Shuffling a hidden zone (deck) invalidates any known card positions
     // — any snapshot we had is now meaningless. clearZoneKnownCards

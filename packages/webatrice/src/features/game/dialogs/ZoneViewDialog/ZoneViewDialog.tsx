@@ -72,9 +72,9 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
     const previous = shown.current;
     shown.current = { viewKey, count: cards.length };
     if (closeEmptyCardView && previous.viewKey === viewKey && previous.count > 0 && cards.length === 0) {
-      handleClose(offersShuffleOnClose(view) && readShuffleOnClose());
+      handleClose(!zone?.viewInvalidated && offersShuffleOnClose(view) && readShuffleOnClose());
     }
-  }, [cards.length, closeEmptyCardView, handleClose, view, viewKey]);
+  }, [cards.length, closeEmptyCardView, handleClose, view, viewKey, zone?.viewInvalidated]);
 
   const canActFor = useCanActFor();
   const viewId = `zone-view-${playerId}-${zoneName}`;

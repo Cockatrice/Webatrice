@@ -192,6 +192,7 @@ export const cardReducers = {
     // top view + RevealCards → OVERWRITES internal ids with 0..N-1;
     // bottom view → assigns deckCount-N..deckCount-1.
     const startId = isReversed ? zone.cardCount - cards.length : 0;
+    delete zone.viewInvalidated;
     zone.revealedCards = reindexRevealed(cards, startId);
     zone.revealedIsReversed = isReversed;
   }) as CaseReducer<
@@ -213,6 +214,7 @@ export const cardReducers = {
     }
     delete zone.revealedCards;
     delete zone.revealedIsReversed;
+    delete zone.viewInvalidated;
   }) as CaseReducer<GamesState, PayloadAction<{ gameId: number; playerId: number; zoneName: string }>>,
 
   // The count has already fallen, but position addresses the old window.

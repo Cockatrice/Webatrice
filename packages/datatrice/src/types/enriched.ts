@@ -102,6 +102,9 @@ export interface ZoneEntry {
   // the actual deck positions; for a top-N view, ids run 0..(N-1). Mirrors Cockatrice's
   // ZoneViewZoneLogic::updateCardIds (view_zone_logic.cpp:92-124).
   revealedCards?: ServerInfo_Card[];
+  // A shuffle or concession discarded a live view. Its automatic close
+  // must not request another shuffle, even if the hand was drawn in the same event batch.
+  viewInvalidated?: boolean;
   // Whether the transient dump-zone view was requested with is_reversed=true
   // (bottom-N). Undefined when no view is active. Used by the reducers to
   // translate between deck positions (what Event_MoveCard carries) and

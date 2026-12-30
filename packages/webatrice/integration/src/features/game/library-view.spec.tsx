@@ -5,17 +5,25 @@ import { describe, expect, it, vi } from 'vitest';
 import { games } from '@cockatrice/datatrice';
 import { GameCommands } from '@cockatrice/sockatrice';
 import {
+  Command_Concede_ext,
   Command_DrawCards_ext,
   Command_DumpZone_ext,
   Command_MoveCard_ext,
+  Command_Mulligan_ext,
   Command_RevealCards_ext,
   Command_Shuffle_ext,
+  Command_Unconcede_ext,
   Event_DrawCards_ext,
   Event_DrawCardsSchema,
+  Event_GameStateChanged_ext,
   Event_MoveCard_ext,
   Event_MoveCardSchema,
+  Event_PlayerPropertiesChanged_ext,
+  Event_PlayerPropertiesChangedSchema,
   Event_RevealCards_ext,
   Event_RevealCardsSchema,
+  Event_Shuffle_ext,
+  Event_ShuffleSchema,
   Response_ResponseCode,
   Response_DumpZone_ext,
   Response_DumpZoneSchema,
@@ -33,12 +41,12 @@ import { testI18n } from '../../../../src/__test-utils__/renderWithProviders';
 
 registerGameBoardHooks();
 
-async function renderBoard(count = 40, hand: string[] = []) {
+async function renderBoard(count = 40, hand: string[] = [], players = [1, 2]) {
   connectRaw();
   simulateLoggedIn();
   act(() => {
     store.dispatch(games.Actions.gameJoined({ data: buildEventGameJoined({ gameId: 42, localPlayerId: 1, hostId: 1 }) }));
-    const data = buildEventGameStateChanged([1, 2], 1);
+    const data = buildEventGameStateChanged(players, 1);
     const zones = data.playerList[0].zoneList;
     zones.find((zone) => zone.name === 'deck')!.cardCount = count;
     const cards = zones.find((zone) => zone.name === 'hand')!;
@@ -111,15 +119,15 @@ async function putHandCard(cardId: number, end: string) {
   await choose(`${end} of library in random order`);
 }
 
-async function openOrderedView(end: string, hand: string[] = []) {
+async function openOrderedView(end: string, hand: string[] = [], count = 9) {
   const bottom = end === 'Bottom';
-  const library = await renderBoard(9, hand);
+  const library = await renderBoard(count, hand);
   fireEvent.contextMenu(library);
   await choose(`View ${end.toLowerCase()} cards of library...`);
   const input = within(screen.getByRole('dialog', { name: /view .* cards of library/i })).getByRole('spinbutton');
   fireEvent.change(input, { target: { value: '2' } });
   fireEvent.submit(input.closest('form')!);
-  answerDump(['A', 'B'], bottom ? 7 : 0);
+  answerDump(['A', 'B'], bottom ? count - 2 : 0);
   return screen.getByRole('dialog', { name: /^(Top|Bottom) 2 cards/i });
 }
 
@@ -175,6 +183,78 @@ describe('View library', () => {
       startPlayerId: 1, startZone: 'deck', targetPlayerId: 1, targetZone: 'table',
       cardsToMove: { card: [{ cardId: 0, faceDown: true }] }, x: -1, y: 0,
     });
+  });
+
+  it.each(['top', 'full'])('discards a %s view on the unnamed shuffle in a mulligan without shuffling again', async (mode) => {
+    if (mode === 'top') {
+      await openOrderedView('Top', [], 3);
+    } else {
+      openViewLibrary(await renderBoard(3));
+      answerDump(['A', 'B', 'C']);
+    }
+    const panel = screen.getByRole('dialog');
+    expect(within(panel).getByRole('option', { name: 'B' })).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('[aria-modal="true"]')).toBeNull());
+    fireEvent.keyDown(window, { key: 'm', code: 'KeyM', ctrlKey: true });
+    const prompt = within(screen.getByRole('dialog', { name: 'Draw hand' }));
+    fireEvent.change(prompt.getByLabelText('Number of cards'), { target: { value: '1' } });
+    fireEvent.click(prompt.getByRole('button', { name: /ok/i }));
+    const { cmdId, value } = findLastGameCommand(Command_Mulligan_ext);
+    expect(value.number).toBe(1);
+    act(() => {
+      deliverMessage(buildGameEventMessage({
+        gameId: 42, playerId: 1, ext: Event_Shuffle_ext, value: create(Event_ShuffleSchema),
+      }));
+      deliverMessage(buildGameEventMessage({
+        gameId: 42, playerId: 1, ext: Event_DrawCards_ext,
+        value: create(Event_DrawCardsSchema, { number: 1, cards: [{ id: 101, name: 'B' }] }),
+      }));
+      deliverMessage(buildResponseMessage(buildResponse({ cmdId })));
+    });
+    const deck = games.Selectors.getZone(store.getState(), 42, 1, 'deck')!;
+    expect(deck.cardCount).toBe(2);
+    expect(deck.revealedCards).toBeUndefined();
+    expect(panel).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'B' })).toHaveAttribute('data-zone', 'hand');
+    expect(findAllGameCommands(Command_Shuffle_ext)).toHaveLength(0);
+    expect(findAllGameCommands(Command_MoveCard_ext)).toHaveLength(0);
+  });
+
+  it('drops only the conceding player’s library view before returning with the same count', async () => {
+    const players = [1, 2, 3];
+    openViewLibrary(await renderBoard(40, [], players));
+    answerDump(['A', 'B']);
+    const deck = () => games.Selectors.getZone(store.getState(), 42, 1, 'deck')!;
+    const resync = () => deliverMessage(buildGameEventMessage({
+      gameId: 42, ext: Event_GameStateChanged_ext, value: buildEventGameStateChanged(players, 1),
+    }));
+    const setConceded = (playerId: number, conceded: boolean) => deliverMessage(buildGameEventMessage({
+      gameId: 42, playerId, ext: Event_PlayerPropertiesChanged_ext,
+      value: create(Event_PlayerPropertiesChangedSchema, { playerProperties: { conceded } }),
+    }));
+    act(() => {
+      setConceded(2, true);
+      setConceded(2, false);
+      resync();
+    });
+    expect(within(libraryView()).getByRole('option', { name: 'B' })).toBeInTheDocument();
+
+    GameCommands.concede(42);
+    act(() => {
+      setConceded(1, true);
+      deliverMessage(buildResponseMessage(buildResponse({ cmdId: findLastGameCommand(Command_Concede_ext).cmdId })));
+    });
+    expect(deck().revealedCards).toBeUndefined();
+    GameCommands.unconcede(42);
+    act(() => {
+      setConceded(1, false);
+      resync();
+      deliverMessage(buildResponseMessage(buildResponse({ cmdId: findLastGameCommand(Command_Unconcede_ext).cmdId })));
+    });
+    expect(deck().cardCount).toBe(40);
+    expect(deck().revealedCards).toBeUndefined();
+    expect(screen.queryByRole('option', { name: 'B' })).toBeNull();
+    expect(findAllGameCommands(Command_Shuffle_ext)).toHaveLength(0);
   });
 
   it.each([1, -2])('keeps a selected or random reveal (%i) separate from the open library', async (id) => {

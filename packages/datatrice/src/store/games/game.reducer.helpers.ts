@@ -175,6 +175,9 @@ export function resetCardState(
 // server_abstract_player.cpp:329-333) and the cardsRevealed reducer re-populates
 // topRevealedCard with the new top — so the pile briefly flashes blank and then repopulates.
 export function clearZoneKnownCards(zone: Enriched.ZoneEntry): void {
+  if (zone.revealedCards?.length) {
+    zone.viewInvalidated = true;
+  }
   zone.order = [];
   zone.byId = {};
   delete zone.revealedCards;
@@ -261,7 +264,14 @@ export function carryForwardResyncState(
       for (const zoneName of Object.keys(next[id].zones)) {
         const before = prevPlayer.zones[zoneName];
         const after = next[id].zones[zoneName];
-        if (before?.revealedCards && before.cardCount === after.cardCount) {
+        // A resync can arrive before React closes an invalidated view.
+        if (before?.viewInvalidated) {
+          after.viewInvalidated = true;
+        } else if (before?.revealedCards) {
+          if (prevPlayer.properties.conceded || next[id].properties.conceded || before.cardCount !== after.cardCount) {
+            after.viewInvalidated = true;
+            continue;
+          }
           after.revealedCards = before.revealedCards;
           after.revealedIsReversed = before.revealedIsReversed;
         }

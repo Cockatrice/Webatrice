@@ -8,10 +8,11 @@ import {
   ServerInfo_CardSchema,
   ServerInfo_PlayerProperties,
   ServerInfo_PlayerPropertiesSchema,
+  ServerInfo_Zone_ZoneType,
 } from '@cockatrice/sockatrice/generated';
 import { cloneWith, mergeSetFields } from '../../common';
 import { GamesState } from './game.interfaces';
-import { pushEventMessage } from './game.reducer.helpers';
+import { clearZoneKnownCards, pushEventMessage } from './game.reducer.helpers';
 import type { LogEntry } from './messageLog';
 
 const pingField = ServerInfo_PlayerPropertiesSchema.field.pingSeconds;
@@ -330,6 +331,15 @@ export const primitiveReducers = {
     // stored protobuf-es message. Merge into a fresh clone, then reassign.
     const next = clone(ServerInfo_PlayerPropertiesSchema, player.properties);
     mergeSetFields(ServerInfo_PlayerPropertiesSchema, next, properties);
+    // Conceding clears this player's zones. On return setupZones() deals
+    // from a fresh library, even if its count matches the previous one.
+    if (next.conceded && !player.properties.conceded) {
+      for (const zone of Object.values(player.zones)) {
+        if (zone.type === ServerInfo_Zone_ZoneType.HiddenZone) {
+          clearZoneKnownCards(zone);
+        }
+      }
+    }
     player.properties = next;
   }) as CaseReducer<GamesState, PayloadAction<{
     gameId: number;
