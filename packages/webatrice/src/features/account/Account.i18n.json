@@ -6,11 +6,11 @@
       "changeAvatar": "Change Avatar"
     },
     "buddies": {
-      "online": "Buddies Online: ?/{total}",
+      "online": "Buddies: {total}",
       "add": "Add to Buddies"
     },
     "ignored": {
-      "online": "Ignored Users Online: ?/{total}",
+      "online": "Ignored Users: {total}",
       "add": "Add to Ignore"
     },
     "details": {

@@ -4,10 +4,13 @@ import { renderWithProviders, connectedState } from '../../__test-utils__';
 import { getPreferencesSnapshot, getSettings, settingsStore } from '../../hooks/useSettings';
 import { shortcuts } from '../../store';
 import { DEFAULT_PLAYMAT_SETTINGS, setPlaymatSettings } from '@app/hooks';
-import { Language, LanguageNative } from '@app/types';
+import { Language, LanguageNative, PREFERENCE_DEFAULTS } from '@app/types';
 import { soundEngine } from '../../services';
 import { incompleteLanguages } from '../../../scripts/incomplete-languages.mjs';
-import { aiLanguages } from '../../../scripts/shipped-locales.mjs';
+import { aiLanguages, shippedLocale } from '../../../scripts/shipped-locales.mjs';
+import english from '../../i18n-default.json';
+import { preferenceKeysOf } from './registry';
+import { settingsSections } from './sections';
 import Settings from './Settings';
 
 const renderSettings = async () => {
@@ -476,4 +479,47 @@ it('restores the playmat preferences and collection from Appearance', async () =
   const appearance = section(/^Settings\.section\.appearance$/);
   await confirmRestore(within(appearance).getAllByRole('button', { name: 'Settings.restoreSection' })[0]);
   expect(getPreferencesSnapshot().playmatSettings).toEqual(DEFAULT_PLAYMAT_SETTINGS);
+});
+
+describe('the warning before a restore', () => {
+  // What a player made themselves, and how each language names it.
+  const PLAYER_MADE = {
+    playmatSettings: { en: 'playmat collection', fr: 'collection de tapis de jeu', de: 'Spielmattensammlung' },
+    zoneBackgrounds: { en: 'zone backgrounds', fr: 'arrière-plans de zones', de: 'Zonenhintergründe' },
+    messageMacros: { en: 'message macros', fr: 'macros de message', de: 'Nachrichtenmakros' },
+    chatHighlightWords: { en: 'alert words', fr: 'mots d\'alerte', de: 'Benachrichtigungswörter' },
+  } as const;
+  const made = Object.keys(PLAYER_MADE) as (keyof typeof PLAYER_MADE)[];
+  const catalogs = { en: english, fr: shippedLocale(process.cwd(), 'fr'), de: shippedLocale(process.cwd(), 'de') };
+  const textOf = (language: keyof typeof catalogs, key: string) =>
+    key.split('.').reduce<unknown>((node, name) => (node as Record<string, unknown>)[name], catalogs[language]) as string;
+
+  const expectNamed = (dialog: HTMLElement, deleted: readonly string[]) => {
+    const key = /Settings\.restoreDefaultsConfirm\.\w*[mM]essage/.exec(dialog.textContent ?? '')![0];
+    for (const language of ['en', 'fr', 'de'] as const) {
+      const named = made.filter((item) => textOf(language, key).includes(PLAYER_MADE[item][language]));
+      expect(named, `${key} in ${language}`).toEqual(deleted);
+    }
+  };
+
+  it('covers every preference that holds a collection', () => {
+    const collections = Object.entries(PREFERENCE_DEFAULTS).filter(([, value]) => typeof value === 'object').map(([key]) => key);
+    expect(made).toEqual(expect.arrayContaining(collections));
+  });
+
+  it.each(settingsSections.filter((s) => preferenceKeysOf(s).length > 0).map((s) => [s.id, s] as const))(
+    'names exactly what restoring %s deletes', async (_id, restored) => {
+      await renderSettings();
+      const block = section(new RegExp(`^${restored.titleKey.replaceAll('.', '\\.')}$`));
+      fireEvent.click(within(block).getByRole('button', { name: 'Settings.restoreSection' }));
+      const keys = preferenceKeysOf(restored);
+      expectNamed(screen.getByRole('dialog'), made.filter((item) => keys.includes(item)));
+    },
+  );
+
+  it('names everything that restoring all sections deletes', async () => {
+    await renderSettings();
+    fireEvent.click(screen.getByRole('button', { name: 'Settings.restoreAll' }));
+    expectNamed(screen.getByRole('dialog'), made);
+  });
 });

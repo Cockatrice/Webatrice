@@ -9,9 +9,9 @@
       "to": "to",
       "rarity": "Rarity",
       "subtype": "Subtype",
-      "subtypePlaceholder": "e.g. Elemental, or \"Human Warrior\" for both",
+      "subtypePlaceholder": "e.g. Elemental or Human Warrior",
       "oracle": "Oracle text contains",
-      "oraclePlaceholder": "e.g. \"draw a card\""
+      "oraclePlaceholder": "e.g. draw a card"
     },
     "color": {
       "W": "White",

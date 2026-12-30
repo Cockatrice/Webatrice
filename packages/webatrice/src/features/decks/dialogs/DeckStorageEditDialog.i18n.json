@@ -13,8 +13,8 @@
     "saveFailed": "Could not save this deck. Please try again.",
     "editorHasChanges": "This deck is open in the deck editor with unsaved changes. Save or discard them there first, then try again.",
     "howItWorks": "Saving uploads the deck again over the same deck on the server.",
-    "changedElsewhere": "This deck changed on the server since it was loaded. The latest version is shown now; check it and save again.",
-    "lastSaveFailed": "The last change saved from storage did not reach the server. Save again to retry, or discard it.",
+    "changedElsewhere": "This deck changed on the server, so this save was cancelled. Check the deck and make your change again if needed.",
+    "lastSaveFailed": "The server did not confirm your last change. Retry, or discard it.",
     "discard": "Discard",
     "retry": "Retry"
   }

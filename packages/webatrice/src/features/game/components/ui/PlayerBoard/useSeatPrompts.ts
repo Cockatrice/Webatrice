@@ -171,7 +171,7 @@ export function useSeatPrompts({
     deckSize: number;
   }) => openCountPrompt({
     title: t('GamePrompt.view.revealTop'),
-    submitLabel: t('GamePrompt.view.action'),
+    submitLabel: t('GamePrompt.view.revealAction'),
     deckSize,
     onSubmit: (n) => zoneCommands.reveal(ZoneName.DECK, toRecipient(targetPlayerId), { top: n }),
   });
