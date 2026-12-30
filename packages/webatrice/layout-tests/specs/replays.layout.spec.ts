@@ -15,7 +15,7 @@ const openMatch = async (page: Page, language: string, width: number) => {
   return { heading, header };
 };
 
-for (const language of ['de', 'en_US', 'es', 'fr', 'it', 'pt_BR']) {
+for (const language of ['de', 'en_US', 'es', 'fr', 'it', 'nl', 'pt_BR']) {
   test(`every button of a replay is within reach at 1280px in ${language}${language === 'de' ? ' @smoke' : ''}`, async ({ page }) => {
     const { heading, header } = await openMatch(page, language, 1280);
     for (const button of await header.getByRole('button').all()) {
@@ -25,6 +25,16 @@ for (const language of ['de', 'en_US', 'es', 'fr', 'it', 'pt_BR']) {
     const rights = await header.getByRole('button').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().right));
     expect(Math.max(...rights)).toBeLessThanOrEqual(box.x + box.width + 1);
     expect(await heading.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+
+    // A server-only game has two fewer actions. They used to squeeze the date row into three lines.
+    const game = page.getByRole('tab', { name: 'Game 2' });
+    await game.press('Enter');
+    await expect(game).toBeFocused();
+    await expect(header.getByRole('button')).toHaveCount(5);
+    const details = heading.locator('xpath=following-sibling::span');
+    await expect(details.locator(':scope > span').first()).toContainText(/\d+:\d{2}/);
+    expect(await details.evaluate((el) => el.scrollWidth <= el.clientWidth
+      && el.scrollHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)))).toBe(true);
   });
 }
 

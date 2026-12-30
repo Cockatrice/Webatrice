@@ -91,11 +91,12 @@ describe('formatCardMoved', () => {
 
   it.each([
     ['hand', 'hand'], ['grave', 'graveyard'], ['sb', 'sideboard'],
+    ['table', 'battlefield'], ['rfg', 'exile'], ['stack', 'stack'], ['constructor', 'custom zone \'constructor\''],
   ])('names the owner when a card leaves another player\'s %s', (startZone, name) => {
     const msg = formatCardMoved(game, 1, create(Event_MoveCardSchema, {
-      cardId: 5, cardName: 'Bolt', startPlayerId: 2, startZone, targetPlayerId: 2, targetZone: 'rfg', newCardId: -1,
+      cardId: 5, cardName: 'Bolt', startPlayerId: 2, startZone, targetPlayerId: 2, targetZone: 'deck', x: -1, newCardId: -1,
     }), { resolvedCardName: 'Bolt' });
-    expect(msg?.text).toBe(`Alice exiles Bolt from Bob's ${name}.`);
+    expect(msg?.text).toBe(`Alice puts Bolt from Bob's ${name} into Bob's library.`);
   });
 
   it('logs hand → stack as "plays" (Cockatrice parity)', () => {
@@ -148,6 +149,35 @@ describe('formatCardMoved', () => {
     expect(msg?.text).toBe('Alice gives Bob control over Bolt.');
   });
 
+  it.each([
+    [1, 'table', 'hand', 'Alice moves Bolt from play to Bob\'s hand.'],
+    [1, 'hand', 'grave', 'Alice puts Bolt from their hand into Bob\'s graveyard.'],
+    [1, 'hand', 'table', 'Alice puts Bolt from their hand onto Bob\'s battlefield.'],
+    [3, 'rfg', 'grave', 'Player 3 puts Bolt from Alice\'s exile into Bob\'s graveyard.'],
+    [3, 'table', 'table', 'Player 3 transfers control of Bolt from Alice to Bob.'],
+    [3, 'stack', 'constructor', 'Player 3 moves Bolt from Alice\'s stack to Bob\'s custom zone \'constructor\'.'],
+  ] as const)('names both ends of a move by player %i from %s to %s', (actor, startZone, targetZone, expected) => {
+    const msg = formatCardMoved(game, actor, create(Event_MoveCardSchema, {
+      cardName: 'Bolt', startPlayerId: 1, startZone, targetPlayerId: 2, targetZone,
+    }), { resolvedCardName: '' });
+    expect(msg?.text).toBe(expected);
+    expect(msg?.segments.filter(segment => segment.kind === 'card')).toEqual([{ kind: 'card', text: 'Bolt' }]);
+  });
+
+  it('does not turn an unnamed card into a preview link when naming another player’s hand', () => {
+    const msg = formatCardMoved(game, 1, create(Event_MoveCardSchema, {
+      cardId: 10, startPlayerId: 1, startZone: 'table', targetPlayerId: 2, targetZone: 'hand',
+    }), { resolvedCardName: '' });
+    expect(msg?.text).toBe('Alice moves a card from play to Bob\'s hand.');
+    expect(msg?.segments.some(segment => segment.kind === 'card')).toBe(false);
+  });
+
+  it.each(['hand', 'rfg'])('still suppresses cross-player moves within %s', zone => {
+    expect(formatCardMoved(game, 1, create(Event_MoveCardSchema, {
+      startPlayerId: 1, startZone: zone, targetPlayerId: 2, targetZone: zone,
+    }), { resolvedCardName: '' })).toBeNull();
+  });
+
   it('returns null for hand-to-hand (sideboard reorder)', () => {
     const msg = formatCardMoved(game, 1, create(Event_MoveCardSchema, {
       cardId: 5, cardName: 'Bolt',
@@ -168,14 +198,14 @@ describe('formatCardMoved', () => {
     expect(msg).toBeNull();
   });
 
-  it('cross-owner table-to-table where actor is target logs as "puts into play from play"', () => {
+  it('names the previous controller when the recipient takes control', () => {
     const msg = formatCardMoved(game, 2, create(Event_MoveCardSchema, {
       cardId: 5, cardName: 'Bolt',
       startPlayerId: 1, startZone: 'table',
       targetPlayerId: 2, targetZone: 'table',
       position: -1, x: 0, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
     }), { resolvedCardName: 'Bolt' });
-    expect(msg?.text).toBe('Bob puts Bolt into play from play.');
+    expect(msg?.text).toBe('Bob takes control of Bolt from Alice.');
   });
 
   it('logs same-owner table → graveyard as "puts ... from play into their graveyard"', () => {
@@ -195,7 +225,7 @@ describe('formatCardMoved', () => {
       targetPlayerId: 2, targetZone: 'hand',
       position: -1, x: 0, y: 0, newCardId: -1, faceDown: false, newCardProviderId: '',
     }), { resolvedCardName: 'Bolt' });
-    expect(msg?.text).toBe('Bob moves Bolt from play to their hand.');
+    expect(msg?.text).toBe('Bob moves Bolt from Alice\'s battlefield to their hand.');
   });
 
   it('falls back to "a card" when neither cardName nor resolvedCardName is set', () => {

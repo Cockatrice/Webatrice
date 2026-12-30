@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { setLeaveGuard } from '@app/services';
@@ -21,7 +21,11 @@ interface UnsavedChangesPromptProps {
 const UnsavedChangesPrompt = ({
   dirty, saving, title, message, keepLabel, discardLabel, onKeep, onDiscard,
 }: UnsavedChangesPromptProps) => {
-  const [leaving, setLeaving] = useState<{ go: () => void; stay?: () => void } | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const pending = useRef<{ go: () => void; stay?: () => void } | null>(null);
+
+  // A removal can take the form away before the prompt even renders. Cancel the unanswered request.
+  useLayoutEffect(() => () => pending.current?.stay?.(), []);
 
   // What a running save will leave behind isn't known yet: an edit undone meanwhile would come back. So wait for it.
   const settled = !dirty && !saving;
@@ -29,31 +33,36 @@ const UnsavedChangesPrompt = ({
   useLayoutEffect(() => setLeaveGuard((go, stay, afterSaving) => {
     if (settled) {
       go();
-    } else if (!leaving || !afterSaving) {
-      leaving?.stay?.();
-      setLeaving({ go, stay });
+    } else if (!pending.current || !afterSaving) {
+      pending.current?.stay?.();
+      pending.current = { go, stay };
+      setLeaving(true);
     }
   }));
 
+  const closePrompt = () => {
+    const request = pending.current;
+    pending.current = null;
+    setLeaving(false);
+    return request;
+  };
+
   useEffect(() => {
     if (leaving && settled) {
-      setLeaving(null);
-      leaving.go();
+      closePrompt()?.go();
     }
   }, [leaving, settled]);
 
   // Both answers close the prompt first, so that focus is back in the window before they move it.
   const keep = () => {
-    flushSync(() => setLeaving(null));
-    leaving?.stay?.();
+    flushSync(closePrompt)?.stay?.();
     onKeep();
   };
   const discard = () => {
     flushSync(() => {
-      setLeaving(null);
       onDiscard();
-    });
-    leaving?.go();
+      return closePrompt();
+    })?.go();
   };
 
   return leaving && dirty && !saving ? (

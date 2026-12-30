@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import type { GameMessage } from '@cockatrice/datatrice';
 
 import { renderWithProviders } from '../../__test-utils__';
@@ -59,6 +59,29 @@ describe('GameLogRows render stability', () => {
     expect(renderSender).toHaveBeenCalledTimes(3);
     expect(screen.getByText('second').closest('div')).toHaveClass('bg-transparent');
     expect(screen.getByText('first').closest('div')).toHaveClass('bg-black/15');
+  });
+
+  it('shows both owners without offering a preview of a hidden card', () => {
+    const onCardHover = vi.fn();
+    const onCardBigPreview = vi.fn();
+    const message: GameMessage = {
+      kind: 'event', playerId: 3, timeReceived: 0, message: 'obsolete fallback',
+      descriptor: { kind: 'cardMoved', params: {
+        actor: { id: 3, name: 'Carol' }, sourceOwner: { id: 1, name: 'Alice' }, targetOwner: { id: 2, name: 'Bob' },
+        startZone: 'deck', targetZone: 'grave', cardName: '', faceDown: true,
+        position: 0, targetPosition: -1, sourceCount: 5, targetCount: 1,
+      } },
+    };
+    renderWithProviders(
+      <GameLogRows messages={[message]} players={undefined} stampGameTime={false}
+        onCardHover={onCardHover} onCardBigPreview={onCardBigPreview} />,
+    );
+    const hidden = screen.getByText(/the top card/);
+    expect(hidden.closest('div')).toHaveTextContent('Carol puts the top card of Alice\'s library into Bob\'s graveyard face down.');
+    fireEvent.mouseEnter(hidden);
+    fireEvent.mouseDown(hidden, { button: 1 });
+    expect(onCardHover).not.toHaveBeenCalled();
+    expect(onCardBigPreview).not.toHaveBeenCalled();
   });
 
   it('keeps translated row contents subscribed to language changes', async () => {

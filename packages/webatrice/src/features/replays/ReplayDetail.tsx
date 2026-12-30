@@ -204,7 +204,7 @@ function ReplayDetail({ library, preview }: ReplayDetailProps) {
       aria-label={t('Replays.detail.label')}
     >
       <div className="flex flex-wrap items-start gap-3">
-        <div className="flex min-w-[8rem] flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 basis-96 flex-col gap-1">
           <h2 className="truncate font-display text-[19px] font-semibold text-text-primary">{selected.name}</h2>
           <span className="flex flex-wrap items-center gap-x-2 text-[12px] tabular-nums text-text-muted">
             {meta.filter((part): part is string => part != null).map((part, index) => (

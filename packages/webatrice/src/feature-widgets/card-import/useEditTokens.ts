@@ -13,7 +13,7 @@ import {
 import { toCardDataError, type CardDataError } from './cardDataError';
 import { applyTokenData, createCustomToken, type TokenData } from './customTokens';
 
-export type AddTokenOutcome = 'added' | 'conflict' | 'cancelled';
+export type AddTokenOutcome = 'added' | 'conflict' | 'cancelled' | 'failed';
 type TokenEditError = CardDataError | { key: 'propertyText' | 'stale'; detail?: never };
 
 export interface EditTokens {
@@ -71,28 +71,29 @@ export function useEditTokens(): EditTokens {
     };
   }, []);
 
-  const persist = useCallback(async (changed: Token[], removed: string[], mode: 'add' | { original: Token }) => {
+  const persist = useCallback(async (
+    changed: Token[], removed: string[], mode: 'add' | { original: Token },
+  ): Promise<'saved' | 'conflict' | 'failed'> => {
     // An edit and a removal can overlap. Export must wait for both.
     setPendingWrites(count => count + 1);
     setError(null);
+    let saved: Token[];
     try {
-      const saved = await cardDatabaseService.saveCustomTokens(changed, removed, mode);
-      setTokens([...saved].sort(byName));
-      if (removed.length) {
-        setSelectedName(name => name && removed.includes(name) ? null : name);
-      }
+      saved = await cardDatabaseService.saveCustomTokens(changed, removed, mode);
     } catch (e) {
-      if (e instanceof StaleTokenError) {
-        setError({ key: 'stale' });
-      } else if (mode !== 'add' || !(e instanceof TokenNameConflictError)) {
-        setError(toCardDataError('save', e));
+      if (mode === 'add' && e instanceof TokenNameConflictError) {
+        return 'conflict';
       }
-      if (mode === 'add') {
-        throw e;
-      }
+      setError(e instanceof StaleTokenError ? { key: 'stale' } : toCardDataError('save', e));
+      return 'failed';
     } finally {
       setPendingWrites(count => count - 1);
     }
+    setTokens([...saved].sort(byName));
+    if (removed.length) {
+      setSelectedName(name => name && removed.includes(name) ? null : name);
+    }
+    return 'saved';
   }, []);
 
   const selected = useMemo(
@@ -106,19 +107,21 @@ export function useEditTokens(): EditTokens {
     }
     const name = rawName.trim();
     const local = tokens.some((token) => token.name.value.toLowerCase() === name.toLowerCase());
-    if (local || await cardDatabaseService.isNameTaken(name)) {
-      return 'conflict';
+    setError(null);
+    try {
+      if (local || await cardDatabaseService.isNameTaken(name)) {
+        return 'conflict';
+      }
+    } catch (e) {
+      setError(toCardDataError('load', e));
+      return 'failed';
     }
     if (!await confirm()) {
       return 'cancelled';
     }
-    try {
-      await persist([createCustomToken(name)], [], 'add');
-    } catch (e) {
-      if (e instanceof TokenNameConflictError) {
-        return 'conflict';
-      }
-      throw e;
+    const outcome = await persist([createCustomToken(name)], [], 'add');
+    if (outcome !== 'saved') {
+      return outcome;
     }
     if (await confirm()) {
       setSelectedName(name);

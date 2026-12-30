@@ -139,14 +139,63 @@ describe('translated game-log descriptors', () => {
     ['hand', 'from their hand', 'from Bob\'s hand'],
     ['grave', 'from their graveyard', 'from Bob\'s graveyard'],
     ['sb', 'from sideboard', 'from Bob\'s sideboard'],
+    ['table', 'from play', 'from Bob\'s battlefield'],
+    ['rfg', 'from exile', 'from Bob\'s exile'],
+    ['stack', 'from the stack', 'from Bob\'s stack'],
+    ['constructor', 'from custom zone \'constructor\'', 'from Bob\'s custom zone \'constructor\''],
   ])('says whose %s a card came from', async (startZone, own, others) => {
     const instance = await translator();
     const from = (sourceOwner: typeof actor) => formatLogDescriptor({ kind: 'cardMoved', params: {
-      ...card, sourceOwner, targetOwner: sourceOwner, startZone, targetZone: 'rfg',
-      position: 0, targetPosition: 0, sourceCount: 2, targetCount: 1, faceDown: false,
+      ...card, sourceOwner, targetOwner: sourceOwner, startZone, targetZone: 'deck',
+      position: 0, targetPosition: -1, sourceCount: 2, targetCount: 1, faceDown: false,
     } }, instance.t).text;
-    expect(from(actor)).toBe(`Alice exiles Bolt ${own}.`);
-    expect(from(other)).toBe(`Alice exiles Bolt ${others}.`);
+    expect(from(actor)).toBe(`Alice puts Bolt ${own} into their library.`);
+    expect(from(other)).toBe(`Alice puts Bolt ${others} into Bob's library.`);
+  });
+
+  const judge = { id: 3, name: 'Carol' };
+  it.each([
+    [actor, 'table', 'table', 'Alice gives Bob control over Bolt.'],
+    [other, 'table', 'table', 'Bob takes control of Bolt from Alice.'],
+    [judge, 'table', 'table', 'Carol transfers control of Bolt from Alice to Bob.'],
+    [actor, 'table', 'hand', 'Alice moves Bolt from play to Bob\'s hand.'],
+    [other, 'table', 'hand', 'Bob moves Bolt from Alice\'s battlefield to their hand.'],
+    [judge, 'rfg', 'grave', 'Carol puts Bolt from Alice\'s exile into Bob\'s graveyard.'],
+    [actor, 'hand', 'table', 'Alice puts Bolt from their hand onto Bob\'s battlefield.'],
+    [actor, 'hand', 'rfg', 'Alice moves Bolt from their hand to Bob\'s exile.'],
+    [actor, 'hand', 'stack', 'Alice puts Bolt from their hand onto Bob\'s stack.'],
+    [actor, 'hand', 'sb', 'Alice moves Bolt from their hand to Bob\'s sideboard.'],
+    [judge, 'stack', 'constructor', 'Carol moves Bolt from Alice\'s stack to Bob\'s custom zone \'constructor\'.'],
+  ] as const)('describes a move by %j from %s to %s', async (who, startZone, targetZone, expected) => {
+    const instance = await translator();
+    const result = formatLogDescriptor({ kind: 'cardMoved', params: {
+      ...card, actor: who, sourceOwner: actor, targetOwner: other, startZone, targetZone,
+      position: -1, targetPosition: -1, sourceCount: 2, targetCount: 1, faceDown: false,
+    } }, instance.t);
+    expect(result.text).toBe(expected);
+    expect(result.segments.filter(segment => segment.kind === 'card')).toEqual([{ kind: 'card', text: 'Bolt' }]);
+  });
+
+  it('keeps the face-down status when a player takes control of an unknown card', async () => {
+    const instance = await translator();
+    const result = formatLogDescriptor({ kind: 'cardMoved', params: {
+      actor: other, cardName: '', sourceOwner: actor, targetOwner: other, startZone: 'table', targetZone: 'table',
+      position: -1, targetPosition: 0, sourceCount: 0, targetCount: 1, faceDown: true,
+    } }, instance.t);
+    expect(result.text).toBe('Bob takes control of a card (face down) from Alice.');
+    expect(result.segments.some(segment => segment.kind === 'card')).toBe(false);
+  });
+
+  it.each([
+    [-1, 'into'], [0, 'on top of'], [2, 'into'], [4, 'onto the bottom of'],
+  ] as const)('preserves position %i in another player’s library', async (targetPosition, preposition) => {
+    const instance = await translator();
+    const result = formatLogDescriptor({ kind: 'cardMoved', params: {
+      ...card, sourceOwner: actor, targetOwner: other, startZone: 'hand', targetZone: 'deck',
+      position: -1, targetPosition, sourceCount: 2, targetCount: 5, faceDown: false,
+    } }, instance.t);
+    const position = targetPosition === 2 ? ' 3 cards from the top' : '';
+    expect(result.text).toBe(`Alice puts Bolt from their hand ${preposition} Bob's library${position}.`);
   });
 
   it.each(['constructor', 'toString', '__proto__'])('shows a counter or zone called %s by that name', async (name) => {

@@ -29,8 +29,6 @@ export function createLogContext(t: TFunction) {
   };
   const zoneLabelReveal = (zone: string, owner: boolean) => zoneLabel(zone, owner ? 'own' : 'other');
   const zoneLabelBare = (zone: string) => zoneLabel(zone, 'bare');
-  // The zones whose line says whose they are. The library has its own texts, for its top and bottom.
-  const ownedSources = ['hand', 'graveyard', 'sideboard'];
   const counterKeys: Record<string, string> = {
     life: 'life', w: 'white', u: 'blue', b: 'black', r: 'red', g: 'green', x: 'colorless', storm: 'other',
   };
@@ -50,9 +48,8 @@ export function createLogContext(t: TFunction) {
       }
       return { from: t(`GameLog.source.library.${position}.${ownership}`, { owner }) };
     }
-    const key = lookUp(zones, data.startZone);
-    const source = key && ownedSources.includes(key) ? `${key}.${ownership}` : key;
-    return { from: source ? t(`GameLog.source.${source}`, { owner }) : t('GameLog.source.custom', { zone: data.startZone }) };
+    const key = lookUp(zones, data.startZone) ?? 'custom';
+    return { from: t(`GameLog.source.${key}.${ownership}`, { owner, zone: data.startZone }) };
   };
   return {
     playerName, c, zoneLabelReveal, zoneLabelBare, displayCounterName, fromContext,

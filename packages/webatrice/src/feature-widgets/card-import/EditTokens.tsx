@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type SubmitEvent } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 
 import { Button, InputField, SelectField } from '@app/components';
 import { useGridRows } from '@app/hooks';
-import { askBeforeLeaving, type Token } from '@app/services';
+import { askBeforeLeaving, deferLeaving, type Token } from '@app/services';
 
 import {
   buildAddTokenSchema,
@@ -159,17 +159,22 @@ const EditTokens = () => {
     onActivate: select,
   });
 
-  const add = handleSubmit(async ({ name }) => {
-    const confirm = () => new Promise<boolean>((resolve) => {
-      askBeforeLeaving(() => resolve(true), () => resolve(false));
-    });
-    const outcome = await editor.addToken(name, confirm);
-    if (outcome === 'conflict') {
-      setError('name', { type: 'server', message: t('EditTokens.validation.conflict') });
-    } else if (outcome === 'added') {
-      reset({ name: '' });
-    }
-  });
+  // A name check or write can outlive this editor. Don't ask a different form for permission.
+  const cancelAdd = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => () => cancelAdd.current?.(), []);
+
+  const add = (event: SubmitEvent<HTMLFormElement>) => {
+    const request = deferLeaving();
+    cancelAdd.current = request.cancel;
+    return handleSubmit(async ({ name }) => {
+      const outcome = await editor.addToken(name, request.confirm);
+      if (outcome === 'conflict') {
+        setError('name', { type: 'server', message: t('EditTokens.validation.conflict') });
+      } else if (outcome === 'added') {
+        reset({ name: '' });
+      }
+    })(event);
+  };
 
   return (
     <div className="cardDatabase-tokens">

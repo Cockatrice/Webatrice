@@ -1527,7 +1527,7 @@
   },
   "GameLog.cardMoved.control": {
     "english": "{actor} gives {target} control over {card}.",
-    "text": "{actor} übergibt {card} an {target}."
+    "text": "{actor} übergibt die Kontrolle über {card} an {target}."
   },
   "GameLog.cardMoved.play": {
     "english": "{actor} puts {card} into play{from}{faceDown}.",
@@ -1576,6 +1576,62 @@
   "GameLog.cardMoved.custom": {
     "english": "{actor} moves {card}{from} to custom zone ''{targetZone}''.",
     "text": "{actor} legt {card}{from} in die Zone „{targetZone}“."
+  },
+  "GameLog.cardMoved.takeControl": {
+    "english": "{actor} takes control of {card}{status} from {source}.",
+    "text": "{actor} übernimmt die Kontrolle über {card}{status} von {source}."
+  },
+  "GameLog.cardMoved.transferControl": {
+    "english": "{actor} transfers control of {card}{status} from {source} to {target}.",
+    "text": "{actor} überträgt die Kontrolle über {card}{status} von {source} auf {target}."
+  },
+  "GameLog.cardMoved.otherPlay": {
+    "english": "{actor} puts {card}{from} onto {target}''s battlefield{faceDown}.",
+    "text": "{actor} legt {card}{from}{faceDown} auf das Spielfeld von {target}."
+  },
+  "GameLog.cardMoved.otherGrave": {
+    "english": "{actor} puts {card}{from} into {target}''s graveyard{faceDown}.",
+    "text": "{actor} legt {card}{from}{faceDown} auf den Friedhof von {target}."
+  },
+  "GameLog.cardMoved.otherExile": {
+    "english": "{actor} moves {card}{from} to {target}''s exile{faceDown}.",
+    "text": "{actor} schickt {card}{from}{faceDown} ins Exil von {target}."
+  },
+  "GameLog.cardMoved.otherHand": {
+    "english": "{actor} moves {card}{from} to {target}''s hand.",
+    "text": "{actor} bringt {card}{from} auf die Hand von {target}."
+  },
+  "GameLog.cardMoved.otherSideboard": {
+    "english": "{actor} moves {card}{from} to {target}''s sideboard.",
+    "text": "{actor} legt {card}{from} ins Sideboard von {target}."
+  },
+  "GameLog.cardMoved.otherStack": {
+    "english": "{actor} puts {card}{from} onto {target}''s stack{faceDown}.",
+    "text": "{actor} legt {card}{from}{faceDown} auf den Stapel von {target}."
+  },
+  "GameLog.cardMoved.otherLibrary": {
+    "english": "{actor} puts {card}{from} into {target}''s library.",
+    "text": "{actor} legt {card}{from} in die Bibliothek von {target}."
+  },
+  "GameLog.cardMoved.otherBottom": {
+    "english": "{actor} puts {card}{from} onto the bottom of {target}''s library.",
+    "text": "{actor} legt {card}{from} unter die Bibliothek von {target}."
+  },
+  "GameLog.cardMoved.otherTop": {
+    "english": "{actor} puts {card}{from} on top of {target}''s library.",
+    "text": "{actor} legt {card}{from} oben auf die Bibliothek von {target}."
+  },
+  "GameLog.cardMoved.otherPosition": {
+    "english": "{actor} puts {card}{from} into {target}''s library {position} cards from the top.",
+    "text": "{actor} legt {card}{from} an {position}. Stelle von oben in die Bibliothek von {target}."
+  },
+  "GameLog.cardMoved.otherCustom": {
+    "english": "{actor} moves {card}{from} to {target}''s custom zone ''{targetZone}''{faceDown}.",
+    "text": "{actor} legt {card}{from}{faceDown} in die Zone „{targetZone}“ von {target}."
+  },
+  "GameLog.cardMoved.faceDownStatus": {
+    "english": " (face down)",
+    "text": " (verdeckt)"
   },
   "GameLog.cardFlipped.down": {
     "english": "{actor} turns {card} face-down.",
@@ -2005,13 +2061,21 @@
     "english": "player disconnected from server",
     "text": "Verbindung zum Server getrennt"
   },
-  "GameLog.source.custom": {
+  "GameLog.source.custom.own": {
     "english": " from custom zone ''{zone}''",
     "text": " aus der Zone „{zone}“"
   },
-  "GameLog.source.battlefield": {
+  "GameLog.source.custom.other": {
+    "english": " from {owner}''s custom zone ''{zone}''",
+    "text": " aus der Zone „{zone}“ von {owner}"
+  },
+  "GameLog.source.battlefield.own": {
     "english": " from play",
     "text": " vom Spielfeld"
+  },
+  "GameLog.source.battlefield.other": {
+    "english": " from {owner}''s battlefield",
+    "text": " vom Spielfeld von {owner}"
   },
   "GameLog.source.graveyard.own": {
     "english": " from their graveyard",
@@ -2021,9 +2085,13 @@
     "english": " from {owner}''s graveyard",
     "text": " aus dem Friedhof von {owner}"
   },
-  "GameLog.source.exile": {
+  "GameLog.source.exile.own": {
     "english": " from exile",
     "text": " aus dem Exil"
+  },
+  "GameLog.source.exile.other": {
+    "english": " from {owner}''s exile",
+    "text": " aus dem Exil von {owner}"
   },
   "GameLog.source.hand.own": {
     "english": " from their hand",
@@ -2041,9 +2109,13 @@
     "english": " from {owner}''s sideboard",
     "text": " aus dem Sideboard von {owner}"
   },
-  "GameLog.source.stack": {
+  "GameLog.source.stack.own": {
     "english": " from the stack",
     "text": " vom Stapel"
+  },
+  "GameLog.source.stack.other": {
+    "english": " from {owner}''s stack",
+    "text": " vom Stapel von {owner}"
   },
   "GameLog.source.library.top.own": {
     "english": " from the top of their library",
