@@ -240,14 +240,15 @@ describe('seat prompts', () => {
     }
   });
 
-  it('names the button after what it does: view for you, reveal to another player', () => {
-    renderSeats();
+  it('names the button after what it does: view for you, reveal to another player', async () => {
+    const game = renderSeats();
     for (const [name, button] of [['view top cards', 'View'], ['reveal top cards to a player', 'Reveal']]) {
       CASES[name].open();
       const dialog = promptDialog(CASES[name].dialog);
       expect(within(dialog).getByRole('button', { name: button })).toBeInTheDocument();
       fireEvent.click(within(dialog).getByRole('button', { name: 'Common.action.cancel' }));
     }
+    await expectNoCommands(game);
   });
 
   it('sends exactly these commands for a valid answer', () => {
