@@ -78,6 +78,26 @@ describe('writeCockatriceXml', () => {
     expect(field.querySelector('i')?.getAttribute('label')).toBe('A\nB\tC');
   });
 
+  it('keeps the inherited default namespace of v4 fields and respects a nested namespace reset', () => {
+    const { cards } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4" xmlns="urn:cards"><cards><card>
+        <name>Example</name><text>A <b xmlns="">spell</b></text>
+        <prop><type>Instant</type><custom xmlns=""><i>extra</i></custom></prop>
+      </card></cards></cockatrice_carddatabase>
+    `);
+    const xml = writeCockatriceXml({ cards });
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const text = doc.getElementsByTagNameNS('urn:cards', 'text')[0];
+    expect(text.getElementsByTagNameNS(null, 'b')[0].textContent).toBe('spell');
+    const block = doc.getElementsByTagNameNS('urn:cards', 'prop')[0];
+    expect(block.getElementsByTagNameNS('urn:cards', 'type')[0].textContent).toBe('Instant');
+    const custom = block.getElementsByTagNameNS(null, 'custom')[0];
+    expect(custom.getElementsByTagNameNS(null, 'i')[0].textContent).toBe('extra');
+    const [read] = cockatriceXmlParser.parseSource(xml).cards;
+    expect(read.text?.value).toBe('A spell');
+    expect(xmlText(read.prop?.value.type)).toBe('Instant');
+  });
+
   it('keeps the namespaces of property elements and attributes declared on an ancestor', () => {
     const { cards } = cockatriceXmlParser.parseSource(`
       <cockatrice_carddatabase version="4" xmlns:x="urn:test" xmlns:y="urn:attr"><cards><card>

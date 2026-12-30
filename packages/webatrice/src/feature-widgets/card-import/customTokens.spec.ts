@@ -96,6 +96,32 @@ describe('customTokens', () => {
     expect(readTokenData(edited)).toEqual({ color: 'c', pt: '', annotation: 'Flying' });
   });
 
+  it('reads prefixed v4 fields by local name and keeps their bindings when editing P/T', () => {
+    const { tokens: [token] } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4" xmlns:x="urn:test"><cards><card>
+        <name>Spirit</name><text>Old</text><x:text>A <b>B</b></x:text>
+        <prop><colors>G</colors></prop><x:prop><pt>1/1</pt></x:prop>
+        <set>TK</set><token>1</token>
+      </card></cards></cockatrice_carddatabase>
+    `);
+    const current = readTokenData(token);
+    expect(current).toEqual({ color: 'c', pt: '1/1', annotation: 'A B' });
+    const next = { ...current, pt: '2/2' };
+    const xml = writeCockatriceXml({ cards: [applyTokenData(token, next)] });
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    expect(doc.querySelector('parsererror')).toBeNull();
+    expect(doc.getElementsByTagNameNS(null, 'text')[0].textContent).toBe('Old');
+    expect(doc.getElementsByTagNameNS(null, 'prop')[0].querySelector('colors')?.textContent).toBe('G');
+    const text = doc.getElementsByTagNameNS('urn:test', 'text')[0];
+    expect(text.prefix).toBe('x');
+    expect(text.firstChild?.textContent).toBe('A ');
+    expect(text.querySelector('b')?.textContent).toBe('B');
+    const block = doc.getElementsByTagNameNS('urn:test', 'prop')[0];
+    expect(block.prefix).toBe('x');
+    expect(block.querySelector('pt')?.textContent).toBe('2/2');
+    expect(readTokenData(cockatriceXmlParser.parseSource(xml).tokens[0])).toEqual(next);
+  });
+
   it('clears the effective v4 values without reviving an earlier sibling or its markup on export', () => {
     const { tokens: [token] } = cockatriceXmlParser.parseSource(`
       <cockatrice_carddatabase version="4"><cards><card>

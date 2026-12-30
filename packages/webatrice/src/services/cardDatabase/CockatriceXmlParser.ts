@@ -18,6 +18,21 @@ export function xmlText(node: XmlSiblings<XmlNode<unknown>> | undefined): string
   return !Array.isArray(node) && typeof node?.value === 'string' ? node.value : undefined;
 }
 
+function serializeFieldContents(child: Element, defaultNamespace: string | null): string {
+  const serializer = new XMLSerializer();
+  if (!defaultNamespace) {
+    return Array.from(child.childNodes, part => serializer.serializeToString(part)).join('');
+  }
+  // Standalone serialization drops xmlns="" on descendants that reset the field's default namespace.
+  // Supply that context on a wrapper whose only attribute is the default namespace declaration.
+  const wrapper = child.ownerDocument.createElementNS(defaultNamespace, 'field');
+  for (const part of child.childNodes) {
+    wrapper.appendChild(part.cloneNode(true));
+  }
+  const xml = serializer.serializeToString(wrapper);
+  return xml.slice(xml.indexOf('">') + 2, -'</field>'.length);
+}
+
 // Keep only the extra source data needed to export the field alongside its desktop value.
 function retainV4Field(child: Element, node: ParsedNode, previous: XmlFields[string], textField: boolean) {
   if (previous && !Array.isArray(previous)) {
@@ -27,10 +42,10 @@ function retainV4Field(child: Element, node: ParsedNode, previous: XmlFields[str
     earlier.push(previous);
     node.$previous = earlier;
   }
+  const defaultNamespace = child.prefix ? child.lookupNamespaceURI(null) : child.namespaceURI;
   if (textField && child.children.length && typeof node.value === 'string') {
-    // Serialize only parsed DOM nodes. XML normalizes literal carriage returns on the next read.
-    const serializer = new XMLSerializer();
-    const innerXml = Array.from(child.childNodes, part => serializer.serializeToString(part)).join('').replace(/\r/g, '&#13;');
+    // XML normalizes literal carriage returns on the next read.
+    const innerXml = serializeFieldContents(child, defaultNamespace).replace(/\r/g, '&#13;');
     node.$markup = { text: node.value, innerXml };
   }
   if (typeof node.value === 'object' && Object.keys(node.value).length !== child.children.length) {
@@ -40,6 +55,9 @@ function retainV4Field(child: Element, node: ParsedNode, previous: XmlFields[str
   if (child.prefix) {
     node.$qualifiedName = child.tagName;
     node[`xmlns:${child.prefix}`] = child.namespaceURI;
+  }
+  if (defaultNamespace) {
+    node.xmlns = defaultNamespace;
   }
   for (const attr of child.attributes) {
     if (attr.prefix && attr.prefix !== 'xmlns' && attr.prefix !== 'xml') {
@@ -202,8 +220,8 @@ class CockatriceXmlParser {
     return Array.from(dom.children).reduce<XmlFields>((attributes, child) => {
       // CockatriceXml4Parser reads rules and each direct property with IncludeChildElements.
       // Grouping child elements first would lose the text between them.
-      const propertyBlock = scope === 'v4-card' && child.tagName === 'prop';
-      const textField = scope === 'v4-prop' || (scope === 'v4-card' && child.tagName === 'text');
+      const propertyBlock = scope === 'v4-card' && child.localName === 'prop';
+      const textField = scope === 'v4-prop' || (scope === 'v4-card' && child.localName === 'text');
       const value = !textField && child.children.length
         ? this.parseElement(child, propertyBlock ? 'v4-prop' : 'generic')
         : child.textContent ?? '';
