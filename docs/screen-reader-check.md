@@ -1,6 +1,6 @@
 # Screen reader check
 
-This check finds out whether someone using a screen reader can sign in to Webatrice, play a turn and always know where they are. It takes about 10 minutes, plus setup. You don't need to know Magic or the code.
+This check finds out whether someone using a screen reader can sign in to Webatrice, play a turn and always know where they are. It takes about 10 minutes plus setup if you use a screen reader every day, or 15 to 20 if it's your first time. You don't need to know Magic or the code.
 
 Our automated tests confirm that each control has a name and that messages are marked to be read out. They can't tell us what a person hears, or whether it makes sense. Nobody has checked that yet ([#112](https://github.com/Cockatrice/Webatrice/issues/112)).
 
@@ -19,6 +19,7 @@ The steps use NVDA on Windows with Firefox, Chrome or Edge. [On a Mac](#on-a-mac
 - **Tab** and **Shift+Tab** move between controls. **H** jumps to the next heading and **B** to the next button.
 - **NVDA+Tab** repeats where you are. **NVDA+T** reads the page title.
 - **NVDA+Space** switches between reading the page and using a control. If H or B types a letter, or the arrow keys read text when they should move between cards, press it once.
+- **NVDA+F2** passes the next key to Webatrice. Use it if NVDA takes one of the game's shortcuts, and tell us which one.
 - **NVDA+Q** quits.
 
 If you can see the screen, open the NVDA menu with **NVDA+N** and choose Tools, then Speech viewer. It shows everything NVDA says. Then turn away from the Webatrice window or switch off the monitor for the check itself. It's easy to miss a problem when you can see the answer.
@@ -27,14 +28,14 @@ If you can see the screen, open the NVDA menu with **NVDA+N** and choose Tools, 
 
 Use only the keyboard. After each step, ask whether you know where you are and what just happened. NVDA may word things a little differently from the quotes. What matters is that you hear the same information.
 
-If you get stuck, note the step, use the mouse to get past it and carry on.
+If you get stuck, note the step and what you heard. Try your usual way around it, or ask someone to help. If you can't go on, mark the remaining steps "not tested" and send us what you have. Stopping early is a useful result too.
 
 ### 1. Sign in
 
 1. Press H on the sign-in page. **Listen for** the heading "Play Magic online, free, with anyone."
-2. Tab to the username field, then the password field. **Listen for** "Username" and "Password".
-3. Type your username and a wrong password, then press Enter. **Listen for** "Incorrect username or password", without having to look for it.
-4. Type the right password and press Enter. **Listen for** anything that tells you it worked. Then press NVDA+T, which should read "Lobby · Webatrice".
+2. Tab to "Username" and type your username. Tab to "Password". **Listen for** the name of each field.
+3. Type a wrong password and press Enter. **Listen for** "Incorrect username or password", without having to look for it.
+4. Go back to "Password" if you aren't there. Press Ctrl+A, type the right password and press Enter. **Listen for** anything that tells you it worked. Then press NVDA+T, which should read "Lobby · Webatrice".
 
 ### 2. Open a room and create a game
 
@@ -84,12 +85,12 @@ Browser and version:
 Webatrice version (at the bottom of the sign-in page):
 How often I use a screen reader: daily / sometimes / first time
 
-1. Sign in:                 fine / problem
-2. Room and create a game:  fine / problem
-3. Load a deck and start:   fine / problem
-4. Take a turn:             fine / problem
-5. Windows:                 fine / problem
-6. Chat and leave:          fine / problem
+1. Sign in:                 fine / problem / not tested
+2. Room and create a game:  fine / problem / not tested
+3. Load a deck and start:   fine / problem / not tested
+4. Take a turn:             fine / problem / not tested
+5. Windows:                 fine / problem / not tested
+6. Chat and leave:          fine / problem / not tested
 
 For each problem: the step, what I heard, and what I needed to hear.
 
@@ -103,7 +104,8 @@ If you have more time, play a few turns against someone else. Hearing what an op
 
 VoiceOver is built in. Use Safari, and press Cmd+F5 to turn VoiceOver on and off. On some keyboards you also need to hold fn. The steps are the same, with these differences:
 
-- The VoiceOver keys are Ctrl+Option, written VO here. **VO+Cmd+H** jumps to the next heading, **VO+Cmd+J** to the next control and **VO+F3** repeats where you are.
+- The VoiceOver keys are Ctrl+Option, written VO here. **VO+Cmd+H** jumps to the next heading and **VO+Cmd+J** to the next control.
+- Where the steps say NVDA+Tab, press **VO+F4** to hear what has keyboard focus. Where they say NVDA+T, press **VO+F2** to hear about the current window.
 - In Safari, Tab skips buttons and links. To include them, turn on "Press Tab to highlight each item on a webpage" in Safari's settings, under Advanced.
 - Use Ctrl, not Cmd, for the game's own keys, such as Ctrl+D. In text fields, select everything with Cmd+A.
 - The function keys need fn on most Mac keyboards, so F6 is fn+F6.
