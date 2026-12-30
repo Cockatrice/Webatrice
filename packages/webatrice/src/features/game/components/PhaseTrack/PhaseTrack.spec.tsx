@@ -61,7 +61,7 @@ describe('PhaseTrack', () => {
     const main = within(track).getByRole('button', { name: 'Main 1' });
     expect(main).toHaveAttribute('aria-disabled', 'true');
     expect(main).not.toBeDisabled();
-    expect(main).toHaveAttribute('title', 'PhaseTrack.activePlayerOnly');
+    expect(main).toHaveAttribute('title', 'Main 1\nPhaseTrack.activePlayerOnly');
     main.focus();
     await user.keyboard('{Enter}');
     await user.dblClick(within(track).getByRole('button', { name: 'Untap' }));

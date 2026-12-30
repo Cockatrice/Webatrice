@@ -91,3 +91,28 @@ for (const as of SEATS) {
     });
   }
 }
+
+test('the phase row fits, keeps keyboard labels and expands again without losing focus', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openHarness(page);
+  const phases = page.getByRole('navigation', { name: 'Turn phases' });
+  const end = phases.getByRole('button', { name: 'End', exact: true });
+  await expect(end).toBeInViewport({ ratio: 1 });
+  await phases.getByRole('button', { name: 'Main 2' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(end).toBeFocused();
+  await expect(end.getByText('End')).toBeInViewport();
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await settle(page);
+  const tray = page.getByTestId('board-tray');
+  for (const name of ['Library', 'Graveyard', 'Exile', 'Sideboard']) {
+    const label = tray.getByText(name, { exact: true });
+    expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth), name).toBe(true);
+  }
+
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect(phases.getByText('Start Combat')).toBeVisible();
+  await expect(end).toBeFocused();
+  await expect(end).toBeInViewport({ ratio: 1 });
+});

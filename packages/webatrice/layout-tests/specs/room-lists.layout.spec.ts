@@ -75,4 +75,20 @@ test('room users stay a named, bounded list with working section controls', { ta
   await expect(list.getByRole('link', { name: 'person99', exact: true })).toBeVisible();
 });
 
-
+test('active room filters show their full labels and keep their remove buttons in reach', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole('button', { name: 'More filters' }).click();
+  const panel = page.getByRole('dialog', { name: 'More filters' });
+  for (const name of ['Hide games by ignored users', 'Hide buddies-only games', 'Hide open-decklist games']) {
+    await panel.getByRole('checkbox', { name }).check();
+  }
+  await page.keyboard.press('Escape');
+  const label = page.getByText('Hide games by ignored users', { exact: true });
+  expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const remove = page.getByRole('button', { name: 'Remove filter: Hide games by ignored users' });
+  await expect(remove).toBeInViewport({ ratio: 1 });
+  await remove.press('Enter');
+  await expect(label).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear all' }).click();
+  await expect(page.getByRole('button', { name: /^Remove filter/ })).toHaveCount(0);
+});

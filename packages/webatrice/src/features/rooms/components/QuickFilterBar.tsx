@@ -330,18 +330,18 @@ export default function QuickFilterBar({ roomFilters, gametypeMap, passwordInBar
           />
         </span>
         {(chips.length > 0 || isActive) && <Divider vertical className="h-4" />}
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+        <div className="-m-1 flex max-h-36 min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-y-auto scroll-py-2 p-1">
           {chips.map((chip) => {
             const label = chipLabel(t, chip);
             return (
               <span
                 key={chip.id}
                 className={[
-                  'inline-flex h-7 min-w-0 shrink items-center gap-1 whitespace-nowrap rounded-full',
+                  'inline-flex min-h-7 max-w-full items-center gap-1 rounded-[14px]',
                   'border border-accent/50 bg-accent/10 pl-2.5 pr-1 text-[12px] font-medium text-accent',
                 ].join(' ')}
               >
-                <span className="truncate">{label}</span>
+                <span className="min-w-0 break-words">{label}</span>
                 <button
                   type="button"
                   aria-label={t('QuickFilterBar.removeChip', { filter: label })}
