@@ -2,7 +2,7 @@
 '@cockatrice/webatrice': patch
 ---
 
-Moderators can no longer ban someone for ever by choosing a temporary ban of 0 days, 0 hours and 0 minutes. The ban form now asks for at least 1 minute. When you look at the top or bottom cards of a library, the second card from the top is now numbered 2. The questions before you delete a replay now show "Cancel" in your language. If renaming a deck fails and you then choose "Edit tags", Webatrice asks you to retry or discard the new name first, so it is no longer lost. Discarding a failed change to a deck's name, tags or banner brings the saved value back. If the deck was changed elsewhere in the meantime, you see what is on the server, and a retry no longer overwrites it.
+Moderators can no longer ban someone for ever by choosing a temporary ban of 0 days, 0 hours and 0 minutes. The ban form now asks for at least 1 minute. When you look at the top or bottom cards of a library, the second card from the top is now numbered 2. The questions before you delete a replay now show "Cancel" in your language. If renaming a deck fails and you then choose "Edit tags", Webatrice asks you to retry or discard the new name first, so it is no longer lost. Discarding a failed change to a deck's name, tags or banner brings the saved value back. If someone changed the same detail or the deck's cards elsewhere in the meantime, a retry no longer overwrites that change. You see what is on the server instead.
 
 When you select a replay, all of its buttons are now within reach in a narrow window. In several languages the last ones were off the screen. The lobby and the create game window no longer say that spectators need a password when the game has none.
 

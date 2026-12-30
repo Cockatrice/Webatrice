@@ -20,7 +20,8 @@ import type { HydratedDeck } from '../types';
 export type { DeckStorageEdit } from '../deckStorageEdits';
 
 // The last edit each deck tried to save, until it is saved, discarded or refused. It only shows while saving or after a failure.
-const triedEdits: Map<number, DeckStorageEdit> = new Map();
+// `basis` is the file the player made it against, which a retry is checked against even if the deck list has read a newer one.
+const triedEdits: Map<number, { edit: DeckStorageEdit; basis: string }> = new Map();
 onSessionEnd(() => triedEdits.clear());
 
 function storageFailed(snapshot: DeckSaveSnapshot): boolean {
@@ -143,7 +144,9 @@ export function useDeckStorageDetails(
       return false;
     }
     const request = requests.begin();
-    triedEdits.set(deckId, edit);
+    const failedBefore = storageFailed(registry.getSnapshot(deckId)) ? triedEdits.get(deckId) : undefined;
+    const basis = failedBefore?.basis ?? source.current.xml;
+    triedEdits.set(deckId, { edit, basis });
     busy.current = true;
     setSaving(true);
     setError(null);
@@ -153,12 +156,12 @@ export function useDeckStorageDetails(
         return false;
       }
       let base = source.current;
-      if (freshXml !== base.xml) {
+      const conflict = storageEditConflict(basis, freshXml, edit);
+      if (conflict || freshXml !== base.xml) {
         const fresh = { xml: freshXml, deck: await hydrateDeck(parseCod(freshXml)) };
         if (!requests.isCurrent(request)) {
           return false;
         }
-        const conflict = storageEditConflict(base.xml, freshXml, edit);
         if (conflict && storageFailed(registry.getSnapshot(deckId))) {
           registry.markSaved(deckId, deckSaveSignature(fresh.deck));
         } else {
@@ -221,7 +224,7 @@ export function useDeckStorageDetails(
   return {
     deck, saving, activate, editorHasChanges, save,
     error: error ?? (snapshot.sizeBlockedBy === 'storage' ? t('DeckStorageSize.details') : null),
-    failedEdit: failed || saving ? triedEdits.get(deckId) ?? null : null,
+    failedEdit: failed || saving ? triedEdits.get(deckId)?.edit ?? null : null,
     discardFailed: failed ? discardFailed : undefined,
     disabled: !connected || !deck || saving || blockedByEditor(snapshot),
   };
