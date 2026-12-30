@@ -2,7 +2,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { makeArrow, makeCard } from '@cockatrice/datatrice/testing';
-import { CardAttribute } from '@cockatrice/sockatrice/generated';
+import { CardAttribute, Command_IncCounter_ext } from '@cockatrice/sockatrice/generated';
 
 import { ShortcutProvider, type ActionId } from '@app/feature-widgets/shortcuts';
 import { usePreferences } from '@app/hooks';
@@ -18,6 +18,7 @@ import {
   openContextMenu,
   type SeatGameSpec,
 } from './__test-utils__/seatFixtures';
+import { GameReadOnlyProvider } from './components/ui/GameReadOnlyContext';
 import Game from './Game';
 
 vi.mock('../../hooks/useSettings');
@@ -51,11 +52,11 @@ function seatState(spec: Partial<SeatGameSpec> = {}) {
   return state;
 }
 
-async function renderGame(spec: Partial<SeatGameSpec> = {}) {
+async function renderGame(spec: Partial<SeatGameSpec> = {}, readOnly = false) {
   const webClient = createMockWebClient();
   const utils = await renderGameView(
     <ShortcutProvider>
-      <Game />
+      <GameReadOnlyProvider value={readOnly}><Game /></GameReadOnlyProvider>
     </ShortcutProvider>,
     { preloadedState: seatState(spec), webClient, route: '/game/1' },
   );
@@ -68,10 +69,10 @@ function bindKey(store: Awaited<ReturnType<typeof renderGame>>['store'], actionI
   });
 }
 
-function press(code: string, init: KeyboardEventInit = {}) {
+function press(code: string, init: KeyboardEventInit = {}, target: EventTarget = window) {
   const event = new KeyboardEvent('keydown', { code, cancelable: true, bubbles: true, ...init });
   act(() => {
-    window.dispatchEvent(event);
+    target.dispatchEvent(event);
   });
   return event;
 }
@@ -79,6 +80,71 @@ function press(code: string, init: KeyboardEventInit = {}) {
 describe('Game seat shortcuts', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  describe('Ctrl+Shift+L on a remote battlefield', () => {
+    const seats = [
+      { playerId: 1, table: [makeCard({ id: 10, name: 'Ogre', pt: '3/3' })] },
+      { playerId: 2, table: [makeCard({ id: 20, name: 'Bear', pt: '2/2' })] },
+    ];
+    const reduce = () => press('KeyL', { key: 'L', ctrlKey: true, shiftKey: true }, document.activeElement ?? window);
+    async function select(id: number) {
+      const card = cardEl(id, 'battlefield');
+      await act(async () => card.focus());
+      fireEvent.keyDown(card, { key: ' ', code: 'Space' });
+      expect(card).toHaveAttribute('aria-selected', 'true');
+    }
+
+    it('reduces only the sender’s life once and returns to the local selection', async () => {
+      const { game } = await renderGame({ seats });
+      await select(20);
+      expect(reduce().defaultPrevented).toBe(true);
+      expect(game.incCounter).toHaveBeenCalledExactlyOnceWith(1, { counterId: LIFE_COUNTER_ID, delta: -2 }, expect.any(Object));
+      expect(game.sendGameCommands).not.toHaveBeenCalled();
+      expect(screen.getByRole('spinbutton', { name: /P1.*life/ })).toHaveAttribute('aria-valuenow', '18');
+      expect(screen.getByRole('group', { name: /P2.*life/ })).toHaveTextContent('20');
+      await select(10);
+      reduce();
+      expect(vi.mocked(game.incCounter).mock.calls.map(([, args]) => args.delta)).toEqual([-2, -3]);
+    });
+
+    it.each([
+      { localPlayerId: 1, spectator: false },
+      { localPlayerId: 9, spectator: true },
+    ])('sends one judge command to the selected owner for judge $localPlayerId', async (judge) => {
+      const { game } = await renderGame({ seats, ...judge, judge: true });
+      await select(20);
+      expect(reduce().defaultPrevented).toBe(true);
+      expect(game.sendGameCommands).toHaveBeenCalledExactlyOnceWith(1, [{
+        ext: Command_IncCounter_ext, value: expect.objectContaining({ counterId: LIFE_COUNTER_ID, delta: -2 }), judgeTargetId: 2,
+      }]);
+      expect(game.incCounter).not.toHaveBeenCalled();
+    });
+
+    it('leaves other seat shortcuts local and respects chat and modal guards', async () => {
+      const { game } = await renderGame({ seats });
+      await select(20);
+      press('KeyR', { ctrlKey: true });
+      expect(vi.mocked(game.deleteArrow).mock.calls.map(([, args]) => args.arrowId)).toEqual([5, 6]);
+      const chat = screen.getByLabelText('ChatLog.inputLabel');
+      fireEvent.keyDown(chat, { code: 'KeyL', ctrlKey: true, shiftKey: true });
+      press('KeyL', { ctrlKey: true });
+      expect(screen.getByRole('dialog', { name: 'Set life total' })).toBeInTheDocument();
+      expect(press('KeyL', { ctrlKey: true, shiftKey: true }).defaultPrevented).toBe(false);
+      expect(game.incCounter).not.toHaveBeenCalled();
+      expect(game.sendGameCommands).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { mode: 'ordinary spectator', readOnly: false, spectator: true, localPlayerId: 9 },
+      { mode: 'replay', readOnly: true, spectator: false, localPlayerId: 1 },
+    ])('leaves the key alone for a $mode', async ({ readOnly, spectator, localPlayerId }) => {
+      const { game } = await renderGame({ seats, spectator, localPlayerId }, readOnly);
+      await select(20);
+      expect(reduce().defaultPrevented).toBe(false);
+      expect(game.incCounter).not.toHaveBeenCalled();
+      expect(game.sendGameCommands).not.toHaveBeenCalled();
+    });
   });
 
   it('Ctrl+R deletes each of the local player\'s arrows once and keeps the page from reloading', async () => {

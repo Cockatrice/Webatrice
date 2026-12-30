@@ -175,6 +175,23 @@ describe('useSeatShortcutOperations', () => {
     expect(SEAT_SHORTCUT_ACTIONS.some((id) => other.run(id))).toBe(false);
   });
 
+  it('only routes life reduction to a selected remote battlefield', () => {
+    const { run, counterCommands } = setup({
+      isSelf: false, selection: selected(10), selectedCardKeys: new Set([makeCardKey(1, ZoneName.TABLE, 10)]),
+    });
+    expect(SEAT_SHORTCUT_ACTIONS.filter((id) => run(id))).toEqual(['game.reduceLifeByPower']);
+    expect(counterCommands.reduceLifeByPower).toHaveBeenCalledExactlyOnceWith(3, 1);
+  });
+
+  it.each([true, false])('ignores a selection split across battlefields (local seat %s)', (isSelf) => {
+    const { run, counterCommands } = setup({
+      isSelf, selection: selected(10),
+      selectedCardKeys: new Set([makeCardKey(1, ZoneName.TABLE, 10), makeCardKey(2, ZoneName.TABLE, 10)]),
+    });
+    expect(run('game.reduceLifeByPower')).toBe(false);
+    expect(counterCommands.reduceLifeByPower).not.toHaveBeenCalled();
+  });
+
   it('reveals the selected hand or library-view cards to every player', () => {
     const hand = setup({ selection: { zone: 'hand', ids: new Set(['4', '9']) } });
     hand.run('game.revealSelectedToAll');
