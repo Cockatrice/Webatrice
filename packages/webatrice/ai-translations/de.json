@@ -523,7 +523,7 @@
   },
   "ReportUserDialog.categoryLabel.cheating": {
     "english": "Cheating / Unsporting behavior",
-    "text": "Betrug / Unsportlichkeit"
+    "text": "Betrug / Unfairness"
   },
   "ReportUserDialog.categoryLabel.bug_abuse": {
     "english": "Bug Abuse",
@@ -531,7 +531,7 @@
   },
   "ReportUserDialog.categoryLabel.harassment": {
     "english": "Harassment / Abuse",
-    "text": "Belästigung / Schikane"
+    "text": "Belästigung"
   },
   "ReportUserDialog.categoryLabel.verbal_abuse": {
     "english": "Verbal Abuse",
@@ -1220,7 +1220,7 @@
   },
   "Moderation.ban.byClientId": {
     "english": "ban client ID",
-    "text": "Client-ID bannen"
+    "text": "Client-ID"
   },
   "Moderation.ban.redact": {
     "english": "Redact all messages from this user in all rooms",
@@ -1308,7 +1308,7 @@
   },
   "NotificationCentre.drawer.markAllRead": {
     "english": "Mark all read",
-    "text": "Alle als gelesen markieren"
+    "text": "Alle gelesen"
   },
   "NotificationCentre.drawer.close": {
     "english": "Close notifications",
@@ -1340,7 +1340,7 @@
   },
   "NotificationCentre.drawer.settings": {
     "english": "Notification settings",
-    "text": "Benachrichtigungseinstellungen"
+    "text": "Einstellungen"
   },
   "NotificationCentre.filter.all": {
     "english": "All",
@@ -2828,7 +2828,7 @@
   },
   "UserMenu.cardArtRules": {
     "english": "Card Art Rules",
-    "text": "Regeln für Kartenbilder"
+    "text": "Kartenbild-Regeln"
   },
   "UserMenu.developer": {
     "english": "Developer",
@@ -2880,7 +2880,7 @@
   },
   "Staff.tool.cardArtRules": {
     "english": "Card art rules",
-    "text": "Regeln für Kartenbilder"
+    "text": "Kartenbild-Regeln"
   },
   "Staff.tool.developer": {
     "english": "Developer",
@@ -3046,6 +3046,10 @@
     "english": "Only administrators can use the server functions.",
     "text": "Nur Administratoren können die Serverfunktionen verwenden."
   },
+  "Administration.moderator.replayId": {
+    "english": "Replay ID",
+    "text": "Wiederholungs-ID"
+  },
   "Administration.moderator.userToActivate": {
     "english": "User name",
     "text": "Benutzername"
@@ -3120,7 +3124,7 @@
   },
   "CardArtRules.title": {
     "english": "Card art rules",
-    "text": "Regeln für Kartenbilder"
+    "text": "Kartenbild-Regeln"
   },
   "CardArtRules.label.cardPlaceholder": {
     "english": "Type a card name...",
@@ -3160,7 +3164,7 @@
   },
   "CardArtRules.error.list": {
     "english": "Failed to load card art rules.",
-    "text": "Die Regeln für Kartenbilder konnten nicht geladen werden."
+    "text": "Die Kartenbild-Regeln konnten nicht geladen werden."
   },
   "CardArtRules.error.add": {
     "english": "Failed to add the card art rule.",
@@ -3920,7 +3924,7 @@
   },
   "CardSearch.filter.subtypePlaceholder": {
     "english": "e.g. Elemental, or \"Human Warrior\" for both",
-    "text": "z. B. Elemental oder Human Warrior für beide"
+    "text": "z. B. Elemental oder Human Warrior"
   },
   "CardSearch.filter.oracle": {
     "english": "Oracle text contains",
@@ -4092,7 +4096,7 @@
   },
   "CardSearchDock.filter.mode.withinIdentity": {
     "english": "Within commander",
-    "text": "Passt zum Kommandeur"
+    "text": "Kommandeur"
   },
   "CardSearchDock.filter.types": {
     "english": "Card types",
@@ -4652,7 +4656,7 @@
   },
   "DeckLegality.unavailable": {
     "english": "Legality can't be checked for {format}",
-    "text": "Legalität für {format} kann nicht geprüft werden"
+    "text": "Legalität in {format} nicht prüfbar"
   },
   "DeckLegality.unchecked": {
     "english": "{count, plural, one {# card couldn't be checked} other {# cards couldn't be checked}}",
@@ -6014,6 +6018,10 @@
     "english": "Quick actions",
     "text": "Schnellaktionen"
   },
+  "BoardTray.action.untapAll": {
+    "english": "Untap all",
+    "text": "Enttappen"
+  },
   "BoardTray.action.draw": {
     "english": "Draw",
     "text": "Ziehen"
@@ -6730,6 +6738,10 @@
     "english": "Counter {letter}: {count}",
     "text": "Marken {letter}: {count}"
   },
+  "ZoneStack.library": {
+    "english": "Library",
+    "text": "Bibl."
+  },
   "ZoneStack.pile": {
     "english": "{zone}, {count, plural, one {# card} other {# cards}}",
     "text": "{zone}, {count, plural, one {# Karte} other {# Karten}}"
@@ -7281,7 +7293,7 @@
   },
   "Login.action.watchReplay": {
     "english": "Watch a replay",
-    "text": "Wiederholung ansehen"
+    "text": "Wiederholung öffnen"
   },
   "Login.action.register": {
     "english": "Create an account",
@@ -7623,7 +7635,7 @@
   },
   "Logs.column.senderIp": {
     "english": "Sender IP",
-    "text": "IP des Absenders"
+    "text": "Absender-IP"
   },
   "Logs.column.targetId": {
     "english": "Target ID",
@@ -7731,7 +7743,7 @@
   },
   "ModerationPage.alts.user": {
     "english": "User",
-    "text": "Benutzer"
+    "text": "Name"
   },
   "ModerationPage.alts.clientId": {
     "english": "Client ID",
@@ -7743,7 +7755,7 @@
   },
   "ModerationPage.alts.lastLogin": {
     "english": "Last login",
-    "text": "Letzte Anmeldung"
+    "text": "Letzte Anm."
   },
   "ModerationPage.alts.warns": {
     "english": "Warns",
@@ -7799,7 +7811,7 @@
   },
   "ModerationPage.staff.lastLogin": {
     "english": "Last login",
-    "text": "Letzte Anmeldung"
+    "text": "Letzte Anm."
   },
   "ModerationPage.staff.empty": {
     "english": "No staff logins to show.",
@@ -8259,7 +8271,7 @@
   },
   "Replays.detail.shareCode": {
     "english": "Share code",
-    "text": "Wiederholungscode"
+    "text": "Code teilen"
   },
   "Replays.detail.download": {
     "english": "Download",
@@ -8413,6 +8425,10 @@
     "english": "Copied",
     "text": "Kopiert"
   },
+  "Replays.share.codeLabel": {
+    "english": "Replay share code",
+    "text": "Wiederholungscode"
+  },
   "Replays.share.codeRequired": {
     "english": "Enter a share code.",
     "text": "Geben Sie einen Wiederholungscode ein."
@@ -8439,7 +8455,7 @@
   },
   "Reports.column.reportedUser": {
     "english": "Reported user",
-    "text": "Gemeldeter Benutzer"
+    "text": "Gemeldet"
   },
   "Reports.column.status": {
     "english": "Status",
@@ -8543,11 +8559,11 @@
   },
   "Reports.thread.commentPlaceholder": {
     "english": "Add to your report (moderators will see it)",
-    "text": "Meldung ergänzen (für Moderatoren sichtbar)"
+    "text": "Ergänzen (Moderatoren sehen es)"
   },
   "Reports.thread.replyPlaceholder": {
     "english": "Comment to {name} (they will see it)",
-    "text": "Kommentar an {name} (für {name} sichtbar)"
+    "text": "Kommentar (für {name} sichtbar)"
   },
   "Reports.thread.closedPlaceholder": {
     "english": "This report is closed.",
@@ -8957,6 +8973,10 @@
     "english": "{count, plural, one {Last hour} other {Last # hours}}",
     "text": "{count, plural, one {Letzte Stunde} other {Letzte # Stunden}}"
   },
+  "MoreFilters.section.hide": {
+    "english": "Hide",
+    "text": "Ausblenden"
+  },
   "MoreFilters.hide.password": {
     "english": "Hide password-protected games",
     "text": "Passwortgeschützte Spiele ausblenden"
@@ -9341,6 +9361,10 @@
     "english": "{count, plural, one {Show # setting} other {Show # settings}}",
     "text": "{count, plural, one {# Einstellung anzeigen} other {# Einstellungen anzeigen}}"
   },
+  "CreateGameDialog.advanced.hide": {
+    "english": "Hide",
+    "text": "Ausblenden"
+  },
   "CreateGameDialog.section.table": {
     "english": "Table",
     "text": "Tisch"
@@ -9571,7 +9595,7 @@
   },
   "Settings.searchPlaceholder": {
     "english": "Search all {settings} settings and {shortcuts} shortcuts",
-    "text": "Alle {settings} Einstellungen und {shortcuts} Tastenkürzel durchsuchen"
+    "text": "{settings} Einstellungen und {shortcuts} Tastenkürzel durchsuchen"
   },
   "Settings.clearSearch": {
     "english": "Clear search",
@@ -10309,6 +10333,10 @@
     "english": "This deletes the imported card database. You will need to import it again to see card details offline.",
     "text": "Dadurch wird die importierte Kartendatenbank gelöscht. Um Kartendetails offline zu sehen, müssen Sie sie erneut importieren."
   },
+  "SettingsUserInterface.group.notifications": {
+    "english": "Notifications settings",
+    "text": "Benachrichtigungen"
+  },
   "SettingsUserInterface.group.deckEditor": {
     "english": "Deck editor/storage settings",
     "text": "Einstellungen für Deckeditor und Deckablage"
@@ -10320,6 +10348,10 @@
   "SettingsUserInterface.playToStack.description": {
     "english": "When off, double-clicking a permanent in your hand puts it straight onto the battlefield. Instants and sorceries still go to the stack.",
     "text": "Ist diese Option ausgeschaltet, kommen bleibende Karten beim Ausspielen aus der Hand per Einzel- oder Doppelklick direkt auf das Spielfeld. Spontanzauber und Hexereien gehen weiterhin auf den Stapel."
+  },
+  "SettingsUserInterface.doNotDeleteArrowsInSubPhases.label": {
+    "english": "Do not delete arrows inside of subphases",
+    "text": "Pfeile in Unterphasen nicht löschen"
   },
   "SettingsUserInterface.doNotDeleteArrowsInSubPhases.description": {
     "english": "An arrow drawn during combat lasts until combat ends, and one drawn in the beginning phase until the first main phase. Off, every arrow goes at the next phase.",
