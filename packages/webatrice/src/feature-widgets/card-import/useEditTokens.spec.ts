@@ -165,7 +165,7 @@ describe('useEditTokens', () => {
     hoisted.saveCustomTokens.mockRejectedValue(new Error('quota'));
 
     await act(async () => {
-      await result.current.addToken('Angel').catch(() => undefined);
+      expect(await result.current.addToken('Angel')).toBe('failed');
     });
     expect(result.current.tokens.map((t) => t.name.value)).toEqual(['Spirit']);
     expect(result.current.error).toEqual({ key: 'save', detail: 'quota' });
