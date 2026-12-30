@@ -2,6 +2,7 @@ import { type Dispatch, type SetStateAction } from 'react';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { usePreference } from '@app/hooks';
 
+import { seatCardKey } from '../../../utils/selection';
 import type { SeatSelection } from '../../../hooks/useSeatSelection';
 import { useStillWanted } from '../../../hooks/useStillWanted';
 import { playCardMove } from '../../context-menus/CardContextMenu/handCardMenu.actions';
@@ -81,7 +82,7 @@ export function useSeatClickToPlay({
         : [card];
 
   const toggleTapped = (card: BattlefieldCardViewModel, selected: SeatSelection | null) => {
-    const targets = targetsOf('battlefield', card, battlefieldDisplayList, selected);
+    const targets = targetsOf('battlefield', card, battlefieldDisplayList.filter((c) => !c.foreignKey), selected);
     const tapAll = targets.some((c) => !c.tapped);
     const ids = targets
       .filter((c) => c.tapped !== tapAll)
@@ -102,7 +103,7 @@ export function useSeatClickToPlay({
       return;
     }
     if (zone === 'battlefield') {
-      const onTable = battlefieldDisplayList.find((c) => c.id === card.id);
+      const onTable = battlefieldDisplayList.find((c) => !c.foreignKey && c.id === seatCardKey(card));
       if (onTable) {
         toggleTapped(onTable, selected);
       }

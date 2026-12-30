@@ -155,7 +155,7 @@ describe('useBattlefieldCardOps', () => {
     ops.forCard('11')!.attach();
     ops.forSelection()!.drawArrow();
     expect(props.startAttach).toHaveBeenCalledWith([11, 10], 'Card 11');
-    expect(props.startArrow).toHaveBeenCalledWith(10, 'Card 10');
+    expect(props.startArrow).toHaveBeenCalledWith(10, 'Card 10', 2);
 
     const optimistic = setup({ cards: [bf('mock-1')], selection: null });
     optimistic.ops.forCard('mock-1')!.attach();

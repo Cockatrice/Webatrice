@@ -20,6 +20,7 @@ export interface PlayerCardViewModel {
 }
 
 export interface BattlefieldCardViewModel extends PlayerCardViewModel {
+  foreignKey?: string;
   ownerPlayerId?: number;
   slot: BattlefieldSlot;
   subSlot: number;
@@ -183,7 +184,8 @@ export interface PlayerCardCommands {
 }
 
 export interface PlayerCounterCommands {
-  reduceLifeByPower(power: number, ownerPlayerId?: number): void;
+  /** A mixed-owner shortcut has no unambiguous judge target. */
+  reduceLifeByPower(power: number, ownerPlayerId?: number | null): void;
   increment(counterId: number, delta: number): void;
   set(counterId: number, value: number): void;
   setCardCounters(entries: readonly { cardId: number; counterId: number; value: number }[]): void;

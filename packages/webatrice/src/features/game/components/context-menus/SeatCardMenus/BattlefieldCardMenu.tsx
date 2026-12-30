@@ -2,6 +2,7 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import { usePreference } from '@app/hooks';
 import { useTranslation } from 'react-i18next';
 
+import { seatCardKey } from '../../../utils/selection';
 import type { BattlefieldCardOps } from '../../ui/PlayerBoard/useBattlefieldCardOps';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import { buildCardContextMenu, buildOpponentCardMenu } from '../CardContextMenu/cardContextMenu.model';
@@ -27,8 +28,8 @@ export default function BattlefieldCardMenu() {
   if (!cardContextMenu) {
     return null;
   }
-  const card = battlefieldDisplayList.find((bc) => bc.id === cardContextMenu.cardId);
-  const cardIdNum = Number(cardContextMenu.cardId);
+  const card = battlefieldDisplayList.find((bc) => seatCardKey(bc) === cardContextMenu.cardId);
+  const cardIdNum = Number(card?.id);
   const ops = cardOps.forCard(cardContextMenu.cardId);
   const run = (op: (cardOps: BattlefieldCardOps) => void) => () => {
     if (ops) {
@@ -48,7 +49,7 @@ export default function BattlefieldCardMenu() {
         related: cardMetaByName.get(card.name)?.related ?? [],
         tokenMeta: tokenMetaByName,
         parentMeta: cardMetaByName.get(card.name),
-        sourceCardId: Number.isFinite(cardIdNum) ? cardIdNum : undefined,
+        sourceCardId: !card.foreignKey && Number.isFinite(cardIdNum) ? cardIdNum : undefined,
         parentName: card.name,
         annotate: annotateTokens,
       },
@@ -59,7 +60,7 @@ export default function BattlefieldCardMenu() {
     : [];
   const relatedViewItems = card ? relatedViewItemsFor(card.name) : [];
 
-  const items = isSelf
+  const items = isSelf && !card?.foreignKey
     ? buildCardContextMenu({
       t,
       menuShortcut,

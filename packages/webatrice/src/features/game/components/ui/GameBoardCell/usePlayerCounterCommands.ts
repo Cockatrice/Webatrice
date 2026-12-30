@@ -48,12 +48,13 @@ export function usePlayerCounterCommands(playerId: number): PlayerCounterCommand
 
     return {
       increment,
-      reduceLifeByPower: (power, ownerPlayerId = playerId) => {
+      reduceLifeByPower: (power, owner) => {
         const entry = games.Selectors.getGame(store.getState(), gameId);
-        if (!entry || !computeCanAct(entry)) {
+        if (!entry || !computeCanAct(entry) || (entry.judge && owner === null)) {
           return;
         }
         // Desktop takes the counter id from the card owner, but a bare IncCounter acts on the sender.
+        const ownerPlayerId = owner ?? playerId;
         const life = Object.values(entry.players[ownerPlayerId]?.counters ?? {}).find(isLifeCounter);
         if (!life) {
           return;

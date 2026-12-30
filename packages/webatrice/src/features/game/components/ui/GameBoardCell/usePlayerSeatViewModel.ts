@@ -9,6 +9,7 @@ import type { ServerInfo_Card } from '@cockatrice/sockatrice/generated';
 import { parseCod } from '@app/services';
 import { useAppSelector } from '@app/store';
 
+import { makeCardKey } from '../../../utils/CardRegistry/CardRegistryContext';
 import type { BoardCell } from '../../../hooks/useGameBoardLayout';
 import { avatarSrc } from '../../../utils/avatarSrc';
 import { useGameId } from '../GameIdContext';
@@ -148,7 +149,10 @@ export function projectBattlefield(
     }, [])
     : EMPTY_BATTLEFIELD_CARDS;
 
-  const foreignChildren = foreignCards.map(({ id, card, ownerPlayerId }) => projectBattlefieldCard(id, card, ownerPlayerId));
+  const foreignChildren = foreignCards.map(({ id, card, ownerPlayerId }) => ({
+    ...projectBattlefieldCard(id, card, ownerPlayerId),
+    foreignKey: makeCardKey(ownerPlayerId, ZoneName.TABLE, id),
+  }));
   return foreignChildren.length === 0 ? own : own.concat(foreignChildren);
 }
 

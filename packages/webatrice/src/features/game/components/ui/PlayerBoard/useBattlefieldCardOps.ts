@@ -3,6 +3,7 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import { usePreference } from '@app/hooks';
 import type { LookupResult } from '@app/services';
 
+import { seatCardKey } from '../../../utils/selection';
 import type { SeatSelection, SeatSelectionApi } from '../../../hooks/useSeatSelection';
 import { createAllRelated } from '../../context-menus/CardContextMenu/relatedCardActions';
 import {
@@ -51,7 +52,7 @@ export interface UseBattlefieldCardOpsArgs {
   >;
   setLastToken: SeatPrompts['setLastToken'];
   startAttach: (sourceCardIds: readonly number[], anchorName: string) => void;
-  startArrow: (sourceCardId: number, sourceCardName: string) => void;
+  startArrow: (sourceCardId: number, sourceCardName: string, ownerPlayerId?: number) => void;
 }
 
 export interface BattlefieldCardOps {
@@ -116,14 +117,17 @@ export function useBattlefieldCardOps({
       }
     };
 
-    const opsFor = (targets: BattlefieldTargets | null): BattlefieldCardOps | null => {
+    const opsFor = (targets: BattlefieldTargets | null, fromShortcut = false): BattlefieldCardOps | null => {
       if (!targets) {
         return null;
       }
-      const { cards: targetCards, anchor } = targets;
+      const { cards: selected, anchor } = targets;
+      // Seat commands address only this player's cards. A foreign attachment
+      // can contribute power or be cloned, but its id may name a different card here.
+      const targetCards = anchor.foreignKey ? [] : selected.filter((card) => !card.foreignKey);
       const targetIds = cardIdsOf(targetCards);
       const anchorId = Number(anchor.id);
-      const anchorNumeric = Number.isFinite(anchorId);
+      const localAnchor = !anchor.foreignKey && Number.isFinite(anchorId);
       const each = (send: (cardId: number) => void) => targetIds.forEach(send);
       const setPT = (entries: { cardId: number; pt: string }[]) => {
         if (entries.length > 0) {
@@ -153,14 +157,14 @@ export function useBattlefieldCardOps({
           }
         },
         toggleDoesntUntap: () => each((id) => cardCommands.setDoesntUntap(id, !anchor.doesntUntap)),
-        clone: () => targetCards.forEach((c) => {
+        clone: () => selected.forEach((c) => {
           if (Number.isFinite(Number(c.id))) {
             cardCommands.clone(cloneSource(c));
           }
         }),
         move: (to) => moveSelectedCards(zoneCommands.moveCards, ZoneName.TABLE, targetCards, to, (name) => cardMetaByName.get(name)),
         promptMoveXFromTop: () => {
-          if (anchorNumeric) {
+          if (localAnchor) {
             openMoveXFromTopPrompt({ cardIds: [anchorId], cardName: anchor.name, deckSize: deckCount });
           }
         },
@@ -169,22 +173,26 @@ export function useBattlefieldCardOps({
         resetPT: () => setPT(resetPTEntries(targetCards, printedPT)),
         promptAnnotation: () => prompt((t) => openAnnotationPrompt({ ...t, current: anchor.annotation ?? '' })),
         attach: () => {
-          const sourceIds = anchorNumeric ? [anchorId, ...targetIds.filter((id) => id !== anchorId)] : targetIds;
+          const sourceIds = localAnchor ? [anchorId, ...targetIds.filter((id) => id !== anchorId)] : targetIds;
           if (sourceIds.length > 0) {
             const arrowCard = targetCards.find((c) => Number(c.id) === sourceIds[0]) ?? anchor;
             startAttach(sourceIds, arrowCard.name);
           }
         },
         drawArrow: () => {
-          if (anchorNumeric) {
-            startArrow(anchorId, anchor.name);
+          if (Number.isFinite(anchorId)) {
+            startArrow(anchorId, anchor.name, anchor.ownerPlayerId);
           }
         },
         unattach: () => each((id) => targetCommands.unattach(id)),
         reduceLifeByPower: () => {
-          const total = totalPower(targetCards);
+          const total = totalPower(selected);
           if (total > 0) {
-            counterCommands.reduceLifeByPower(total, anchor.ownerPlayerId);
+            // A shortcut has no clicked owner to resolve a mixed selection for a judge.
+            const mixed = fromShortcut && selected.some(
+              (card) => card.ownerPlayerId != null && card.ownerPlayerId !== anchor.ownerPlayerId,
+            );
+            counterCommands.reduceLifeByPower(total, mixed ? null : anchor.ownerPlayerId);
           }
         },
         selectRow: () => select(sameSlotIds(cards, anchor, 'row')),
@@ -198,7 +206,7 @@ export function useBattlefieldCardOps({
             related: meta?.related ?? [],
             tokenMeta: tokenMetaByName,
             parentMeta: meta,
-            sourceCardId: anchorNumeric ? anchorId : undefined,
+            sourceCardId: localAnchor ? anchorId : undefined,
             parentName: anchor.name,
             annotate: annotateTokens,
           });
@@ -215,9 +223,11 @@ export function useBattlefieldCardOps({
 
     return {
       forCard: (cardId) => opsFor(resolveTargets(cards, selection, cardId)),
-      forSelection: () => opsFor(resolveTargets(cards, selection)),
-      selectAll: () => select(new Set(cards.map((c) => c.id))),
-      incrementAllCounters: () => setCounters(incrementAllCounterEntries(selectionOrAll(cards, selection))),
+      forSelection: () => opsFor(resolveTargets(cards, selection), true),
+      selectAll: () => select(new Set(cards.map(seatCardKey))),
+      incrementAllCounters: () => setCounters(incrementAllCounterEntries(
+        selectionOrAll(cards, selection).filter((card) => !card.foreignKey),
+      )),
     };
   }, [
     cards, selection, setSelection, cardMetaByName, tokenMetaByName, deckCount, cardCommands, counterCommands,

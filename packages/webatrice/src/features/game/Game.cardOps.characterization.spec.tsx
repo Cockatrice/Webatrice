@@ -573,6 +573,17 @@ function clone(name: string, pt: string, y = 0) {
   return { zone: ZoneName.TABLE, cardName: name, cardProviderId: '', color: '', pt, annotation: '', destroyOnZoneChange: true, x: -1, y };
 }
 
+// Servatrice numbers cards separately for each player. Both cards here are #10 on P1's board.
+async function sameIdAttachment(overrides: Partial<SeatGameSpec> = {}) {
+  const attached = makeCard({ ...BEAR, id: OGRE.id, attachPlayerId: 1, attachZone: ZoneName.TABLE, attachCardId: OGRE.id });
+  const utils = await renderReadyGame({
+    ...SPEC, ...overrides, seats: [SPEC.seats[0], { ...SPEC.seats[1], table: [attached] }],
+  });
+  const byOwner = (owner: number) =>
+    document.querySelector<HTMLElement>(`[data-card-id="${OGRE.id}"][data-card-owner="${owner}"]`)!;
+  return { ...utils, parent: byOwner(1), child: byOwner(2) };
+}
+
 describe('battlefield card menu actions', () => {
   const OWN: Array<[string[], { wire?: unknown[]; dialogs?: unknown[]; selected?: string[] }]> = [
     [['Tap / Untap'], {
@@ -693,13 +704,9 @@ describe('battlefield card menu actions', () => {
     expect(theirs).toHaveTextContent('20');
   });
 
-  it('sends a judge’s life reduction as the card owner even when attached to another player’s card', async () => {
-    const attached = makeCard({ ...BEAR, attachPlayerId: 1, attachZone: ZoneName.TABLE, attachCardId: OGRE.id });
-    const { game, store } = await renderReadyGame({
-      ...SPEC, judge: true, localPlayerId: 9, spectator: true,
-      seats: [SPEC.seats[0], { ...SPEC.seats[1], table: [attached] }],
-    });
-    openContextMenu(cardEl(BEAR.id, 'battlefield'));
+  it('sends a judge’s life reduction as the clicked owner, even when both selected cards have the same id', async () => {
+    const { game, store, parent, child } = await sameIdAttachment({ judge: true, localPlayerId: 9, spectator: true });
+    openContextMenu(child);
     chooseMenuPath('Reduce life by power');
     expect(game.sendGameCommands).toHaveBeenCalledExactlyOnceWith(1, [{
       ext: Command_IncCounter_ext, value: expect.objectContaining({ counterId: LIFE_COUNTER_ID, delta: -2 }), judgeTargetId: 2,
@@ -711,6 +718,52 @@ describe('battlefield card menu actions', () => {
       gameId: 1, playerId: 2, data: create(Event_SetCounterSchema, { counterId: LIFE_COUNTER_ID, value: 18 }),
     })));
     expect([life(1), life(2)]).toEqual([20, 18]);
+
+    click(parent);
+    click(child, { ctrlKey: true });
+    fireEvent.keyDown(parent, { key: 'ContextMenu' });
+    chooseMenuPath('Reduce life by power');
+    expect(game.sendGameCommands).toHaveBeenLastCalledWith(1, [{
+      ext: Command_IncCounter_ext, value: expect.objectContaining({ counterId: LIFE_COUNTER_ID, delta: -5 }), judgeTargetId: 1,
+    }]);
+  });
+
+  it('requires a clicked owner for a judge reducing life across a mixed selection', async () => {
+    const { game, parent, child } = await sameIdAttachment({ judge: true });
+    click(child);
+    runShortcut('game.reduceLifeByPower');
+    expect(game.sendGameCommands).toHaveBeenCalledExactlyOnceWith(1, [{
+      ext: Command_IncCounter_ext, value: expect.objectContaining({ delta: -2 }), judgeTargetId: 2,
+    }]);
+    click(parent, { ctrlKey: true });
+    runShortcut('game.reduceLifeByPower');
+    expect(game.sendGameCommands).toHaveBeenCalledTimes(1);
+    expect(game.incCounter).not.toHaveBeenCalled();
+    openContextMenu(child);
+    chooseMenuPath('Reduce life by power');
+    expect(game.sendGameCommands).toHaveBeenLastCalledWith(1, [{
+      ext: Command_IncCounter_ext, value: expect.objectContaining({ delta: -5 }), judgeTargetId: 2,
+    }]);
+  });
+
+  it('keeps a foreign attachment separate from its same-id parent for clicks, shortcuts and selected totals', async () => {
+    const { game, parent, child } = await sameIdAttachment();
+    expect(child.style.left).not.toBe(parent.style.left);
+    click(child);
+    expect(child).toHaveAttribute('aria-selected', 'true');
+    expect(parent).toHaveAttribute('aria-selected', 'false');
+    runShortcut('game.reduceLifeByPower');
+    runShortcut('game.flipCard');
+    expect(game.flipCard).not.toHaveBeenCalled();
+    openContextMenu(parent);
+    chooseMenuPath('Reduce life by power');
+    fireEvent.keyDown(parent, { key: ' ' });
+    runShortcut('game.reduceLifeByPower');
+    fireEvent.keyDown(child, { key: 'ContextMenu' });
+    chooseMenuPath('Reduce life by power');
+    expect(vi.mocked(game.incCounter).mock.calls.map(([, args]) => args.delta)).toEqual([-2, -3, -5, -5]);
+    expect(screen.getByRole('spinbutton', { name: /P1.*life/ })).toHaveAttribute('aria-valuenow', '5');
+    expect(screen.getByRole('group', { name: /P2.*life/ })).toHaveTextContent('20');
   });
 
   const OPPONENT: Array<[string, { wire?: unknown[]; selected?: string[] }]> = [
@@ -746,6 +799,17 @@ describe('arrows and attachments', () => {
     ['createArrow', { startPlayerId: 1, startZone, startCardId, ...target, arrowColor, ...ARROW_LIFETIME }];
 
   describe('the menu\'s "Draw arrow..." pick', () => {
+    it('distinguishes a foreign arrow source from its same-id host without tapping the host', async () => {
+      const { game, parent, child } = await sameIdAttachment();
+      fireEvent.doubleClick(child);
+      openContextMenu(child);
+      chooseMenuPath('Draw arrow...');
+      fireEvent.click(parent);
+      expect(wire(game)).toEqual([arrowTo(10, {
+        startPlayerId: 2, targetPlayerId: 1, targetZone: ZoneName.TABLE, targetCardId: 10,
+      })]);
+    });
+
     it('draws a red arrow to the next card clicked, on any seat', async () => {
       const { game } = await renderReadyGame();
       openContextMenu(cardEl(OGRE.id, 'battlefield'));

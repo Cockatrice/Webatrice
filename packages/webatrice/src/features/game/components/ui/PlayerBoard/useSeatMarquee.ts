@@ -128,7 +128,7 @@ export function useSeatMarquee({ playerId, handRef, stackRef, setSelection, clea
         '[data-card][data-zone="battlefield"]',
       );
       cardEls.forEach((el) => {
-        const id = el.dataset.cardId;
+        const id = el.dataset.seatCardKey ?? el.dataset.cardId;
         if (!id) {
           return;
         }

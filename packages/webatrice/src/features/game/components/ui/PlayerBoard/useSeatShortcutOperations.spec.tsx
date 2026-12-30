@@ -316,7 +316,7 @@ describe('useSeatShortcutOperations', () => {
     run('game.attachCard');
     expect(props.startAttach).toHaveBeenCalledWith([10, 11], 'Card 10');
     run('game.drawArrow');
-    expect(props.startArrow).toHaveBeenCalledWith(10, 'Card 10');
+    expect(props.startArrow).toHaveBeenCalledWith(10, 'Card 10', 1);
   });
 
   it('runs the library and token actions only when they have something to act on', () => {
