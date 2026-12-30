@@ -719,8 +719,8 @@
     "text": "{url} a répondu HTTP {status} ; rien n'a été modifié."
   },
   "CardDatabaseOverview.message.failed": {
-    "english": "The update failed and nothing was changed: {error}",
-    "text": "La mise à jour a échoué et rien n'a été modifié : {error}"
+    "english": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again. Error: {error}",
+    "text": "Une erreur s'est produite. Certaines modifications sont peut-être déjà enregistrées : vérifiez les fichiers chargés avant de réessayer. Erreur : {error}"
   },
   "CardImportDialog.title": {
     "english": "Card database",
@@ -1235,6 +1235,10 @@
     "english": "Redact all messages from this user in all rooms",
     "text": "Censurer tous les messages de cet utilisateur dans tous les salons"
   },
+  "Moderation.ban.errorNoDuration": {
+    "english": "A temporary ban must last at least 1 minute.",
+    "text": "Un bannissement temporaire doit durer au moins 1 minute."
+  },
   "Moderation.ban.errorBlankName": {
     "english": "You must have a value in the name ban when selecting the name ban checkbox.",
     "text": "Vous avez coché « bannir nom d'utilisateur » : entrez le nom d'utilisateur à bannir."
@@ -1616,8 +1620,8 @@
     "text": "{actor} regarde la carte face cachée n° {cardId}."
   },
   "GameLog.cardsRevealed.lendAll": {
-    "english": "{actor} reveals {zone}.",
-    "text": "{actor} révèle {zone}."
+    "english": "{actor} lends {zone} to all players.",
+    "text": "{actor} prête {zone} à tous les joueurs."
   },
   "GameLog.cardsRevealed.lendTarget": {
     "english": "{actor} lends {zone} to {target}.",
@@ -2920,8 +2924,8 @@
     "text": "Une confirmation et une raison vous seront demandées"
   },
   "Staff.sanctions.lockedHint": {
-    "english": "Unlock functions to warn or ban.",
-    "text": "Débloquez les fonctions pour avertir ou bannir."
+    "english": "Not available: functions are locked, or this is your own account.",
+    "text": "Non disponible : les fonctions sont bloquées ou il s'agit de votre propre compte."
   },
   "Account.action.changeAvatar": {
     "english": "Change Avatar",
@@ -3328,8 +3332,8 @@
     "text": "Deck principal"
   },
   "DeckEditor.row.unknown": {
-    "english": "Not in your card DB and Scryfall couldn''t find it. The card is saved but details/images can''t be shown.",
-    "text": "Carte absente de votre base de cartes et introuvable sur Scryfall. Elle est enregistrée dans le deck, mais ses détails et son image ne peuvent pas être affichés."
+    "english": "Couldn''t get this card''s data, so its details and image can''t be shown. The card stays in the deck.",
+    "text": "Impossible d'obtenir les données de cette carte. Ses détails et son image ne peuvent donc pas être affichés. La carte reste dans le deck."
   },
   "DeckEditor.row.label": {
     "english": "{count} × {card}",
@@ -3724,8 +3728,8 @@
     "text": "Impossible de charger vos decks depuis le serveur."
   },
   "Decks.moveFailed": {
-    "english": "Couldn’t move {name}. The original deck is unchanged.",
-    "text": "Impossible de déplacer le deck {name}. Le deck d'origine n'a pas été modifié."
+    "english": "Couldn’t move {name}. Check My Decks before you try again.",
+    "text": "Impossible de déplacer le deck {name}. Consultez « Mes decks » avant de réessayer."
   },
   "Decks.uploadFailed": {
     "english": "Couldn’t save {name} to the server.",
@@ -4136,8 +4140,8 @@
     "text": "Aucune impression trouvée."
   },
   "CardSearchDock.printings.choose": {
-    "english": "{set} #{number}: add this printing",
-    "text": "{set} #{number} : ajouter cette impression"
+    "english": "{set} #{number}: choose this printing",
+    "text": "{set} #{number} : choisir cette impression"
   },
   "CardSearchDock.printings.chosen": {
     "english": "Chosen",
@@ -4212,8 +4216,8 @@
     "text": "Enregistrez le deck dans un fichier .dek ou .txt et ouvrez-le ici, ou collez son texte ci-dessous."
   },
   "ExportHelp.source.cockatrice.steps": {
-    "english": "Open a .cod or .txt file from your Cockatrice decks folder. To bring over every deck at once, use Import from Cockatrice on the Decks page.",
-    "text": "Ouvrez un fichier .cod ou .txt de votre dossier de decks Cockatrice. Pour importer tous vos decks en une fois, utilisez « Importer depuis Cockatrice » sur la page « Mes decks »."
+    "english": "Open a .cod or .txt file from your Cockatrice decks folder. To bring over every deck at once, open the Import menu on the Decks page and choose From Cockatrice desktop.",
+    "text": "Ouvrez un fichier .cod ou .txt de votre dossier de decks Cockatrice. Pour importer tous vos decks en une fois, allez dans « Mes decks », ouvrez le menu « Importer » et choisissez « Depuis l'application de bureau Cockatrice… »."
   },
   "FormatPicker.other.dialog": {
     "english": "Other (specify)",
@@ -4260,12 +4264,12 @@
     "text": "Bracket minimal selon l'algorithme du site <0>edhpowerlevel</0> : Game Changers, destruction ou blocage massif des terrains (MLD), tours supplémentaires et combos décisifs en début de partie."
   },
   "DeckBracket.provenance": {
-    "english": "Card data from Scryfall; combos from Commander Spellbook, which receives the main deck’s card names and quantities.",
-    "text": "Données des cartes : Scryfall. Combos : Commander Spellbook, qui reçoit le nom et la quantité des cartes du deck principal."
+    "english": "Card data from Scryfall, which receives the deck’s card names; combos from Commander Spellbook, which receives the main deck’s card names and quantities and its commander.",
+    "text": "Données des cartes : Scryfall, qui reçoit le nom des cartes du deck. Combos : Commander Spellbook, qui reçoit le nom et la quantité des cartes du deck principal, ainsi que le commandant."
   },
   "DeckBracket.consent.prompt": {
-    "english": "Bracket analysis sends this deck’s card names to Scryfall (Game Changers list and card text), and the main deck’s card names and quantities to Commander Spellbook (combos). Choose Enable to estimate when you ask, or Automatic to estimate whenever the deck changes.",
-    "text": "L'analyse du bracket envoie à Scryfall le nom des cartes de ce deck (liste des Game Changers et texte des cartes), et à Commander Spellbook le nom et la quantité des cartes du deck principal (combos). Choisissez « Activer » pour estimer le bracket à la demande, ou « Automatique » pour l'estimer à chaque modification du deck."
+    "english": "Bracket analysis sends the names of all cards in this deck, sideboard included, to Scryfall (card text). It sends the main deck’s card names and quantities, and which cards are commanders, to Commander Spellbook (combos). It also downloads the Game Changers list from Scryfall. Choose Enable to estimate when you ask, or Automatic to estimate whenever you open or change the deck.",
+    "text": "L'analyse du bracket envoie à Scryfall le nom de toutes les cartes de ce deck, réserve comprise (texte des cartes). Elle envoie à Commander Spellbook le nom et la quantité des cartes du deck principal, en indiquant lesquelles sont des commandants (combos). Elle télécharge aussi la liste des Game Changers depuis Scryfall. Choisissez « Activer » pour estimer le bracket à la demande, ou « Automatique » pour l'estimer chaque fois que vous ouvrez ou modifiez le deck."
   },
   "DeckBracket.consent.enable": {
     "english": "Enable",
@@ -4296,8 +4300,8 @@
     "text": "{source} : indisponible ({reason})"
   },
   "DeckBracket.sourcePartial": {
-    "english": "{source}: {missing} of {total} cards missing ({reason})",
-    "text": "{source} : données manquantes pour {missing, plural, one {# carte} other {# cartes}} sur {total} ({reason})"
+    "english": "{source}: {missing} of {total} results missing ({reason})",
+    "text": "{source} : {missing, plural, one {# résultat manquant} other {# résultats manquants}} sur {total} ({reason})"
   },
   "DeckBracket.source.gameChangers": {
     "english": "Scryfall Game Changers list",
@@ -4612,8 +4616,8 @@
     "text": "Retirer"
   },
   "DeckInspector.removeCommander": {
-    "english": "Remove commander",
-    "text": "Retirer le commandant"
+    "english": "Remove commander from deck",
+    "text": "Retirer le commandant du deck"
   },
   "DeckLegality.checking": {
     "english": "Checking legality…",
@@ -5156,7 +5160,7 @@
     "text": "MTG Arena"
   },
   "ExportDeckDialog.format.arena.description": {
-    "english": "Includes set + collector. Works for Arena, Moxfield, Archidekt imports.",
+    "english": "Includes set and collector number where both are known. Works for Arena, Moxfield, Archidekt imports.",
     "text": "Inclut l'édition et le numéro de collection si les deux sont connus. Import possible dans Arena, Moxfield et Archidekt."
   },
   "ExportDeckDialog.format.cockatrice.label": {
@@ -5296,8 +5300,8 @@
     "text": "Enregistrez vos modifications du deck {name} avant de le déplacer."
   },
   "MoveDeck.keptOriginal": {
-    "english": "The copy was saved, but the move couldn’t finish. The original deck is still in its folder.",
-    "text": "La copie a été enregistrée, mais le déplacement n'a pas pu se terminer. Le deck d'origine est toujours dans son dossier."
+    "english": "The copy was saved, but the move couldn’t finish. Check whether the original deck is still in its folder.",
+    "text": "La copie a été enregistrée, mais le déplacement n'a pas pu se terminer. Vérifiez si le deck d'origine est toujours dans son dossier."
   },
   "PrintingPicker.title": {
     "english": "Choose printing",
@@ -7697,8 +7701,8 @@
     "text": "Réinitialiser le mot de passe"
   },
   "ModerationPage.confirm.reset": {
-    "english": "Reset the password of {userName}? A temporary password will be generated and shown to you. The user must change it on their first login.",
-    "text": "Réinitialiser le mot de passe du joueur {userName} ? Un mot de passe temporaire sera généré et vous sera montré. Le joueur devra le changer à sa prochaine connexion."
+    "english": "Reset the password of {userName}? A temporary password will be generated and shown to you. The user must change it before they can sign in again.",
+    "text": "Réinitialiser le mot de passe du joueur {userName} ? Un mot de passe temporaire sera généré et vous sera montré. Le joueur devra le changer avant de pouvoir se reconnecter."
   },
   "ModerationPage.confirm.avatarTitle": {
     "english": "Remove Avatar",
@@ -7837,8 +7841,8 @@
     "text": "Invitez un ami de la liste."
   },
   "People.myGame.hintOthers": {
-    "english": "No buddies online. Invite anyone from Everyone else online.",
-    "text": "Aucun ami en ligne. Invitez quelqu'un depuis « Autres joueurs en ligne »."
+    "english": "No buddies online to invite. With a registered account, you can add some from Everyone else online.",
+    "text": "Aucun ami en ligne à inviter. Avec un compte enregistré, vous pouvez en ajouter depuis « Autres joueurs en ligne »."
   },
   "People.myGame.hintNoLink": {
     "english": "To invite from here, set this server's desktop port in its settings.",
@@ -7849,8 +7853,8 @@
     "text": "Amis en ligne"
   },
   "People.online.noBuddies": {
-    "english": "No buddies yet. Search for a player above or open Everyone else online and add the people you play with.",
-    "text": "Pas encore d'amis. Recherchez un joueur ci-dessus ou ouvrez « Autres joueurs en ligne » et ajoutez les personnes avec qui vous jouez."
+    "english": "No buddies yet. With a registered account, you can search for a player above or open Everyone else online and add the people you play with.",
+    "text": "Pas encore d'amis. Avec un compte enregistré, vous pouvez rechercher un joueur ci-dessus ou ouvrir « Autres joueurs en ligne », et ajouter les personnes avec qui vous jouez."
   },
   "People.online.noneOnline": {
     "english": "None of your buddies are online right now.",
@@ -7953,8 +7957,8 @@
     "text": "{count, plural, =1 {{first}} =2 {{first} et {second}} other {{first}, {second} et {more, plural, one {# autre} other {# autres}}}}"
   },
   "People.join.roomTimeout": {
-    "english": "Could not open the game's room in time. Try again, or join the room from Play first.",
-    "text": "Le salon de la partie ne s'est pas ouvert à temps. Réessayez, ou rejoignez d'abord le salon depuis « Jouer »."
+    "english": "Could not open the game's room in time. Try again, or join the room from the Lobby first.",
+    "text": "Le salon de la partie ne s'est pas ouvert à temps. Réessayez, ou rejoignez d'abord le salon depuis « Accueil »."
   },
   "Player.moderation": {
     "english": "Moderation",
@@ -8061,12 +8065,12 @@
     "text": "Non gardé"
   },
   "Replays.list.savedIn": {
-    "english": "Saved in {folder}",
-    "text": "Dans le dossier {folder}"
+    "english": "Local folder: {folder}",
+    "text": "Dossier local : {folder}"
   },
   "Replays.list.savedHere": {
-    "english": "Saved in this browser",
-    "text": "Enregistré dans ce navigateur"
+    "english": "Files in this browser",
+    "text": "Fichiers dans ce navigateur"
   },
   "Replays.list.onlyHere": {
     "english": "Only in this browser",
@@ -8109,8 +8113,8 @@
     "text": "Gardé"
   },
   "Replays.detail.shareCode": {
-    "english": "Share code",
-    "text": "Code de partage"
+    "english": "Share match",
+    "text": "Partager"
   },
   "Replays.detail.download": {
     "english": "Download",
@@ -8129,8 +8133,8 @@
     "text": "Compléter la bibliothèque (+{count})"
   },
   "Replays.detail.deleteFromServer": {
-    "english": "Delete from server",
-    "text": "Supprimer du serveur"
+    "english": "Delete match from your list",
+    "text": "Supprimer le match de votre liste"
   },
   "Replays.detail.saveAsFile": {
     "english": "Save as file",
@@ -8221,8 +8225,8 @@
     "text": "« {name} » n'est pas un fichier de replay Cockatrice (.cor)."
   },
   "Replays.local.tooLarge": {
-    "english": "These files are too large to be replays and were not imported: {names}",
-    "text": "Ces fichiers sont trop volumineux pour être des replays et n'ont pas été importés : {names}"
+    "english": "This replay file is too large to open: {names}",
+    "text": "Ce fichier de replay est trop volumineux pour être ouvert : {names}"
   },
   "Replays.server.disconnected": {
     "english": "Connect to a server to see the replays stored for your account.",
@@ -8240,13 +8244,17 @@
     "english": "{name} (#{id})",
     "text": "{name} (#{id})"
   },
+  "Replays.server.deleteTitle": {
+    "english": "Delete match from your list",
+    "text": "Supprimer le match de votre liste"
+  },
   "Replays.server.deleteMessage": {
-    "english": "Are you sure you want to delete this match's replays from the server?",
-    "text": "Voulez-vous vraiment supprimer du serveur tous les replays de ce match ?"
+    "english": "Are you sure you want to delete the replays of every game in this match from your list on the server? You will need a share code to get them back.",
+    "text": "Voulez-vous vraiment supprimer de votre liste sur le serveur les replays de toutes les parties de ce match ? Pour les récupérer, il vous faudra un code de partage."
   },
   "Replays.server.deleteFailed": {
-    "english": "Could not delete the replay.",
-    "text": "Impossible de supprimer le replay."
+    "english": "Could not delete the replays of this match.",
+    "text": "Impossible de supprimer les replays de ce match."
   },
   "Replays.server.keepFailed": {
     "english": "Could not change the expiration lock.",
@@ -8265,8 +8273,8 @@
     "text": "Le serveur a envoyé un replay illisible."
   },
   "Replays.share.codeMessage": {
-    "english": "Others can use this code to add the replay to their list of remote replays:",
-    "text": "D'autres personnes peuvent utiliser ce code pour ajouter le replay à leur liste de replays distants :"
+    "english": "Others can use this code to add the replays of every game in this match to their list on the server:",
+    "text": "D'autres personnes peuvent utiliser ce code pour ajouter les replays de toutes les parties de ce match à leur liste sur le serveur :"
   },
   "Replays.share.copy": {
     "english": "Copy to clipboard",
@@ -8285,8 +8293,8 @@
     "text": "Échec de l'obtention du code"
   },
   "Replays.share.found": {
-    "english": "Replay was added, or you already had access to it.",
-    "text": "Le replay a été ajouté, ou vous y aviez déjà accès."
+    "english": "The replays of the match were added to your list, or you already had them.",
+    "text": "Les replays du match ont été ajoutés à votre liste, ou vous les aviez déjà."
   },
   "Reports.loading": {
     "english": "Loading...",
@@ -8513,8 +8521,8 @@
     "text": "Chargement du replay…"
   },
   "Reports.queue.noReplay": {
-    "english": "No replay available for this game.",
-    "text": "Aucun replay disponible pour cette partie."
+    "english": "Could not load the replay of this game.",
+    "text": "Impossible de charger le replay de cette partie."
   },
   "Reports.queue.replayOpened": {
     "english": "Replay opened.",
@@ -8545,12 +8553,12 @@
     "text": "Rejeter le signalement"
   },
   "Reports.queue.resolveNoteLabel": {
-    "english": "Resolution note (optional):",
-    "text": "Note de résolution (facultative) :"
+    "english": "Resolution note (optional, visible to the reporter):",
+    "text": "Note de résolution (facultative, visible par l'auteur du signalement) :"
   },
   "Reports.queue.dismissNoteLabel": {
-    "english": "Optional note:",
-    "text": "Note facultative :"
+    "english": "Note (optional, visible to the reporter):",
+    "text": "Note (facultative, visible par l'auteur du signalement) :"
   },
   "Reports.queue.joinFailedTitle": {
     "english": "Join game",
@@ -8933,7 +8941,7 @@
     "text": "Cacher si complète ou en cours"
   },
   "QuickFilterBar.hidePassword": {
-    "english": "Hide password",
+    "english": "No password",
     "text": "Cacher si mot de passe"
   },
   "QuickFilterBar.more": {
@@ -8965,7 +8973,7 @@
     "text": "Création : {age}"
   },
   "QuickFilterBar.chip.hidePassword": {
-    "english": "Hide password",
+    "english": "No password",
     "text": "Cacher si mot de passe"
   },
   "QuickFilterBar.chip.hideBuddiesOnly": {
@@ -9185,8 +9193,8 @@
     "text": "Garder comme réglages par défaut"
   },
   "CreateGameDialog.placeholder.password": {
-    "english": "Anyone who can see the game can join",
-    "text": "Toute personne qui voit la partie peut la rejoindre"
+    "english": "Leave empty for no password",
+    "text": "Laissez vide pour une partie sans mot de passe"
   },
   "CreateGameDialog.format.any": {
     "english": "Any",
@@ -9593,8 +9601,8 @@
     "text": "Afficher seulement mon tapis de jeu"
   },
   "PlaymatSettings.visibility.none": {
-    "english": "Don't use playmats",
-    "text": "Ne pas utiliser de tapis de jeu"
+    "english": "Hide all playmats",
+    "text": "Cacher tous les tapis de jeu"
   },
   "PlaymatSettings.mode.label": {
     "english": "Default collection behavior",
@@ -9613,8 +9621,8 @@
     "text": "Tapis du deck uniquement, sans la collection"
   },
   "PlaymatSettings.mode.description": {
-    "english": "When a deck has its own playmat, which one you see.",
-    "text": "Ce réglage détermine quel tapis de jeu s'affiche quand le deck a son propre tapis."
+    "english": "Decides which playmat you use. Other players can see it too, unless they hide playmats.",
+    "text": "Ce réglage détermine votre tapis de jeu. Les autres joueurs peuvent aussi le voir, sauf s'ils cachent les tapis de jeu."
   },
   "PlaymatSettings.collection.title": {
     "english": "Default playmat collection",
@@ -9773,8 +9781,8 @@
     "text": "Aligne la main horizontale à gauche au lieu de la centrer."
   },
   "SettingsAppearance.displayCardNames.description": {
-    "english": "A face-down card, and a card whose picture cannot be loaded, always shows its name.",
-    "text": "Une carte face cachée, ou dont l'image ne peut pas être chargée, affiche toujours son nom."
+    "english": "A face-down card shows a number instead of its name. A face-up card whose picture cannot be loaded always shows its name.",
+    "text": "Une carte face cachée affiche un numéro au lieu de son nom. Une carte face visible dont l'image ne peut pas être chargée affiche toujours son nom."
   },
   "SettingsAppearance.autoRotateSidewaysLayoutCards.description": {
     "english": "Battles, split cards and planes are turned sideways in the card preview so they read upright.",
@@ -9869,8 +9877,8 @@
     "text": "Illustration de carte sur l'écran de connexion"
   },
   "SettingsAppearance.signInCardArt.description": {
-    "english": "Shows a card illustration from Scryfall behind the sign-in form. Turn it off to use a plain background and contact no other site before you sign in.",
-    "text": "Affiche une illustration de carte de Scryfall derrière le formulaire de connexion. Désactivez cette option pour avoir un fond uni et ne contacter aucun autre site avant de vous connecter."
+    "english": "Shows a card illustration from Scryfall behind the sign-in form. Turn it off to use a plain background, with no image requested from Scryfall.",
+    "text": "Affiche une illustration de carte de Scryfall derrière le formulaire de connexion. Désactivez cette option pour avoir un fond uni, sans demander d'image à Scryfall."
   },
   "SettingsCardSources.group.downloads": {
     "english": "URL Download Priority",
@@ -9901,7 +9909,7 @@
     "text": "Taper @ dans un chat propose les noms du salon, de la partie ou de la conversation. Utilisez les flèches du clavier pour choisir, Enter ou Tab pour insérer, Escape pour fermer."
   },
   "SettingsChat.chatMentionColor.label": {
-    "english": "Mention highlight color",
+    "english": "Mention background color",
     "text": "Couleur de surlignage des mentions"
   },
   "SettingsChat.invertTextColor.description": {
@@ -9941,7 +9949,7 @@
     "text": "Mots d'alerte"
   },
   "SettingsChat.chatHighlightColor.label": {
-    "english": "Alert word highlight color",
+    "english": "Alert word background color",
     "text": "Couleur de surlignage des mots d'alerte"
   },
   "SettingsChat.macros.description": {
@@ -10189,8 +10197,8 @@
     "text": "Si l'option est désactivée, jouer un permanent depuis votre main le met directement sur le champ de bataille. Les éphémères et les rituels vont quand même sur la pile."
   },
   "SettingsUserInterface.doNotDeleteArrowsInSubPhases.description": {
-    "english": "An arrow drawn during combat lasts until combat ends, and one drawn in the beginning phase until the first main phase. Off, every arrow goes at the next phase.",
-    "text": "Une flèche tracée pendant le combat reste jusqu'à la fin du combat, et une flèche tracée pendant la phase de début reste jusqu'à la première phase principale. Si l'option est désactivée, toutes les flèches disparaissent à la phase suivante."
+    "english": "An arrow drawn during combat lasts until combat ends, and one drawn in the beginning phase until the first main phase. Off, every arrow goes at the next step or phase.",
+    "text": "Une flèche tracée pendant le combat reste jusqu'à la fin du combat, et une flèche tracée pendant la phase de début reste jusqu'à la première phase principale. Si l'option est désactivée, toutes les flèches disparaissent à l'étape ou à la phase suivante."
   },
   "SettingsUserInterface.focusCardViewSearchBar.label": {
     "english": "Auto focus search bar when card view window is opened",
@@ -10281,16 +10289,16 @@
     "text": "Ouvrir le deck dans un nouvel onglet par défaut"
   },
   "SettingsUserInterface.openDeckInNewTab.description": {
-    "english": "Applies to Open deck in the deck editor. On, the deck opens in a new tab; off, it replaces the deck you are editing, asking first if that deck has unsaved changes. Decks opened from My Decks always get their own tab.",
-    "text": "S'applique à « Ouvrir un deck » dans l'éditeur de deck. Si l'option est activée, le deck s'ouvre dans un nouvel onglet ; sinon, il remplace le deck que vous modifiez, après confirmation si ce deck a des modifications non enregistrées. Les decks ouverts depuis « Mes decks » ont toujours leur propre onglet."
+    "english": "Applies to Open deck in the deck editor. On, the deck opens in a new tab, or in the current one if that is still empty; off, it replaces the deck you are editing, asking first if that deck has unsaved changes. Decks opened from My Decks always get their own tab.",
+    "text": "S'applique à « Ouvrir un deck » dans l'éditeur de deck. Si l'option est activée, le deck s'ouvre dans un nouvel onglet, ou dans l'onglet actuel s'il est encore vide ; si elle est désactivée, il remplace le deck que vous modifiez, après confirmation si ce deck a des modifications non enregistrées. Les decks ouverts depuis « Mes decks » ont toujours leur propre onglet."
   },
   "SettingsUserInterface.commanderSpellbookIntegration.label": {
     "english": "CommanderSpellbook integration",
     "text": "Intégration de Commander Spellbook"
   },
   "SettingsUserInterface.commanderSpellbookIntegration.description": {
-    "english": "The Commander bracket estimate sends your deck's card names to Scryfall and Commander Spellbook, external services. Enabled estimates when you ask; Automatic whenever a Commander deck changes.",
-    "text": "Pour estimer le Bracket d'un deck Commander, Webatrice envoie les noms des cartes du deck à Scryfall et à Commander Spellbook, deux services externes. Avec l'option « Activée », l'estimation se fait à votre demande ; avec « Automatique », elle se fait à chaque modification d'un deck Commander."
+    "english": "The Commander bracket estimate sends your deck's card names to Scryfall, and the main deck's card names and quantities and its commander to Commander Spellbook. Both are external services. Enabled estimates when you ask; Automatic whenever you open or change a Commander deck.",
+    "text": "Pour estimer le Bracket d'un deck Commander, Webatrice envoie à Scryfall le nom des cartes du deck, et à Commander Spellbook le nom et la quantité des cartes du deck principal, ainsi que le commandant. Ce sont deux services externes. Avec l'option « Activée », l'estimation se fait à votre demande ; avec « Automatique », elle se fait chaque fois que vous ouvrez ou modifiez un deck Commander."
   },
   "SettingsUserInterface.commanderSpellbookIntegration.unprompted": {
     "english": "Ask before first use",

@@ -14,7 +14,7 @@
       "description": "Typing @ in a chat suggests the names in the room, game or conversation. Use the arrow keys to choose, Enter or Tab to insert, Escape to close."
     },
     "chatMentionColor": {
-      "label": "Mention highlight color"
+      "label": "Mention background color"
     },
     "invertTextColor": {
       "label": "Invert text color",
@@ -55,7 +55,7 @@
       "placeholder": "Word1 Word2 Word3"
     },
     "chatHighlightColor": {
-      "label": "Alert word highlight color"
+      "label": "Alert word background color"
     },
     "macros": {
       "label": "Messages",

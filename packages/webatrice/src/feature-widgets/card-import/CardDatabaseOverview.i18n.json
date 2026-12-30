@@ -58,7 +58,7 @@
       "cardsUpToDate": "Your card database is up to date ({version}).",
       "offline": "Could not reach {url}. Check your connection; nothing was changed.",
       "httpError": "{url} answered HTTP {status}; nothing was changed.",
-      "failed": "The update failed and nothing was changed: {error}"
+      "failed": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again. Error: {error}"
     }
   }
 }

@@ -47,7 +47,7 @@
       "main": "Main deck"
     },
     "row": {
-      "unknown": "Not in your card DB and Scryfall couldn''t find it. The card is saved but details/images can''t be shown.",
+      "unknown": "Couldn''t get this card''s data, so its details and image can''t be shown. The card stays in the deck.",
       "label": "{count} × {card}",
       "commander": "Commander"
     },

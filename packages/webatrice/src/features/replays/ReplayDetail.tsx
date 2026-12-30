@@ -46,7 +46,7 @@ function MatchActions({ item, library }: { item: MatchItem; library: ReplayLibra
       : t('Replays.detail.saveToLibrary');
   const localEntryId = library.selectedGame?.localEntryId;
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+    <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
       <Button
         size="sm"
         variant="quiet"
@@ -203,8 +203,8 @@ function ReplayDetail({ library, preview }: ReplayDetailProps) {
       className="flex min-w-0 flex-1 flex-col gap-3 rounded-ui-lg border border-border-subtle bg-bg-surface p-4"
       aria-label={t('Replays.detail.label')}
     >
-      <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="flex min-w-[8rem] flex-1 flex-col gap-1">
           <h2 className="truncate font-display text-[19px] font-semibold text-text-primary">{selected.name}</h2>
           <span className="flex flex-wrap items-center gap-x-2 text-[12px] tabular-nums text-text-muted">
             {meta.filter((part): part is string => part != null).map((part, index) => (

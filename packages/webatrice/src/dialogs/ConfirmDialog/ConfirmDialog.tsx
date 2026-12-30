@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { buttonClass } from '@app/utils';
 
@@ -8,7 +9,7 @@ export interface ConfirmDialogProps {
   isOpen: boolean;
   title: string;
   message: string;
-  confirmLabel?: string;
+  confirmLabel: string;
   cancelLabel?: string;
   destructive?: boolean;
   cancelDefault?: boolean;
@@ -20,13 +21,14 @@ function ConfirmDialog({
   isOpen,
   title,
   message,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   destructive = false,
   cancelDefault = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const { t } = useTranslation();
   const messageId = useId();
   return (
     <DialogShell
@@ -42,7 +44,7 @@ function ConfirmDialog({
             onClick={onCancel}
             className={buttonClass({ variant: 'quiet' })}
           >
-            {cancelLabel}
+            {cancelLabel ?? t('Common.action.cancel')}
           </button>
           <button
             type="button"

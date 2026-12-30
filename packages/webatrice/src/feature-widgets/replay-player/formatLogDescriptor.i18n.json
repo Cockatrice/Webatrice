@@ -73,7 +73,7 @@
       "unknown": "{actor} peeks at face down card #{cardId}."
     },
     "cardsRevealed": {
-      "lendAll": "{actor} reveals {zone}.",
+      "lendAll": "{actor} lends {zone} to all players.",
       "lendTarget": "{actor} lends {zone} to {target}.",
       "zoneTarget": "{actor} reveals {zone} to {target}.",
       "zone": "{actor} reveals {zone}.",

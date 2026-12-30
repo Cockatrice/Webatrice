@@ -31,6 +31,11 @@ describe('lobbyGameFacts', () => {
     });
   });
 
+  it('asks spectators for no password when the game has none', () => {
+    const facts = lobbyGameFacts(info({ withPassword: false, spectatorsNeedPassword: true }), { gametypeMap: {}, seated: 1 });
+    expect(facts.spectators?.needPassword).toBe(false);
+  });
+
   it('puts buddies-only above registered-only, and no spectators as null', () => {
     const facts = lobbyGameFacts(info({ onlyBuddies: true, onlyRegistered: true, spectatorsAllowed: false }), {
       gametypeMap: {},

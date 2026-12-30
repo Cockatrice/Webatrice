@@ -30,6 +30,9 @@ export const buildBanUserSchema = (t: TFunction) =>
     visibleReason: z.string(),
     redact: z.boolean(),
   }).superRefine((values, ctx) => {
+    if (values.duration === 'temporary' && banMinutes(values) === 0) {
+      ctx.addIssue({ code: 'custom', path: ['duration'], message: t('Moderation.ban.errorNoDuration') });
+    }
     if (!values.byName && !values.byIp && !values.byClientId) {
       ctx.addIssue({ code: 'custom', path: ['byName'], message: t('Moderation.ban.errorNoType') });
       return;
@@ -47,6 +50,7 @@ export const buildBanUserSchema = (t: TFunction) =>
 
 export type BanUserFormValues = z.infer<ReturnType<typeof buildBanUserSchema>>;
 
+// The server reads 0 as a permanent ban.
 export function banMinutes({ duration, days, hours, minutes }: BanUserFormValues): number {
   return duration === 'permanent' ? 0 : days * 24 * 60 + hours * 60 + minutes;
 }

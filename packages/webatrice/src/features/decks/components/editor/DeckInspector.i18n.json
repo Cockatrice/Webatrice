@@ -13,6 +13,6 @@
     "increaseSide": "Add one {card} to the sideboard",
     "changePrinting": "Change printing",
     "remove": "Remove",
-    "removeCommander": "Remove commander"
+    "removeCommander": "Remove commander from deck"
   }
 }

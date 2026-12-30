@@ -6,14 +6,16 @@ import type { Middleware } from '@reduxjs/toolkit';
 import { games, rooms, server } from '@cockatrice/datatrice';
 import {
   Event_GameStateChangedSchema, Event_NotifyUser_NotificationType, Event_NotifyUserSchema, Event_RoomSaySchema,
+  ServerInfo_User_UserLevelFlag as Level,
 } from '@cockatrice/sockatrice/generated';
 import { createRoot } from 'react-dom/client';
 
 import { DatatriceProvider, WebClientProvider, useWebClient } from '@cockatrice/datatrice/react';
-import { makeUser } from '@cockatrice/datatrice/testing';
+import { makeReplayMatch, makeUser } from '@cockatrice/datatrice/testing';
 import { extensions, useAppDispatch } from '@app/store';
 import { AppTheme } from '@app/components';
 import { currentMaxExpandedChats, dispatchChatDock } from '@app/hooks';
+import { REPLAY_LIBRARY_ROOT, ReplayFileDTO } from '@app/services';
 import { CLIENT_CONFIG, CLIENT_OPTIONS } from '../../src/clientConfig';
 import AppShell from '../../src/AppShell';
 import { connected31State, connectedWithRoomsState } from '../../src/__test-utils__/storeFixtures';
@@ -33,8 +35,10 @@ const chatPeers = ['mainman879', 'Bobby4261789', 'Jsiggy54', 'GolbogDoomslay'];
 Object.defineProperty(window, 'onbeforeunload', { configurable: true, get: () => null, set: () => undefined });
 const route = query.get('route');
 const dashboard = route === 'dashboard';
+const replays = route === 'replays';
 window.localStorage.setItem('webatrice.lastRoute', route === 'home' || dashboard ? '/'
-  : route === 'room' ? '/room/1' : route === 'people' ? '/people' : route === 'deck' ? '/deck/draft/layout' : '/game/1');
+  : route === 'room' ? '/room/1' : route === 'people' ? '/people' : route === 'deck' ? '/deck/draft/layout'
+    : replays ? '/replays' : '/game/1');
 if (route === 'deck') {
   setCachedDraft('layout', { name: '', meta: { v: 1, updatedAt: '2026-10-11T00:00:00Z' }, cards: [], format: '' });
 }
@@ -46,6 +50,15 @@ const users = Object.fromEntries(
   [self, ...chatPeers.map((name) => makeUser({ name })), ...seated].map((u) => [u.name, u]),
 );
 const base = connected31State;
+// One of its three games is saved in this browser, which shows every button a replay can have.
+const replayMatch = makeReplayMatch({
+  gameId: 1, gameName: 'Pod night', roomName: 'Magic', playerNames: ['Alex', 'Kess'], doNotHide: true,
+  replayList: [1, 2, 3].map((replayId) => ({ replayId, replayName: `Game ${replayId}`, duration: 1200 })),
+});
+if (replays && !(await ReplayFileDTO.getAll()).length) {
+  const origin = { endpoint: DASHBOARD_ENDPOINT, gameId: 1, replayId: 1 };
+  await ReplayFileDTO.addReplay(REPLAY_LIBRARY_ROOT, 'replay_1.cor', new Uint8Array(1), origin);
+}
 const seed = dashboard ? buildDashboard(Object.values(users)) : null;
 if (dashboard) {
   seedRecentDecks(self.name);
@@ -58,7 +71,11 @@ const state = {
     users: seed.users,
     buddyList: seed.buddyList,
     info: { ...base.server.info, name: DASHBOARD_SERVER_NAME, message: seed.message },
-  } : { ...base.server, user: self, users: { ...base.server.users, ...users } },
+  } : {
+    ...base.server, user: self, users: { ...base.server.users, ...users },
+    // The server keeps replays only for registered users.
+    ...(replays && { user: { ...self, userLevel: Level.IsUser | Level.IsRegistered } }),
+  },
   rooms: seed ? {
     ...base.rooms,
     rooms: seed.rooms,
@@ -106,7 +123,17 @@ layoutWindow.layoutHarness = {
 
 function DashboardEndpoint() {
   const client = useWebClient();
-  useState(() => Object.defineProperty(client.socket, 'connectedEndpoint', { get: () => DASHBOARD_ENDPOINT }));
+  useState(() => Object.defineProperty(client.socket, 'connectedEndpoint', { configurable: true, get: () => DASHBOARD_ENDPOINT }));
+  return null;
+}
+
+function ReplayServer() {
+  const dispatch = useAppDispatch();
+  const client = useWebClient();
+  useState(() => {
+    const replayList = (requestId?: string) => dispatch(server.Actions.replayList({ matchList: [replayMatch], requestId }));
+    Object.defineProperty(client.request, 'session', { configurable: true, value: { ...client.request.session, replayList } });
+  });
   return null;
 }
 
@@ -145,7 +172,8 @@ createRoot(document.getElementById('root')!).render(
     <WebClientProvider config={CLIENT_CONFIG} options={CLIENT_OPTIONS}>
       <AppTheme>
         <Suspense fallback="loading">
-          {dashboard && <DashboardEndpoint />}
+          {(dashboard || replays) && <DashboardEndpoint />}
+          {replays && <ReplayServer />}
           <ServerEvents />
           <AppShell />
         </Suspense>

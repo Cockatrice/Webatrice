@@ -71,7 +71,7 @@ test('a report goes from user A to a moderator and its resolution back to A', as
   await expect(queue.getByTestId('report-thread')).toContainText('Looking into it', { timeout: 15_000 });
 
   await queue.getByRole('button', { name: 'Resolve with note...' }).click();
-  await pageMod.getByLabel('Resolution note (optional):').fill('Warned the user');
+  await pageMod.getByLabel('Resolution note (optional, visible to the reporter):').fill('Warned the user');
   await pageMod.getByRole('button', { name: 'OK' }).click();
   await expect(row).toHaveCount(0, { timeout: 15_000 });
 

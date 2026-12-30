@@ -210,6 +210,36 @@ describe('ModerationProvider', () => {
         );
       });
     });
+
+    it('sends no ban for a temporary one of 0 minutes until the moderator gives a duration or picks permanent', async () => {
+      const { store, webClient, ids } = setup('banUser');
+      act(() => {
+        store.dispatch(server.Actions.getUserInfo({ requestId: ids.user(), userInfo: alice }));
+      });
+      const dialog = screen.getByRole('dialog', { name: 'Moderation.ban.title' });
+      const minutes = within(dialog).getByRole('spinbutton', { name: 'Moderation.ban.minutes' });
+      const days = within(dialog).getByRole('spinbutton', { name: 'Moderation.ban.days' });
+      const ok = within(dialog).getByRole('button', { name: 'Moderation.common.ok' });
+
+      fireEvent.change(minutes, { target: { value: '0' } });
+      fireEvent.click(ok);
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('Moderation.ban.errorNoDuration');
+      expect(webClient.request.moderator.banFromServer).not.toHaveBeenCalled();
+
+      fireEvent.change(days, { target: { value: '1' } });
+      await waitFor(() => expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument());
+      fireEvent.change(days, { target: { value: '0' } });
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('Moderation.ban.errorNoDuration');
+
+      fireEvent.click(within(dialog).getByRole('radio', { name: 'Moderation.ban.permanent' }));
+      await waitFor(() => expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument());
+      fireEvent.click(ok);
+      await waitFor(() => {
+        expect(webClient.request.moderator.banFromServer).toHaveBeenCalledExactlyOnceWith(
+          0, 'alice', '10.0.0.7', '', '', 'cid-alice', undefined,
+        );
+      });
+    });
   });
 
   describe('histories', () => {

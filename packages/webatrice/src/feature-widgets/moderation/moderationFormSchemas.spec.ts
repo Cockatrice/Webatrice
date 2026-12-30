@@ -52,6 +52,12 @@ describe('buildBanUserSchema', () => {
     expect(schema.safeParse(ban({ hours: 25 })).success).toBe(false);
     expect(schema.safeParse(ban({ minutes: 61 })).success).toBe(false);
   });
+
+  it('refuses a temporary ban without a duration, which the server would make permanent', () => {
+    expect(messages(schema.safeParse(ban({ days: 0, hours: 0, minutes: 0 })))).toEqual(['Moderation.ban.errorNoDuration']);
+    expect(schema.safeParse(ban({ days: 1, hours: 0, minutes: 0 })).success).toBe(true);
+    expect(schema.safeParse(ban({ duration: 'permanent', days: 0, hours: 0, minutes: 0 })).success).toBe(true);
+  });
 });
 
 describe('banMinutes', () => {

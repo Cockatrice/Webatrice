@@ -43,7 +43,7 @@
     },
     "displayCardNames": {
       "label": "Display card names on cards having a picture",
-      "description": "A face-down card, and a card whose picture cannot be loaded, always shows its name."
+      "description": "A face-down card shows a number instead of its name. A face-up card whose picture cannot be loaded always shows its name."
     },
     "autoRotateSidewaysLayoutCards": {
       "label": "Auto-Rotate cards with sideways layout",
@@ -104,7 +104,7 @@
     },
     "signInCardArt": {
       "label": "Card art on the sign-in screen",
-      "description": "Shows a card illustration from Scryfall behind the sign-in form. Turn it off to use a plain background and contact no other site before you sign in."
+      "description": "Shows a card illustration from Scryfall behind the sign-in form. Turn it off to use a plain background, with no image requested from Scryfall."
     }
   }
 }

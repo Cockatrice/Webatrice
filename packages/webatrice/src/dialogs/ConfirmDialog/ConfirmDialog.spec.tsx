@@ -5,12 +5,13 @@ import { renderWithProviders } from '../../__test-utils__';
 import ConfirmDialog from './ConfirmDialog';
 
 describe('ConfirmDialog', () => {
-  it('renders the title, message, and default confirm/cancel labels', () => {
+  it('renders the title, message and labels, with a translated Cancel by default', () => {
     renderWithProviders(
       <ConfirmDialog
         isOpen
         title="Concede this game?"
         message="This can't be undone except by unconcede."
+        confirmLabel="Confirm"
         onConfirm={() => {}}
         onCancel={() => {}}
       />,
@@ -18,8 +19,8 @@ describe('ConfirmDialog', () => {
 
     expect(screen.getByText('Concede this game?')).toBeInTheDocument();
     expect(screen.getByText(/can't be undone/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /confirm/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Common.action.cancel' })).toBeInTheDocument();
   });
 
   it('fires onConfirm when the confirm button is clicked', () => {
@@ -46,6 +47,7 @@ describe('ConfirmDialog', () => {
         isOpen
         title="T"
         message="M"
+        confirmLabel="Confirm"
         onConfirm={() => {}}
         onCancel={onCancel}
       />,
@@ -61,6 +63,7 @@ describe('ConfirmDialog', () => {
         isOpen={false}
         title="T"
         message="M"
+        confirmLabel="Confirm"
         onConfirm={() => {}}
         onCancel={() => {}}
       />,
@@ -76,6 +79,7 @@ describe('ConfirmDialog', () => {
         isOpen
         title="T"
         message="M"
+        confirmLabel="Confirm"
         onConfirm={onConfirm}
         onCancel={onCancel}
       />,
@@ -92,6 +96,7 @@ describe('ConfirmDialog', () => {
         isOpen
         title="T"
         message="M"
+        confirmLabel="Confirm"
         onConfirm={() => {}}
         onCancel={() => {}}
       />,
@@ -108,6 +113,7 @@ describe('ConfirmDialog', () => {
           isOpen
           title="T"
           message="M"
+          confirmLabel="Confirm"
           onConfirm={() => {}}
           onCancel={() => {}}
         />
@@ -129,6 +135,7 @@ describe('ConfirmDialog', () => {
             isOpen={open}
             title="T"
             message="M"
+            confirmLabel="Confirm"
             onConfirm={() => setOpen(false)}
             onCancel={() => setOpen(false)}
           />
@@ -157,7 +164,8 @@ describe('ConfirmDialog', () => {
 
   it('describes itself with the message, which focus on a button would skip', () => {
     renderWithProviders(
-      <ConfirmDialog isOpen title="Remove?" message="This can't be undone." onConfirm={() => {}} onCancel={() => {}} />,
+      <ConfirmDialog isOpen title="Remove?" message="This can't be undone."
+        confirmLabel="Confirm" onConfirm={() => {}} onCancel={() => {}} />,
     );
 
     expect(screen.getByRole('dialog', { name: 'Remove?' })).toHaveAccessibleDescription('This can\'t be undone.');
@@ -185,10 +193,11 @@ it.each(['focus', 'Enter'])('supports cancel as the default: %s', (check) => {
   const onConfirm = vi.fn();
   const onCancel = vi.fn();
   renderWithProviders(
-    <ConfirmDialog isOpen title="Remove?" message="Really remove?" cancelDefault onConfirm={onConfirm} onCancel={onCancel} />,
+    <ConfirmDialog isOpen title="Remove?" message="Really remove?" cancelDefault
+      confirmLabel="Confirm" onConfirm={onConfirm} onCancel={onCancel} />,
   );
   if (check === 'focus') {
-    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Common.action.cancel' })).toHaveFocus();
   } else {
     const focused = document.activeElement!;
     if (fireEvent.keyDown(focused, { key: 'Enter', code: 'Enter' })) {
