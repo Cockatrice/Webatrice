@@ -192,7 +192,7 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
           if (libraryPos >= count - 1) {
             return t('ZoneView.position.bottom');
           }
-          return String(libraryPos);
+          return String(libraryPos + 1);
         })}
         onCardPointerDown={onCardPointerDown}
         dropRef={panelDropRef}

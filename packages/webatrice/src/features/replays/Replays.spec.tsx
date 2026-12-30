@@ -454,6 +454,8 @@ describe('Replays page', () => {
 
     expect(dialog).toHaveTextContent('Replays.local.deleteTitle');
 
+    expect(within(dialog).getByRole('button', { name: 'Common.action.cancel' })).toBeInTheDocument();
+
     fireEvent.click(within(dialog).getByRole('button', { name: 'Replays.action.delete' }));
 
     await waitFor(() => expect(remove).toHaveBeenCalledWith([2]));
@@ -559,6 +561,8 @@ describe('Replays page', () => {
 
 
     fireEvent.click(screen.getByRole('button', { name: 'Replays.detail.deleteFromServer' }));
+
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Common.action.cancel' })).toBeInTheDocument();
 
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Replays.action.delete' }));
 

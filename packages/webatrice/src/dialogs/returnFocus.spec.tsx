@@ -18,7 +18,8 @@ it.each(['confirm', 'prompt'])('returns the %s dialog to the loading dialog open
         <button onClick={() => setStage('ready')}>Complete</button>
       </DialogShell>}
       {kind === 'confirm'
-        ? <ConfirmDialog isOpen={stage === 'ready'} title="Confirm" message="Ready" onConfirm={close} onCancel={close} />
+        ? <ConfirmDialog isOpen={stage === 'ready'} title="Confirm" message="Ready"
+          confirmLabel="Confirm" onConfirm={close} onCancel={close} />
         : <PromptDialog isOpen={stage === 'ready'} title="Prompt" label="Value" onSubmit={close} onCancel={close} />}
     </>;
   }
@@ -40,7 +41,7 @@ it.each(['confirm', 'prompt'])('uses the shared return-focus fallback when the %
         {showOpener && <button onClick={() => setOpen(true)}>Open</button>}
       </section>
       {kind === 'confirm'
-        ? <ConfirmDialog isOpen={open} title="Confirm" message="Ready" onConfirm={close} onCancel={close} />
+        ? <ConfirmDialog isOpen={open} title="Confirm" message="Ready" confirmLabel="Confirm" onConfirm={close} onCancel={close} />
         : <PromptDialog isOpen={open} title="Prompt" label="Value" onSubmit={close} onCancel={close} />}
     </DialogReturnFocusContext.Provider>;
   }
@@ -84,6 +85,7 @@ it('goes to the nearest landmark when the answer disables the button that opened
         isOpen={stage === 'confirming'}
         title="Clear"
         message="Sure?"
+        confirmLabel="Confirm"
         onConfirm={() => setStage('clearing')}
         onCancel={() => setStage('idle')}
       />
@@ -119,7 +121,8 @@ it.each(['confirm', 'prompt'])('answers a %s only once however long Enter is hel
     return <>
       <button onClick={() => setOpen(true)}>Open</button>
       {kind === 'confirm'
-        ? <ConfirmDialog isOpen={open} title="Delete" message="Sure?" onConfirm={yes} onCancel={() => setOpen(false)} />
+        ? <ConfirmDialog isOpen={open} title="Delete" message="Sure?"
+          confirmLabel="Confirm" onConfirm={yes} onCancel={() => setOpen(false)} />
         : <PromptDialog isOpen={open} title="Name" label="Value" onSubmit={yes} onCancel={() => setOpen(false)} />}
     </>;
   }
@@ -149,7 +152,8 @@ it.each(['confirm', 'prompt'])('answers a %s only once however long Enter is hel
 it('leaves a new held Enter alone when the release of the last one was missed', async () => {
   function Flow() {
     const [open, setOpen] = useState(true);
-    return <ConfirmDialog isOpen={open} title="Notice" message="Read" onConfirm={() => setOpen(false)} onCancel={() => {}} />;
+    return <ConfirmDialog isOpen={open} title="Notice" message="Read"
+      confirmLabel="Confirm" onConfirm={() => setOpen(false)} onCancel={() => {}} />;
   }
   const shortcut = vi.fn();
   window.addEventListener('keydown', shortcut);

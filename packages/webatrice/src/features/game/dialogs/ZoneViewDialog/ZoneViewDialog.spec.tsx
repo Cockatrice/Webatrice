@@ -247,11 +247,20 @@ describe('ZoneViewDialog', () => {
     const view = panel(/^Bottom 3 cards — Trajer/);
 
     expect(viewCards(view).map((el) => el.dataset.cardId)).toEqual(['7', '8', '9']);
-    expect(within(view).getByText('Bottom')).toBeInTheDocument();
-    expect(within(view).getByText('7')).toBeInTheDocument();
+    expect(viewCards(view).map((el) => el.parentElement!.lastElementChild!.textContent)).toEqual(['8', '9', 'Bottom']);
 
     fireEvent.click(within(view).getAllByRole('button', { name: 'Common.action.close' })[0]);
     expect(handleClose).toHaveBeenCalledWith(false);
+  });
+
+  it('counts the top card as 1, as the move dialogs do', async () => {
+    await renderView(
+      { playerId: 1, zoneName: ZoneName.DECK, numberCards: 3 },
+      { name: ZoneName.DECK, cardCount: 10, revealedCards: [0, 1, 2].map((id) => makeCard({ id, name: `C${id}` })) },
+    );
+
+    const view = panel(/^Top 3 cards — Trajer/);
+    expect(viewCards(view).map((el) => el.parentElement!.lastElementChild!.textContent)).toEqual(['Top', '2', '3']);
   });
 
   it('drags only the local player\'s own cards', async () => {
