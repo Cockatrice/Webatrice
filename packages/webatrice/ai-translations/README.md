@@ -6,6 +6,7 @@ These texts were translated by AI, not by a person. They fill gaps so that playe
 
 - French (`fr.json`): December 2026. Reviewed in full by a second AI, with a last pass by a third for consistent terms. It also corrects mistakes in the French from Transifex and desktop.
 - German (`de.json`): December 2026. Made and reviewed the same way, with corrections to the German from Transifex and desktop.
+- Spanish (`es.json`): December 2026. Made and reviewed the same way, with corrections to the Spanish from Transifex and desktop. One Spanish for Spain and Latin America.
 
 **When they are used.** For each text the app takes the first of these that exists:
 
