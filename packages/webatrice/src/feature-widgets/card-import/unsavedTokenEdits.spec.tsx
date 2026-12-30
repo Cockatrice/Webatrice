@@ -308,6 +308,8 @@ describe('unsaved token edits', () => {
 
     await waitFor(() => expect(prompt()).toBeInTheDocument());
     keep();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'EditTokens.button.add' })).toBeEnabled());
+    expect(screen.getByLabelText('EditTokens.label.newName')).toHaveValue('');
     expect(token('Angel')).toHaveAttribute('aria-selected', 'false');
     expect(token('Spirit')).toHaveAttribute('aria-selected', 'true');
     expect(annotation()).toHaveValue('Flying');
