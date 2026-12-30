@@ -1553,11 +1553,11 @@
   },
   "GameLog.cardMoved.takeControl": {
     "english": "{actor} takes control of {card}{status} from {source}.",
-    "text": "{actor} prend le contrôle de {card}{status} à la place de {source}."
+    "text": "{actor} contrôle désormais {card}{status}, que contrôlait {source}."
   },
   "GameLog.cardMoved.transferControl": {
     "english": "{actor} transfers control of {card}{status} from {source} to {target}.",
-    "text": "{actor} transfère le contrôle de {card}{status} de {source} à {target}."
+    "text": "{actor} donne à {target} le contrôle qu’exerçait {source} sur {card}{status}."
   },
   "GameLog.cardMoved.otherPlay": {
     "english": "{actor} puts {card}{from} onto {target}''s battlefield{faceDown}.",
