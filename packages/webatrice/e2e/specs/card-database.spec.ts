@@ -27,22 +27,22 @@ async function doubleClick(page: Page, target: ReturnType<Page['locator']>) {
   await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-/** Makes the app's next card data write wait behind another one, until the returned function is called. */
-async function holdWrites(page: Page) {
-  await page.evaluate(async () => {
+/** Makes the app's next write to `table` wait behind another one, until the returned function is called. */
+async function holdWrites(page: Page, table: string) {
+  await page.evaluate(async (store) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open('Webatrice');
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    const transaction = db.transaction('cardSources', 'readwrite');
+    const transaction = db.transaction(store, 'readwrite');
     let held = true;
     Object.assign(window, { releaseWrites: () => {
       held = false;
     } });
     await new Promise<void>((resolve) => {
       const wait = () => {
-        const request = transaction.objectStore('cardSources').count();
+        const request = transaction.objectStore(store).count();
         request.onsuccess = () => {
           resolve();
           if (held) {
@@ -54,7 +54,7 @@ async function holdWrites(page: Page) {
       };
       wait();
     });
-  });
+  }, table);
   return () => page.evaluate(() => (window as unknown as { releaseWrites: () => void }).releaseWrites());
 }
 
@@ -152,7 +152,7 @@ test('unsaved token edits are only lost after a question', async ({ page }) => {
   await test.step('typing goes on during a slow save, and what came later is not lost', async () => {
     const save = dialog.getByRole('button', { name: 'Save token' });
     await annotation.fill('A');
-    const release = await holdWrites(page);
+    const release = await holdWrites(page, 'cardSources');
     await annotation.press('Enter');
     await expect(save).toBeDisabled();
     await expect(annotation).toBeFocused();
@@ -204,6 +204,87 @@ test('unsaved token edits are only lost after a question', async ({ page }) => {
     await discard.click();
     await expect(dialog).toBeHidden();
     await expect(menu).toBeFocused();
+  });
+});
+
+test('unsaved set changes are only lost after a question', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { dialog, tab, menu } = await openCardDatabase(page, 'Loaded data');
+  const prompt = page.getByRole('dialog', { name: 'Discard unsaved changes?' });
+  const keep = prompt.getByRole('button', { name: 'Keep editing' });
+  const discard = prompt.getByRole('button', { name: 'Discard changes' });
+  const set = (code: string) => dialog.getByRole('checkbox', { name: code });
+  const save = dialog.getByRole('button', { name: 'Save', exact: true });
+  const reopen = async () => {
+    await menu.click();
+    await page.getByRole('menuitem', { name: 'Import cards' }).click();
+    await tab('Manage sets').click();
+  };
+  await dialog.locator('input[type=file]').setInputFiles(['AAA', 'BBB'].map((code) => ({
+    name: `${code}.xml`, mimeType: 'text/xml', buffer: Buffer.from(setXml(code)),
+  })));
+  await expect(dialog.getByRole('button', { name: /^Remove / })).toHaveCount(2);
+  const newSets = dialog.getByRole('alertdialog', { name: 'New sets found' });
+  if (await newSets.isVisible()) {
+    await newSets.getByRole('button', { name: 'Yes', exact: true }).click();
+  }
+  await tab('Manage sets').click();
+  await expect(set('AAA')).toBeChecked();
+
+  await test.step('keeping them leaves everything as it was, whichever way out was tried', async () => {
+    await set('AAA').focus();
+    await page.keyboard.press('Space');
+    for (const leave of [
+      () => page.keyboard.press('Escape'),
+      () => tab('Loaded data').click(),
+      () => dialog.getByRole('button', { name: 'Close', exact: true }).click(),
+      () => page.mouse.click(5, 5),
+    ]) {
+      await leave();
+      await expect(prompt).toHaveAccessibleDescription(/Your changes to the sets/);
+      await expect(keep).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(prompt).toBeHidden();
+      await expect(set('AAA')).not.toBeChecked();
+      await expect(set('AAA')).toBeFocused();
+    }
+  });
+
+  await test.step('changes that were undone leave without a question', async () => {
+    await page.keyboard.press('Space');
+    await expect(save).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(menu).toBeFocused();
+  });
+
+  await test.step('discarding them carries on, with focus where it was headed', async () => {
+    await reopen();
+    await set('AAA').click();
+    await tab('Loaded data').click();
+    await discard.click();
+    await expect(tab('Loaded data')).toBeFocused();
+    await tab('Manage sets').click();
+    await expect(set('AAA')).toBeChecked();
+  });
+
+  await test.step('a slow save closes the window only once nothing newer would be lost', async () => {
+    await set('AAA').click();
+    const release = await holdWrites(page, 'setPreferences');
+    await save.click();
+    await expect(save).toBeDisabled();
+    await set('BBB').click();
+    await release();
+    await expect(keep).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(set('BBB')).not.toBeChecked();
+    await save.click();
+    await expect(dialog).toBeHidden();
+    await expect(prompt).toBeHidden();
+
+    await reopen();
+    await expect(set('AAA')).not.toBeChecked();
+    await expect(set('BBB')).not.toBeChecked();
   });
 });
 

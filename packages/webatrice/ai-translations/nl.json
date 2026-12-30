@@ -1774,6 +1774,22 @@
     "english": "No sets loaded. Import a card database first.",
     "text": "Geen sets geladen. Importeer eerst een kaartdatabase."
   },
+  "ManageSets.unsaved.title": {
+    "english": "Discard unsaved changes?",
+    "text": "Niet-opgeslagen wijzigingen weggooien?"
+  },
+  "ManageSets.unsaved.message": {
+    "english": "Your changes to the sets haven't been saved. If you discard them, they will be lost.",
+    "text": "Je wijzigingen in de sets zijn niet opgeslagen. Als je ze weggooit, ben je ze kwijt."
+  },
+  "ManageSets.unsaved.keep": {
+    "english": "Keep editing",
+    "text": "Verder bewerken"
+  },
+  "ManageSets.unsaved.discard": {
+    "english": "Discard changes",
+    "text": "Wijzigingen weggooien"
+  },
   "ManageSets.error.load": {
     "english": "Could not read the sets: {error}",
     "text": "De sets konden niet worden gelezen: {error}"
