@@ -14,6 +14,7 @@ const spirit = applyTokenData(createCustomToken('Spirit'), { color: 'w', pt: '1/
 function makeHook(overrides = {}) {
   return {
     loading: false,
+    saving: false,
     error: null,
     tokens: [spirit],
     selected: null,

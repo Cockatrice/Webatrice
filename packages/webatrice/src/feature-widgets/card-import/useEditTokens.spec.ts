@@ -79,6 +79,27 @@ describe('useEditTokens', () => {
     expect(result.current.selected).toBeNull();
   });
 
+  it('stays busy until the last overlapping token write settles, even if it fails', async () => {
+    const { result } = await renderLoaded();
+    act(() => result.current.select('Spirit'));
+    const removal = Promise.withResolvers<Token[]>();
+    hoisted.saveCustomTokens.mockImplementationOnce(async changed => changed).mockReturnValueOnce(removal.promise);
+
+    let removing: Promise<void>;
+    await act(async () => {
+      const saving = result.current.updateSelected({ color: 'w', pt: '2/3', annotation: '' });
+      removing = result.current.removeSelected();
+      await saving;
+    });
+    expect(result.current.saving).toBe(true);
+    await act(async () => {
+      removal.reject(new Error('quota'));
+      await removing;
+    });
+    expect(result.current.saving).toBe(false);
+    expect(result.current.exportXml()).toContain('<pt>2/3</pt>');
+  });
+
   it('keeps the selection and reports a failed removal', async () => {
     const { result } = await renderLoaded();
     act(() => result.current.select('Spirit'));
