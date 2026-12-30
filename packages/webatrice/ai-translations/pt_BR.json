@@ -1409,11 +1409,11 @@
   },
   "NotificationCentre.drawer.new": {
     "english": "{count} new",
-    "text": "{count, plural, =0 {0 novas} one {# nova} other {# novas}}"
+    "text": "{count}"
   },
   "NotificationCentre.drawer.markAllRead": {
     "english": "Mark all read",
-    "text": "Todas lidas"
+    "text": "Marcar como lidas"
   },
   "NotificationCentre.drawer.close": {
     "english": "Close notifications",
