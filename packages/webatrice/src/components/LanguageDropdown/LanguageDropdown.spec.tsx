@@ -67,6 +67,7 @@ describe('LanguageDropdown', () => {
 
   test('reads the label out with the option and leaves complete languages plain', () => {
     vi.stubGlobal('__INCOMPLETE_LANGUAGES__', [Language.de]);
+    vi.stubGlobal('__AI_LANGUAGES__', []);
     render(<LanguageDropdown />);
     open();
 
@@ -89,6 +90,7 @@ describe('LanguageDropdown', () => {
 
   test('says when the current language is incomplete while closed, until its file is complete', () => {
     vi.stubGlobal('__INCOMPLETE_LANGUAGES__', [Language.de]);
+    vi.stubGlobal('__AI_LANGUAGES__', []);
     mockCurrent = Language.de;
     const { rerender } = render(<LanguageDropdown />);
     const field = screen.getByRole('combobox', { name: 'Common.languagePicker' });
