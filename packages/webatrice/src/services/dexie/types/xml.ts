@@ -4,6 +4,9 @@ export interface XmlNode<V = string> {
   [attribute: string]: unknown;
 }
 
+// A v4 property can have its own "value" attribute as well as text. '$' cannot start an XML name.
+export const XML_VALUE_ATTRIBUTE = '$value';
+
 // XML keeps one occurrence as a node and collects repeated siblings in order.
 export type XmlSiblings<T> = T | T[];
 

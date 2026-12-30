@@ -1,6 +1,7 @@
 import type {
   AllowedCount, Card, CardSourceRecords, Format, FormatException, Info, Set, Token, XmlFields, XmlNode, XmlSiblings,
 } from '../dexie/types';
+import { XML_VALUE_ATTRIBUTE } from '../dexie/types/xml';
 
 type ParsedNode = XmlNode<string | XmlFields>;
 
@@ -92,7 +93,7 @@ class CockatriceXmlParser {
       const tokenByName = new Map<string, boolean>();
 
       cardElements.forEach(el => {
-        const fields = isV3 ? this.parseV3Card(el) : this.parseElement(el);
+        const fields = isV3 ? this.parseV3Card(el) : this.parseElement(el, isLegacyTokenRoot ? 'generic' : 'v4-card');
         if (this.hasNoName(fields)) {
           return;
         }
@@ -101,7 +102,6 @@ class CockatriceXmlParser {
         if (printings.some(printing => typeof printing.value !== 'string' || !printing.value.trim())) {
           throw new Error('Cockatrice XML contains an invalid printing');
         }
-        // Keep optional fields and extensions exactly as the source supplied them.
         const parsed: Card = fields;
         const isToken = tokenByName.get(parsed.name.value) ?? (isLegacyTokenRoot || parsed.token?.value === '1');
         tokenByName.set(parsed.name.value, isToken);
@@ -167,20 +167,30 @@ class CockatriceXmlParser {
     return card;
   }
 
-  // @critical Output shape (leaf = `{ value, ...attrs }`, siblings collapse to arrays) is load-bearing — Dexie indexes `name.value`.
-  parseElement(dom: Element): XmlFields {
+  // @critical Dexie indexes name.value. Collect siblings in arrays except where desktop assigns a single value.
+  parseElement(dom: Element, scope: 'generic' | 'v4-card' | 'v4-prop' = 'generic'): XmlFields {
     return Array.from(dom.children).reduce<XmlFields>((attributes, child) => {
-      const value = child.children.length ? this.parseElement(child) : child.textContent ?? '';
+      // CockatriceXml4Parser reads rules and each direct property with IncludeChildElements.
+      // Grouping child elements first would lose the text between them.
+      const propertyBlock = scope === 'v4-card' && child.tagName === 'prop';
+      const textField = scope === 'v4-prop' || (scope === 'v4-card' && child.tagName === 'text');
+      const value = !textField && child.children.length
+        ? this.parseElement(child, propertyBlock ? 'v4-prop' : 'generic')
+        : child.textContent ?? '';
 
       let parsedAttributes: ParsedNode = { value };
 
       if (child.attributes.length) {
-        const childAttributes = Array.from(child.attributes).reduce<Record<string, string>>((acc, { name, value: attrValue }) => {
-          acc[name] = attrValue;
-          return acc;
-        }, {});
+        const attrs = Object.fromEntries(Array.from(child.attributes, ({ name, value: attrValue }) => [
+          (textField || propertyBlock) && name === 'value' ? XML_VALUE_ATTRIBUTE : name, attrValue,
+        ]));
+        parsedAttributes = { ...parsedAttributes, ...attrs };
+      }
 
-        parsedAttributes = { ...parsedAttributes, ...childAttributes };
+      if (textField || propertyBlock) {
+        // QXmlStreamReader::name() returns the local name. A second block replaces the entire first one.
+        attributes[child.localName] = parsedAttributes;
+        return attributes;
       }
 
       const existing = attributes[child.tagName];
@@ -195,7 +205,7 @@ class CockatriceXmlParser {
       }
 
       return attributes;
-    }, {});
+    }, scope === 'v4-prop' ? Object.create(null) : {});
   }
 
   private parseInfo(infoEl: Element): Info {

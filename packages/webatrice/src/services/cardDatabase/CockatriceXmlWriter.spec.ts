@@ -27,7 +27,7 @@ describe('writeCockatriceXml', () => {
     expect(read.set).toEqual({ value: 'TK', picurl: 'https://img.example/spirit.jpg' });
   });
 
-  it('preserves repeated and nested properties without reading them as text', () => {
+  it('still exports repeated and nested fields from older records without changing them', () => {
     const card: Card = {
       name: { value: 'Summoner' },
       prop: { value: {
@@ -38,11 +38,31 @@ describe('writeCockatriceXml', () => {
       set: { value: 'TK' },
     };
 
-    const [read] = cockatriceXmlParser.parseSource(writeCockatriceXml({ cards: [card] })).cards;
-    expect(read).toEqual(card);
-    expect(xmlText(read.prop?.value.type)).toBeUndefined();
-    expect(xmlText(read.prop?.value.pt)).toBeUndefined();
-    expect(xmlText(read.prop?.value.colors)).toBe(' U ');
+    const xml = writeCockatriceXml({ cards: [card] });
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    expect(cockatriceXmlParser.parseElement(doc.querySelector('card')!)).toEqual(card);
+    expect(xmlText(card.prop?.value.type)).toBeUndefined();
+    expect(xmlText(card.prop?.value.pt)).toBeUndefined();
+    expect(xmlText(card.prop?.value.colors)).toBe(' U ');
+    const [read] = cockatriceXmlParser.parseSource(xml).cards;
+    expect(xmlText(read.prop?.value.type)).toBe('Wizard');
+    expect(xmlText(read.prop?.value.pt)).toBe('1');
+  });
+
+  it('keeps attributes named value separate from the v4 property text they describe', () => {
+    const { cards } = cockatriceXmlParser.parseSource(`
+      <cockatrice_carddatabase version="4"><cards><card>
+        <name>Summoner</name><text value="label">A <b>spell</b></text>
+        <prop value="source"><custom value="A &amp; B">X<b>Y</b>Z</custom></prop>
+      </card></cards></cockatrice_carddatabase>
+    `);
+    expect(cards[0].text?.value).toBe('A spell');
+    expect(xmlText(cards[0].prop?.value.custom)).toBe('XYZ');
+    const xml = writeCockatriceXml({ cards });
+    expect(xml).toContain('<text value="label">A spell</text>');
+    expect(xml).toContain('<prop value="source">');
+    expect(xml).toContain('<custom value="A &amp; B">XYZ</custom>');
+    expect(cockatriceXmlParser.parseSource(xml).cards).toEqual(cards);
   });
 
   it('round-trips single and repeated relations in both directions without requiring a printing', () => {

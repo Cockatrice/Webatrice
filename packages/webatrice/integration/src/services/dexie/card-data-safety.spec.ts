@@ -89,13 +89,15 @@ describe('card data preservation (real Dexie)', () => {
       name: 'nested text and multiple colors',
       fields: '<text lang="en"><b>Flying</b></text><prop source="desktop"><colors custom="1">WU</colors><pt>1/1</pt></prop>',
       color: 'w',
+      annotation: 'Flying',
     },
     {
       name: 'omitted text and nested properties',
       fields: '<prop><colors><b>U</b></colors><pt base="1">1/1</pt></prop>',
-      color: 'c',
+      color: 'u',
+      annotation: '',
     },
-  ])('keeps $name when editing P/T through save, reload and export', async ({ fields, color }) => {
+  ])('keeps $name when editing P/T through save, reload and export', async ({ fields, color, annotation }) => {
     const source = `<cockatrice_carddatabase version="4"><cards><card>
       <name>Spirit</name>${fields}<set num="3">TK</set><token>1</token>
     </card></cards></cockatrice_carddatabase>`;
@@ -104,7 +106,7 @@ describe('card data preservation (real Dexie)', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     act(() => result.current.select('Spirit'));
     const data = readTokenData(result.current.selected!);
-    expect(data).toEqual({ color, annotation: '', pt: '1/1' });
+    expect(data).toEqual({ color, annotation, pt: '1/1' });
 
     await act(() => result.current.updateSelected({ ...data, pt: '2/2' }));
 
@@ -114,6 +116,63 @@ describe('card data preservation (real Dexie)', () => {
     unmount();
     await cardDatabaseService.reload();
     expect(await dexieService.tokens.toArray()).toEqual(expected);
+  });
+
+  it('edits and reimports the effective v4 token values with their attributes and unrelated fields', async () => {
+    const source = `<cockatrice_carddatabase version="4"><cards><card>
+      <name>Spirit</name><text>Old</text><text lang="en">A <b>flying</b> spirit &amp; friend</text>
+      <prop source="custom">
+        <colors>R</colors><colors><b>W</b>U</colors>
+        <pt>0/1</pt><pt base="1"><b>1</b>/1</pt><custom label="kept">X<i>Y</i>Z</custom>
+      </prop>
+      <localizations><localization lang="fr"><name>Esprit</name></localization></localizations>
+      <set num="3">TK</set><related count="2">Wisp</related><token>1</token>
+    </card></cards></cockatrice_carddatabase>`;
+    const importFile = (contents: string) => importCustomSetFiles([new File([contents], 'TK.xml')]);
+    await importFile(source);
+    const { result, unmount } = renderHook(() => useEditTokens());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => result.current.select('Spirit'));
+    const data = readTokenData(result.current.selected!);
+    expect(data).toEqual({ color: 'w', pt: '1/1', annotation: 'A flying spirit & friend' });
+    await act(() => result.current.updateSelected({ ...data, pt: '2/2' }));
+    const exported = result.current.exportXml();
+    unmount();
+
+    await cardDatabaseService.saveCustomTokens([], ['Spirit']);
+    expect((await importFile(exported)).imported).toEqual([{ name: 'TK.xml' }]);
+    await cardDatabaseService.reload();
+    const expected = {
+      name: { value: 'Spirit' }, text: { value: data.annotation, lang: 'en' },
+      prop: { source: 'custom', value: {
+        colors: { value: 'WU' }, pt: { value: '2/2', base: '1' }, custom: { value: 'XYZ', label: 'kept' },
+      } },
+      localizations: { value: { localization: { lang: 'fr', value: { name: { value: 'Esprit' } } } } },
+      set: { value: 'TK', num: '3' }, related: { value: 'Wisp', count: '2' }, token: { value: '1' },
+    };
+    expect(await cardDatabaseService.getCustomTokens()).toEqual([expected]);
+    expect(await dexieService.tokens.get('Spirit')).toEqual(expected);
+  });
+
+  it('reloads from saved XML but leaves custom records alone until the original file is imported', async () => {
+    const source = (name: string, token = '') => `<cockatrice_carddatabase version="4"><cards><card>
+      <name>${name}</name><text>Before <b>middle</b> after</text><set>TK</set>${token}
+    </card></cards></cockatrice_carddatabase>`;
+    await cardDatabaseService.addSources([{ fileName: 'cards.xml', xml: source('Card'), origin: 'file' }]);
+    // The legacy reader still produces the nested record shape used by earlier imports.
+    const { tokens: [old] } = cockatriceXmlParser.parseSource(`<cockatrice_tokens><card>
+      <name>Spirit</name><text><b>middle</b></text><set>TK</set><token>1</token>
+    </card></cockatrice_tokens>`);
+    await dexieService.cards.update('Card', { text: old.text });
+    await cardDatabaseService.saveCustomTokens([old]);
+    await cardDatabaseService.reload();
+    expect((await dexieService.cards.get('Card')).text).toEqual({ value: 'Before middle after' });
+    expect(await cardDatabaseService.getCustomTokens()).toEqual([old]);
+    expect(await dexieService.tokens.get('Spirit')).toEqual(old);
+
+    const original = new File([source('Spirit', '<token>1</token>')], 'TK.xml');
+    expect((await importCustomSetFiles([original])).imported).toEqual([{ name: 'TK.xml', replaced: true }]);
+    expect((await dexieService.tokens.get('Spirit')).text).toEqual({ value: 'Before middle after' });
   });
 
   it('keeps legacy tokens editable when importing the exported TK.xml again', async () => {

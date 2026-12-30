@@ -36,16 +36,17 @@ describe('dexieToLookup', () => {
     expect(cards[0].tablerow).toEqual({ value: { n: { value: '2' } } });
   });
 
-  it('skips nested text and relation names while keeping valid relations in both directions', () => {
+  it('reads v4 rules and properties without treating nested relation names as plain text', () => {
     const { cards } = cockatriceXmlParser.parseSource(`
       <cockatrice_carddatabase version="4"><card>
         <name>First</name><text><b>Rules</b></text>
+        <prop><type>Old</type><type>Basic <b>Land</b></type><format-modern>le<b>gal</b></format-modern></prop>
         <related><name>Nested</name></related><related count="2">Bird</related>
         <reverse-related>Swan</reverse-related><reverse-related><name>Other</name></reverse-related>
       </card></cockatrice_carddatabase>
     `);
     const result = dexieToLookup(cards[0]);
-    expect.soft(result.text).toBeUndefined();
+    expect(result).toMatchObject({ text: 'Rules', typeLine: 'Basic Land', legalities: { modern: 'legal' } });
     expect(result.related).toEqual([
       { name: 'Bird', count: '2', origin: 'related' },
       { name: 'Swan', origin: 'reverse-related' },

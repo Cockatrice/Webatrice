@@ -206,6 +206,43 @@ describe('CockatriceXmlParser', () => {
       expect(counterspell.prop?.value['format-commander']).toEqual({ value: 'legal' });
     });
 
+    it('reads v4 rules and arbitrary properties in document order, with the last value winning even when empty', () => {
+      const { cards: [card] } = cockatriceXmlParser.parseSource(`
+        <cockatrice_carddatabase version="4"><cards><card>
+          <name>Example</name><text>Old</text><text lang="en"> A <b>B<i>C</i></b> &amp; D </text>
+          <prop><obsolete>gone</obsolete></prop>
+          <prop source="custom">
+            <type>Old</type><type note="kept">Token <b>Creature</b> — Spirit</type>
+            <pt>1/1</pt><pt><empty/></pt>
+            <format-test>le<b>g</b>al</format-test>
+            <custom>before<b>one</b>between<i>two</i><b>three</b><!-- skip --><![CDATA[<&>]]>after&#13;</custom>
+          </prop>
+          <set num="1">A</set><set num="2">B</set>
+          <related count="2">One</related><related>Two</related>
+          <extra><text><b>Structured</b></text><text>Again</text></extra>
+        </card></cards></cockatrice_carddatabase>
+      `);
+      expect(card).toEqual({
+        name: { value: 'Example' }, text: { value: ' A BC & D ', lang: 'en' },
+        prop: { source: 'custom', value: {
+          type: { value: 'Token Creature — Spirit', note: 'kept' }, pt: { value: '' },
+          'format-test': { value: 'legal' }, custom: { value: 'beforeonebetweentwothree<&>after\r' },
+        } },
+        set: [{ value: 'A', num: '1' }, { value: 'B', num: '2' }],
+        related: [{ value: 'One', count: '2' }, { value: 'Two' }],
+        extra: { value: { text: [{ value: { b: { value: 'Structured' } } }, { value: 'Again' }] } },
+      });
+    });
+
+    it('uses the local name of each property, including names shared with object methods', () => {
+      const { cards: [card] } = cockatriceXmlParser.parseSource(`
+        <cockatrice_carddatabase version="4" xmlns:x="urn:custom"><cards><card>
+          <name>Example</name><prop><type>Old</type><x:type>New</x:type><constructor>A</constructor></prop>
+        </card></cards></cockatrice_carddatabase>
+      `);
+      expect(card.prop?.value).toEqual({ type: { value: 'New' }, constructor: { value: 'A' } });
+    });
+
     it('captures <set> attributes (picurl, num, rarity, uuid) on the printing', () => {
       const result = cockatriceXmlParser.parse(cockatriceXml);
       const counterspell = result.cards![0];

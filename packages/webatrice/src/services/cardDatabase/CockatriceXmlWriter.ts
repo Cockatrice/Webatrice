@@ -1,4 +1,5 @@
 import type { Card, Set, Token, XmlFields, XmlNode } from '../dexie/types';
+import { XML_VALUE_ATTRIBUTE } from '../dexie/types/xml';
 
 function escapeXml(text: string): string {
   return text
@@ -14,26 +15,31 @@ function escapeAttribute(value: string): string {
   return escapeXml(value).replace(/\t/g, '&#9;').replace(/\n/g, '&#10;');
 }
 
-function writeNode(tag: string, node: XmlNode<string | XmlFields>, indent: string): string {
+function writeNode(tag: string, node: XmlNode<string | XmlFields>, indent: string, parent?: string): string {
   const attrs = Object.entries(node)
-    .map(([key, value]) => key !== 'value' && typeof value === 'string' ? ` ${key}="${escapeAttribute(value)}"` : '')
+    .map(([key, value]) => key !== 'value' && typeof value === 'string'
+      ? ` ${key === XML_VALUE_ATTRIBUTE ? 'value' : key}="${escapeAttribute(value)}"` : '')
     .join('');
   const { value } = node;
+  const newline = indent ? '\n' : '';
   if (value !== null && typeof value === 'object') {
-    const children = writeChildren(value, `${indent}  `);
-    return `${indent}<${tag}${attrs}>\n${children}${indent}</${tag}>\n`;
+    // Older records can still contain markup. Indentation inside a text field becomes part of its value on import.
+    const inline = !indent || tag === 'text' || parent === 'prop';
+    const children = writeChildren(value, inline ? '' : `${indent}  `, tag);
+    const content = inline ? children : `\n${children}${indent}`;
+    return `${indent}<${tag}${attrs}>${content}</${tag}>${newline}`;
   }
-  return `${indent}<${tag}${attrs}>${escapeXml(String(value ?? ''))}</${tag}>\n`;
+  return `${indent}<${tag}${attrs}>${escapeXml(String(value ?? ''))}</${tag}>${newline}`;
 }
 
-function writeChildren(record: XmlFields, indent: string): string {
+function writeChildren(record: XmlFields, indent: string, parent: string): string {
   return Object.entries(record)
     .flatMap(([tag, value]) => {
       if (value === undefined) {
         return [];
       }
       const nodes = Array.isArray(value) ? value : [value];
-      return nodes.map(node => writeNode(tag, node, indent));
+      return nodes.map(node => writeNode(tag, node, indent, parent));
     })
     .join('');
 }
