@@ -30,6 +30,46 @@
     "english": "Emails don't match",
     "text": "Les adresses e-mail ne correspondent pas."
   },
+  "Common.countries.AZ": {
+    "english": "Azerbaijan",
+    "text": "Azerbaïdjan",
+    "corrects": "Azerbaijan"
+  },
+  "Common.countries.BH": {
+    "english": "Bahrain",
+    "text": "Bahreïn",
+    "corrects": "Bahrain"
+  },
+  "Common.countries.BL": {
+    "english": "Saint Barthélemy",
+    "text": "Saint-Barthélemy",
+    "corrects": "Saint Barthélemy"
+  },
+  "Common.countries.GG": {
+    "english": "Guernsey",
+    "text": "Guernesey",
+    "corrects": "Guernsey"
+  },
+  "Common.countries.ME": {
+    "english": "Montenegro",
+    "text": "Monténégro",
+    "corrects": "Montenegro"
+  },
+  "Common.countries.TJ": {
+    "english": "Tajikistan",
+    "text": "Tadjikistan",
+    "corrects": "Tajikistan"
+  },
+  "Common.countries.TM": {
+    "english": "Turkmenistan",
+    "text": "Turkménistan",
+    "corrects": "Turkmenistan"
+  },
+  "Common.countries.YE": {
+    "english": "Yemen",
+    "text": "Yémen",
+    "corrects": "Yemen"
+  },
   "Common.languageIncomplete": {
     "english": "Partly in English",
     "text": "En partie en anglais"

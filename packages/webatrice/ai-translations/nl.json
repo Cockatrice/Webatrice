@@ -35,6 +35,726 @@
     "english": "Emails don't match",
     "text": "E-mailadressen komen niet overeen"
   },
+  "Common.countries.AE": {
+    "english": "United Arab Emirates",
+    "text": "Verenigde Arabische Emiraten",
+    "corrects": "United Arab Emirates"
+  },
+  "Common.countries.AG": {
+    "english": "Antigua and Barbuda",
+    "text": "Antigua en Barbuda",
+    "corrects": "Antigua and Barbuda"
+  },
+  "Common.countries.AL": {
+    "english": "Albania",
+    "text": "Albanië",
+    "corrects": "Albania"
+  },
+  "Common.countries.AM": {
+    "english": "Armenia",
+    "text": "Armenië",
+    "corrects": "Armenia"
+  },
+  "Common.countries.AR": {
+    "english": "Argentina",
+    "text": "Argentinië",
+    "corrects": "Argentina"
+  },
+  "Common.countries.AS": {
+    "english": "American Samoa",
+    "text": "Amerikaans-Samoa",
+    "corrects": "American Samoa"
+  },
+  "Common.countries.AT": {
+    "english": "Austria",
+    "text": "Oostenrijk",
+    "corrects": "Austria"
+  },
+  "Common.countries.AU": {
+    "english": "Australia",
+    "text": "Australië",
+    "corrects": "Australia"
+  },
+  "Common.countries.AX": {
+    "english": "Åland Islands",
+    "text": "Åland",
+    "corrects": "Åland Islands"
+  },
+  "Common.countries.AZ": {
+    "english": "Azerbaijan",
+    "text": "Azerbeidzjan",
+    "corrects": "Azerbaijan"
+  },
+  "Common.countries.BA": {
+    "english": "Bosnia and Herzegovina",
+    "text": "Bosnië en Herzegovina",
+    "corrects": "Bosnia and Herzegovina"
+  },
+  "Common.countries.BE": {
+    "english": "Belgium",
+    "text": "België",
+    "corrects": "Belgium"
+  },
+  "Common.countries.BG": {
+    "english": "Bulgaria",
+    "text": "Bulgarije",
+    "corrects": "Bulgaria"
+  },
+  "Common.countries.BH": {
+    "english": "Bahrain",
+    "text": "Bahrein",
+    "corrects": "Bahrain"
+  },
+  "Common.countries.BL": {
+    "english": "Saint Barthélemy",
+    "text": "Saint-Barthélemy",
+    "corrects": "Saint Barthélemy"
+  },
+  "Common.countries.BN": {
+    "english": "Brunei Darussalam",
+    "text": "Brunei",
+    "corrects": "Brunei Darussalam"
+  },
+  "Common.countries.BQ": {
+    "english": "Bonaire, Sint Eustatius and Saba",
+    "text": "Bonaire, Sint Eustatius en Saba",
+    "corrects": "Bonaire, Sint Eustatius and Saba"
+  },
+  "Common.countries.BR": {
+    "english": "Brazil",
+    "text": "Brazilië",
+    "corrects": "Brazil"
+  },
+  "Common.countries.BS": {
+    "english": "Bahamas",
+    "text": "Bahama's",
+    "corrects": "Bahamas"
+  },
+  "Common.countries.BV": {
+    "english": "Bouvet Island",
+    "text": "Bouveteiland",
+    "corrects": "Bouvet Island"
+  },
+  "Common.countries.CC": {
+    "english": "Cocos (Keeling) Islands",
+    "text": "Cocoseilanden",
+    "corrects": "Cocos (Keeling) Islands"
+  },
+  "Common.countries.CF": {
+    "english": "Central African Republic",
+    "text": "Centraal-Afrikaanse Republiek",
+    "corrects": "Central African Republic"
+  },
+  "Common.countries.CG": {
+    "english": "Republic of the Congo",
+    "text": "Republiek Congo",
+    "corrects": "Republic of the Congo"
+  },
+  "Common.countries.CH": {
+    "english": "Switzerland",
+    "text": "Zwitserland",
+    "corrects": "Switzerland"
+  },
+  "Common.countries.CI": {
+    "english": "Ivory Coast",
+    "text": "Ivoorkust",
+    "corrects": "Ivory Coast"
+  },
+  "Common.countries.CK": {
+    "english": "Cook Islands",
+    "text": "Cookeilanden",
+    "corrects": "Cook Islands"
+  },
+  "Common.countries.CL": {
+    "english": "Chile",
+    "text": "Chili",
+    "corrects": "Chile"
+  },
+  "Common.countries.CM": {
+    "english": "Cameroon",
+    "text": "Kameroen",
+    "corrects": "Cameroon"
+  },
+  "Common.countries.CV": {
+    "english": "Cape Verde",
+    "text": "Kaapverdië",
+    "corrects": "Cape Verde"
+  },
+  "Common.countries.CX": {
+    "english": "Christmas Island",
+    "text": "Christmaseiland",
+    "corrects": "Christmas Island"
+  },
+  "Common.countries.CZ": {
+    "english": "Czechia",
+    "text": "Tsjechië",
+    "corrects": "Czechia"
+  },
+  "Common.countries.DE": {
+    "english": "Germany",
+    "text": "Duitsland",
+    "corrects": "Germany"
+  },
+  "Common.countries.DK": {
+    "english": "Denmark",
+    "text": "Denemarken",
+    "corrects": "Denmark"
+  },
+  "Common.countries.DO": {
+    "english": "Dominican Republic",
+    "text": "Dominicaanse Republiek",
+    "corrects": "Dominican Republic"
+  },
+  "Common.countries.DZ": {
+    "english": "Algeria",
+    "text": "Algerije",
+    "corrects": "Algeria"
+  },
+  "Common.countries.EE": {
+    "english": "Estonia",
+    "text": "Estland",
+    "corrects": "Estonia"
+  },
+  "Common.countries.EG": {
+    "english": "Egypt",
+    "text": "Egypte",
+    "corrects": "Egypt"
+  },
+  "Common.countries.EH": {
+    "english": "Western Sahara",
+    "text": "Westelijke Sahara",
+    "corrects": "Western Sahara"
+  },
+  "Common.countries.ES": {
+    "english": "Spain",
+    "text": "Spanje",
+    "corrects": "Spain"
+  },
+  "Common.countries.ET": {
+    "english": "Ethiopia",
+    "text": "Ethiopië",
+    "corrects": "Ethiopia"
+  },
+  "Common.countries.FK": {
+    "english": "Falkland Islands",
+    "text": "Falklandeilanden",
+    "corrects": "Falkland Islands"
+  },
+  "Common.countries.FO": {
+    "english": "Faroe Islands",
+    "text": "Faeröer",
+    "corrects": "Faroe Islands"
+  },
+  "Common.countries.FR": {
+    "english": "France",
+    "text": "Frankrijk",
+    "corrects": "France"
+  },
+  "Common.countries.GB": {
+    "english": "United Kingdom",
+    "text": "Verenigd Koninkrijk",
+    "corrects": "United Kingdom"
+  },
+  "Common.countries.GE": {
+    "english": "Georgia",
+    "text": "Georgië",
+    "corrects": "Georgia"
+  },
+  "Common.countries.GF": {
+    "english": "French Guiana",
+    "text": "Frans-Guyana",
+    "corrects": "French Guiana"
+  },
+  "Common.countries.GL": {
+    "english": "Greenland",
+    "text": "Groenland",
+    "corrects": "Greenland"
+  },
+  "Common.countries.GN": {
+    "english": "Guinea",
+    "text": "Guinee",
+    "corrects": "Guinea"
+  },
+  "Common.countries.GQ": {
+    "english": "Equatorial Guinea",
+    "text": "Equatoriaal-Guinea",
+    "corrects": "Equatorial Guinea"
+  },
+  "Common.countries.GR": {
+    "english": "Greece",
+    "text": "Griekenland",
+    "corrects": "Greece"
+  },
+  "Common.countries.GS": {
+    "english": "South Georgia and the South Sandwich Islands",
+    "text": "Zuid-Georgia en Zuidelijke Sandwicheilanden",
+    "corrects": "South Georgia and the South Sandwich Islands"
+  },
+  "Common.countries.GW": {
+    "english": "Guinea-Bissau",
+    "text": "Guinee-Bissau",
+    "corrects": "Guinea-Bissau"
+  },
+  "Common.countries.HK": {
+    "english": "Hong Kong",
+    "text": "Hongkong",
+    "corrects": "Hong Kong"
+  },
+  "Common.countries.HM": {
+    "english": "Heard Island and McDonald Islands",
+    "text": "Heard en McDonaldeilanden",
+    "corrects": "Heard Island and McDonald Islands"
+  },
+  "Common.countries.HR": {
+    "english": "Croatia",
+    "text": "Kroatië",
+    "corrects": "Croatia"
+  },
+  "Common.countries.HT": {
+    "english": "Haiti",
+    "text": "Haïti",
+    "corrects": "Haiti"
+  },
+  "Common.countries.HU": {
+    "english": "Hungary",
+    "text": "Hongarije",
+    "corrects": "Hungary"
+  },
+  "Common.countries.ID": {
+    "english": "Indonesia",
+    "text": "Indonesië",
+    "corrects": "Indonesia"
+  },
+  "Common.countries.IE": {
+    "english": "Ireland",
+    "text": "Ierland",
+    "corrects": "Ireland"
+  },
+  "Common.countries.IL": {
+    "english": "Israel",
+    "text": "Israël",
+    "corrects": "Israel"
+  },
+  "Common.countries.IO": {
+    "english": "British Indian Ocean Territory",
+    "text": "Brits Indische Oceaanterritorium",
+    "corrects": "British Indian Ocean Territory"
+  },
+  "Common.countries.IQ": {
+    "english": "Iraq",
+    "text": "Irak",
+    "corrects": "Iraq"
+  },
+  "Common.countries.IS": {
+    "english": "Iceland",
+    "text": "IJsland",
+    "corrects": "Iceland"
+  },
+  "Common.countries.IT": {
+    "english": "Italy",
+    "text": "Italië",
+    "corrects": "Italy"
+  },
+  "Common.countries.JO": {
+    "english": "Jordan",
+    "text": "Jordanië",
+    "corrects": "Jordan"
+  },
+  "Common.countries.KE": {
+    "english": "Kenya",
+    "text": "Kenia",
+    "corrects": "Kenya"
+  },
+  "Common.countries.KG": {
+    "english": "Kyrgyzstan",
+    "text": "Kirgizië",
+    "corrects": "Kyrgyzstan"
+  },
+  "Common.countries.KH": {
+    "english": "Cambodia",
+    "text": "Cambodja",
+    "corrects": "Cambodia"
+  },
+  "Common.countries.KM": {
+    "english": "Comoros",
+    "text": "Comoren",
+    "corrects": "Comoros"
+  },
+  "Common.countries.KN": {
+    "english": "Saint Kitts and Nevis",
+    "text": "Saint Kitts en Nevis",
+    "corrects": "Saint Kitts and Nevis"
+  },
+  "Common.countries.KP": {
+    "english": "North Korea",
+    "text": "Noord-Korea",
+    "corrects": "North Korea"
+  },
+  "Common.countries.KR": {
+    "english": "South Korea",
+    "text": "Zuid-Korea",
+    "corrects": "South Korea"
+  },
+  "Common.countries.KW": {
+    "english": "Kuwait",
+    "text": "Koeweit",
+    "corrects": "Kuwait"
+  },
+  "Common.countries.KY": {
+    "english": "Cayman Islands",
+    "text": "Kaaimaneilanden",
+    "corrects": "Cayman Islands"
+  },
+  "Common.countries.KZ": {
+    "english": "Kazakhstan",
+    "text": "Kazachstan",
+    "corrects": "Kazakhstan"
+  },
+  "Common.countries.LB": {
+    "english": "Lebanon",
+    "text": "Libanon",
+    "corrects": "Lebanon"
+  },
+  "Common.countries.LT": {
+    "english": "Lithuania",
+    "text": "Litouwen",
+    "corrects": "Lithuania"
+  },
+  "Common.countries.LU": {
+    "english": "Luxembourg",
+    "text": "Luxemburg",
+    "corrects": "Luxembourg"
+  },
+  "Common.countries.LV": {
+    "english": "Latvia",
+    "text": "Letland",
+    "corrects": "Latvia"
+  },
+  "Common.countries.LY": {
+    "english": "Libya",
+    "text": "Libië",
+    "corrects": "Libya"
+  },
+  "Common.countries.MA": {
+    "english": "Morocco",
+    "text": "Marokko",
+    "corrects": "Morocco"
+  },
+  "Common.countries.MD": {
+    "english": "Moldova",
+    "text": "Moldavië",
+    "corrects": "Moldova"
+  },
+  "Common.countries.MF": {
+    "english": "Saint Martin (French part)",
+    "text": "Sint-Maarten (Frans deel)",
+    "corrects": "Saint Martin (French part)"
+  },
+  "Common.countries.MG": {
+    "english": "Madagascar",
+    "text": "Madagaskar",
+    "corrects": "Madagascar"
+  },
+  "Common.countries.MH": {
+    "english": "Marshall Islands",
+    "text": "Marshalleilanden",
+    "corrects": "Marshall Islands"
+  },
+  "Common.countries.MK": {
+    "english": "North Macedonia",
+    "text": "Noord-Macedonië",
+    "corrects": "North Macedonia"
+  },
+  "Common.countries.MN": {
+    "english": "Mongolia",
+    "text": "Mongolië",
+    "corrects": "Mongolia"
+  },
+  "Common.countries.MO": {
+    "english": "Macao",
+    "text": "Macau",
+    "corrects": "Macao"
+  },
+  "Common.countries.MP": {
+    "english": "Northern Mariana Islands",
+    "text": "Noordelijke Marianen",
+    "corrects": "Northern Mariana Islands"
+  },
+  "Common.countries.MR": {
+    "english": "Mauritania",
+    "text": "Mauritanië",
+    "corrects": "Mauritania"
+  },
+  "Common.countries.MV": {
+    "english": "Maldives",
+    "text": "Maldiven",
+    "corrects": "Maldives"
+  },
+  "Common.countries.MY": {
+    "english": "Malaysia",
+    "text": "Maleisië",
+    "corrects": "Malaysia"
+  },
+  "Common.countries.NA": {
+    "english": "Namibia",
+    "text": "Namibië",
+    "corrects": "Namibia"
+  },
+  "Common.countries.NC": {
+    "english": "New Caledonia",
+    "text": "Nieuw-Caledonië",
+    "corrects": "New Caledonia"
+  },
+  "Common.countries.NF": {
+    "english": "Norfolk Island",
+    "text": "Norfolk",
+    "corrects": "Norfolk Island"
+  },
+  "Common.countries.NL": {
+    "english": "Netherlands",
+    "text": "Nederland",
+    "corrects": "Netherlands"
+  },
+  "Common.countries.NO": {
+    "english": "Norway",
+    "text": "Noorwegen",
+    "corrects": "Norway"
+  },
+  "Common.countries.NZ": {
+    "english": "New Zealand",
+    "text": "Nieuw-Zeeland",
+    "corrects": "New Zealand"
+  },
+  "Common.countries.PF": {
+    "english": "French Polynesia",
+    "text": "Frans-Polynesië",
+    "corrects": "French Polynesia"
+  },
+  "Common.countries.PG": {
+    "english": "Papua New Guinea",
+    "text": "Papoea-Nieuw-Guinea",
+    "corrects": "Papua New Guinea"
+  },
+  "Common.countries.PH": {
+    "english": "Philippines",
+    "text": "Filipijnen",
+    "corrects": "Philippines"
+  },
+  "Common.countries.PL": {
+    "english": "Poland",
+    "text": "Polen",
+    "corrects": "Poland"
+  },
+  "Common.countries.PM": {
+    "english": "Saint Pierre and Miquelon",
+    "text": "Saint-Pierre en Miquelon",
+    "corrects": "Saint Pierre and Miquelon"
+  },
+  "Common.countries.PN": {
+    "english": "Pitcairn",
+    "text": "Pitcairneilanden",
+    "corrects": "Pitcairn"
+  },
+  "Common.countries.PS": {
+    "english": "Palestine",
+    "text": "Palestina",
+    "corrects": "Palestine"
+  },
+  "Common.countries.RO": {
+    "english": "Romania",
+    "text": "Roemenië",
+    "corrects": "Romania"
+  },
+  "Common.countries.RS": {
+    "english": "Serbia",
+    "text": "Servië",
+    "corrects": "Serbia"
+  },
+  "Common.countries.RU": {
+    "english": "Russia",
+    "text": "Rusland",
+    "corrects": "Russia"
+  },
+  "Common.countries.SA": {
+    "english": "Saudi Arabia",
+    "text": "Saoedi-Arabië",
+    "corrects": "Saudi Arabia"
+  },
+  "Common.countries.SB": {
+    "english": "Solomon Islands",
+    "text": "Salomonseilanden",
+    "corrects": "Solomon Islands"
+  },
+  "Common.countries.SC": {
+    "english": "Seychelles",
+    "text": "Seychellen",
+    "corrects": "Seychelles"
+  },
+  "Common.countries.SD": {
+    "english": "Sudan",
+    "text": "Soedan",
+    "corrects": "Sudan"
+  },
+  "Common.countries.SE": {
+    "english": "Sweden",
+    "text": "Zweden",
+    "corrects": "Sweden"
+  },
+  "Common.countries.SH": {
+    "english": "Saint Helena, Ascension and Tristan da Cunha",
+    "text": "Sint-Helena, Ascension en Tristan da Cunha",
+    "corrects": "Saint Helena, Ascension and Tristan da Cunha"
+  },
+  "Common.countries.SI": {
+    "english": "Slovenia",
+    "text": "Slovenië",
+    "corrects": "Slovenia"
+  },
+  "Common.countries.SJ": {
+    "english": "Svalbard and Jan Mayen",
+    "text": "Spitsbergen en Jan Mayen",
+    "corrects": "Svalbard and Jan Mayen"
+  },
+  "Common.countries.SK": {
+    "english": "Slovakia",
+    "text": "Slowakije",
+    "corrects": "Slovakia"
+  },
+  "Common.countries.SO": {
+    "english": "Somalia",
+    "text": "Somalië",
+    "corrects": "Somalia"
+  },
+  "Common.countries.SS": {
+    "english": "South Sudan",
+    "text": "Zuid-Soedan",
+    "corrects": "South Sudan"
+  },
+  "Common.countries.ST": {
+    "english": "Sao Tome and Principe",
+    "text": "Sao Tomé en Principe",
+    "corrects": "Sao Tome and Principe"
+  },
+  "Common.countries.SX": {
+    "english": "Sint Maarten (Dutch part)",
+    "text": "Sint Maarten (Nederlands deel)",
+    "corrects": "Sint Maarten (Dutch part)"
+  },
+  "Common.countries.SY": {
+    "english": "Syria",
+    "text": "Syrië",
+    "corrects": "Syria"
+  },
+  "Common.countries.TC": {
+    "english": "Turks and Caicos Islands",
+    "text": "Turks- en Caicoseilanden",
+    "corrects": "Turks and Caicos Islands"
+  },
+  "Common.countries.TD": {
+    "english": "Chad",
+    "text": "Tsjaad",
+    "corrects": "Chad"
+  },
+  "Common.countries.TF": {
+    "english": "TAAF",
+    "text": "Franse Zuidelijke en Antarctische Gebieden",
+    "corrects": "TAAF"
+  },
+  "Common.countries.TJ": {
+    "english": "Tajikistan",
+    "text": "Tadzjikistan",
+    "corrects": "Tajikistan"
+  },
+  "Common.countries.TL": {
+    "english": "Timor-Leste",
+    "text": "Oost-Timor",
+    "corrects": "Timor-Leste"
+  },
+  "Common.countries.TN": {
+    "english": "Tunisia",
+    "text": "Tunesië",
+    "corrects": "Tunisia"
+  },
+  "Common.countries.TR": {
+    "english": "Turkey",
+    "text": "Turkije",
+    "corrects": "Turkey"
+  },
+  "Common.countries.TT": {
+    "english": "Trinidad and Tobago",
+    "text": "Trinidad en Tobago",
+    "corrects": "Trinidad and Tobago"
+  },
+  "Common.countries.UA": {
+    "english": "Ukraine",
+    "text": "Oekraïne",
+    "corrects": "Ukraine"
+  },
+  "Common.countries.UG": {
+    "english": "Uganda",
+    "text": "Oeganda",
+    "corrects": "Uganda"
+  },
+  "Common.countries.UM": {
+    "english": "United States Minor Outlying Islands",
+    "text": "Kleine afgelegen eilanden van de Verenigde Staten",
+    "corrects": "United States Minor Outlying Islands"
+  },
+  "Common.countries.US": {
+    "english": "United States",
+    "text": "Verenigde Staten",
+    "corrects": "United States"
+  },
+  "Common.countries.UZ": {
+    "english": "Uzbekistan",
+    "text": "Oezbekistan",
+    "corrects": "Uzbekistan"
+  },
+  "Common.countries.VA": {
+    "english": "Holy See",
+    "text": "Heilige Stoel",
+    "corrects": "Holy See"
+  },
+  "Common.countries.VC": {
+    "english": "Saint Vincent and the Grenadines",
+    "text": "Saint Vincent en de Grenadines",
+    "corrects": "Saint Vincent and the Grenadines"
+  },
+  "Common.countries.VG": {
+    "english": "British Virgin Islands",
+    "text": "Britse Maagdeneilanden",
+    "corrects": "British Virgin Islands"
+  },
+  "Common.countries.VI": {
+    "english": "U.S. Virgin Islands",
+    "text": "Amerikaanse Maagdeneilanden",
+    "corrects": "U.S. Virgin Islands"
+  },
+  "Common.countries.VN": {
+    "english": "Viet Nam",
+    "text": "Vietnam",
+    "corrects": "Viet Nam"
+  },
+  "Common.countries.WF": {
+    "english": "Wallis and Futuna",
+    "text": "Wallis en Futuna",
+    "corrects": "Wallis and Futuna"
+  },
+  "Common.countries.YE": {
+    "english": "Yemen",
+    "text": "Jemen",
+    "corrects": "Yemen"
+  },
+  "Common.countries.ZA": {
+    "english": "South Africa",
+    "text": "Zuid-Afrika",
+    "corrects": "South Africa"
+  },
+  "Common.countries.EU": {
+    "english": "European Union",
+    "text": "Europese Unie",
+    "corrects": "European Union"
+  },
   "Common.languageIncomplete": {
     "english": "Partly in English",
     "text": "Deels in het Engels"
@@ -8992,6 +9712,10 @@
     "english": "The server sent a replay that could not be read.",
     "text": "De server heeft een replay gestuurd die niet kon worden gelezen."
   },
+  "Replays.share.codeTitle": {
+    "english": "Replay Share Code",
+    "text": "Deelcode voor wedstrijd"
+  },
   "Replays.share.codeMessage": {
     "english": "Others can use this code to add the replays of every game in this match to their list on the server:",
     "text": "Met deze code kunnen anderen de replays van alle spellen in deze wedstrijd aan hun eigen lijst op de server toevoegen:"
@@ -9000,17 +9724,41 @@
     "english": "Copied",
     "text": "Gekopieerd"
   },
+  "Replays.share.codeLabel": {
+    "english": "Replay share code",
+    "text": "Deelcode voor wedstrijd"
+  },
   "Replays.share.codeRequired": {
     "english": "Enter a share code.",
     "text": "Vul een deelcode in."
+  },
+  "Replays.share.getFailedTitle": {
+    "english": "Failed to get code",
+    "text": "Deelcode ophalen mislukt"
+  },
+  "Replays.share.getFailed": {
+    "english": "Could not get replay code",
+    "text": "De deelcode voor de wedstrijd kon niet worden opgehaald."
+  },
+  "Replays.share.submitFailedTitle": {
+    "english": "Failed to submit code",
+    "text": "Deelcode versturen mislukt"
   },
   "Replays.share.notPermitted": {
     "english": "Either this server does not support replay sharing, or does not permit replay sharing for you.",
     "text": "Deze server ondersteunt het delen van replays niet of geeft je daar geen toestemming voor."
   },
+  "Replays.share.foundTitle": {
+    "english": "Replay code found",
+    "text": "Deelcode gevonden"
+  },
   "Replays.share.found": {
     "english": "The replays of the match were added to your list, or you already had them.",
     "text": "De replays van de wedstrijd zijn aan je lijst toegevoegd, of je had ze al."
+  },
+  "Replays.share.notFound": {
+    "english": "Replay code not found",
+    "text": "Deelcode niet gevonden"
   },
   "Reports.loading": {
     "english": "Loading...",

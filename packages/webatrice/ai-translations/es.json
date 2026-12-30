@@ -35,6 +35,46 @@
     "text": "Se requiere un mínimo de {count} {count, plural, one {carácter} other {caracteres}}",
     "corrects": "Se requiere un mínimo de {conteo} {conteo, plural, un {carácter} otros {caracteres}}"
   },
+  "Common.countries.BM": {
+    "english": "Bermuda",
+    "text": "Bermudas",
+    "corrects": "Bermuda"
+  },
+  "Common.countries.BW": {
+    "english": "Botswana",
+    "text": "Botsuana",
+    "corrects": "Botswana"
+  },
+  "Common.countries.DJ": {
+    "english": "Djibouti",
+    "text": "Yibuti",
+    "corrects": "Djibouti"
+  },
+  "Common.countries.FJ": {
+    "english": "Fiji",
+    "text": "Fiyi",
+    "corrects": "Fiji"
+  },
+  "Common.countries.GG": {
+    "english": "Guernsey",
+    "text": "Guernesey",
+    "corrects": "Guernsey"
+  },
+  "Common.countries.GL": {
+    "english": "Greenland",
+    "text": "Groenlandia",
+    "corrects": "Greenland"
+  },
+  "Common.countries.KE": {
+    "english": "Kenya",
+    "text": "Kenia",
+    "corrects": "Kenya"
+  },
+  "Common.countries.MW": {
+    "english": "Malawi",
+    "text": "Malaui",
+    "corrects": "Malawi"
+  },
   "Common.languageIncomplete": {
     "english": "Partly in English",
     "text": "En parte en inglés"

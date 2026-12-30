@@ -380,7 +380,9 @@
         "JoinGameError.buddiesOnly", "GameInfo.restriction.buddiesOnly", "GamePhase.untap.short",
         "GamePhase.upkeep.title", "GamePhase.beginCombat.short", "GamePhase.declareAttackers.title",
         "GamePhase.declareBlockers.title", "GamePhase.combatDamage.title", "GamePhase.endCombat.short",
-        "PlayerListDialogs.accountAge", "ModerationPage.basic.accountAge", "Player.label.accountAge"
+        "PlayerListDialogs.accountAge", "ModerationPage.basic.accountAge", "Player.label.accountAge",
+        "Replays.share.codeTitle", "Replays.share.codeLabel", "Replays.share.getFailedTitle", "Replays.share.getFailed",
+        "Replays.share.submitFailedTitle", "Replays.share.foundTitle", "Replays.share.notFound"
       ],
       "Same words as moving one place up or down": [
         "ManageSets.move.top", "ManageSets.move.bottom"

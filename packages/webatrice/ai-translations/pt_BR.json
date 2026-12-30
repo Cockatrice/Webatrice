@@ -35,6 +35,26 @@
     "english": "Emails don't match",
     "text": "Os e-mails não são iguais"
   },
+  "Common.countries.BO": {
+    "english": "Bolivia",
+    "text": "Bolívia",
+    "corrects": "Bolivia"
+  },
+  "Common.countries.MW": {
+    "english": "Malawi",
+    "text": "Malaui",
+    "corrects": "Malawi"
+  },
+  "Common.countries.SC": {
+    "english": "Seychelles",
+    "text": "Seicheles",
+    "corrects": "Seychelles"
+  },
+  "Common.countries.TD": {
+    "english": "Chad",
+    "text": "Chade",
+    "corrects": "Chad"
+  },
   "Common.languageIncomplete": {
     "english": "Partly in English",
     "text": "Parcialmente em inglês"
