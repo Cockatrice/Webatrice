@@ -12,6 +12,7 @@ import {
 
 import { isStorageFull } from './cardDataError';
 import { cardUpdateService, UpdateFetchError } from './CardUpdateService';
+import { useNewSetsAnswer, type NewSetsError } from './useNewSetsAnswer';
 
 export type OverviewAction = 'reload' | 'addCustom' | 'remove' | 'tokens' | 'spoilers' | 'checkCards';
 
@@ -31,7 +32,6 @@ export const OVERVIEW_MESSAGE_KEYS = {
   unreadable: 'CardDatabaseOverview.message.unreadable',
   failed: 'CardDatabaseOverview.message.failed',
   storageFull: 'CardDatabaseOverview.message.storageFull',
-  storageFullPartly: 'CardDatabaseOverview.message.storageFullPartly',
 } as const;
 
 export type OverviewMessage =
@@ -52,7 +52,8 @@ export interface CardDatabaseOverview {
   updateTokens: () => Promise<void>;
   updateSpoilers: () => Promise<void>;
   checkCardDatabase: () => Promise<void>;
-  answerUnknownSets: (answer: UnknownSetsAnswer) => Promise<void>;
+  answerUnknownSets: (answer: UnknownSetsAnswer) => Promise<boolean>;
+  newSetsError: NewSetsError | null;
   showUnknownSets: (codes: string[]) => void;
 }
 
@@ -85,6 +86,7 @@ export function useCardDatabaseOverview(): CardDatabaseOverview {
   const [lastUpdateCheck, setLastUpdateCheck] = useState<string>();
   const [message, setMessage] = useState<OverviewMessage | null>(null);
   const [unknownSets, setUnknownSets] = useState<string[]>([]);
+  const newSets = useNewSetsAnswer(() => setUnknownSets([]));
 
   const refresh = useCallback(async () => {
     const [nextSources, nextSummary, nextCheck] = await Promise.all([
@@ -110,6 +112,7 @@ export function useCardDatabaseOverview(): CardDatabaseOverview {
     running.current = true;
     setBusy(action);
     setMessage(null);
+    newSets.clearError();
     try {
       const outcome = await work();
       if (isRebuild(outcome)) {
@@ -167,17 +170,8 @@ export function useCardDatabaseOverview(): CardDatabaseOverview {
         }
         : { severity: 'success', key: 'cardsUpToDate', params: { version: check.latestVersion } };
     }),
-    answerUnknownSets: async (answer) => {
-      try {
-        await cardDatabaseService.resolveUnknownSets(answer);
-        setUnknownSets([]);
-      } catch (e) {
-        const message = errorMessage(e);
-        // This answer takes two writes, so the sets can be enabled without the setting. The others take one.
-        setMessage(answer === 'enable-always' && 'key' in message && message.key === 'storageFull'
-          ? { ...message, key: 'storageFullPartly' } : message);
-      }
-    },
+    answerUnknownSets: newSets.answer,
+    newSetsError: newSets.error,
     showUnknownSets: setUnknownSets,
   };
 }

@@ -1490,6 +1490,10 @@
     "english": "Yes, always enable",
     "text": "Ja, altijd inschakelen"
   },
+  "CardDatabaseOverview.newSets.failed": {
+    "english": "Webatrice couldn't confirm that your answer was saved. Try again.",
+    "text": "Webatrice kon niet bevestigen dat je antwoord is opgeslagen. Probeer het opnieuw."
+  },
   "CardDatabaseOverview.message.reloaded": {
     "english": "Card database reloaded: {cards} cards, {sets} sets, {tokens} tokens.",
     "text": "Kaartdatabase opnieuw geladen: {cards, plural, one {# kaart} other {# kaarten}}, {sets, plural, one {# set} other {# sets}}, {tokens, plural, one {# token} other {# tokens}}."

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 
 import { useImportSummaryText, useUnloadRisk, type ImportSummaryText } from '@app/hooks';
 import {
-  cardDatabaseService,
   saveCardSourceScan,
   scanCardSourceFiles,
   xmlText,
@@ -11,6 +10,8 @@ import {
   type CardSourceScan,
   type UnknownSetsAnswer,
 } from '@app/services';
+
+import { useNewSetsAnswer, type NewSetsError } from './useNewSetsAnswer';
 
 export interface CardImportReview {
   cards: number;
@@ -28,7 +29,8 @@ export interface CardImportResult {
 }
 
 export interface CardImportForm {
-  answerUnknownSets: (answer: UnknownSetsAnswer) => Promise<void>;
+  answerUnknownSets: (answer: UnknownSetsAnswer) => Promise<boolean>;
+  newSetsError: NewSetsError | null;
   loading: boolean;
   activeStep: number;
   steps: { key: string; label: string }[];
@@ -64,6 +66,7 @@ export function useCardImportForm(): CardImportForm {
   const [review, setReview] = useState<CardImportReview | null>(null);
   const [result, setResult] = useState<CardImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const newSets = useNewSetsAnswer(() => setResult((current) => (current ? { ...current, unknownSets: [] } : current)));
   useUnloadRisk(activeStep === 1);
 
   const steps = STEP_KEYS.map(key => ({ key, label: `CardImportForm.steps.${key}` }));
@@ -118,15 +121,8 @@ export function useCardImportForm(): CardImportForm {
     steps,
     review,
     result,
-    answerUnknownSets: async (answer) => {
-      try {
-        await cardDatabaseService.resolveUnknownSets(answer);
-        setResult((current) => (current ? { ...current, unknownSets: [] } : current));
-      } catch (e) {
-        console.error(e);
-        setError(t('CardImportForm.message.saveFailed'));
-      }
-    },
+    answerUnknownSets: newSets.answer,
+    newSetsError: newSets.error,
     error,
     handleBack,
     handleLocalFiles,

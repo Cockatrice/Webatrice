@@ -12,7 +12,7 @@ const Host = ({ codes, busy = false }: { codes: string[]; busy?: boolean }) => {
       <div role="dialog" tabIndex={-1}>
         <button role="tab" aria-selected={false}>Import cards</button>
         <button role="tab" aria-selected>Loaded data</button>
-        <NewSetsPrompt codes={codes} onAnswer={vi.fn()} returnFocusTo={done} />
+        <NewSetsPrompt codes={codes} error={null} onAnswer={vi.fn()} returnFocusTo={done} />
         <button ref={done} disabled={busy}>Done</button>
       </div>
     </StrictMode>

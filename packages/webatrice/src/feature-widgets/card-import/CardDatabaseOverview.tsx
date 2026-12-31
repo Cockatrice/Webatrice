@@ -61,12 +61,10 @@ const CardDatabaseOverview = ({ onViewSets }: CardDatabaseOverviewProps) => {
   };
 
   const answer = async (choice: NewSetsChoice) => {
-    if (choice === 'view') {
-      await overview.answerUnknownSets('keep-disabled');
+    const saved = await overview.answerUnknownSets(choice === 'view' ? 'keep-disabled' : choice);
+    if (saved && choice === 'view') {
       onViewSets?.();
-      return;
     }
-    await overview.answerUnknownSets(choice);
   };
 
   if (overview.loading) {
@@ -80,7 +78,12 @@ const CardDatabaseOverview = ({ onViewSets }: CardDatabaseOverviewProps) => {
     <div className="cardDatabase-overview">
       <p>{hasData ? t('CardDatabaseOverview.summary', { ...summary }) : t('CardDatabaseOverview.empty')}</p>
 
-      <NewSetsPrompt codes={overview.unknownSets} onAnswer={answer} returnFocusTo={addCustomRef} />
+      <NewSetsPrompt
+        codes={overview.unknownSets}
+        error={overview.newSetsError}
+        onAnswer={answer}
+        returnFocusTo={addCustomRef}
+      />
 
       {overview.sources.length > 0 && (
         <table ref={table} className="cardDatabase-sourceTable">

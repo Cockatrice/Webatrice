@@ -726,6 +726,10 @@
     "english": "Yes, always enable",
     "text": "Oui, toujours les activer"
   },
+  "CardDatabaseOverview.newSets.failed": {
+    "english": "Webatrice couldn't confirm that your answer was saved. Try again.",
+    "text": "Webatrice n'a pas pu confirmer que votre réponse a été enregistrée. Réessayez."
+  },
   "CardDatabaseOverview.message.reloaded": {
     "english": "Card database reloaded: {cards} cards, {sets} sets, {tokens} tokens.",
     "text": "Base de cartes rechargée : {cards, plural, one {# carte} other {# cartes}}, {sets, plural, one {# édition} other {# éditions}}, {tokens, plural, one {# jeton} other {# jetons}}."

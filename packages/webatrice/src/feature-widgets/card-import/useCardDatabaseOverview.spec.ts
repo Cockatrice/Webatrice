@@ -318,21 +318,6 @@ describe('useCardDatabaseOverview', () => {
 
 
 
-  it.each([
-    ['enable-always', 'storageFullPartly'],
-    ['enable', 'storageFull'],
-    ['keep-disabled', 'storageFull'],
-  ] as const)('says what a full browser may have saved of the answer %s, and keeps the question', async (answer, key) => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    hoisted.db.resolveUnknownSets.mockRejectedValue(new DOMException('full', 'QuotaExceededError'));
-    const { result } = await renderLoaded();
-    act(() => result.current.showUnknownSets(['NEO']));
-    await act(() => result.current.answerUnknownSets(answer));
-    expect(result.current.message).toEqual({ severity: 'error', key });
-    expect(result.current.unknownSets).toEqual(['NEO']);
-    log.mockRestore();
-  });
-
   it('answers the new-sets question', async () => {
 
     hoisted.db.resolveUnknownSets.mockResolvedValue(undefined);

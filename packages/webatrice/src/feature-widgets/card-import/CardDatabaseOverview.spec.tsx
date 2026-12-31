@@ -45,7 +45,8 @@ function makeHook(overrides = {}) {
     updateTokens: vi.fn(),
     updateSpoilers: vi.fn(),
     checkCardDatabase: vi.fn(),
-    answerUnknownSets: vi.fn().mockResolvedValue(undefined),
+    answerUnknownSets: vi.fn().mockResolvedValue(true),
+    newSetsError: null,
     showUnknownSets: vi.fn(),
     ...overrides,
   };

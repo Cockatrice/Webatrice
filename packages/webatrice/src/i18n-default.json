@@ -582,7 +582,8 @@
       "yes": "Yes",
       "yesAlways": "Yes, always enable",
       "no": "No",
-      "view": "View sets"
+      "view": "View sets",
+      "failed": "Webatrice couldn't confirm that your answer was saved. Try again."
     },
     "message": {
       "reloaded": "Card database reloaded: {cards} cards, {sets} sets, {tokens} tokens.",

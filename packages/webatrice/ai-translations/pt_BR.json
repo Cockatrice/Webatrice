@@ -731,6 +731,10 @@
     "english": "View sets",
     "text": "Visualizar coleções"
   },
+  "CardDatabaseOverview.newSets.failed": {
+    "english": "Webatrice couldn't confirm that your answer was saved. Try again.",
+    "text": "O Webatrice não conseguiu confirmar se sua resposta foi salva. Tente de novo."
+  },
   "CardDatabaseOverview.message.reloaded": {
     "english": "Card database reloaded: {cards} cards, {sets} sets, {tokens} tokens.",
     "text": "Banco de dados de cartas recarregado: {cards, plural, =0 {# cartas} one {# carta} other {# cartas}}, {sets, plural, =0 {# coleções} one {# coleção} other {# coleções}}, {tokens, plural, =0 {# fichas} one {# ficha} other {# fichas}}."

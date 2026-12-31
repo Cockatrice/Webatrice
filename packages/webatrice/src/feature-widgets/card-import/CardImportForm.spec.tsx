@@ -20,7 +20,8 @@ const baseHook: ReturnType<typeof useCardImportForm> = {
   ],
   review: null,
   result: null,
-  answerUnknownSets: vi.fn().mockResolvedValue(undefined),
+  answerUnknownSets: vi.fn().mockResolvedValue(true),
+  newSetsError: null,
   error: null,
   handleBack: vi.fn(),
   handleLocalFiles: vi.fn().mockResolvedValue(undefined),
@@ -128,7 +129,7 @@ describe('CardImportForm', () => {
   });
 
   it('asks about new sets after saving and hands "View sets" to the host', async () => {
-    const answerUnknownSets = vi.fn().mockResolvedValue(undefined);
+    const answerUnknownSets = vi.fn().mockResolvedValue(true);
     hoisted.useCardImportForm.mockReturnValue({
       ...baseHook,
       activeStep: 2,

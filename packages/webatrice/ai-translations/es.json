@@ -768,6 +768,10 @@
     "english": "Yes, always enable",
     "text": "Sí, activar siempre"
   },
+  "CardDatabaseOverview.newSets.failed": {
+    "english": "Webatrice couldn't confirm that your answer was saved. Try again.",
+    "text": "Webatrice no pudo confirmar que se haya guardado tu respuesta. Vuelve a intentarlo."
+  },
   "CardDatabaseOverview.message.reloaded": {
     "english": "Card database reloaded: {cards} cards, {sets} sets, {tokens} tokens.",
     "text": "Base de datos de cartas recargada: {cards} cartas, {sets} ediciones, {tokens} fichas."

@@ -187,6 +187,7 @@ const CardImportForm = ({ onSubmit: onClose, onViewSets }: CardImportFormProps) 
     review,
     result,
     answerUnknownSets,
+    newSetsError,
     error,
     handleBack,
     handleLocalFiles,
@@ -223,8 +224,8 @@ const CardImportForm = ({ onSubmit: onClose, onViewSets }: CardImportFormProps) 
   );
 
   const answerNewSets = async (choice: NewSetsChoice) => {
-    await answerUnknownSets(choice === 'view' ? 'keep-disabled' : choice);
-    if (choice === 'view') {
+    const saved = await answerUnknownSets(choice === 'view' ? 'keep-disabled' : choice);
+    if (saved && choice === 'view') {
       onViewSets?.();
     }
   };
@@ -239,7 +240,12 @@ const CardImportForm = ({ onSubmit: onClose, onViewSets }: CardImportFormProps) 
           ))}
         </div>
       )}
-      <NewSetsPrompt codes={result?.unknownSets ?? []} onAnswer={answerNewSets} returnFocusTo={doneRef} />
+      <NewSetsPrompt
+        codes={result?.unknownSets ?? []}
+        error={newSetsError}
+        onAnswer={answerNewSets}
+        returnFocusTo={doneRef}
+      />
       <div className='cardImportForm-actions'>
         <Button ref={doneRef} variant='primary' onClick={onClose}>{t('CardImportForm.button.done')}</Button>
       </div>
