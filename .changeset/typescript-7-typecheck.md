@@ -4,4 +4,4 @@
 '@cockatrice/webatrice': patch
 ---
 
-Switched development typechecks to TypeScript 7. The published library types are still built with TypeScript 6.
+Switched development typechecks, the library declaration script and the app’s translation checks to TypeScript 7.

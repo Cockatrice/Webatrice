@@ -60,7 +60,7 @@ Sockatrice exposes its test scaffolding as two distinct subpaths. `@cockatrice/s
 | `npm run test:integration` | Integration suites against mocked WebSocket. |
 | `npm run test:e2e` | Spins up Servatrice via `docker/servatrice/docker-compose.e2e.yml` using the root `.env.e2e` then `packages/sockatrice/.env.e2e`, runs e2e, tears down. |
 | `npm run golden` | `lint` + `test` + `test:integration` — pre-commit/PR gate. |
-| `npm run build` | `tsup` ESM bundle, then `.d.ts` files from TypeScript 6. |
+| `npm run build` | `tsup` ESM bundle, then `.d.ts` files from TypeScript 7. |
 | `npm run proto:generate` | Re-run `buf generate` after a vendor bump. |
 
 The [release workflow](../workflows/release.yml) publishes Sockatrice to GitHub Packages. See the [package README](../../packages/sockatrice/README.md) for installation and the [Changesets guide](../../.changeset/README.md) for versioning.
