@@ -13,6 +13,11 @@ import { usePictureUrlTemplates } from './usePictureUrlTemplates';
 
 import './CardDatabase.css';
 
+const ERROR_KEYS = {
+  load: 'CardSourcesSettings.error.load',
+  save: 'CardSourcesSettings.error.save',
+} as const;
+
 const buildTemplateSchema = (t: TFunction) => z.object({
   url: z.string().trim().refine(isValidPictureUrlTemplate, t('CardSourcesSettings.validation.url')),
 });
@@ -124,7 +129,7 @@ const CardSourcesSettings = ({ labelId, describedBy }: CardSourcesSettingsProps)
       {message && <div role="status">{message}</div>}
       {sources.error && (
         <div className="cardDatabase-error" role="alert">
-          {t(`CardSourcesSettings.error.${sources.error.key}`, { error: sources.error.detail })}
+          {t(ERROR_KEYS[sources.error.key], { error: sources.error.detail })}
         </div>
       )}
     </div>

@@ -15,15 +15,17 @@ import {
   Undo2,
 } from 'lucide-react';
 
-import { AuthGuard, Button } from '@app/components';
+import { AuthGuard, Button, Checkbox } from '@app/components';
 import { ConfirmDialog } from '@app/dialogs';
 import { Layout } from '@app/feature-wrappers/layout';
 import { rooms } from '@cockatrice/datatrice';
 import { useAppSelector } from '@app/store';
 import { useBackendDeckList, useLeaveGame } from '@app/hooks';
+import { savedDeckArtUrl } from '@app/services';
 import { normalizeFormat } from '@app/types';
 
 import { useLobbyDeckSummaries } from './hooks/useLobbyDeckSummaries';
+import { useLobbyDeckArt } from './hooks/useLobbyDeckArt';
 import { useLobbyDeckSelect } from './hooks/useLobbyDeckSelect';
 import { groupLobbyDecks, lobbyDeckCategoryLabel } from './components/lobby/lobbyDeckGrouping';
 import PlayerRow from './components/lobby/PlayerRow';
@@ -34,6 +36,7 @@ import { useFocusHome } from './hooks/useFocusHome';
 import ChatLog from './components/ChatLog/ChatLog';
 import { GameIdProvider } from './components/ui/GameIdContext';
 import GameInviteControls from './components/GameInviteControls/GameInviteControls';
+import LobbyDeckTile from './components/lobby/LobbyDeckTile';
 import LobbyDeckView from './components/lobby/LobbyDeckView';
 import { useLobbyDeckView } from './components/lobby/useLobbyDeckView';
 import { lobbyGameFacts } from './components/lobby/lobbyGameInfo';
@@ -77,6 +80,7 @@ export default function GameLobby({ gameId }: { gameId: number }) {
     forceStartConfirmOpen, setForceStartConfirmOpen, confirmForceStart, kickPlayer,
   } = useLobbyDeckSelect(gameId);
   const deckView = useLobbyDeckView(gameId);
+  const { showArt, setShowArt } = useLobbyDeckArt();
   const [infoOpen, setInfoOpen] = useState(false);
   useFocusHome(gameId, () => document.querySelector('main'));
 
@@ -197,13 +201,21 @@ export default function GameLobby({ gameId }: { gameId: number }) {
                   <div className="rounded-lg bg-bg-surface border border-border-subtle overflow-hidden">
                     <div
                       className={[
-                        'px-4 py-2 border-b border-border-subtle flex items-center gap-2',
+                        'px-4 py-2 border-b border-border-subtle flex flex-wrap items-center gap-x-2 gap-y-1',
                         'text-xs font-semibold uppercase tracking-widest text-text-secondary',
                       ].join(' ')}
                     >
                       <Library size={13} /> {t('GameLobby.fromMyDecks')}
                       {stillLoadingFormats && myDecks.length > 0 && (
-                        <Loader2 size={11} className="board-motion animate-spin text-text-muted ml-auto" />
+                        <Loader2 size={11} className="board-motion animate-spin text-text-muted" />
+                      )}
+                      {myDecks.length > 0 && (
+                        <Checkbox
+                          checked={showArt}
+                          onChange={setShowArt}
+                          label={t('GameLobby.showArt')}
+                          className="ml-auto font-normal normal-case tracking-normal"
+                        />
                       )}
                     </div>
                     {!backendDecks ? (
@@ -228,10 +240,23 @@ export default function GameLobby({ gameId }: { gameId: number }) {
                                 <span>{lobbyDeckCategoryLabel(category, t)}</span>
                                 <span className="text-text-muted tabular-nums">{decks.length}</span>
                               </div>
-                              <ul className="divide-y divide-border-subtle/50">
+                              <ul
+                                className={showArt
+                                  ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,140px),1fr))] gap-2 p-2'
+                                  : 'divide-y divide-border-subtle/50'}
+                              >
                                 {decks.map((deck) => {
                                   const bracket = bracketByDeckId.get(deck.id);
-                                  return (
+                                  return showArt ? (
+                                    <li key={deck.id}>
+                                      <LobbyDeckTile
+                                        name={deck.name}
+                                        artUrl={savedDeckArtUrl(deck, summaryByDeckId.get(deck.id))}
+                                        bracket={bracket}
+                                        onSelect={() => handleSelectDeck(deck.id)}
+                                      />
+                                    </li>
+                                  ) : (
                                     <li key={deck.id}>
                                       <button
                                         type="button"
@@ -241,7 +266,7 @@ export default function GameLobby({ gameId }: { gameId: number }) {
                                           'hover:bg-bg-elevated text-sm text-text-primary board-motion transition-colors text-left',
                                         ].join(' ')}
                                       >
-                                        <span className="flex-1 min-w-0 truncate">{deck.name}</span>
+                                        <span className="flex-1 min-w-0 wrap-break-word">{deck.name}</span>
                                         {bracket != null && <BracketBadge level={bracket} />}
                                       </button>
                                     </li>
@@ -283,6 +308,7 @@ export default function GameLobby({ gameId }: { gameId: number }) {
                     </button>
                     {uploadError && (
                       <div
+                        role="alert"
                         className={[
                           'mt-2 flex items-start gap-2 text-xs text-danger',
                           'bg-red-500/10 border border-red-500/30 rounded-md px-2 py-1',

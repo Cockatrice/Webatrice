@@ -74,7 +74,10 @@ export function PrintingPickerDialog({
         )}
 
         {error && (
-          <div className="mt-4 flex items-start gap-2 text-sm text-danger bg-red-500/10 border border-red-500/30 rounded-md px-3 py-2">
+          <div
+            role="alert"
+            className="mt-4 flex items-start gap-2 text-sm text-danger bg-red-500/10 border border-red-500/30 rounded-md px-3 py-2"
+          >
             <CircleAlert size={14} className="shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>

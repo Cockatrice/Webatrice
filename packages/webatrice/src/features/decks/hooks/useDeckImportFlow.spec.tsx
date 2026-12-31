@@ -139,3 +139,18 @@ it('goes back to the review with an error when the upload cannot be sent', async
   expect(flow.phase).toBe('review');
   expect(flow.error).toBe('DeckImport.error.notConnected');
 });
+
+it('explains a failed card lookup in the chosen language, logs its details and keeps the list', async () => {
+  const failure = new Error('IDBDatabase connection is closing');
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.mocked(lookupCards).mockRejectedValue(failure);
+  renderWithProviders(<Probe />, { preloadedState: connectedState, webClient: createMockWebClient() });
+  act(() => flow.setText('4 Lightning Bolt'));
+  await act(() => flow.resolve());
+
+  expect(flow.error).toBe('DeckImport.error.resolveFailed');
+  expect(flow.phase).toBe('input');
+  expect(flow.text).toBe('4 Lightning Bolt');
+  expect(log).toHaveBeenCalledWith(expect.any(String), failure);
+  log.mockRestore();
+});

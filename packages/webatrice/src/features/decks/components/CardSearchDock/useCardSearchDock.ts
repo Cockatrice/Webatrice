@@ -63,6 +63,7 @@ export interface CardSearchDockState {
   setView: (view: DockView) => void;
   printings: PrintingSummary[];
   printingsLoading: boolean;
+  printingsError: string | null;
   printingPrices: PriceLookup;
   printingName: string | null;
   chosenPrinting: string | undefined;
@@ -134,7 +135,9 @@ export function useCardSearchDock({
   }, [selected, chosenForSelected]);
 
   const printingName = useDelayed(selectedName, PRINTINGS_DELAY_MS);
-  const { printings: allPrintings, loading: printingsLoading, prices: printingPrices } = useCardPrintings(printingName ?? undefined);
+  const {
+    printings: allPrintings, loading: printingsLoading, error: printingsError, prices: printingPrices,
+  } = useCardPrintings(printingName ?? undefined);
   const bumpSetsInDeck = usePreference('bumpSetsWithCardsInDeckToTop');
   const printings = useMemo(
     () => (bumpSetsInDeck && printingName && deckCards ? bumpPrintingsInDeck(allPrintings, printingName, deckCards) : allPrintings),
@@ -234,6 +237,7 @@ export function useCardSearchDock({
     setView,
     printings,
     printingsLoading,
+    printingsError,
     printingPrices,
     printingName,
     chosenPrinting,

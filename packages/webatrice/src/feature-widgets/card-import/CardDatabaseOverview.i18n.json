@@ -58,6 +58,8 @@
       "cardsUpToDate": "Your card database is up to date ({version}).",
       "offline": "Could not reach {url}. Check your connection; nothing was changed.",
       "httpError": "{url} answered HTTP {status}; nothing was changed.",
+      "tooLarge": "The file at {url} is too large to download. Nothing was changed.",
+      "unreadable": "Webatrice couldn't read the file it downloaded from {url}. Nothing was changed.",
       "failed": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again. Error: {error}"
     }
   }

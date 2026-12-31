@@ -1,28 +1,22 @@
 import type { TFunction } from 'i18next';
-import { ScryfallImageSize } from '@cockatrice/datatrice';
 
-import { getScryfallUrlByExactName, getScryfallUrlById } from '@app/services';
+import { deckArtSource, type DeckArtSource } from '@app/services';
 import { MTG_FORMAT_LABELS, MTG_FORMATS, normalizeFormat, type ParsedDeck } from '@app/types';
 
 import { readDeckTags } from './deckTags';
 import type { FlatDeck } from './deckTree';
 
-export interface DeckSummary {
+export interface DeckSummary extends DeckArtSource {
   usd?: number;
   missing?: number;
   bracketLevel?: number;
   /** `<format>` element — used for the format label chip. */
   format?: string;
-  bannerCard?: string;
-  bannerCardProviderId?: string;
   tags?: string[];
-  commanderName?: string;
-  commanderScryfallId?: string;
   cardCount?: number;
 }
 
 export function summarizeDeck(parsed: ParsedDeck): DeckSummary {
-  const commander = parsed.cards.find((c) => c.isCommander);
   return {
     usd: parsed.meta.priceUsd,
     missing: parsed.meta.priceMissingCount,
@@ -31,11 +25,8 @@ export function summarizeDeck(parsed: ParsedDeck): DeckSummary {
     // saved before the element existed.
     bracketLevel: parsed.bracketAssessment?.level ?? parsed.meta.bracketLevel,
     format: parsed.format || undefined,
-    bannerCard: parsed.bannerCard,
-    bannerCardProviderId: parsed.bannerCardProviderId,
+    ...deckArtSource(parsed),
     tags: tagsOrUndefined(readDeckTags(parsed.tagsXml)),
-    commanderName: commander?.name,
-    commanderScryfallId: commander?.scryfallId,
     cardCount: parsed.cards.filter((c) => c.category === 'main').reduce((sum, c) => sum + c.quantity, 0),
   };
 }
@@ -61,27 +52,6 @@ export function summariesEqual(a: DeckSummary, b: DeckSummary): boolean {
     a.commanderScryfallId === b.commanderScryfallId &&
     a.cardCount === b.cardCount
   );
-}
-
-const SCRYFALL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function deckArtUrl(s: DeckSummary | undefined): string | null {
-  if (!s) {
-    return null;
-  }
-  if (s.bannerCard && s.bannerCard.trim()) {
-    if (s.bannerCardProviderId && SCRYFALL_ID.test(s.bannerCardProviderId)) {
-      return getScryfallUrlById(s.bannerCardProviderId, ScryfallImageSize.ArtCrop);
-    }
-    return getScryfallUrlByExactName(s.bannerCard.trim(), ScryfallImageSize.ArtCrop);
-  }
-  if (s.commanderScryfallId) {
-    return getScryfallUrlById(s.commanderScryfallId, ScryfallImageSize.ArtCrop);
-  }
-  if (s.commanderName && s.commanderName.trim()) {
-    return getScryfallUrlByExactName(s.commanderName.trim(), ScryfallImageSize.ArtCrop);
-  }
-  return null;
 }
 
 export function formatDisplayLabel(format: string, t: TFunction): string {

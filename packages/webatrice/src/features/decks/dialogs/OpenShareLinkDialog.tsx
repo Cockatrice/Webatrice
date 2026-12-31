@@ -6,7 +6,7 @@ import type { TFunction } from 'i18next';
 import { z } from 'zod';
 import { Link2 } from 'lucide-react';
 
-import { parseDeckShareLink, type DeckShareLink } from '../deckSharing';
+import { parseDeckShareLink, SHARE_LINK_PROBLEM_KEYS, type DeckShareLink } from '../deckSharing';
 import { DeckDialogFrame } from './DeckDialogFrame';
 
 export function buildOpenShareLinkSchema(t: TFunction) {
@@ -14,7 +14,7 @@ export function buildOpenShareLinkSchema(t: TFunction) {
     link: z.string().superRefine((value, ctx) => {
       const parsed = parseDeckShareLink(value);
       if ('problem' in parsed) {
-        ctx.addIssue({ code: 'custom', message: t(`OpenShareLink.problem.${parsed.problem}`) });
+        ctx.addIssue({ code: 'custom', message: t(SHARE_LINK_PROBLEM_KEYS[parsed.problem]) });
       }
     }),
   });

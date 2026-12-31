@@ -52,3 +52,27 @@ it.each([
   render(inspector(false, { ...card, power: '1', toughness: '1' }));
   expect(await screen.findByText(stats)).toBeInTheDocument();
 });
+
+it('says that printings failed to load, and drops it for a hover preview and another card', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const failure = new Error('boom');
+    vi.mocked(fetchAllPrintings).mockRejectedValueOnce(failure);
+    const { rerender } = render(inspector());
+    fireEvent.click(screen.getByRole('button', { name: /DeckInspector.changePrinting/ }));
+    expect(screen.getByText('CardSearchDock.printings.loading')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('PrintingPicker.loadFailed');
+    expect(screen.queryByText('CardSearchDock.printings.empty')).toBeNull();
+
+    await act(async () => rerender(inspector(true, { ...card, name: 'Hovered bear' })));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/CardSearchDock.printings.(empty|loading)/)).toBeNull();
+
+    await act(async () => rerender(inspector(false, { ...card, name: 'Another bear' })));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('CardSearchDock.printings.loading')).toBeInTheDocument();
+    expect(log.mock.calls).toEqual([['Failed to load printings', failure]]);
+  } finally {
+    log.mockRestore();
+  }
+});

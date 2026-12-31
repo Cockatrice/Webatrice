@@ -12,6 +12,11 @@ import { useManageSets } from './useManageSets';
 
 import './CardDatabase.css';
 
+const ERROR_KEYS = {
+  load: 'ManageSets.error.load',
+  save: 'ManageSets.error.save',
+} as const;
+
 const ROW_HEIGHT = 32;
 const COLUMNS: SetSortColumn[] = ['code', 'longName', 'setType', 'releaseDate'];
 
@@ -233,7 +238,7 @@ const ManageSets = ({ onSaved, onCancel }: ManageSetsProps) => {
 
       {manage.error && (
         <div className="cardDatabase-error" role="alert">
-          {t(`ManageSets.error.${manage.error.key}`, { error: manage.error.detail })}
+          {t(ERROR_KEYS[manage.error.key], { error: manage.error.detail })}
         </div>
       )}
 

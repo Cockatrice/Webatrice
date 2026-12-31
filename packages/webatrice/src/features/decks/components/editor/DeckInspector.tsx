@@ -312,7 +312,7 @@ function PrintingsDisclosure({
   onChoose: (printing: PrintingSummary | undefined) => void;
 }) {
   const { t } = useTranslation();
-  const { printings: allPrintings, loading, prices } = useCardPrintings(open && !previewOnly ? card.name : undefined);
+  const { printings: allPrintings, loading, error, prices } = useCardPrintings(open && !previewOnly ? card.name : undefined);
   const bumpSetsInDeck = usePreference('bumpSetsWithCardsInDeckToTop');
   const printings = useMemo(
     () => (bumpSetsInDeck ? bumpPrintingsInDeck(allPrintings, card.name, deckCards) : allPrintings),
@@ -334,14 +334,20 @@ function PrintingsDisclosure({
       open={open}
       onToggle={onToggle}
     >
-      <PrintingStrip
-        cardName={card.name}
-        printings={printings}
-        loading={loading}
-        prices={prices}
-        chosen={card.scryfallId}
-        onChoose={(scryfallId) => onChoose(printings.find((p) => p.scryfallId === scryfallId))}
-      />
+      {previewOnly ? (
+        // Nothing is looked up for a hovered card, so keep the space without claiming a result.
+        <div className="h-[104px]" />
+      ) : (
+        <PrintingStrip
+          cardName={card.name}
+          printings={printings}
+          loading={loading}
+          error={error}
+          prices={prices}
+          chosen={card.scryfallId}
+          onChoose={(scryfallId) => onChoose(printings.find((p) => p.scryfallId === scryfallId))}
+        />
+      )}
     </Disclosure>
   );
 }

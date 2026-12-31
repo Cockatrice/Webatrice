@@ -9,7 +9,14 @@ export interface DeckShareLink {
   port: string;
 }
 
-export type DeckShareLinkProblem = 'invalid' | 'hostname' | 'port' | 'share';
+export const SHARE_LINK_PROBLEM_KEYS = {
+  invalid: 'OpenShareLink.problem.invalid',
+  hostname: 'OpenShareLink.problem.hostname',
+  port: 'OpenShareLink.problem.port',
+  share: 'OpenShareLink.problem.share',
+} as const;
+
+export type DeckShareLinkProblem = keyof typeof SHARE_LINK_PROBLEM_KEYS;
 
 const SHARE_PARAM = 'share';
 const HOSTNAME_PARAM = 'hostname';

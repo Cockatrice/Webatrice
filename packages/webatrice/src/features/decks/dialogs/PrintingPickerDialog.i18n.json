@@ -8,6 +8,7 @@
     "noPrice": "No TCGplayer price",
     "current": "Current",
     "loadFailed": "Failed to load printings",
+    "rateLimited": "Scryfall is limiting requests. Wait a minute, then try again.",
     "pin": "Pin as default printing",
     "unpin": "Unpin default printing",
     "pinFailed": "Failed to save the default printing"

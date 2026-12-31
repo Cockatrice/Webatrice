@@ -800,6 +800,14 @@
     "english": "{url} answered HTTP {status}; nothing was changed.",
     "text": "{url} respondió con HTTP {status}; no se cambió nada."
   },
+  "CardDatabaseOverview.message.tooLarge": {
+    "english": "The file at {url} is too large to download. Nothing was changed.",
+    "text": "El archivo de {url} es demasiado grande para descargarlo. No se cambió nada."
+  },
+  "CardDatabaseOverview.message.unreadable": {
+    "english": "Webatrice couldn't read the file it downloaded from {url}. Nothing was changed.",
+    "text": "Webatrice no pudo leer el archivo que descargó de {url}. No se cambió nada."
+  },
   "CardDatabaseOverview.message.failed": {
     "english": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again. Error: {error}",
     "text": "Hubo un error. Es posible que algunos cambios ya se hayan guardado. Comprueba los datos cargados antes de volver a intentarlo. Detalles: {error}"
@@ -5787,6 +5795,10 @@
     "english": "Failed to load printings",
     "text": "No se pudieron cargar las impresiones"
   },
+  "PrintingPicker.rateLimited": {
+    "english": "Scryfall is limiting requests. Wait a minute, then try again.",
+    "text": "Scryfall está limitando las solicitudes. Espera un minuto y vuelve a intentarlo."
+  },
   "PrintingPicker.pin": {
     "english": "Pin as default printing",
     "text": "Fijar como impresión predeterminada"
@@ -6334,6 +6346,10 @@
   "GameLobby.fromMyDecks": {
     "english": "From My Decks",
     "text": "De “Mis mazos”"
+  },
+  "GameLobby.showArt": {
+    "english": "Show art from Scryfall",
+    "text": "Mostrar imágenes de Scryfall"
   },
   "GameLobby.loadingDecks": {
     "english": "Loading your decks…",

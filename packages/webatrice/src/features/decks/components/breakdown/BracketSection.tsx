@@ -190,7 +190,7 @@ function BracketConsentPrompt({ onChoose }: { onChoose: (mode: CommanderSpellboo
   );
 }
 
-const FAILURE_KEY: Record<SourceFailure['kind'], string> = {
+const FAILURE_KEYS: Record<SourceFailure['kind'], string> = {
   timeout: 'DeckBracket.failure.timeout',
   network: 'DeckBracket.failure.network',
   http: 'DeckBracket.failure.http',
@@ -214,7 +214,7 @@ function BracketDegradedNotice({ unavailable, onRetry }: {
           {unavailable.map(({ source, failure, missing, total }) => {
             const params = {
               source: t(`DeckBracket.source.${source}`),
-              reason: t(FAILURE_KEY[failure.kind], failure.kind === 'http' ? { status: failure.status } : {}),
+              reason: t(FAILURE_KEYS[failure.kind], failure.kind === 'http' ? { status: failure.status } : {}),
             };
             return (
               <li key={source}>

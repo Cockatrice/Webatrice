@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import { fetchAllPrintings, lookupCard } from '@app/services';
+import { fetchAllPrintings, lookupCard, ScryfallRateLimitError } from '@app/services';
 
 import { emptyPriceLookup, fetchPricesForCards, type PriceLookup } from '../pricing';
 import { useCardPrintings } from './useCardPrintings';
@@ -56,11 +56,63 @@ describe('useCardPrintings', () => {
     expect(fetchPricesForCards).not.toHaveBeenCalled();
   });
 
-  it('reports a failure', async () => {
-    vi.mocked(fetchAllPrintings).mockRejectedValue(new Error('boom'));
+  it.each([
+    [new Error('boom'), 'PrintingPicker.loadFailed'],
+    [new ScryfallRateLimitError(), 'PrintingPicker.rateLimited'],
+  ])('explains a failure in the chosen language and logs its details: %s', async (failure, message) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(fetchAllPrintings).mockRejectedValue(failure);
     const { result } = renderHook(() => useCardPrintings('X'));
-    await waitFor(() => expect(result.current.error).toBe('boom'));
+    await waitFor(() => expect(result.current.error).toBe(message));
+    expect(log).toHaveBeenCalledWith(expect.any(String), failure);
+    log.mockRestore();
     expect(result.current.loading).toBe(false);
+  });
+
+  it.each([
+    ['a failed lookup', undefined, 'PrintingPicker.loadFailed'],
+    ['a card Scryfall does not know', true, null],
+  ])('tells an empty result from %s', async (_case, notFound, error) => {
+    vi.mocked(fetchAllPrintings).mockResolvedValue([]);
+    vi.mocked(lookupCard).mockResolvedValue({ found: false, notFound, source: 'unknown', name: 'X', printings: [] });
+    const { result } = renderHook(() => useCardPrintings('X'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.error).toBe(error);
+    expect(result.current.printings).toEqual([]);
+  });
+
+  it('never returns the error of another card, a cleared one or an earlier attempt', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(fetchAllPrintings).mockRejectedValueOnce(new Error('boom')).mockReturnValue(new Promise(() => {}));
+    const renders: Array<[string | undefined, boolean, string | null]> = [];
+    const { result, rerender } = renderHook(({ name }: { name?: string }) => {
+      const printings = useCardPrintings(name);
+      renders.push([name, printings.loading, printings.error]);
+      return printings;
+    }, { initialProps: { name: 'A' } as { name?: string } });
+    await waitFor(() => expect(result.current.error).toBe('PrintingPicker.loadFailed'));
+
+    renders.length = 0;
+    rerender({ name: 'B' });
+    rerender({ name: undefined });
+    rerender({ name: 'A' });
+    expect(renders.map(([, , error]) => error)).toEqual(renders.map(() => null));
+    expect(renders.filter(([name, loading]) => loading !== (name !== undefined))).toEqual([]);
+    log.mockRestore();
+  });
+
+  it('ignores a lookup that fails after the card changes', async () => {
+    let fail!: (error: Error) => void;
+    vi.mocked(fetchAllPrintings)
+      .mockReturnValueOnce(new Promise((_, reject) => {
+        fail = reject;
+      }))
+      .mockResolvedValue([{ set: 'm11' }]);
+    const { result, rerender } = renderHook(({ name }) => useCardPrintings(name), { initialProps: { name: 'A' } });
+    rerender({ name: 'B' });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => fail(new Error('late')));
+    expect(result.current).toMatchObject({ error: null, printings: [{ set: 'm11' }] });
   });
 
   it('derives the canonical name from loaded printings without a second lookup', async () => {

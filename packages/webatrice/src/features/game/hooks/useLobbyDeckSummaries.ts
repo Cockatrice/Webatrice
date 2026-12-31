@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { server } from '@cockatrice/datatrice';
 import { useBackendDeckDownload, useReduxEffect } from '@app/hooks';
 import type { BackendDeck } from '@app/hooks';
-import { parseCod } from '@app/services';
+import { deckArtSource, parseCod } from '@app/services';
 import { onSessionEnd } from '@app/services/session';
 import type { DeckSummary } from '../components/lobby/lobbyDeckGrouping';
 
@@ -45,6 +45,7 @@ export function useLobbyDeckSummaries(myDecks: BackendDeck[], isConnected: boole
           format: parsed.format ?? '',
           bracketLevel: parsed.bracketAssessment?.level ?? parsed.meta.bracketLevel,
           name: parsed.name,
+          ...deckArtSource(parsed),
         };
       } catch {
         // Malformed .cod → cache empty so we don't re-download.
@@ -57,7 +58,11 @@ export function useLobbyDeckSummaries(myDecks: BackendDeck[], isConnected: boole
           existing &&
           existing.format === summary.format &&
           existing.bracketLevel === summary.bracketLevel &&
-          existing.name === summary.name
+          existing.name === summary.name &&
+          existing.bannerCard === summary.bannerCard &&
+          existing.bannerCardProviderId === summary.bannerCardProviderId &&
+          existing.commanderName === summary.commanderName &&
+          existing.commanderScryfallId === summary.commanderScryfallId
         ) {
           return prev;
         }

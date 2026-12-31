@@ -1,6 +1,7 @@
+import { savedDeckArtUrl } from '@app/services';
 import { MTG_FORMAT_LABELS, normalizeFormat, type DeckFormatFamily } from '@app/types';
 
-import { deckArtUrl, type DeckSummary } from './deckSummary';
+import type { DeckSummary } from './deckSummary';
 import type { FlatDeck } from './deckTree';
 
 export const IDENTITY_COLOURS = ['W', 'U', 'B', 'R', 'G'] as const;
@@ -18,15 +19,12 @@ export interface DeckTileView {
 }
 
 export function deckTileView(deck: FlatDeck, summary: DeckSummary | undefined): DeckTileView {
-  const banner = deck.bannerCardName
-    ? { bannerCard: deck.bannerCardName, bannerCardProviderId: deck.bannerCardProvider }
-    : {};
   const format = summary?.format ? normalizeFormat(summary.format) || summary.format : undefined;
   return {
     deck,
     summary,
     colours: deck.colorIdentity?.toUpperCase(),
-    artUrl: deckArtUrl(summary || deck.bannerCardName ? { ...summary, ...banner } : undefined),
+    artUrl: savedDeckArtUrl(deck, summary),
     tags: deck.tags ?? summary?.tags ?? [],
     format,
     formatFamily: MTG_FORMAT_LABELS.find((entry) => entry.value === format)?.family ?? 'other',

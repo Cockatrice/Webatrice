@@ -5,7 +5,10 @@ import { renderWithProviders } from '../../__test-utils__';
 
 const hoisted = vi.hoisted(() => ({ useCardDatabaseOverview: vi.fn() }));
 
-vi.mock('./useCardDatabaseOverview', () => ({ useCardDatabaseOverview: hoisted.useCardDatabaseOverview }));
+vi.mock('./useCardDatabaseOverview', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./useCardDatabaseOverview')>()),
+  useCardDatabaseOverview: hoisted.useCardDatabaseOverview,
+}));
 
 import CardDatabaseOverview from './CardDatabaseOverview';
 

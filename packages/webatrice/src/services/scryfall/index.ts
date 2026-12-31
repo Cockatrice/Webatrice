@@ -7,6 +7,7 @@ export {
   type ScryfallDetailFace,
 } from './cardDetail';
 export { cleanScryfallName, fetchTokenCard } from './client';
+export { ScryfallRateLimitError } from './scheduler';
 export {
   CARD_BACK_URL,
   getScryfallUrl,

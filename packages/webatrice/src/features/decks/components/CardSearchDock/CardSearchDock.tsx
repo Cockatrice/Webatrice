@@ -506,6 +506,7 @@ export default function CardSearchDock({
               cardName={dock.printingName}
               printings={dock.printings}
               loading={dock.printingsLoading || dock.printingName !== selectedName}
+              error={dock.printingsError}
               prices={dock.printingPrices}
               chosen={dock.chosenPrinting}
               onChoose={dock.choosePrinting}

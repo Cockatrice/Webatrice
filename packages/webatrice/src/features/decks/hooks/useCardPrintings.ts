@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fetchAllPrintings, lookupCard, type PrintingSummary } from '@app/services';
+import { fetchAllPrintings, lookupCard, ScryfallRateLimitError, type PrintingSummary } from '@app/services';
 
 import { emptyPriceLookup, fetchPricesForCards, type PriceLookup } from '../pricing';
 
@@ -13,6 +13,9 @@ export interface CardPrintings {
   prices: PriceLookup;
 }
 
+const NO_PRINTINGS: PrintingSummary[] = [];
+const NO_PRICES = emptyPriceLookup();
+
 export function useCardPrintings(cardName: string | undefined): CardPrintings {
   const { t } = useTranslation();
   const [printings, setPrintings] = useState<PrintingSummary[]>([]);
@@ -20,16 +23,18 @@ export function useCardPrintings(cardName: string | undefined): CardPrintings {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [prices, setPrices] = useState<PriceLookup>(() => emptyPriceLookup());
+  const [loadedName, setLoadedName] = useState<string>();
 
   useEffect(() => {
-    if (cardName === undefined) {
-      return;
-    }
+    setLoadedName(cardName);
     setPrintings([]);
     setCanonicalName(undefined);
     setPrices(emptyPriceLookup());
     setError(null);
-    setLoading(true);
+    setLoading(cardName !== undefined);
+    if (cardName === undefined) {
+      return;
+    }
     const controller = new AbortController();
     (async () => {
       try {
@@ -44,6 +49,12 @@ export function useCardPrintings(cardName: string | undefined): CardPrintings {
         } else {
           const local = await lookupCard(cardName, controller.signal);
           if (controller.signal.aborted) {
+            return;
+          }
+          // The services report a network or server failure as no result. Only notFound means Scryfall answered.
+          if (!local.found && !local.notFound) {
+            setError(t('PrintingPicker.loadFailed'));
+            setLoading(false);
             return;
           }
           resolved = local.printings;
@@ -74,7 +85,8 @@ export function useCardPrintings(cardName: string | undefined): CardPrintings {
         if (controller.signal.aborted) {
           return;
         }
-        setError(e instanceof Error ? e.message : t('PrintingPicker.loadFailed'));
+        console.error('Failed to load printings', e);
+        setError(t(e instanceof ScryfallRateLimitError ? 'PrintingPicker.rateLimited' : 'PrintingPicker.loadFailed'));
         setLoading(false);
       }
     })();
@@ -83,5 +95,9 @@ export function useCardPrintings(cardName: string | undefined): CardPrintings {
     };
   }, [cardName, t]);
 
+  // The first render for another card still holds the previous card's result.
+  if (loadedName !== cardName) {
+    return { printings: NO_PRINTINGS, loading: cardName !== undefined, error: null, prices: NO_PRICES };
+  }
   return { printings, canonicalName, loading, error, prices };
 }

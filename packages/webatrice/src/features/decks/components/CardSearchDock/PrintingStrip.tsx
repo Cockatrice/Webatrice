@@ -24,6 +24,7 @@ export function PrintingStrip({
   cardName,
   printings,
   loading,
+  error,
   prices,
   chosen,
   onChoose,
@@ -31,6 +32,7 @@ export function PrintingStrip({
   cardName: string;
   printings: readonly PrintingSummary[];
   loading: boolean;
+  error: string | null;
   prices: PriceLookup;
   chosen: string | undefined;
   onChoose: (scryfallId: string | undefined) => void;
@@ -42,6 +44,8 @@ export function PrintingStrip({
         <p className="flex h-[88px] items-center gap-2 text-[12px] text-text-muted">
           <Loader2 size={13} className="animate-spin" aria-hidden /> {t('CardSearchDock.printings.loading')}
         </p>
+      ) : error ? (
+        <p role="alert" className="flex h-[88px] items-center text-[12px] text-danger">{error}</p>
       ) : printings.length === 0 ? (
         <p className="flex h-[88px] items-center text-[12px] text-text-muted">{t('CardSearchDock.printings.empty')}</p>
       ) : (
