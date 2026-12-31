@@ -94,6 +94,21 @@ describe('CardSearchDock', () => {
     expect(onAdd).toHaveBeenLastCalledWith(bowmasters.name, 'main', undefined);
   });
 
+  it('shows a failed printings lookup, but not while the next card waits for its own', async () => {
+    vi.mocked(useCardPrintings).mockImplementation((name) => ({
+      printings: [], loading: false, error: name === bowmasters.name ? 'Lookup failed' : null, prices: emptyPriceLookup(),
+    }));
+    const { input } = renderDock();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Lookup failed');
+    expect(screen.queryByText(dockText.CardSearchDock.printings.empty)).toBeNull();
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText(dockText.CardSearchDock.printings.loading)).toBeInTheDocument();
+    expect(await screen.findByText(dockText.CardSearchDock.printings.empty)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('waits 250ms before loading printings for the highlighted result', () => {
     vi.useFakeTimers();
     try {

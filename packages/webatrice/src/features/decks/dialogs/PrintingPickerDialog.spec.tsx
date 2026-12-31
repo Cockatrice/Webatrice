@@ -56,14 +56,17 @@ describe('PrintingPickerDialog', () => {
       <PrintingPickerDialog request={{ index: 0, card: bolt }} onClose={vi.fn()} onPick={vi.fn()} />,
     );
     expect(screen.getByText('PrintingPicker.loading')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
 
     printings({ error: 'Scryfall is down' });
     rerender(<PrintingPickerDialog request={{ index: 0, card: bolt }} onClose={vi.fn()} onPick={vi.fn()} />);
-    expect(screen.getByText('Scryfall is down')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Scryfall is down');
+    expect(screen.queryByText('PrintingPicker.empty')).toBeNull();
 
     printings({});
     rerender(<PrintingPickerDialog request={{ index: 0, card: bolt }} onClose={vi.fn()} onPick={vi.fn()} />);
     expect(screen.getByText('PrintingPicker.empty')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('closes on Escape', () => {

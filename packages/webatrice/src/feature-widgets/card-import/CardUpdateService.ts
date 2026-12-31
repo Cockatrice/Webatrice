@@ -1,9 +1,11 @@
 import {
   cardDatabaseService,
+  cockatriceXmlParser,
   CardSourceId,
   MAX_DOWNLOAD_BYTES,
   MAX_METADATA_BYTES,
   MAX_SEASON_BYTES,
+  type NewSourceInput,
   type RebuildResult,
 } from '@app/services';
 
@@ -17,16 +19,16 @@ export const UpstreamUrl = {
 const FETCH_TIMEOUT_MS = 60_000;
 
 export class UpdateFetchError extends Error {
-  constructor(readonly url: string, readonly status?: number) {
-    super(status ? `HTTP ${status}` : 'network');
+  constructor(readonly url: string, readonly status?: number, readonly problem?: 'tooLarge' | 'unreadable', options?: ErrorOptions) {
+    super(problem ?? (status ? `HTTP ${status}` : 'network'), options);
     this.name = 'UpdateFetchError';
   }
 }
 
-async function readBoundedText(response: Response, maxBytes: number, signal: AbortSignal): Promise<string> {
+async function readBoundedText(url: string, response: Response, maxBytes: number, signal: AbortSignal): Promise<string> {
   if (Number(response.headers.get('content-length')) > maxBytes) {
     void response.body?.cancel().catch(() => undefined);
-    throw new Error('Card download exceeds the size limit');
+    throw new UpdateFetchError(url, undefined, 'tooLarge');
   }
   if (!response.body) {
     return '';
@@ -49,7 +51,7 @@ async function readBoundedText(response: Response, maxBytes: number, signal: Abo
       bytes += value.byteLength;
       if (bytes > maxBytes) {
         cancel();
-        throw new Error('Card download exceeds the size limit');
+        throw new UpdateFetchError(url, undefined, 'tooLarge');
       }
       chunks.push(decoder.decode(value, { stream: true }));
     }
@@ -79,13 +81,13 @@ async function fetchText(url: string, fetchImpl: typeof fetch, maxBytes: number)
           void response.body?.cancel().catch(() => undefined);
           return { status: response.status, ok: false, text: '' };
         }
-        const text = await readBoundedText(response, maxBytes, controller.signal);
+        const text = await readBoundedText(url, response, maxBytes, controller.signal);
         return { status: response.status, ok: true, text };
       })(),
     ]);
-  } catch {
+  } catch (error) {
     controller.abort();
-    throw new UpdateFetchError(url);
+    throw error instanceof UpdateFetchError ? error : new UpdateFetchError(url, undefined, undefined, { cause: error });
   } finally {
     clearTimeout(timer);
   }
@@ -99,13 +101,35 @@ async function download(url: string, fetchImpl: typeof fetch, maxBytes = MAX_DOW
   return response.text;
 }
 
+function readDownload<T>(url: string, read: () => T): T {
+  try {
+    return read();
+  } catch (cause) {
+    throw new UpdateFetchError(url, undefined, 'unreadable', { cause });
+  }
+}
+
+function parseVersionFile(text: string): { data?: { version?: unknown }; meta?: { version?: unknown } } | null {
+  try {
+    return JSON.parse(text);
+  } catch {
+    // The browser's own message quotes the download, and this reason is logged.
+    throw new Error('Card version file is not valid JSON');
+  }
+}
+
+// Reading the file before the database opens tells a bad download from a failure to save it.
+function downloadedSource(source: Pick<NewSourceInput, 'fileName' | 'kind' | 'xml'> & { url: string }): NewSourceInput {
+  return { ...source, origin: 'url', records: readDownload(source.url, () => cockatriceXmlParser.parseSource(source.xml)) };
+}
+
 export type SpoilerUpdateResult =
   | { status: 'season-ended'; removed: boolean; rebuild?: RebuildResult }
   | { status: 'up-to-date' }
   | { status: 'updated'; rebuild: RebuildResult };
 
 export interface CardDatabaseVersionCheck {
-  latestVersion?: string;
+  latestVersion: string;
   installedVersion?: string;
   updateAvailable: boolean;
 }
@@ -116,7 +140,7 @@ class CardUpdateService {
   async updateTokens(): Promise<RebuildResult> {
     const xml = await download(UpstreamUrl.TOKENS, this.fetchImpl);
     return cardDatabaseService.addSources([
-      { fileName: 'tokens.xml', kind: 'tokens', xml, origin: 'url', url: UpstreamUrl.TOKENS },
+      downloadedSource({ fileName: 'tokens.xml', kind: 'tokens', xml, url: UpstreamUrl.TOKENS }),
     ]);
   }
 
@@ -139,22 +163,29 @@ class CardUpdateService {
       return { status: 'up-to-date' };
     }
     const rebuild = await cardDatabaseService.addSources([
-      { fileName: 'spoiler.xml', kind: 'spoiler', xml, origin: 'url', url: UpstreamUrl.SPOILERS },
+      downloadedSource({ fileName: 'spoiler.xml', kind: 'spoiler', xml, url: UpstreamUrl.SPOILERS }),
     ]);
     return { status: 'updated', rebuild };
   }
 
   async checkCardDatabase(): Promise<CardDatabaseVersionCheck> {
     const text = await download(UpstreamUrl.MTGJSON_META, this.fetchImpl, MAX_METADATA_BYTES);
-    const meta = JSON.parse(text) as { data?: { version?: string }; meta?: { version?: string } };
-    const latestVersion = meta.data?.version ?? meta.meta?.version;
+    const latestVersion = readDownload(UpstreamUrl.MTGJSON_META, () => {
+      const file = parseVersionFile(text);
+      const version = [file?.data?.version, file?.meta?.version]
+        .find((value): value is string => typeof value === 'string' && value.trim() !== '');
+      if (version === undefined) {
+        throw new Error('Card version file has no version');
+      }
+      return version;
+    });
     const sources = await cardDatabaseService.listSources();
     const installedVersion = sources.find((s) => s.kind === 'main' || s.kind === 'legacy')?.sourceVersion;
     await cardDatabaseService.recordUpdateCheck();
     return {
       latestVersion,
       installedVersion,
-      updateAvailable: Boolean(latestVersion && latestVersion !== installedVersion),
+      updateAvailable: latestVersion !== installedVersion,
     };
   }
 }

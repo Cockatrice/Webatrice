@@ -9,7 +9,7 @@ import LossPrompt from './LossPrompt';
 import NewSetsPrompt, { type NewSetsChoice } from './NewSetsPrompt';
 import Notice from './Notice';
 import Spinner from './Spinner';
-import { useCardDatabaseOverview } from './useCardDatabaseOverview';
+import { OVERVIEW_MESSAGE_KEYS, useCardDatabaseOverview } from './useCardDatabaseOverview';
 
 import './CardDatabase.css';
 
@@ -167,7 +167,7 @@ const CardDatabaseOverview = ({ onViewSets }: CardDatabaseOverviewProps) => {
         <Notice severity={overview.message.severity} role="status">
           {'text' in overview.message
             ? overview.message.text
-            : t(`CardDatabaseOverview.message.${overview.message.key}`, overview.message.params)}
+            : t(OVERVIEW_MESSAGE_KEYS[overview.message.key], overview.message.params)}
         </Notice>
       )}
     </div>

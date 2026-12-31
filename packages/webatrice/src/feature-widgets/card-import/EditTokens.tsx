@@ -21,6 +21,13 @@ import { useEditTokens } from './useEditTokens';
 
 import './CardDatabase.css';
 
+const ERROR_KEYS = {
+  load: 'EditTokens.error.load',
+  save: 'EditTokens.error.save',
+  stale: 'EditTokens.error.stale',
+  propertyText: 'EditTokens.error.propertyText',
+} as const;
+
 function saveTextFile(fileName: string, text: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/xml' }));
   const anchor = document.createElement('a');
@@ -239,7 +246,7 @@ const EditTokens = () => {
 
       {editor.error && (
         <div className="cardDatabase-error" role="alert">
-          {t(`EditTokens.error.${editor.error.key}`, { error: editor.error.detail })}
+          {t(ERROR_KEYS[editor.error.key], { error: editor.error.detail })}
         </div>
       )}
     </div>

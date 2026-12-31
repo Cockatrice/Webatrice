@@ -6,7 +6,7 @@ import type { TFunction } from 'i18next';
 import { z } from 'zod';
 import { FolderPlus } from 'lucide-react';
 
-import { checkNewFolderName } from '../deckFolders';
+import { checkNewFolderName, FOLDER_NAME_PROBLEM_KEYS } from '../deckFolders';
 import type { FolderCheck } from '../hooks/useDeckList';
 import { folderBlocked, FolderCheckNotice } from './DeckUploadNotice';
 import { DeckDialogFrame } from './DeckDialogFrame';
@@ -25,7 +25,7 @@ export function buildCreateFolderSchema(t: TFunction, parentPath: string, siblin
     name: z.string().superRefine((value, ctx) => {
       const checked = checkNewFolderName(value, parentPath, siblings);
       if ('problem' in checked) {
-        ctx.addIssue({ code: 'custom', message: t(`CreateFolder.problem.${checked.problem}`) });
+        ctx.addIssue({ code: 'custom', message: t(FOLDER_NAME_PROBLEM_KEYS[checked.problem]) });
       }
     }),
   });

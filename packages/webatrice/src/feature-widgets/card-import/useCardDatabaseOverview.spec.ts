@@ -245,6 +245,37 @@ describe('useCardDatabaseOverview', () => {
 
 
 
+  it.each([
+    [new UpdateFetchError('https://x/tokens.xml', 503), 'httpError', { status: 503, url: 'https://x/tokens.xml' }],
+    [new UpdateFetchError('https://x/tokens.xml', undefined, 'tooLarge'), 'tooLarge', { url: 'https://x/tokens.xml' }],
+    [new UpdateFetchError('https://x/tokens.xml', undefined, 'unreadable'), 'unreadable', { url: 'https://x/tokens.xml' }],
+    [new Error('disk full'), 'failed', { error: 'disk full' }],
+  ])('explains a failed update: %s', async (failure, key, params) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      hoisted.updates.updateTokens.mockRejectedValue(failure);
+      const { result } = await renderLoaded();
+
+      await act(() => result.current.updateTokens());
+      expect(result.current.message).toEqual({ severity: 'error', key, params });
+      expect(log.mock.calls).toEqual(key === 'unreadable'
+        ? [['Could not read a card download', 'https://x/tokens.xml', 'unknown reason']] : []);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('logs why a download could not be read, by reason and address only', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    hoisted.updates.updateTokens.mockRejectedValue(
+      new UpdateFetchError('https://x/tokens.xml', undefined, 'unreadable', { cause: new Error('Cockatrice XML is malformed') }),
+    );
+    const { result } = await renderLoaded();
+    await act(() => result.current.updateTokens());
+    expect(log.mock.calls).toEqual([['Could not read a card download', 'https://x/tokens.xml', 'Cockatrice XML is malformed']]);
+    log.mockRestore();
+  });
+
   it('maps spoiler and card-check outcomes to messages', async () => {
 
     hoisted.updates.updateSpoilers.mockResolvedValue({ status: 'season-ended', removed: true });

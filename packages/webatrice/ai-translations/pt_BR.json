@@ -763,6 +763,14 @@
     "english": "{url} answered HTTP {status}; nothing was changed.",
     "text": "{url} respondeu com HTTP {status}. Nada foi alterado."
   },
+  "CardDatabaseOverview.message.tooLarge": {
+    "english": "The file at {url} is too large to download. Nothing was changed.",
+    "text": "O arquivo em {url} é grande demais para ser baixado. Nada foi alterado."
+  },
+  "CardDatabaseOverview.message.unreadable": {
+    "english": "Webatrice couldn't read the file it downloaded from {url}. Nothing was changed.",
+    "text": "O Webatrice não conseguiu ler o arquivo baixado de {url}. Nada foi alterado."
+  },
   "CardDatabaseOverview.message.failed": {
     "english": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again. Error: {error}",
     "text": "Não foi possível concluir a operação. Algumas alterações podem já ter sido salvas. Confira os dados carregados antes de tentar de novo. Detalhes: {error}"
@@ -5810,6 +5818,10 @@
   "PrintingPicker.loadFailed": {
     "english": "Failed to load printings",
     "text": "Não foi possível carregar as impressões"
+  },
+  "PrintingPicker.rateLimited": {
+    "english": "Scryfall is limiting requests. Wait a minute, then try again.",
+    "text": "O Scryfall está limitando as solicitações. Espere um minuto e tente de novo."
   },
   "PrintingPicker.pin": {
     "english": "Pin as default printing",

@@ -113,7 +113,8 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
         return;
       }
       setPhase('input');
-      setError(e instanceof Error ? e.message : t('DeckImport.error.resolveFailed'));
+      console.error('Failed to look up the imported cards', e);
+      setError(t('DeckImport.error.resolveFailed'));
     }
   };
 

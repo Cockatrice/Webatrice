@@ -3813,11 +3813,6 @@
     },
     {
       "file": "src/feature-widgets/card-import/CardDatabaseOverview.tsx",
-      "prefix": "CardDatabaseOverview.message.",
-      "count": 1
-    },
-    {
-      "file": "src/feature-widgets/card-import/CardDatabaseOverview.tsx",
       "prefix": "CardDatabaseOverview.origin.",
       "count": 1
     },
@@ -3832,28 +3827,13 @@
       "count": 1
     },
     {
-      "file": "src/feature-widgets/card-import/CardSourcesSettings.tsx",
-      "prefix": "CardSourcesSettings.error.",
-      "count": 1
-    },
-    {
       "file": "src/feature-widgets/card-import/EditTokens.tsx",
       "prefix": "EditTokens.color.",
       "count": 1
     },
     {
-      "file": "src/feature-widgets/card-import/EditTokens.tsx",
-      "prefix": "EditTokens.error.",
-      "count": 1
-    },
-    {
       "file": "src/feature-widgets/card-import/ManageSets.tsx",
       "prefix": "ManageSets.column.",
-      "count": 1
-    },
-    {
-      "file": "src/feature-widgets/card-import/ManageSets.tsx",
-      "prefix": "ManageSets.error.",
       "count": 1
     },
     {
@@ -3922,11 +3902,6 @@
       "count": 1
     },
     {
-      "file": "src/features/decks/SharedDeck.tsx",
-      "prefix": "OpenShareLink.problem.",
-      "count": 1
-    },
-    {
       "file": "src/features/decks/components/FormatPicker.tsx",
       "prefix": "FormatPicker.other.",
       "count": 1
@@ -3939,11 +3914,6 @@
     {
       "file": "src/features/decks/components/ReadOnlyDeck.tsx",
       "prefix": "ReadOnlyDeck.",
-      "count": 1
-    },
-    {
-      "file": "src/features/decks/components/breakdown/BracketSection.tsx",
-      "expression": "FAILURE_KEY[failure.kind]",
       "count": 1
     },
     {
@@ -3982,11 +3952,6 @@
       "count": 1
     },
     {
-      "file": "src/features/decks/components/editor/DeckCardRow.tsx",
-      "prefix": "DeckLegality.reason.",
-      "count": 1
-    },
-    {
       "file": "src/features/decks/components/editor/DeckHistoryControls.tsx",
       "prefix": "DeckHistory.reason.",
       "count": 1
@@ -3997,19 +3962,9 @@
       "count": 1
     },
     {
-      "file": "src/features/decks/dialogs/CreateFolderDialog.tsx",
-      "prefix": "CreateFolder.problem.",
-      "count": 1
-    },
-    {
       "file": "src/features/decks/dialogs/ExportDeckDialog.tsx",
       "prefix": "ExportDeckDialog.format.",
       "count": 2
-    },
-    {
-      "file": "src/features/decks/dialogs/OpenShareLinkDialog.tsx",
-      "prefix": "OpenShareLink.problem.",
-      "count": 1
     },
     {
       "file": "src/features/game/components/BoardTray/TrayActions.tsx",

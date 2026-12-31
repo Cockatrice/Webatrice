@@ -16,8 +16,23 @@ export type OverviewAction = 'reload' | 'addCustom' | 'remove' | 'tokens' | 'spo
 
 export type OverviewSeverity = 'success' | 'info' | 'warning' | 'error';
 
+export const OVERVIEW_MESSAGE_KEYS = {
+  reloaded: 'CardDatabaseOverview.message.reloaded',
+  allSetsEnabled: 'CardDatabaseOverview.message.allSetsEnabled',
+  spoilersUpToDate: 'CardDatabaseOverview.message.spoilersUpToDate',
+  spoilerSeasonEnded: 'CardDatabaseOverview.message.spoilerSeasonEnded',
+  spoilerSeasonEndedRemoved: 'CardDatabaseOverview.message.spoilerSeasonEndedRemoved',
+  cardUpdateAvailable: 'CardDatabaseOverview.message.cardUpdateAvailable',
+  cardsUpToDate: 'CardDatabaseOverview.message.cardsUpToDate',
+  offline: 'CardDatabaseOverview.message.offline',
+  httpError: 'CardDatabaseOverview.message.httpError',
+  tooLarge: 'CardDatabaseOverview.message.tooLarge',
+  unreadable: 'CardDatabaseOverview.message.unreadable',
+  failed: 'CardDatabaseOverview.message.failed',
+} as const;
+
 export type OverviewMessage =
-  | { severity: OverviewSeverity; key: string; params?: Record<string, string | number> }
+  | { severity: OverviewSeverity; key: keyof typeof OVERVIEW_MESSAGE_KEYS; params?: Record<string, string | number> }
   | { severity: OverviewSeverity; text: string };
 
 export interface CardDatabaseOverview {
@@ -44,6 +59,12 @@ function isRebuild(outcome: OverviewMessage | RebuildResult | null): outcome is 
 
 function errorMessage(e: unknown): OverviewMessage {
   if (e instanceof UpdateFetchError) {
+    if (e.problem) {
+      if (e.problem === 'unreadable') {
+        console.error('Could not read a card download', e.url, e.cause instanceof Error ? e.cause.message : 'unknown reason');
+      }
+      return { severity: 'error', key: e.problem, params: { url: e.url } };
+    }
     return e.status
       ? { severity: 'error', key: 'httpError', params: { status: e.status, url: e.url } }
       : { severity: 'error', key: 'offline', params: { url: e.url } };
@@ -138,9 +159,9 @@ export function useCardDatabaseOverview(): CardDatabaseOverview {
         ? {
           severity: 'info',
           key: 'cardUpdateAvailable',
-          params: { latest: check.latestVersion ?? '', installed: check.installedVersion ?? '—' },
+          params: { latest: check.latestVersion, installed: check.installedVersion ?? '—' },
         }
-        : { severity: 'success', key: 'cardsUpToDate', params: { version: check.latestVersion ?? '' } };
+        : { severity: 'success', key: 'cardsUpToDate', params: { version: check.latestVersion } };
     }),
     answerUnknownSets: async (answer) => {
       try {

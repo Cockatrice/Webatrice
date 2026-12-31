@@ -5,7 +5,7 @@ import { Ban, ChevronDown, CircleAlert, Crown } from 'lucide-react';
 import { isContextMenuKey, ManaSymbols, type MenuAnchor } from '@app/components';
 import type { DeckCategory } from '@app/types';
 
-import type { CardLegality } from '../../deckLegality';
+import { ILLEGAL_REASON_KEYS, type CardLegality } from '../../deckLegality';
 import type { DeckCardRowProps as GridRowProps } from '../../hooks/useDeckCardGrid';
 import type { DeckCard } from '../../types';
 import { DeckRowActionsMenu } from './DeckRowActionsMenu';
@@ -50,7 +50,7 @@ export function DeckCardRow({
   const menuTriggerRef = useRef<HTMLElement | null>(null);
   const [quantityAtOpen, setQuantityAtOpen] = useState(card.quantity);
   const illegal = legality?.status === 'illegal' ? legality : undefined;
-  const illegalText = illegal && t(`DeckLegality.reason.${illegal.reason}`, { max: illegal.max });
+  const illegalText = illegal && t(ILLEGAL_REASON_KEYS[illegal.reason], { max: illegal.max });
   const unknownText = !readOnly && card.lookupSource === 'unknown' ? t('DeckEditor.row.unknown') : '';
   const description = [unknownText, illegalText].filter(Boolean).join(' ');
 

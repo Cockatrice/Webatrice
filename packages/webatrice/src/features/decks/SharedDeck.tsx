@@ -11,7 +11,9 @@ import { RouteEnum } from '@app/types';
 
 import { ReadOnlyDeck } from './components/ReadOnlyDeck';
 import { formatDisplayLabel } from './deckSummary';
-import { formatShareExpiry, isSameShareServer, parseDeckShareQuery, shareServerFromEndpoint } from './deckSharing';
+import {
+  formatShareExpiry, isSameShareServer, parseDeckShareQuery, SHARE_LINK_PROBLEM_KEYS, shareServerFromEndpoint,
+} from './deckSharing';
 import { useDeckSharingSupported, useShareServer } from './hooks/useDeckSharing';
 import { useImportDeckCopy } from './hooks/useImportDeckCopy';
 import { useSharedDeck, type SharedDeckListing } from './hooks/useSharedDeck';
@@ -31,7 +33,7 @@ function SharedDeck() {
   const shareServer = useShareServer();
   const isConnected = useAppSelector(server.Selectors.getIsConnected);
 
-  const problem = 'problem' in link ? t(`OpenShareLink.problem.${link.problem}`) : null;
+  const problem = 'problem' in link ? t(SHARE_LINK_PROBLEM_KEYS[link.problem]) : null;
   const otherServer = !('problem' in link) && !(shareServer && isSameShareServer(link, shareServer.hostname, shareServer.desktopPort))
     ? t('SharedDeck.otherServer', { server: serverLabel })
     : null;

@@ -247,7 +247,14 @@ export function deckFolderTree(root: ServerInfo_DeckStorage_Folder | undefined):
   return root ? walk(root, '', !!root.isPublic) : [];
 }
 
-export type FolderNameProblem = 'empty' | 'tooLong' | 'nameTooLong' | 'exists';
+export const FOLDER_NAME_PROBLEM_KEYS = {
+  empty: 'CreateFolder.problem.empty',
+  tooLong: 'CreateFolder.problem.tooLong',
+  nameTooLong: 'CreateFolder.problem.nameTooLong',
+  exists: 'CreateFolder.problem.exists',
+} as const;
+
+export type FolderNameProblem = keyof typeof FOLDER_NAME_PROBLEM_KEYS;
 
 export function checkNewFolderName(
   name: string,

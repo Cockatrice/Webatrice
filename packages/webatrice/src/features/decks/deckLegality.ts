@@ -68,7 +68,13 @@ export function cardMatchesCondition(card: LegalityFacts, cond: CardCondition): 
   }
 }
 
-export type IllegalReason = 'banned' | 'notLegal' | 'tooMany';
+export const ILLEGAL_REASON_KEYS = {
+  banned: 'DeckLegality.reason.banned',
+  notLegal: 'DeckLegality.reason.notLegal',
+  tooMany: 'DeckLegality.reason.tooMany',
+} as const;
+
+export type IllegalReason = keyof typeof ILLEGAL_REASON_KEYS;
 
 export type CardLegality =
   | { status: 'legal' }

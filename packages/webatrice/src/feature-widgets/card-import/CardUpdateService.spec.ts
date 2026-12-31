@@ -20,6 +20,8 @@ vi.mock('@app/services', async (importOriginal) => ({
 import { CardUpdateService, UpdateFetchError, UpstreamUrl } from './CardUpdateService';
 import { MAX_DOWNLOAD_BYTES, MAX_METADATA_BYTES } from '@app/services';
 
+const CARD_XML = '<cockatrice_carddatabase version="4"/>';
+const EMPTY_RECORDS = { cards: [], sets: [], tokens: [], formats: [], info: undefined };
 const rebuild = { summary: { cards: 0, sets: 0, tokens: 1, formats: 0 }, unknownSets: [], allNewSetsEnabled: false };
 
 function respond(map: Record<string, { status?: number; body?: string }>) {
@@ -43,11 +45,11 @@ describe('CardUpdateService', () => {
   });
 
   it('replaces tokens.xml with the upstream download', async () => {
-    const service = new CardUpdateService(respond({ [UpstreamUrl.TOKENS]: { body: '<tokens/>' } }));
+    const service = new CardUpdateService(respond({ [UpstreamUrl.TOKENS]: { body: CARD_XML } }));
 
     await expect(service.updateTokens()).resolves.toBe(rebuild);
     expect(hoisted.addSources).toHaveBeenCalledWith([
-      { fileName: 'tokens.xml', kind: 'tokens', xml: '<tokens/>', origin: 'url', url: UpstreamUrl.TOKENS },
+      { fileName: 'tokens.xml', kind: 'tokens', xml: CARD_XML, origin: 'url', url: UpstreamUrl.TOKENS, records: EMPTY_RECORDS },
     ]);
   });
 
@@ -75,7 +77,7 @@ describe('CardUpdateService', () => {
       headers: { 'content-length': String(MAX_DOWNLOAD_BYTES + 1) },
     });
     const service = new CardUpdateService(vi.fn().mockResolvedValue(response));
-    await expect(service.updateTokens()).rejects.toBeInstanceOf(UpdateFetchError);
+    await expect(service.updateTokens()).rejects.toMatchObject({ problem: 'tooLarge', url: UpstreamUrl.TOKENS });
     expect(cancel).toHaveBeenCalled();
     expect(hoisted.addSources).not.toHaveBeenCalled();
   });
@@ -92,7 +94,7 @@ describe('CardUpdateService', () => {
       cancel,
     }), { headers: contentLength ? { 'content-length': contentLength } : {} });
     const service = new CardUpdateService(vi.fn().mockResolvedValue(response));
-    await expect(service.checkCardDatabase()).rejects.toBeInstanceOf(UpdateFetchError);
+    await expect(service.checkCardDatabase()).rejects.toMatchObject({ problem: 'tooLarge', url: UpstreamUrl.MTGJSON_META });
     expect(cancel).toHaveBeenCalled();
     expect(hoisted.recordUpdateCheck).not.toHaveBeenCalled();
   });
@@ -121,9 +123,35 @@ describe('CardUpdateService', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it.each([
+    ['updateTokens', UpstreamUrl.TOKENS, '<html>Sign in to this network</html>'],
+    ['updateSpoilers', UpstreamUrl.SPOILERS, '<cockatrice_carddatabase version="4">'],
+    ['checkCardDatabase', UpstreamUrl.MTGJSON_META, '<html>Sign in to this network</html>'],
+    ['checkCardDatabase', UpstreamUrl.MTGJSON_META, 'null'],
+    ['checkCardDatabase', UpstreamUrl.MTGJSON_META, '{}'],
+    ['checkCardDatabase', UpstreamUrl.MTGJSON_META, '{"data":{"version":5},"meta":{"version":" "}}'],
+  ] as const)('changes nothing when %s downloads a file it cannot read from %s', async (method, url, body) => {
+    const service = new CardUpdateService(respond({ [UpstreamUrl.SPOILER_SEASON]: { body: '1' }, [url]: { body } }));
+
+    const failure = await service[method]().catch((error: unknown) => error);
+    expect(failure).toMatchObject({
+      problem: 'unreadable', url, cause: { message: expect.stringMatching(/^(Card version file|Cockatrice XML) /) },
+    });
+    expect(((failure as Error).cause as Error).message).not.toContain('<');
+    expect(hoisted.addSources).not.toHaveBeenCalled();
+    expect(hoisted.recordUpdateCheck).not.toHaveBeenCalled();
+  });
+
+  it('leaves a failure to save the download as it is', async () => {
+    const failure = new Error('disk full');
+    hoisted.addSources.mockRejectedValue(failure);
+    const service = new CardUpdateService(respond({ [UpstreamUrl.TOKENS]: { body: CARD_XML } }));
+    await expect(service.updateTokens()).rejects.toBe(failure);
+  });
+
   it('clears the timeout after consuming a successful body', async () => {
     vi.useFakeTimers();
-    const service = new CardUpdateService(respond({ [UpstreamUrl.TOKENS]: { body: '<tokens/>' } }));
+    const service = new CardUpdateService(respond({ [UpstreamUrl.TOKENS]: { body: CARD_XML } }));
     await service.updateTokens();
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -132,12 +160,12 @@ describe('CardUpdateService', () => {
     it('downloads spoiler.xml during spoiler season', async () => {
       const service = new CardUpdateService(respond({
         [UpstreamUrl.SPOILER_SEASON]: { body: '1' },
-        [UpstreamUrl.SPOILERS]: { body: '<spoilers/>' },
+        [UpstreamUrl.SPOILERS]: { body: CARD_XML },
       }));
 
       await expect(service.updateSpoilers()).resolves.toEqual({ status: 'updated', rebuild });
       expect(hoisted.addSources).toHaveBeenCalledWith([
-        expect.objectContaining({ fileName: 'spoiler.xml', kind: 'spoiler', xml: '<spoilers/>' }),
+        expect.objectContaining({ fileName: 'spoiler.xml', kind: 'spoiler', xml: CARD_XML }),
       ]);
     });
 
@@ -145,7 +173,7 @@ describe('CardUpdateService', () => {
       hoisted.hasSourceXml.mockResolvedValue(true);
       const service = new CardUpdateService(respond({
         [UpstreamUrl.SPOILER_SEASON]: { body: '1' },
-        [UpstreamUrl.SPOILERS]: { body: '<spoilers/>' },
+        [UpstreamUrl.SPOILERS]: { body: CARD_XML },
       }));
 
       await expect(service.updateSpoilers()).resolves.toEqual({ status: 'up-to-date' });
@@ -167,10 +195,14 @@ describe('CardUpdateService', () => {
     });
   });
 
-  it('compares the installed cards.xml version with the MTGJSON build', async () => {
+  it.each([
+    { data: { version: '5.2.2' } },
+    { meta: { version: '5.2.2' } },
+    { data: { version: 5 }, meta: { version: '5.2.2' } },
+  ])('compares the installed cards.xml version with the MTGJSON build in %j', async (meta) => {
     hoisted.listSources.mockResolvedValue([{ id: 'main', kind: 'main', sourceVersion: '5.2.1' }]);
     const service = new CardUpdateService(respond({
-      [UpstreamUrl.MTGJSON_META]: { body: JSON.stringify({ data: { version: '5.2.2' } }) },
+      [UpstreamUrl.MTGJSON_META]: { body: JSON.stringify(meta) },
     }));
 
     await expect(service.checkCardDatabase()).resolves.toEqual({
