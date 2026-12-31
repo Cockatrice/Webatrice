@@ -350,6 +350,24 @@ describe('ModerationProvider', () => {
       expect(screen.getByText('Moderation.adjustMod.promoted')).toBeInTheDocument();
     });
 
+    it('moves focus into each queued answer, so the next one is read out', () => {
+      const { store, webClient } = setup('promoteMod', ADMIN);
+      fireEvent.click(screen.getByRole('button', { name: 'trigger promoteMod' }));
+      const requestIds = vi.mocked(webClient.request.admin.adjustMod).mock.calls.map((call) => call[4]);
+      expect(requestIds).toHaveLength(2);
+      act(() => {
+        for (const requestId of requestIds) {
+          store.dispatch(server.Actions.adjustMod({ requestId, userName: 'alice', shouldBeMod: true }));
+        }
+      });
+      const first = screen.getByRole('button', { name: 'OK' });
+      expect(first).toHaveFocus();
+      fireEvent.click(first);
+      const second = screen.getByRole('button', { name: 'OK' });
+      expect(second).not.toBe(first);
+      expect(second).toHaveFocus();
+    });
+
     it('sends only should_be_developer for a developer promotion', () => {
       const { webClient } = setup('promoteDeveloper', ADMIN);
       expect(webClient.request.admin.adjustMod).toHaveBeenCalledWith('alice', undefined, undefined, true, expect.any(String));

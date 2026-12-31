@@ -69,13 +69,16 @@ export const ModerationDialogs = ({
   return (
     <>
       {dialog}
-      <AlertDialog
-        isOpen={notice !== null}
-        title={notice?.title ?? ''}
-        message={notice?.message ?? ''}
-        severity={notice?.severity}
-        onDismiss={dismissNotice}
-      />
+      {notice && (
+        <AlertDialog
+          key={notice.id} // Moves focus into each notice, so screen readers have something new to read.
+          isOpen
+          title={notice.title}
+          message={notice.message}
+          severity={notice.severity}
+          onDismiss={dismissNotice}
+        />
+      )}
     </>
   );
 };

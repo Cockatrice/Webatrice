@@ -1,5 +1,7 @@
 import type { Activators, SensorInstance, SensorProps } from '@dnd-kit/core';
 
+import { isModalOpen } from '@app/hooks';
+
 export interface Coordinates {
   x: number;
   y: number;
@@ -58,7 +60,8 @@ export class GamePointerSensor implements SensorInstance {
     this.window.addEventListener('pointermove', this.handleMove);
     this.window.addEventListener('pointerup', this.handleEnd);
     this.window.addEventListener('pointercancel', this.handleCancel);
-    this.window.addEventListener('keydown', this.handleKeydown);
+    // Before the window the card came from, which would close on the same press and leave the drag running.
+    this.window.addEventListener('keydown', this.handleKeydown, true);
     this.window.addEventListener('resize', this.handleCancel);
     this.window.addEventListener('dragstart', preventDefault);
   }
@@ -72,7 +75,7 @@ export class GamePointerSensor implements SensorInstance {
     this.window.removeEventListener('pointermove', this.handleMove);
     this.window.removeEventListener('pointerup', this.handleEnd);
     this.window.removeEventListener('pointercancel', this.handleCancel);
-    this.window.removeEventListener('keydown', this.handleKeydown);
+    this.window.removeEventListener('keydown', this.handleKeydown, true);
     this.window.removeEventListener('resize', this.handleCancel);
     this.window.removeEventListener('dragstart', preventDefault);
   }
@@ -118,9 +121,15 @@ export class GamePointerSensor implements SensorInstance {
   };
 
   private handleKeydown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      this.handleCancel();
+    if (event.key !== 'Escape') {
+      return;
     }
+    // A drag uses up the press, unless a dialog opened over it.
+    if (this.activated && !isModalOpen()) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    this.handleCancel();
   };
 }
 

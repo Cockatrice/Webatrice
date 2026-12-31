@@ -13,8 +13,10 @@ import {
   battlefieldEl,
   buildSeatGameState,
   chooseMenuPath,
+  layoutBoxes,
   openContextMenu,
   pileEl,
+  pointerDrag,
 } from './__test-utils__/seatFixtures';
 import Game from './Game';
 import { lookupCard, lookupCardsCached } from '../../services/cards/catalog/lookup';
@@ -292,6 +294,41 @@ describe('seat zone views', () => {
     await closeView(view);
     expect(game.shuffle).not.toHaveBeenCalled();
     expect(revealedIn(store, ZoneName.DECK)).toBeUndefined();
+  });
+
+  it('Escape cancels a drag out of the top cards and keeps them open', async ({ onTestFinished }) => {
+    const { game, store } = await renderSeats();
+    openContextMenu(pileEl('Library', 0));
+    chooseMenuPath('View top cards of library...');
+    await answerCountPrompt(/^view top cards of library$/i, '2');
+    await dumpArrives(store, ZoneName.DECK, ['A', 'B']);
+    const own = battlefieldEl(1);
+    const boxes = layoutBoxes([
+      [(el) => el === own || el === own.firstElementChild, { left: 0, top: 500, width: 800, height: 400 }],
+    ]);
+    onTestFinished(() => boxes.mockRestore());
+    const heading = within(zoneView('Top 2 cards — P1')).getByRole('heading');
+    expect(heading).toHaveFocus();
+    const card = viewCard(zoneView('Top 2 cards — P1'), 0);
+
+    act(() => {
+      fireEvent.pointerDown(card, { button: 0, clientX: 1000, clientY: 100 });
+    });
+    act(() => {
+      fireEvent.pointerMove(window, { clientX: 100, clientY: 600 });
+    });
+    act(() => {
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape', code: 'Escape' });
+    });
+    await act(async () => {
+      fireEvent.pointerUp(window, { button: 0, clientX: 100, clientY: 600 });
+    });
+    expect(game.moveCard).not.toHaveBeenCalled();
+    expect(heading).toBeInTheDocument();
+
+    // The same drag does move the card when nothing cancels it.
+    await pointerDrag(card, { x: 1000, y: 100 }, { x: 100, y: 600 });
+    expect(game.moveCard).toHaveBeenCalledTimes(1);
   });
 
   it('View top cards over an open library view closes it with its shuffle first', async () => {

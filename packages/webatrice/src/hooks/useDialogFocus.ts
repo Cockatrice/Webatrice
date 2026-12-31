@@ -69,11 +69,14 @@ export function focusFallback(element: HTMLElement) {
 
 let handedOver: HTMLElement | null = null;
 
-interface OpenDialog {
-  element: HTMLElement;
-  modal: boolean;
+interface ReturnTarget {
   opener: HTMLElement | null;
   fallback: HTMLElement | null;
+}
+
+interface OpenDialog extends ReturnTarget {
+  element: HTMLElement;
+  modal: boolean;
 }
 
 const openDialogs = new Set<OpenDialog>();
@@ -145,6 +148,7 @@ export function useDialogFocus({
 }: DialogFocusOptions) {
   const container = useRef<HTMLElement | null>(null);
   const focusedBefore = useRef<HTMLElement | null>(null);
+  const enteredFrom = useRef<ReturnTarget[]>([]);
   const returnFocusToRef = useRef(returnFocusTo);
   returnFocusToRef.current = returnFocusTo;
   const moveFocusInRef = useRef(moveFocusIn);
@@ -195,6 +199,9 @@ export function useDialogFocus({
       element.removeEventListener('focusout', onFocusOut);
       observer.disconnect();
       focusedBefore.current = null;
+      const entries = enteredFrom.current;
+      enteredFrom.current = [];
+      Object.assign(dialog, entries.filter((entry) => entry.opener?.isConnected).at(-1) ?? (dialog.opener ? null : entries.at(-1)));
       const { opener, fallback } = dialog;
       openDialogs.delete(dialog);
       // A dialog opened from this one and still open now returns to where this one came from.
@@ -231,8 +238,17 @@ export function useDialogFocus({
 
   const onFocus = (event: FocusEvent<HTMLElement>) => {
     const from = event.relatedTarget;
-    if (focusedBefore.current == null && from instanceof HTMLElement && !event.currentTarget.contains(from)) {
-      focusedBefore.current = from;
+    if (!(from instanceof HTMLElement) || event.currentTarget.contains(from)) {
+      return;
+    }
+    focusedBefore.current ??= from;
+    // Someone who was elsewhere when the window opened goes back to where they entered it from. A menu they
+    // entered from may be gone by then, so earlier places are kept too.
+    if (!moveFocusInRef.current) {
+      enteredFrom.current = [
+        ...enteredFrom.current.filter(({ opener }) => opener?.isConnected && opener !== from),
+        { opener: from, fallback: (returnFocusToRef.current ?? closestLandmark)(from) },
+      ];
     }
   };
 

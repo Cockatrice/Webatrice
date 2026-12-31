@@ -258,6 +258,54 @@ describe('useDialogFocus for a non-modal panel', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
   });
+
+  describe('that someone else opened', () => {
+    const page = (isOpen: boolean, passing = false) => (
+      <>
+        <button type="button">Before</button>
+        <button type="button">After</button>
+        {passing && <button type="button">Passing</button>}
+        <Dialog isOpen={isOpen} modal={false} moveFocusIn={false}><button type="button">Inside</button></Dialog>
+      </>
+    );
+    const click = (user: ReturnType<typeof userEvent.setup>, name: string) => user.click(screen.getByRole('button', { name }));
+
+    it('gives focus back to where it was entered from when nothing had focus as it opened', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(page(false));
+      expect(document.body).toHaveFocus();
+      rerender(page(true));
+      await click(user, 'Before');
+      await click(user, 'Inside');
+      rerender(page(false));
+      expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus();
+    });
+
+    it('gives focus back to the last place it was entered from, not where it was as the window opened', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(page(false));
+      await click(user, 'Before');
+      rerender(page(true));
+      await click(user, 'Inside');
+      await click(user, 'After');
+      await click(user, 'Inside');
+      rerender(page(false));
+      expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    });
+
+    it('skips a place that has gone', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(page(false, true));
+      rerender(page(true, true));
+      await click(user, 'After');
+      await click(user, 'Inside');
+      await click(user, 'Passing');
+      await click(user, 'Inside');
+      rerender(page(true));
+      rerender(page(false));
+      expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    });
+  });
 });
 
 describe('tabbableElements', () => {
