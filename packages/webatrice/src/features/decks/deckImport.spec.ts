@@ -1,4 +1,4 @@
-import { lookupCards, parseCod, type LookupResult } from '@app/services';
+import { lookupCards, lookupLocalCards, parseCod, type LookupResult } from '@app/services';
 import type { TFunction } from 'i18next';
 
 import type { ParsedDeck } from '@app/types';
@@ -6,6 +6,8 @@ import type { ParsedDeck } from '@app/types';
 import {
   buildImportedDeckCod,
   countResolvedRows,
+  importFailure,
+  recheckImportRows,
   resolveImportEntries,
   summarizeImportRows,
   type ImportEntry,
@@ -15,6 +17,7 @@ import desktopMetadata from './fixtures/desktop-metadata.cod?raw';
 vi.mock('@app/services', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@app/services')>()),
   lookupCards: vi.fn(),
+  lookupLocalCards: vi.fn(),
 }));
 
 const t = ((key: string) => key) as unknown as TFunction;
@@ -29,6 +32,7 @@ const solRing: LookupResult = {
 
 beforeEach(() => {
   vi.mocked(lookupCards).mockReset();
+  vi.mocked(lookupLocalCards).mockReset().mockResolvedValue(new Map());
 });
 
 describe('resolveImportEntries', () => {
@@ -52,7 +56,7 @@ describe('resolveImportEntries', () => {
       ['Mystery', false],
     ]);
     expect(rows[2].lookup).toEqual({ found: false, source: 'unknown', name: 'Mystery', printings: [] });
-    expect(countResolvedRows(rows)).toEqual({ matched: 2, missing: 2 });
+    expect(countResolvedRows(rows)).toEqual({ matched: 2, missing: 2, unchecked: 0, uncheckedPrintings: 0 });
   });
 
   it('drops only the printing that failed, keeping a valid printing of the same card', async () => {
@@ -94,6 +98,108 @@ describe('resolveImportEntries', () => {
     const deck: ParsedDeck = { name: 'D', meta: { v: 1, updatedAt: 'x' }, cards: [], format: '' };
     expect(parseCod(buildImportedDeckCod(deck, rows, { name: '', format: '', t })).cards[0])
       .toEqual({ name: 'Sol Ring', quantity: 1, category: 'main' });
+  });
+});
+
+describe('failed lookups', () => {
+  const noAnswer = (name: string, failure: 'failed' | 'rateLimited' = 'failed'): LookupResult =>
+    ({ found: false, source: 'unknown', name, printings: [], failure });
+  const deck: ParsedDeck = { name: 'D', meta: { v: 1, updatedAt: 'x' }, cards: [], format: '' };
+  const hinted: ImportEntry = { name: 'Sol Ring', quantity: 1, category: 'main', set: '2XM', collectorNumber: '300' };
+
+  it('counts cards without an answer apart from unknown ones', async () => {
+    vi.mocked(lookupCards).mockResolvedValue(new Map([['Opt', noAnswer('Opt')]]));
+    const rows = await resolveImportEntries([
+      { name: 'Opt', quantity: 4, category: 'main' }, { name: 'Mystery', quantity: 2, category: 'main' },
+    ]);
+    expect(countResolvedRows(rows)).toEqual({ matched: 0, missing: 2, unchecked: 4, uncheckedPrintings: 0 });
+    expect(importFailure(rows)).toBe('failed');
+  });
+
+  it('keeps the chosen printing when its lookup failed, and uses local data for the card', async () => {
+    vi.mocked(lookupCards).mockResolvedValue(new Map([['Sol Ring', noAnswer('Sol Ring')]]));
+    vi.mocked(lookupLocalCards).mockResolvedValue(new Map([['Sol Ring', solRing]]));
+    const rows = await resolveImportEntries([hinted]);
+    expect(lookupCards).toHaveBeenCalledTimes(1);
+    expect(rows[0].lookup).toEqual({ ...solRing, printingFailure: 'failed' });
+    expect(countResolvedRows(rows)).toEqual({ matched: 1, missing: 0, unchecked: 0, uncheckedPrintings: 1 });
+    expect(importFailure(rows)).toBe('failed');
+    expect(parseCod(buildImportedDeckCod(deck, rows, { name: '', format: '', t })).cards[0])
+      .toEqual({ name: 'Sol Ring', quantity: 1, category: 'main', set: '2XM', collectorNumber: '300' });
+  });
+
+  it.each([
+    ['by Scryfall id', { scryfallId: 'id-sol' }, solRing],
+    ['by set and number', { set: 'C21', collectorNumber: '263' }, solRing],
+    ['by set and number, when the local printing has no id', { set: 'C21', collectorNumber: '263', scryfallId: 'id-sol' },
+      { ...solRing, printings: [{ set: 'C21', collectorNumber: '263' }] }],
+  ])('trusts a printing that local data confirms %s', async (_, printing, local) => {
+    vi.mocked(lookupCards).mockResolvedValue(new Map([['Sol Ring', noAnswer('Sol Ring')]]));
+    vi.mocked(lookupLocalCards).mockResolvedValue(new Map([['Sol Ring', local]]));
+    const rows = await resolveImportEntries([{ name: 'Sol Ring', quantity: 1, category: 'main', ...printing }]);
+    expect(rows[0].lookup).toEqual(local);
+    expect(importFailure(rows)).toBeNull();
+  });
+
+  it('checks an unverified printing again, keeping the local card if that fails too', async () => {
+    vi.mocked(lookupCards).mockResolvedValue(new Map([['Sol Ring', { ...solRing, printingFailure: 'failed' }]]));
+    const rows = await resolveImportEntries([hinted]);
+    const failedAgain = await recheckImportRows(rows);
+    expect(failedAgain[0].lookup).toEqual({ ...solRing, printingFailure: 'failed' });
+
+    const confirmed = { ...solRing, printings: [{ set: '2xm', collectorNumber: '300', scryfallId: 'id-2xm' }] };
+    vi.mocked(lookupCards).mockResolvedValue(new Map([['Sol Ring', confirmed]]));
+    const checked = await recheckImportRows(failedAgain);
+    expect(vi.mocked(lookupCards).mock.lastCall?.[0]).toEqual([{ name: 'Sol Ring', set: '2XM', collectorNumber: '300' }]);
+    expect(checked).toEqual([{ entry: hinted, lookup: confirmed }]);
+    expect(importFailure(checked)).toBeNull();
+  });
+
+  it('after a rate limit, tells printings that local data confirms from those it does not', async () => {
+    vi.mocked(lookupCards).mockResolvedValue(new Map([['Sol Ring', { ...solRing, printingFailure: 'rateLimited' }]]));
+    vi.mocked(lookupLocalCards).mockResolvedValue(new Map([['Sol Ring', solRing]]));
+    const rows = await resolveImportEntries([
+      hinted, { ...hinted, set: 'C21', collectorNumber: '263' }, { ...hinted, set: 'LEA', collectorNumber: '270' },
+    ]);
+    expect(lookupCards).toHaveBeenCalledTimes(1);
+    expect(rows.map((row) => row.lookup.printingFailure)).toEqual(['rateLimited', undefined, 'rateLimited']);
+    expect(rows.map((row) => row.entry.set)).toEqual(['2XM', 'C21', 'LEA']);
+  });
+
+  it('does not call a card unknown when its printing is missing but the lookup by name failed', async () => {
+    vi.mocked(lookupCards)
+      .mockResolvedValueOnce(new Map([['Sol Ring', { found: false, source: 'unknown', name: 'Sol Ring', printings: [] }]]))
+      .mockResolvedValueOnce(new Map([['Sol Ring', noAnswer('Sol Ring')]]));
+    const rows = await resolveImportEntries([hinted]);
+    expect(rows[0]).toMatchObject({ lookup: { failure: 'failed' } });
+    expect(rows[0].hintDropped).toBeUndefined();
+  });
+
+  it('stops asking Scryfall after a rate limit and reads the rest locally', async () => {
+    vi.mocked(lookupCards).mockResolvedValue(new Map([
+      ['Sol Ring', noAnswer('Sol Ring', 'rateLimited')], ['Mystery', { found: false, source: 'unknown', name: 'Mystery', printings: [] }],
+    ]));
+    vi.mocked(lookupLocalCards).mockImplementation(async (input) => new Map(input.map((item): [string, LookupResult] => {
+      const name = typeof item === 'string' ? item : item.name;
+      return [name, { found: false, source: 'unknown', name, printings: [] }];
+    })));
+    const rows = await resolveImportEntries([
+      hinted, { name: 'Mystery', quantity: 1, category: 'main' }, { ...hinted, set: 'C21', collectorNumber: '263' },
+    ]);
+    expect(lookupCards).toHaveBeenCalledTimes(1);
+    expect(rows.map((row) => row.lookup.failure)).toEqual(['rateLimited', undefined, 'rateLimited']);
+  });
+
+  it('looks up only the cards without an answer again, and keeps the others', async () => {
+    vi.mocked(lookupCards).mockResolvedValueOnce(new Map([['Sol Ring', solRing], ['Opt', noAnswer('Opt')]]));
+    const rows = await resolveImportEntries([
+      { name: 'Sol Ring', quantity: 1, category: 'main' }, { name: 'Opt', quantity: 1, category: 'main' },
+    ]);
+    vi.mocked(lookupCards).mockResolvedValueOnce(new Map([['Opt', { ...solRing, name: 'Opt' }]]));
+    const again = await recheckImportRows(rows);
+    expect(vi.mocked(lookupCards).mock.calls[1][0]).toEqual([{ name: 'Opt' }]);
+    expect(again.map((row) => row.lookup.name)).toEqual(['Sol Ring', 'Opt']);
+    expect(importFailure(again)).toBeNull();
   });
 });
 

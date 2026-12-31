@@ -147,7 +147,7 @@ The root `prepare` script and the app’s `predev` and `prebuild` scripts run [p
 
 `src/i18n-default.json` is generated. **Never edit it directly.** Edit the co-located `*.i18n.json` files and run `npm run -w @cockatrice/webatrice translate` from the repository root to regenerate the catalog. Namespace your keys to avoid collisions at build time.
 
-**Errors.** The checker doesn't see English inside a thrown `Error`. Don't show its `message` as the whole explanation. Show a translated text and log the error. Where the technical detail helps, put it after our own words, as in `CardDatabaseOverview.message.failed`. If a cause needs its own text, give the error a class or a field for it and pick the key from a constant map named `*_KEYS`, such as `OVERVIEW_MESSAGE_KEYS`. The checker then verifies every key without a new entry in `i18n-baseline.json`.
+**Errors.** The checker doesn't see English inside a thrown `Error`. Don't show its `message` as the whole explanation. Show a translated text and log the error, as `toCardDataError` does. If a cause needs its own text, give the error a class or a field for it and pick the key from a constant map named `*_KEYS`, such as `OVERVIEW_MESSAGE_KEYS`. The checker then verifies every key without a new entry in `i18n-baseline.json`.
 
 The language picker and Settings mark a language "Partly in English" while its shipped file lacks any text in the catalog, and "Includes AI translations" while it has any from `ai-translations`. [incomplete-languages.mjs](../../packages/webatrice/scripts/incomplete-languages.mjs) and [shipped-locales.mjs](../../packages/webatrice/scripts/shipped-locales.mjs) work this out when Vite starts, so there is no list to update. Restart the dev server to see a change.
 

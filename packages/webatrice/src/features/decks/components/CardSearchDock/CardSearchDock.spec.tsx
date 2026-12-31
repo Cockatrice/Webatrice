@@ -58,7 +58,7 @@ beforeEach(() => {
   prices.byId.set('p-452', { usd: 12.34, tcgplayer: null });
   vi.mocked(useCardPrintings).mockReturnValue({
     printings: [{ name: bowmasters.name, scryfallId: 'p-452', set: 'ltr', collectorNumber: '452' }],
-    loading: false, error: null, prices,
+    loading: false, error: null, retry: vi.fn(), prices,
   });
 });
 
@@ -95,12 +95,15 @@ describe('CardSearchDock', () => {
   });
 
   it('shows a failed printings lookup, but not while the next card waits for its own', async () => {
+    const retry = vi.fn();
     vi.mocked(useCardPrintings).mockImplementation((name) => ({
-      printings: [], loading: false, error: name === bowmasters.name ? 'Lookup failed' : null, prices: emptyPriceLookup(),
+      printings: [], loading: false, error: name === bowmasters.name ? 'Lookup failed' : null, retry, prices: emptyPriceLookup(),
     }));
     const { input } = renderDock();
     expect(await screen.findByRole('alert')).toHaveTextContent('Lookup failed');
     expect(screen.queryByText(dockText.CardSearchDock.printings.empty)).toBeNull();
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button'));
+    expect(retry).toHaveBeenCalledOnce();
 
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     expect(screen.queryByRole('alert')).toBeNull();

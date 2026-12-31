@@ -23,8 +23,12 @@ export function throwIfAborted(signal?: AbortSignal | null): void {
   }
 }
 
+export function isCancellation(error: unknown): boolean {
+  return (error as { name?: string })?.name === 'AbortError';
+}
+
 export function isCancellationOrRateLimit(error: unknown): boolean {
-  return error instanceof ScryfallRateLimitError || (error as { name?: string })?.name === 'AbortError';
+  return error instanceof ScryfallRateLimitError || isCancellation(error);
 }
 
 export function rethrowCancellationOrRateLimit(error: unknown): void {

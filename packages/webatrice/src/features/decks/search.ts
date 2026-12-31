@@ -95,7 +95,10 @@ export async function searchScryfallPage(url: string, signal?: AbortSignal): Pro
       has_more?: boolean;
       next_page?: string;
     };
-    const cards = body.data ?? [];
+    if (!Array.isArray(body?.data)) {
+      throw new ScryfallSearchError({ kind: 'failed' });
+    }
+    const cards = body.data;
     return {
       cards,
       total: body.total_cards ?? cards.length,

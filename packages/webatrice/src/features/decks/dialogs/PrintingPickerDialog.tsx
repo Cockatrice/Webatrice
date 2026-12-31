@@ -1,11 +1,12 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, CircleAlert, Loader2, Pin, PinOff, X } from 'lucide-react';
+import { CheckCircle2, Loader2, Pin, PinOff, X } from 'lucide-react';
 
 import { IconButton } from '@app/components';
 import { useImageCandidates } from '@app/hooks';
 import { imageCandidatesOf, type PrintingSummary } from '@app/services';
 
+import { LookupNotice } from '../components/LookupNotice';
 import { usePrintingPicker } from '../hooks/usePrintingPicker';
 import { upgradeScryfallImageSize } from '../scryfallImage';
 import type { DeckCard } from '../types';
@@ -28,8 +29,11 @@ export function PrintingPickerDialog({
   onPick: (printing: PrintingSummary) => void;
 }) {
   const { t } = useTranslation();
-  const { printings, loading, error, prices, pinnedPrintingId, savingPin, pin, pinError } = usePrintingPicker(request?.card, deckCards);
+  const {
+    printings, loading, error, retry, prices, pinnedPrintingId, savingPin, pin, pinError,
+  } = usePrintingPicker(request?.card, deckCards);
   const titleId = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   if (!request) {
     return null;
@@ -54,7 +58,12 @@ export function PrintingPickerDialog({
         </button>
 
         <div>
-          <h2 id={titleId} className="font-modern text-xl font-semibold text-text-primary truncate">
+          <h2
+            ref={titleRef}
+            id={titleId}
+            tabIndex={-1}
+            className="font-modern text-xl font-semibold text-text-primary truncate focus:outline-hidden"
+          >
             {t('PrintingPicker.title')}
           </h2>
           <p className="text-sm text-text-muted mt-1">
@@ -64,23 +73,22 @@ export function PrintingPickerDialog({
                 · {t('PrintingPicker.count', { count: printings.length })}
               </span>
             )}
+            {loading && printings.length > 0 && (
+              <span role="status" className="ml-2 inline-flex items-center gap-1">
+                · <Loader2 size={12} className="animate-spin text-accent" aria-hidden /> {t('PrintingPicker.loading')}
+              </span>
+            )}
           </p>
         </div>
 
-        {loading && (
+        {loading && printings.length === 0 && (
           <div className="flex-1 flex items-center justify-center py-16 text-text-muted text-sm">
             <Loader2 size={18} className="animate-spin mr-2 text-accent" /> {t('PrintingPicker.loading')}
           </div>
         )}
 
         {error && (
-          <div
-            role="alert"
-            className="mt-4 flex items-start gap-2 text-sm text-danger bg-red-500/10 border border-red-500/30 rounded-md px-3 py-2"
-          >
-            <CircleAlert size={14} className="shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
+          <LookupNotice className="mt-4" message={error} focusOnRetry={titleRef} onRetry={retry} />
         )}
 
         {pinError && <p role="alert" className="mt-4 text-sm text-danger">{pinError}</p>}
@@ -91,7 +99,7 @@ export function PrintingPickerDialog({
           </div>
         )}
 
-        {!loading && !error && printings.length > 0 && (
+        {printings.length > 0 && (
           <div data-dialog-content className="mt-4 flex-1 overflow-y-auto pr-1">
             <div
               className="grid gap-3"

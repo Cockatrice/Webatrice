@@ -1,4 +1,4 @@
-import { rethrowCancellationOrRateLimit, scheduleScryfallRequest, throwIfAborted } from './scheduler';
+import { isCancellation, scheduleScryfallRequest, throwIfAborted } from './scheduler';
 import { createSharedRequestPool } from './sharedRequests';
 import type { ScryfallCard, ScryfallCardHint, ScryfallIdentifier } from './types';
 
@@ -8,8 +8,16 @@ export const SCRYFALL_COLLECTION_LIMIT = 75;
 export const SCRYFALL_NAMED_RETRY_CAP = 50;
 
 const TOKEN_SUFFIX_RE = /\s*\(?\bToken\b\)?\s*$/i;
+
+interface PrintingsPage {
+  cards: ScryfallCard[];
+  /** False only when Scryfall says this is the last page. */
+  hasMore: boolean;
+  nextPage?: string;
+}
+
 const shareCard = createSharedRequestPool<ScryfallCard | null>();
-const sharePrintings = createSharedRequestPool<ScryfallCard[]>();
+const sharePrintingsPage = createSharedRequestPool<PrintingsPage | null>();
 
 export function cleanScryfallName(name: string): string {
   return name.trim().replace(TOKEN_SUFFIX_RE, '').trim();
@@ -55,6 +63,23 @@ export function postCollection(identifiers: readonly ScryfallIdentifier[], signa
   });
 }
 
+function cardList(body: unknown): ScryfallCard[] {
+  const data = (body as { data?: ScryfallCard[] } | null)?.data;
+  if (!Array.isArray(data)) {
+    throw new Error('Scryfall answered without a list of cards');
+  }
+  return data;
+}
+
+// A search without matches answers 404, so an empty list is a broken answer, too.
+function searchMatches(body: unknown): ScryfallCard[] {
+  const cards = cardList(body);
+  if (!cards.length) {
+    throw new Error('Scryfall answered a search with an empty list');
+  }
+  return cards;
+}
+
 async function fetchCard(url: string, signal: AbortSignal): Promise<ScryfallCard | null> {
   const response = await scheduleScryfallRequest(url, { signal });
   if (response.status === 404) {
@@ -63,7 +88,11 @@ async function fetchCard(url: string, signal: AbortSignal): Promise<ScryfallCard
   if (!response.ok) {
     throw new Error(`Scryfall card request failed: ${response.status}`);
   }
-  return response.json() as Promise<ScryfallCard>;
+  const card = await response.json() as Partial<ScryfallCard> | null;
+  if (!card?.id || !card.name) {
+    throw new Error('Scryfall answered without a card');
+  }
+  return card as ScryfallCard;
 }
 
 export function fetchNamedCard(name: string, signal?: AbortSignal): Promise<ScryfallCard | null> {
@@ -106,10 +135,10 @@ async function fetchChunk(chunk: PendingCard[]): Promise<void> {
     const response = await postCollection(chunk.map(({ hint }) => identifier(hint)), controller.signal);
     if (!response.ok) {
       console.warn(`Scryfall /cards/collection returned ${response.status} for ${chunk.length} identifiers`);
+      throw new Error(`Scryfall collection request failed: ${response.status}`);
     }
-    const body = response.ok ? await response.json() as { data?: ScryfallCard[] } : {};
+    const cards = cardList(await response.json());
     for (const { hint, resolve } of chunk) {
-      const cards = body.data ?? [];
       const matchesName = (card: ScryfallCard) => {
         const name = card.name.normalize('NFC').toLowerCase();
         const requested = normalizedName(hint.name).toLowerCase();
@@ -124,12 +153,7 @@ async function fetchChunk(chunk: PendingCard[]): Promise<void> {
     }
   } catch (error) {
     for (const item of chunk) {
-      try {
-        rethrowCancellationOrRateLimit(error);
-        item.resolve(null);
-      } catch {
-        item.reject(error);
-      }
+      item.reject(error);
     }
   } finally {
     for (const item of chunk) {
@@ -138,7 +162,13 @@ async function fetchChunk(chunk: PendingCard[]): Promise<void> {
   }
 }
 
-export async function fetchCollection(hints: readonly ScryfallCardHint[], signal?: AbortSignal): Promise<Map<string, ScryfallCard>> {
+/**
+ * Look cards up in batches. The map has the card for each name Scryfall found and an Error for each name
+ * whose request failed. A name that is absent got an answer: Scryfall has no such card or printing.
+ */
+export async function fetchCollection(
+  hints: readonly ScryfallCardHint[], signal?: AbortSignal,
+): Promise<Map<string, ScryfallCard | Error>> {
   throwIfAborted(signal);
   const pending: PendingCard[] = [];
   const results = hints.map((hint) => shareCard(cardKey(hint), (sharedSignal) => new Promise((resolve, reject) => {
@@ -147,26 +177,58 @@ export async function fetchCollection(hints: readonly ScryfallCardHint[], signal
   for (const chunk of chunkForCollection(pending)) {
     void fetchChunk(chunk);
   }
-  const cards = await Promise.all(results);
+  const cards = await Promise.all(results.map((result) => result.catch((error: unknown) => {
+    if (isCancellation(error)) {
+      throw error;
+    }
+    return error instanceof Error ? error : new Error(String(error));
+  })));
   return new Map(cards.flatMap((card, i) => card ? [[hints[i].name, card] as const] : []));
 }
 
-export function fetchPrintings(name: string, signal?: AbortSignal): Promise<ScryfallCard[]> {
+async function fetchPrintingsPage(url: string, signal: AbortSignal): Promise<PrintingsPage | null> {
+  const response = await scheduleScryfallRequest(url, { signal });
+  if (response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(`Scryfall printings request failed: ${response.status}`);
+  }
+  const body = await response.json() as { has_more?: boolean; next_page?: string };
+  return { cards: searchMatches(body), hasMore: body.has_more !== false, nextPage: body.next_page };
+}
+
+/**
+ * Every printing of a card, newest first. Scryfall sends up to 175 at a time, so `onProgress` gets the
+ * printings so far whenever more are coming. A failed page rejects, and what `onProgress` received stays valid.
+ */
+export async function fetchPrintings(
+  name: string, signal?: AbortSignal, onProgress?: (cards: ScryfallCard[]) => void,
+): Promise<ScryfallCard[]> {
   const q = `!"${normalizedName(name).replace(/"/g, '\\"')}"`;
-  const url = scryfallSearchUrl(q, 'unique=prints&order=released&dir=desc');
-  return sharePrintings(normalizedName(name).toLowerCase(), async (sharedSignal) => {
-    try {
-      const response = await scheduleScryfallRequest(url, { signal: sharedSignal });
-      if (!response.ok) {
-        return [];
+  let next = scryfallSearchUrl(q, 'unique=prints&order=released&dir=desc');
+  const visited = new Set<string>();
+  const cards: ScryfallCard[] = [];
+  for (;;) {
+    const url = next;
+    visited.add(url);
+    const page = await sharePrintingsPage(url, (sharedSignal) => fetchPrintingsPage(url, sharedSignal), signal);
+    if (!page) {
+      if (cards.length) {
+        throw new Error('Scryfall lost a page of printings');
       }
-      const body = await response.json() as { data?: ScryfallCard[] };
-      return body.data ?? [];
-    } catch (error) {
-      rethrowCancellationOrRateLimit(error);
-      return [];
+      return cards;
     }
-  }, signal);
+    cards.push(...page.cards);
+    if (!page.hasMore) {
+      return cards;
+    }
+    onProgress?.([...cards]);
+    if (typeof page.nextPage !== 'string' || !page.nextPage.startsWith(`${SCRYFALL_API}/`) || visited.has(page.nextPage)) {
+      throw new Error('Scryfall gave no usable link to the next page of printings');
+    }
+    next = page.nextPage;
+  }
 }
 
 export function fetchTokenCard(name: string, signal?: AbortSignal): Promise<ScryfallCard | null> {
@@ -180,9 +242,9 @@ export function fetchTokenCard(name: string, signal?: AbortSignal): Promise<Scry
     if (!response.ok) {
       throw new Error(`Scryfall token search failed: ${response.status}`);
     }
-    const body = await response.json() as { data?: ScryfallCard[] };
+    const cards = searchMatches(await response.json());
     const matches = (value: string) => normalizedName(value).toLowerCase() === cleaned.toLowerCase();
-    return body.data?.find((card) => /\bToken\b/i.test(card.type_line ?? '')
+    return cards.find((card) => /\bToken\b/i.test(card.type_line ?? '')
       && (matches(card.name) || card.card_faces?.some((face) => face.name && matches(face.name)))) ?? null;
   }, signal);
 }

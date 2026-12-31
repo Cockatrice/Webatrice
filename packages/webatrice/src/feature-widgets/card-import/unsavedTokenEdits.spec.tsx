@@ -341,7 +341,7 @@ describe('unsaved token edits', () => {
     hoisted.isNameTaken.mockRejectedValueOnce(new Error('database unavailable'));
     add('Angel');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('EditTokens.error.load');
+    expect(await screen.findByRole('alert')).toHaveTextContent('EditTokens.error.nameCheck');
     expect(hoisted.saveCustomTokens).not.toHaveBeenCalled();
     expect(prompt()).toBeNull();
     expect(annotation()).toHaveValue('Flying');

@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 
@@ -6,6 +7,7 @@ import { imageCandidatesOf, type PrintingSummary } from '@app/services';
 import { cx } from '@app/utils';
 
 import type { PriceLookup } from '../../pricing';
+import { LookupNotice } from '../LookupNotice';
 import { artCropUrl } from './dockModel';
 
 function PrintingArt({ printing, cardName }: { printing: PrintingSummary; cardName: string }) {
@@ -25,6 +27,7 @@ export function PrintingStrip({
   printings,
   loading,
   error,
+  onRetry,
   prices,
   chosen,
   onChoose,
@@ -33,20 +36,27 @@ export function PrintingStrip({
   printings: readonly PrintingSummary[];
   loading: boolean;
   error: string | null;
+  onRetry: () => void;
   prices: PriceLookup;
   chosen: string | undefined;
   onChoose: (scryfallId: string | undefined) => void;
 }) {
   const { t } = useTranslation();
+  const sectionRef = useRef<HTMLElement>(null);
   return (
-    <section className="p-2" aria-label={t('CardSearchDock.printings.label', { name: cardName })}>
-      {loading ? (
-        <p className="flex h-[88px] items-center gap-2 text-[12px] text-text-muted">
+    <section
+      ref={sectionRef}
+      tabIndex={-1}
+      className="p-2 focus:outline-hidden"
+      aria-label={t('CardSearchDock.printings.label', { name: cardName })}
+    >
+      {error && <LookupNotice className="mb-2" message={error} focusOnRetry={sectionRef} onRetry={onRetry} />}
+      {loading && (
+        <p className={cx('flex items-center gap-2 text-[12px] text-text-muted', printings.length ? 'mb-2' : 'h-[88px]')}>
           <Loader2 size={13} className="animate-spin" aria-hidden /> {t('CardSearchDock.printings.loading')}
         </p>
-      ) : error ? (
-        <p role="alert" className="flex h-[88px] items-center text-[12px] text-danger">{error}</p>
-      ) : printings.length === 0 ? (
+      )}
+      {printings.length === 0 ? !loading && !error && (
         <p className="flex h-[88px] items-center text-[12px] text-text-muted">{t('CardSearchDock.printings.empty')}</p>
       ) : (
         <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">

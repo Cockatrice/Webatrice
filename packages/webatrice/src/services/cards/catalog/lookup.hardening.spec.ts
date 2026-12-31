@@ -163,3 +163,20 @@ it('does not start a lookup cancelled during its database read', async () => {
   expect(await result).toMatchObject({ name: 'AbortError' });
   expect(fetchNamedCard).not.toHaveBeenCalled();
 });
+
+it('asks Scryfall again a minute after it failed for a local card, and not before', async () => {
+  vi.useFakeTimers();
+  const name = 'Failed session refresh';
+  cards.bulkGet.mockResolvedValue([{ name: { value: name } }]);
+  vi.mocked(fetchCollection).mockResolvedValue(new Map([[name, new TypeError('offline')]]));
+  vi.mocked(fetchNamedCard).mockRejectedValue(new TypeError('offline'));
+  await lookupCardsCached([name]);
+  await vi.advanceTimersByTimeAsync(59_000);
+  await lookupCardsCached([name]);
+  expect(fetchCollection).toHaveBeenCalledTimes(1);
+
+  await vi.advanceTimersByTimeAsync(1_000);
+  vi.mocked(fetchCollection).mockResolvedValue(new Map([[name, { id: 'card', name }]]));
+  expect((await lookupCardsCached([name])).get(name)?.source).toBe('dexie+scryfall');
+  expect(fetchCollection).toHaveBeenCalledTimes(2);
+});

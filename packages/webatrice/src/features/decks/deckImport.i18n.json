@@ -1,6 +1,12 @@
 {
   "DeckImport": {
     "defaultName": "Imported deck",
+    "lookup": {
+      "failed": "Some cards couldn't be checked because a request to Scryfall failed. Retry, or import now. The cards are kept either way.",
+      "rateLimited": "Some cards couldn't be checked because Scryfall is limiting requests. Wait a minute and retry, or import now. The cards are kept either way.",
+      "printingNotChecked": "printing not checked",
+      "printingsNotChecked": "{count, plural, one {# card: printing not checked} other {# cards: printing not checked}}"
+    },
     "error": {
       "readFailed": "Could not read the selected file",
       "noCards": "No cards recognised. Check the format — one line per card, like `1 Sol Ring`.",

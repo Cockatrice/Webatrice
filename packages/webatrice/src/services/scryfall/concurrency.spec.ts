@@ -51,9 +51,9 @@ it('shares overlapping batch names and distinguishes printing hints', async () =
     { identifiers: [{ set: 'xln', collector_number: '65' }] },
   ]);
   finish(new Response(JSON.stringify({ data: [{ id: 'default', name: 'Opt' }] })));
-  expect((await first).get('Opt')?.id).toBe('default');
-  expect((await second).get('OPT')?.id).toBe('default');
-  expect((await hinted).get('Opt')?.id).toBe('xln');
+  expect((await first).get('Opt')).toMatchObject({ id: 'default' });
+  expect((await second).get('OPT')).toMatchObject({ id: 'default' });
+  expect((await hinted).get('Opt')).toMatchObject({ id: 'xln' });
 });
 
 it('aborts the underlying request when its last subscriber leaves', async () => {
@@ -111,7 +111,7 @@ it('keeps a shared batch alive for remaining callers and permits a fresh lookup 
   expect(await abandoned).toMatchObject({ name: 'AbortError' });
   expect(sharedSignal?.aborted).toBe(false);
   finish(new Response(JSON.stringify({ data: [{ id: 'forest', name: 'Forest' }] })));
-  expect((await retained).get('Forest')?.id).toBe('forest');
+  expect((await retained).get('Forest')).toMatchObject({ id: 'forest' });
   fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ id: 'mountain', name: 'Mountain' }))));
   const fresh = fetchNamedCard('Mountain');
   await vi.advanceTimersByTimeAsync(500);

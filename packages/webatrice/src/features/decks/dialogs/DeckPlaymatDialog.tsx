@@ -66,6 +66,7 @@ export function DeckPlaymatDialog({ playmat, onClose, onSave }: {
       void lookupCard(name).then((card) => {
         if (active) {
           setPrintings(card.printings);
+          setLookupError(Boolean(card.failure));
           if (name !== playmat?.cardName && !getValues('cardProviderId')) {
             setValue('cardProviderId', preferredPrinting(card)?.scryfallId ?? '');
           }
@@ -94,7 +95,7 @@ export function DeckPlaymatDialog({ playmat, onClose, onSave }: {
           return;
         }
         if (!card.found) {
-          setError('cardName', { message: t('DeckPlaymat.unknownCard') });
+          setError('cardName', { message: t(card.failure ? 'DeckPlaymat.lookupFailed' : 'DeckPlaymat.unknownCard') });
           return;
         }
         if (!value.cardProviderId) {
@@ -133,7 +134,7 @@ export function DeckPlaymatDialog({ playmat, onClose, onSave }: {
             {suggestions.map((card) => <option key={card.name} value={card.name} />)}
           </datalist>
           {errors.cardName && <p role="alert">{errors.cardName.message}</p>}
-          {lookupError && <p role="alert">{t('DeckPlaymat.lookupFailed')}</p>}
+          {lookupError && !errors.cardName && <p role="alert">{t('DeckPlaymat.lookupFailed')}</p>}
           <label className="block">
             {t('DeckPlaymat.printing')}
             <Controller name="cardProviderId" control={control} render={({ field }) => (

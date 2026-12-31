@@ -10,6 +10,7 @@ import {
   type UnknownSetsAnswer,
 } from '@app/services';
 
+import { isStorageFull } from './cardDataError';
 import { cardUpdateService, UpdateFetchError } from './CardUpdateService';
 
 export type OverviewAction = 'reload' | 'addCustom' | 'remove' | 'tokens' | 'spoilers' | 'checkCards';
@@ -29,6 +30,8 @@ export const OVERVIEW_MESSAGE_KEYS = {
   tooLarge: 'CardDatabaseOverview.message.tooLarge',
   unreadable: 'CardDatabaseOverview.message.unreadable',
   failed: 'CardDatabaseOverview.message.failed',
+  storageFull: 'CardDatabaseOverview.message.storageFull',
+  storageFullPartly: 'CardDatabaseOverview.message.storageFullPartly',
 } as const;
 
 export type OverviewMessage =
@@ -69,7 +72,8 @@ function errorMessage(e: unknown): OverviewMessage {
       ? { severity: 'error', key: 'httpError', params: { status: e.status, url: e.url } }
       : { severity: 'error', key: 'offline', params: { url: e.url } };
   }
-  return { severity: 'error', key: 'failed', params: { error: (e as Error).message } };
+  console.error('Card database action failed', e);
+  return { severity: 'error', key: isStorageFull(e) ? 'storageFull' : 'failed' };
 }
 
 export function useCardDatabaseOverview(): CardDatabaseOverview {
@@ -168,7 +172,10 @@ export function useCardDatabaseOverview(): CardDatabaseOverview {
         await cardDatabaseService.resolveUnknownSets(answer);
         setUnknownSets([]);
       } catch (e) {
-        setMessage(errorMessage(e));
+        const message = errorMessage(e);
+        // This answer takes two writes, so the sets can be enabled without the setting. The others take one.
+        setMessage(answer === 'enable-always' && 'key' in message && message.key === 'storageFull'
+          ? { ...message, key: 'storageFullPartly' } : message);
       }
     },
     showUnknownSets: setUnknownSets,

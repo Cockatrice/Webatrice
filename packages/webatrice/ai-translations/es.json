@@ -809,8 +809,16 @@
     "text": "Webatrice no pudo leer el archivo que descargó de {url}. No se cambió nada."
   },
   "CardDatabaseOverview.message.failed": {
-    "english": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again. Error: {error}",
-    "text": "Hubo un error. Es posible que algunos cambios ya se hayan guardado. Comprueba los datos cargados antes de volver a intentarlo. Detalles: {error}"
+    "english": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again.",
+    "text": "Hubo un error. Es posible que algunos cambios ya se hayan guardado. Comprueba los datos cargados antes de volver a intentarlo."
+  },
+  "CardDatabaseOverview.message.storageFull": {
+    "english": "This browser has no storage space left for card data. Free up some space, then try again.",
+    "text": "A este navegador no le queda espacio de almacenamiento para los datos de cartas. Libera espacio y vuelve a intentarlo."
+  },
+  "CardDatabaseOverview.message.storageFullPartly": {
+    "english": "This browser has no storage space left for card data. Some changes may already be saved. Free up some space, then try again.",
+    "text": "A este navegador no le queda espacio de almacenamiento para los datos de cartas. Es posible que algunos cambios ya se hayan guardado. Libera espacio y vuelve a intentarlo."
   },
   "CardImportDialog.tab.import": {
     "english": "Import cards",
@@ -929,12 +937,12 @@
     "text": "Se han restablecido las URL de descarga."
   },
   "CardSourcesSettings.error.load": {
-    "english": "Could not read the download URLs: {error}",
-    "text": "No se pudieron leer las URL de descarga: {error}"
+    "english": "Could not read the download URLs. Reload the page to try again.",
+    "text": "No se pudieron leer las URL de descarga. Recarga la página para volver a intentarlo."
   },
   "CardSourcesSettings.error.save": {
-    "english": "Could not save the download URLs: {error}",
-    "text": "No se pudieron guardar las URL de descarga: {error}"
+    "english": "Could not save the download URLs. Try again.",
+    "text": "No se pudieron guardar las URL de descarga. Vuelve a intentarlo."
   },
   "EditTokens.list": {
     "english": "Custom tokens",
@@ -997,12 +1005,16 @@
     "text": "Selecciona una ficha para editarla."
   },
   "EditTokens.error.load": {
-    "english": "Could not read your tokens: {error}",
-    "text": "No se pudieron leer tus fichas: {error}"
+    "english": "Could not read your tokens. Reload the page to try again.",
+    "text": "No se pudieron leer tus fichas. Recarga la página para volver a intentarlo."
   },
   "EditTokens.error.save": {
-    "english": "Could not save your tokens: {error}",
-    "text": "No se pudieron guardar tus fichas: {error}"
+    "english": "Could not save your tokens. Try again.",
+    "text": "No se pudieron guardar tus fichas. Vuelve a intentarlo."
+  },
+  "EditTokens.error.nameCheck": {
+    "english": "Could not check whether that name is taken. Try again.",
+    "text": "No se pudo comprobar si ese nombre ya está en uso. Vuelve a intentarlo."
   },
   "EditTokens.error.stale": {
     "english": "This token changed or was removed. Nothing was saved. Copy any edits you want to keep, then reopen Custom tokens to load the latest data.",
@@ -1105,12 +1117,12 @@
     "text": "Descartar cambios"
   },
   "ManageSets.error.load": {
-    "english": "Could not read the sets: {error}",
-    "text": "No se pudieron leer las ediciones: {error}"
+    "english": "Could not read the sets. Reload the page to try again.",
+    "text": "No se pudieron leer las ediciones. Recarga la página para volver a intentarlo."
   },
   "ManageSets.error.save": {
-    "english": "Could not save the set preferences: {error}",
-    "text": "No se pudieron guardar las preferencias de ediciones: {error}"
+    "english": "Could not save the set preferences. Try again.",
+    "text": "No se pudieron guardar las preferencias de ediciones. Vuelve a intentarlo."
   },
   "ChatDock.region": {
     "english": "Private chats",
@@ -5371,6 +5383,22 @@
     "english": "Imported deck",
     "text": "Mazo importado"
   },
+  "DeckImport.lookup.failed": {
+    "english": "Some cards couldn't be checked because a request to Scryfall failed. Retry, or import now. The cards are kept either way.",
+    "text": "No se pudieron comprobar algunas cartas porque falló una solicitud a Scryfall. Vuelve a intentarlo o importa ahora. En ambos casos, las cartas se conservan."
+  },
+  "DeckImport.lookup.rateLimited": {
+    "english": "Some cards couldn't be checked because Scryfall is limiting requests. Wait a minute and retry, or import now. The cards are kept either way.",
+    "text": "No se pudieron comprobar algunas cartas porque Scryfall está limitando las solicitudes. Espera un minuto y vuelve a intentarlo, o importa ahora. En ambos casos, las cartas se conservan."
+  },
+  "DeckImport.lookup.printingNotChecked": {
+    "english": "printing not checked",
+    "text": "impresión sin comprobar"
+  },
+  "DeckImport.lookup.printingsNotChecked": {
+    "english": "{count, plural, one {# card: printing not checked} other {# cards: printing not checked}}",
+    "text": "{count, plural, one {# carta: impresión sin comprobar} other {# cartas: impresión sin comprobar}}"
+  },
   "DeckImport.error.readFailed": {
     "english": "Could not read the selected file",
     "text": "No se pudo leer el archivo seleccionado"
@@ -5687,9 +5715,17 @@
     "english": "{count, plural, one {# unrecognised line} other {# unrecognised lines}}",
     "text": "{count, plural, one {# línea no reconocida} other {# líneas no reconocidas}}"
   },
+  "ImportDeckDialog.review.unchecked": {
+    "english": "{count, plural, other {# not checked}}",
+    "text": "{count, plural, one {# sin comprobar} other {# sin comprobar}}"
+  },
   "ImportDeckDialog.review.unknown": {
     "english": "unknown",
     "text": "desconocida"
+  },
+  "ImportDeckDialog.review.notChecked": {
+    "english": "not checked",
+    "text": "sin comprobar"
   },
   "ImportDeckDialog.review.kept": {
     "english": "Kept as in the file: {zones}",
@@ -5794,6 +5830,14 @@
   "PrintingPicker.loadFailed": {
     "english": "Failed to load printings",
     "text": "No se pudieron cargar las impresiones"
+  },
+  "PrintingPicker.incomplete": {
+    "english": "Some printings may be missing because a request to Scryfall failed.",
+    "text": "Es posible que falten algunas impresiones porque falló una solicitud a Scryfall."
+  },
+  "PrintingPicker.incompleteRateLimited": {
+    "english": "Some printings may be missing because Scryfall is limiting requests. Wait a minute, then try again.",
+    "text": "Es posible que falten algunas impresiones porque Scryfall está limitando las solicitudes. Espera un minuto y vuelve a intentarlo."
   },
   "PrintingPicker.rateLimited": {
     "english": "Scryfall is limiting requests. Wait a minute, then try again.",
@@ -5931,6 +5975,10 @@
     "english": "{count, plural, one {# unknown card} other {# unknown cards}}",
     "text": "{count, plural, one {# carta desconocida} other {# cartas desconocidas}}"
   },
+  "DeckMigration.preview.unchecked": {
+    "english": "{count, plural, one {# card not checked} other {# cards not checked}}",
+    "text": "{count, plural, one {# carta sin comprobar} other {# cartas sin comprobar}}"
+  },
   "DeckMigration.preview.onServer": {
     "english": "Name already taken",
     "text": "Nombre ya en uso"
@@ -6067,6 +6115,10 @@
     "english": "Some cards weren't recognised and were imported with a warning. Open these decks to fix them: {names}",
     "text": "Algunas cartas no se reconocieron y se importaron con un aviso. Abre estos mazos para corregirlas: {names}"
   },
+  "DeckMigration.summary.unchecked": {
+    "english": "Some cards couldn't be checked with Scryfall. Webatrice looks them up again when you open these decks: {names}",
+    "text": "No se pudieron comprobar algunas cartas en Scryfall. Webatrice volverá a buscarlas cuando abras estos mazos: {names}"
+  },
   "DeckMigration.summary.renamed": {
     "english": "Decks whose names were already taken were imported with a number after the name.",
     "text": "Los mazos cuyo nombre ya estaba en uso se importaron con un número después del nombre."
@@ -6096,16 +6148,16 @@
     "text": "La importación se detuvo antes de terminar con todos los archivos de ediciones personalizadas."
   },
   "DeckMigration.summary.legFailed.replays": {
-    "english": "Replays couldn't be imported: {detail}",
-    "text": "No se pudieron importar las repeticiones: {detail}"
+    "english": "Replays couldn't be imported.",
+    "text": "No se pudieron importar las repeticiones."
   },
   "DeckMigration.summary.legFailed.customSets": {
-    "english": "Custom sets couldn't be imported: {detail}",
-    "text": "No se pudieron importar las ediciones personalizadas: {detail}"
+    "english": "Custom sets couldn't be imported.",
+    "text": "No se pudieron importar las ediciones personalizadas."
   },
   "DeckMigration.summary.legFailed.decks": {
-    "english": "The deck import stopped with an error: {detail}",
-    "text": "La importación de mazos se detuvo por un error: {detail}"
+    "english": "The deck import stopped because of a problem.",
+    "text": "La importación de mazos se detuvo por un problema."
   },
   "DeckMigration.error.destinationChanged": {
     "english": "Your deck library changed. Check the destination and try again.",

@@ -596,7 +596,9 @@
       "httpError": "{url} answered HTTP {status}; nothing was changed.",
       "tooLarge": "The file at {url} is too large to download. Nothing was changed.",
       "unreadable": "Webatrice couldn't read the file it downloaded from {url}. Nothing was changed.",
-      "failed": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again. Error: {error}"
+      "failed": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again.",
+      "storageFull": "This browser has no storage space left for card data. Free up some space, then try again.",
+      "storageFullPartly": "This browser has no storage space left for card data. Some changes may already be saved. Free up some space, then try again."
     }
   },
   "CardImportDialog": {
@@ -658,8 +660,8 @@
       "reset": "Download URLs have been reset."
     },
     "error": {
-      "load": "Could not read the download URLs: {error}",
-      "save": "Could not save the download URLs: {error}"
+      "load": "Could not read the download URLs. Reload the page to try again.",
+      "save": "Could not save the download URLs. Try again."
     }
   },
   "EditTokens": {
@@ -700,8 +702,9 @@
     },
     "selectHint": "Select a token to edit it.",
     "error": {
-      "load": "Could not read your tokens: {error}",
-      "save": "Could not save your tokens: {error}",
+      "load": "Could not read your tokens. Reload the page to try again.",
+      "save": "Could not save your tokens. Try again.",
+      "nameCheck": "Could not check whether that name is taken. Try again.",
       "stale": "This token changed or was removed. Nothing was saved. Copy any edits you want to keep, then reopen Custom tokens to load the latest data.",
       "propertyText": "Nothing was saved. Changing the color or P/T would erase text in the imported properties. You can still edit the annotation on its own."
     }
@@ -753,8 +756,8 @@
       "discard": "Discard changes"
     },
     "error": {
-      "load": "Could not read the sets: {error}",
-      "save": "Could not save the set preferences: {error}"
+      "load": "Could not read the sets. Reload the page to try again.",
+      "save": "Could not save the set preferences. Try again."
     }
   },
   "ChatDock": {
@@ -2530,6 +2533,12 @@
   },
   "DeckImport": {
     "defaultName": "Imported deck",
+    "lookup": {
+      "failed": "Some cards couldn't be checked because a request to Scryfall failed. Retry, or import now. The cards are kept either way.",
+      "rateLimited": "Some cards couldn't be checked because Scryfall is limiting requests. Wait a minute and retry, or import now. The cards are kept either way.",
+      "printingNotChecked": "printing not checked",
+      "printingsNotChecked": "{count, plural, one {# card: printing not checked} other {# cards: printing not checked}}"
+    },
     "error": {
       "readFailed": "Could not read the selected file",
       "noCards": "No cards recognised. Check the format — one line per card, like `1 Sol Ring`.",
@@ -2663,7 +2672,9 @@
       "matched": "{count, plural, other {# matched}}",
       "missing": "{count, plural, other {# unknown (imported with warning)}}",
       "ignored": "{count, plural, one {# unrecognised line} other {# unrecognised lines}}",
+      "unchecked": "{count, plural, other {# not checked}}",
       "unknown": "unknown",
+      "notChecked": "not checked",
       "kept": "Kept as in the file: {zones}",
       "showIgnored": "Show unrecognised lines",
       "main": "Main",
@@ -2701,6 +2712,8 @@
     "noPrice": "No TCGplayer price",
     "current": "Current",
     "loadFailed": "Failed to load printings",
+    "incomplete": "Some printings may be missing because a request to Scryfall failed.",
+    "incompleteRateLimited": "Some printings may be missing because Scryfall is limiting requests. Wait a minute, then try again.",
     "rateLimited": "Scryfall is limiting requests. Wait a minute, then try again.",
     "pin": "Pin as default printing",
     "unpin": "Unpin default printing",
@@ -2747,6 +2760,7 @@
       "topFolder": "Top level",
       "cards": "{count, plural, one {# card} other {# cards}}",
       "unknown": "{count, plural, one {# unknown card} other {# unknown cards}}",
+      "unchecked": "{count, plural, one {# card not checked} other {# cards not checked}}",
       "onServer": "Name already taken",
       "destination": "Put them in this folder (subfolders are kept)",
       "publicWarning": "Other players can see and download decks you import into these public folders. Choose another destination to keep them private.",
@@ -2791,6 +2805,7 @@
       "disconnected": "The connection dropped, so {count, plural, one {# deck was} other {# decks were}} not imported.",
       "cancelled": "Stopped: {count, plural, one {# deck was} other {# decks were}} not imported.",
       "unknown": "Some cards weren't recognised and were imported with a warning. Open these decks to fix them: {names}",
+      "unchecked": "Some cards couldn't be checked with Scryfall. Webatrice looks them up again when you open these decks: {names}",
       "renamed": "Decks whose names were already taken were imported with a number after the name.",
       "again": "Run the import again to finish. \"Skip it\" leaves out decks whose names are already taken in their folder; \"Keep both\" imports them again with a number after the name.",
       "more": "Import more",
@@ -2799,9 +2814,9 @@
       "stoppedReplays": "Stopped before all replays were imported.",
       "stoppedCustomSets": "Stopped before all custom set files were imported.",
       "legFailed": {
-        "replays": "Replays couldn't be imported: {detail}",
-        "customSets": "Custom sets couldn't be imported: {detail}",
-        "decks": "The deck import stopped with an error: {detail}"
+        "replays": "Replays couldn't be imported.",
+        "customSets": "Custom sets couldn't be imported.",
+        "decks": "The deck import stopped because of a problem."
       }
     },
     "error": {

@@ -8,6 +8,8 @@
     "noPrice": "No TCGplayer price",
     "current": "Current",
     "loadFailed": "Failed to load printings",
+    "incomplete": "Some printings may be missing because a request to Scryfall failed.",
+    "incompleteRateLimited": "Some printings may be missing because Scryfall is limiting requests. Wait a minute, then try again.",
     "rateLimited": "Scryfall is limiting requests. Wait a minute, then try again.",
     "pin": "Pin as default printing",
     "unpin": "Unpin default printing",

@@ -1,7 +1,7 @@
 import type { Mock } from 'vitest';
 
 import { dexieService } from '../../dexie';
-import { fetchAllPrintings, lookupCard, lookupCards, lookupCardsCached } from './lookup';
+import { fetchAllPrintings, lookupCard, lookupCards, lookupCardsCached, lookupLocalCards } from './lookup';
 
 vi.mock('../../dexie', () => ({
   dexieService: {
@@ -239,6 +239,35 @@ describe('lookupCard', () => {
   });
 });
 
+describe('lookupCard failures', () => {
+  it.each([
+    ['offline', () => Promise.reject(new TypeError('offline')), 'failed'],
+    ['a rate limit', () => respond({}, false, 429), 'rateLimited'],
+    ['an empty answer', () => respond({}), 'failed'],
+  ])('tells %s from a card Scryfall does not know', async (_case, answer, failure) => {
+    fetchMock.mockImplementation(answer);
+    expect(await lookupCard('Opt')).toEqual({ found: false, source: 'unknown', name: 'Opt', printings: [], failure });
+  });
+
+  it('returns local data without a failure', async () => {
+    cards.get.mockResolvedValue(XML_SWAN_SONG);
+    fetchMock.mockImplementation(() => Promise.reject(new TypeError('offline')));
+    const result = await lookupCard('Swan Song');
+    expect(result).toMatchObject({ found: true, source: 'dexie' });
+    expect(result).not.toHaveProperty('failure');
+  });
+});
+
+describe('lookupLocalCards', () => {
+  it('reads the card database and an old cache entry without a request', async () => {
+    cards.bulkGet.mockResolvedValue([XML_SWAN_SONG, undefined, undefined]);
+    cache.bulkGet.mockResolvedValue([undefined, { found: true, source: 'scryfall', name: 'Old', printings: [], fetchedAt: 0 }, undefined]);
+    const result = await lookupLocalCards(['Swan Song', 'Old', 'Nope']);
+    expect([...result].map(([name, card]) => [name, card.found])).toEqual([['Swan Song', true], ['Old', true], ['Nope', false]]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe('lookupCards', () => {
   it('dedupes names, batches one collection request preferring set + collector number, and caches hits', async () => {
     fetchMock.mockImplementation((url: string) =>
@@ -290,8 +319,68 @@ describe('lookupCards', () => {
     const result = await lookupCards(names);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect([...result.values()].every((r) => r.source === 'unknown')).toBe(true);
+    expect([...result.values()].every((r) => r.source === 'unknown' && r.failure === 'failed')).toBe(true);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('51 names unresolved'));
+    warn.mockRestore();
+  });
+
+  it('recovers cards by exact name when only the batch endpoint fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    fetchMock.mockImplementation((url: string) =>
+      url.endsWith('/cards/collection') ? respond({}, false, 500)
+        : url.includes('exact=Brainstorm') ? respond({ id: 'bs', name: 'Brainstorm' }) : respond({}, false, 404));
+
+    const result = await lookupCards(['Brainstorm', 'Missing']);
+
+    expect(result.get('Brainstorm')).toMatchObject({ found: true });
+    expect(result.get('Missing')).toEqual({ found: false, notFound: true, source: 'unknown', name: 'Missing', printings: [] });
+    warn.mockRestore();
+  });
+
+  it('stops asking one by one at the first failure, and says why no card was checked', async () => {
+    fetchMock.mockImplementation(() => Promise.reject(new TypeError('offline')));
+    const result = await lookupCards(['A', 'B', 'C']);
+    expect([...result.values()].map((r) => r.failure)).toEqual(['failed', 'failed', 'failed']);
+    expect([...result.values()].some((r) => r.notFound)).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('says when Scryfall limits requests, without asking again by name', async () => {
+    fetchMock.mockImplementation(() => respond({}, false, 429));
+    expect((await lookupCards(['A'])).get('A')).toMatchObject({ found: false, failure: 'rateLimited' });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not call a card missing when the retry by name has no card in it', async () => {
+    fetchMock.mockImplementation((url: string) => respond(url.endsWith('/cards/collection') ? { data: [] } : {}));
+    const result = (await lookupCards(['Opt'])).get('Opt');
+    expect(result).toMatchObject({ found: false, failure: 'failed' });
+    expect(result).not.toHaveProperty('notFound');
+    expect(cache.bulkPut).not.toHaveBeenCalled();
+  });
+
+  it('does not call a printing missing when its request failed', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    fetchMock.mockImplementation(() => respond({}, false, 500));
+    const hint = { name: 'Opt', set: 'XLN', collectorNumber: '65' };
+    expect((await lookupCards([hint])).get('Opt')).toMatchObject({ found: false, failure: 'failed' });
+    fetchMock.mockImplementation(() => respond({ data: [] }));
+    expect((await lookupCards([hint])).get('Opt')).not.toHaveProperty('failure');
+    warn.mockRestore();
+  });
+
+  it.each([
+    ['another printing', { set: 'XLN', collectorNumber: '65' }, 'failed'],
+    ['the same printing', { set: 'THS', collectorNumber: '65' }, undefined],
+    ['no printing', {}, undefined],
+  ])('keeps local data after a failed request for %s, and says whether the printing is unverified', async (_, printing, failure) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    fetchMock.mockImplementation(() => respond({}, false, 500));
+    cards.bulkGet.mockResolvedValue([XML_SWAN_SONG]);
+    const result = (await lookupCards([{ name: 'Swan Song', ...printing }])).get('Swan Song');
+    expect(result).toMatchObject({ found: true, source: 'dexie' });
+    expect(result?.failure).toBeUndefined();
+    expect(result?.printingFailure).toBe(failure);
     warn.mockRestore();
   });
 
@@ -444,6 +533,7 @@ describe('fetchAllPrintings', () => {
         { id: 'new', name: 'Opt', set: 'dmr', collector_number: '1', image_uris: { normal: 'n.jpg' } },
         { id: 'old', name: 'Opt', set: 'inv', collector_number: '64', card_faces: [{ image_uris: { small: 's.jpg' } }] },
       ],
+      has_more: false,
     }));
 
     await expect(fetchAllPrintings('Opt')).resolves.toEqual([
@@ -455,8 +545,9 @@ describe('fetchAllPrintings', () => {
     );
   });
 
-  it('returns an empty list on a failed request', async () => {
-    fetchMock.mockImplementation(() => Promise.reject(new Error('offline')));
+  it('returns an empty list when Scryfall knows no printing, and rejects a failed request', async () => {
     await expect(fetchAllPrintings('Opt')).resolves.toEqual([]);
+    fetchMock.mockImplementation(() => Promise.reject(new Error('offline')));
+    await expect(fetchAllPrintings('Opt')).rejects.toThrow('offline');
   });
 });

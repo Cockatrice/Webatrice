@@ -20,8 +20,8 @@
       "reset": "Download URLs have been reset."
     },
     "error": {
-      "load": "Could not read the download URLs: {error}",
-      "save": "Could not save the download URLs: {error}"
+      "load": "Could not read the download URLs. Reload the page to try again.",
+      "save": "Could not save the download URLs. Try again."
     }
   }
 }

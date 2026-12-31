@@ -1,10 +1,11 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, CircleAlert, FileText, Loader2, Upload, X } from 'lucide-react';
 
 import { DeckLinkHandoff } from '../components/DeckLinkHandoff';
 import { ExportHelp } from '../components/ExportHelp';
 import { FormatPicker } from '../components/FormatPicker';
+import { LOOKUP_FAILURE_KEYS, LookupNotice } from '../components/LookupNotice';
 import { DECK_FILE_ACCEPT } from '../deckFiles';
 import { useDeckImportFlow, type DeckImportFlow, type DeckImportHandler } from '../hooks/useDeckImportFlow';
 import type { DeckUploadDestination } from '../hooks/useDeckList';
@@ -217,6 +218,7 @@ function zoneLabel(zone: string, t: (key: string) => string): string {
 
 function ImportReviewStep({ flow }: { flow: DeckImportFlow }) {
   const { t } = useTranslation();
+  const countsRef = useRef<HTMLDivElement>(null);
   return (
     <div className="mt-4 flex-1 min-h-0 flex flex-col">
       {flow.fileName && (
@@ -225,7 +227,7 @@ function ImportReviewStep({ flow }: { flow: DeckImportFlow }) {
           <span className="truncate">{flow.fileName}</span>
         </div>
       )}
-      <div className="flex items-center gap-3 text-sm flex-wrap">
+      <div ref={countsRef} tabIndex={-1} className="flex items-center gap-3 text-sm flex-wrap focus:outline-hidden">
         <span className="inline-flex items-center gap-1 text-success">
           <CheckCircle2 size={14} /> {t('ImportDeckDialog.review.matched', { count: flow.matchedCount })}
         </span>
@@ -234,12 +236,34 @@ function ImportReviewStep({ flow }: { flow: DeckImportFlow }) {
             <CircleAlert size={14} /> {t('ImportDeckDialog.review.missing', { count: flow.missingCount })}
           </span>
         )}
+        {flow.uncheckedCount > 0 && (
+          <span className="inline-flex items-center gap-1 text-warning">
+            <CircleAlert size={14} /> {t('ImportDeckDialog.review.unchecked', { count: flow.uncheckedCount })}
+          </span>
+        )}
+        {flow.uncheckedPrintingCount > 0 && (
+          <span className="inline-flex items-center gap-1 text-warning">
+            <CircleAlert size={14} /> {t('DeckImport.lookup.printingsNotChecked', { count: flow.uncheckedPrintingCount })}
+          </span>
+        )}
         {flow.ignored.length > 0 && (
           <span className="text-text-muted">
             · {t('ImportDeckDialog.review.ignored', { count: flow.ignored.length })}
           </span>
         )}
       </div>
+      {flow.rechecking ? (
+        <p role="status" className="mt-2 flex items-center gap-2 text-sm text-text-secondary">
+          <Loader2 size={14} className="animate-spin text-accent" aria-hidden /> {t('ImportDeckDialog.resolving')}
+        </p>
+      ) : flow.lookupFailure && (
+        <LookupNotice
+          className="mt-2"
+          message={t(LOOKUP_FAILURE_KEYS[flow.lookupFailure])}
+          focusOnRetry={countsRef}
+          onRetry={() => void flow.recheck()}
+        />
+      )}
       {flow.extraZones.length > 0 && (
         <p className="mt-1 text-xs text-text-muted">
           {t('ImportDeckDialog.review.kept', {
@@ -259,19 +283,19 @@ function ImportReviewStep({ flow }: { flow: DeckImportFlow }) {
               ].join(' ')}
             >
               <span className="text-xs tabular-nums text-text-muted w-8 text-right">{r.entry.quantity}×</span>
-              <span
-                className={[
-                  'flex-1 truncate',
-                  r.lookup.found ? 'text-text-primary' : 'text-warning',
-                ].join(' ')}
-              >
-                {r.entry.name}
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className={['truncate', r.lookup.found ? 'text-text-primary' : 'text-warning'].join(' ')}>{r.entry.name}</span>
+                {r.lookup.printingFailure && (
+                  <span className="text-xs text-warning">{t('DeckImport.lookup.printingNotChecked')}</span>
+                )}
               </span>
               <span className="text-xs uppercase tracking-wider text-text-muted">
                 {r.entry.isCommander ? t('ImportDeckDialog.review.commander') : t(CATEGORY_LABEL_KEYS[r.entry.category])}
               </span>
               {!r.lookup.found && (
-                <span className="text-xs text-warning">{t('ImportDeckDialog.review.unknown')}</span>
+                <span className="text-xs text-warning">
+                  {t(r.lookup.failure ? 'ImportDeckDialog.review.notChecked' : 'ImportDeckDialog.review.unknown')}
+                </span>
               )}
             </li>
           ))}

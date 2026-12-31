@@ -15,6 +15,7 @@ import './CardDatabase.css';
 const ERROR_KEYS = {
   load: 'ManageSets.error.load',
   save: 'ManageSets.error.save',
+  storageFull: 'CardDatabaseOverview.message.storageFull',
 } as const;
 
 const ROW_HEIGHT = 32;
@@ -238,7 +239,7 @@ const ManageSets = ({ onSaved, onCancel }: ManageSetsProps) => {
 
       {manage.error && (
         <div className="cardDatabase-error" role="alert">
-          {t(ERROR_KEYS[manage.error.key], { error: manage.error.detail })}
+          {t(ERROR_KEYS[manage.error.key])}
         </div>
       )}
 

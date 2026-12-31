@@ -71,6 +71,11 @@ describe('searchScryfallPage errors', () => {
     await expect(searchPage('bolt')).rejects.toMatchObject({ failure: { kind: 'failed' } });
   });
 
+  it('rejects an answer without a card list instead of showing no results', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({})));
+    await expect(searchPage('bolt')).rejects.toMatchObject({ failure: { kind: 'failed' } });
+  });
+
   it('rejects a network failure', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     await expect(searchPage('bolt')).rejects.toMatchObject({ failure: { kind: 'failed' } });

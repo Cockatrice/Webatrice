@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type DragEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ClipboardCopy, FileText, Folder, FolderOpen, Loader2, Upload, X } from 'lucide-react';
 
@@ -6,6 +6,7 @@ import { Button, Checkbox, Chip, IconButton, Segmented, TextInput } from '@app/c
 import { useImportSummaryText } from '@app/hooks';
 import { cx } from '@app/utils';
 
+import { LOOKUP_FAILURE_KEYS, LookupNotice } from '../components/LookupNotice';
 import { DeckDialogFrame } from '../dialogs/DeckDialogFrame';
 import { DECK_FILE_ACCEPT } from '../deckFiles';
 import { currentDesktopOs, DESKTOP_DATA_FOLDERS, type DesktopOs } from './desktopPaths';
@@ -308,6 +309,12 @@ function DeckRow({ preview, migration }: { preview: DeckPreview; migration: Deck
               {preview.unknownCount > 0 && (
                 <Chip tone="warning">{t('DeckMigration.preview.unknown', { count: preview.unknownCount })}</Chip>
               )}
+              {preview.uncheckedCount > 0 && (
+                <Chip tone="warning">{t('DeckMigration.preview.unchecked', { count: preview.uncheckedCount })}</Chip>
+              )}
+              {preview.uncheckedPrintingCount > 0 && (
+                <Chip tone="warning">{t('DeckImport.lookup.printingsNotChecked', { count: preview.uncheckedPrintingCount })}</Chip>
+              )}
               {preview.extraZones.map(({ zone, count }) => (
                 <Chip key={zone}>
                   {zone === 'tokens' || zone === 'maybeboard' ? t(ZONE_KEYS[zone], { count }) : `${zone} ${count}`}
@@ -333,6 +340,7 @@ function DeckRow({ preview, migration }: { preview: DeckPreview; migration: Deck
 function PreviewStep({ migration }: { migration: DeckMigration }) {
   const { t } = useTranslation();
   const sources = migration.sources!;
+  const decksRef = useRef<HTMLHeadingElement>(null);
   const groups = useMemo(() => groupByFolder(migration.previews), [migration.previews]);
   const options = (
     <section aria-label={t('DeckMigration.preview.options')} className="flex flex-col gap-3">
@@ -413,7 +421,9 @@ function PreviewStep({ migration }: { migration: DeckMigration }) {
         {migration.previews.length > 0 && (
           <section aria-label={t('DeckMigration.preview.decks')} className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-text-primary">{t('DeckMigration.preview.decks')}</h3>
+              <h3 ref={decksRef} tabIndex={-1} className="text-sm font-semibold text-text-primary focus:outline-hidden">
+                {t('DeckMigration.preview.decks')}
+              </h3>
               <span className="flex gap-2">
                 <Button size="sm" disabled={!migration.canStoreDecks} onClick={() => migration.toggle(readable.map((p) => p.id), true)}>
                   {t('DeckMigration.preview.all')}
@@ -423,6 +433,17 @@ function PreviewStep({ migration }: { migration: DeckMigration }) {
                 </Button>
               </span>
             </div>
+            {migration.rechecking ? (
+              <p role="status" className="flex items-center gap-2 text-xs text-text-secondary">
+                <Loader2 size={14} className="animate-spin text-accent" aria-hidden /> {t('DeckMigration.scan.checkingCards')}
+              </p>
+            ) : migration.lookupFailure && (
+              <LookupNotice
+                message={t(LOOKUP_FAILURE_KEYS[migration.lookupFailure])}
+                focusOnRetry={decksRef}
+                onRetry={() => void migration.recheckCards()}
+              />
+            )}
             {!migration.canStoreDecks && (
               <div className="flex items-center gap-2">
                 <p role="status" className="text-xs text-text-muted">{migration.storageNotice ?? t('DeckMigration.listFailed')}</p>
@@ -495,6 +516,7 @@ function SummaryStep({ migration, onClose }: { migration: DeckMigration; onClose
   const result = migration.result!;
   const decks = result.decks;
   const unknown = decks?.imported.filter((d) => d.unknownCount > 0) ?? [];
+  const unchecked = decks?.imported.filter((d) => d.uncheckedCount + d.uncheckedPrintingCount > 0) ?? [];
   const replays = result.replays ? summaryText(result.replays, 'replays') : null;
   const sets = result.customSets ? summaryText(result.customSets, 'cardFiles') : null;
 
@@ -532,6 +554,11 @@ function SummaryStep({ migration, onClose }: { migration: DeckMigration; onClose
                 {t('DeckMigration.summary.unknown', { names: unknown.map((d) => d.name).join(', ') })}
               </p>
             )}
+            {unchecked.length > 0 && (
+              <p className="text-xs text-text-muted">
+                {t('DeckMigration.summary.unchecked', { names: unchecked.map((d) => d.name).join(', ') })}
+              </p>
+            )}
             {decks.imported.some((d) => d.renamedFrom) && (
               <p className="text-xs text-text-muted">{t('DeckMigration.summary.renamed')}</p>
             )}
@@ -552,8 +579,10 @@ function SummaryStep({ migration, onClose }: { migration: DeckMigration; onClose
         {result.stoppedLegs.map((leg) => leg !== 'decks' && (
           <p key={leg} className="text-xs text-warning">{t(STOPPED_LEG_KEYS[leg])}</p>
         ))}
-        {result.legErrors.map(({ leg, detail }) => (
-          <p key={leg} role="alert" className="text-xs text-danger">{t(LEG_ERROR_KEYS[leg], { detail })}</p>
+        {result.legErrors.map(({ leg, destinationChanged }) => (
+          <p key={leg} role="alert" className="text-xs text-danger">
+            {t(LEG_ERROR_KEYS[leg])}{destinationChanged && ` ${t('DeckMigration.error.destinationChanged')}`}
+          </p>
         ))}
         {decks?.failed.length || decks?.stopped || result.stoppedLegs.length || result.legErrors.length ? (
           <p className="text-xs text-text-muted">{t('DeckMigration.summary.again')}</p>

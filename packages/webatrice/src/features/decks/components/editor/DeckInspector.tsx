@@ -312,7 +312,9 @@ function PrintingsDisclosure({
   onChoose: (printing: PrintingSummary | undefined) => void;
 }) {
   const { t } = useTranslation();
-  const { printings: allPrintings, loading, error, prices } = useCardPrintings(open && !previewOnly ? card.name : undefined);
+  const {
+    printings: allPrintings, loading, error, retry, prices,
+  } = useCardPrintings(open && !previewOnly ? card.name : undefined);
   const bumpSetsInDeck = usePreference('bumpSetsWithCardsInDeckToTop');
   const printings = useMemo(
     () => (bumpSetsInDeck ? bumpPrintingsInDeck(allPrintings, card.name, deckCards) : allPrintings),
@@ -343,6 +345,7 @@ function PrintingsDisclosure({
           printings={printings}
           loading={loading}
           error={error}
+          onRetry={retry}
           prices={prices}
           chosen={card.scryfallId}
           onChoose={(scryfallId) => onChoose(printings.find((p) => p.scryfallId === scryfallId))}

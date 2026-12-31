@@ -12,7 +12,7 @@ vi.mock('../../../hooks/useCardOverride', () => ({ useCardOverride: vi.fn() }));
 it('gives the pin precedence over printings already in the deck', () => {
   vi.mocked(useCardPrintings).mockReturnValue({
     canonicalName: 'Opt', printings: [{ scryfallId: 'deck' }, { scryfallId: 'pin' }],
-    prices: emptyPriceLookup(), loading: false, error: null,
+    prices: emptyPriceLookup(), loading: false, error: null, retry: vi.fn(),
   });
   vi.mocked(useCardOverride).mockReturnValue({ pinnedPrintingId: 'pin', savingPin: false, togglePin: vi.fn() });
   const card: DeckCard = { name: 'opt', quantity: 1, category: 'main', scryfallId: 'deck', lookupSource: 'scryfall' };
@@ -24,7 +24,7 @@ it('gives the pin precedence over printings already in the deck', () => {
 it('reports a failed preference write without selecting a deck printing', async () => {
   vi.mocked(useCardPrintings).mockReturnValue({
     canonicalName: 'Opt', printings: [{ scryfallId: 'pin' }],
-    prices: emptyPriceLookup(), loading: false, error: null,
+    prices: emptyPriceLookup(), loading: false, error: null, retry: vi.fn(),
   });
   vi.mocked(useCardOverride).mockReturnValue({
     pinnedPrintingId: '', savingPin: false, togglePin: vi.fn().mockRejectedValue(new Error('quota')),

@@ -249,7 +249,8 @@ describe('useCardDatabaseOverview', () => {
     [new UpdateFetchError('https://x/tokens.xml', 503), 'httpError', { status: 503, url: 'https://x/tokens.xml' }],
     [new UpdateFetchError('https://x/tokens.xml', undefined, 'tooLarge'), 'tooLarge', { url: 'https://x/tokens.xml' }],
     [new UpdateFetchError('https://x/tokens.xml', undefined, 'unreadable'), 'unreadable', { url: 'https://x/tokens.xml' }],
-    [new Error('disk full'), 'failed', { error: 'disk full' }],
+    [new Error('disk full'), 'failed', undefined],
+    [new DOMException('full', 'QuotaExceededError'), 'storageFull', undefined],
   ])('explains a failed update: %s', async (failure, key, params) => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
@@ -259,7 +260,8 @@ describe('useCardDatabaseOverview', () => {
       await act(() => result.current.updateTokens());
       expect(result.current.message).toEqual({ severity: 'error', key, params });
       expect(log.mock.calls).toEqual(key === 'unreadable'
-        ? [['Could not read a card download', 'https://x/tokens.xml', 'unknown reason']] : []);
+        ? [['Could not read a card download', 'https://x/tokens.xml', 'unknown reason']]
+        : failure instanceof UpdateFetchError ? [] : [['Card database action failed', failure]]);
     } finally {
       log.mockRestore();
     }
@@ -315,6 +317,21 @@ describe('useCardDatabaseOverview', () => {
   });
 
 
+
+  it.each([
+    ['enable-always', 'storageFullPartly'],
+    ['enable', 'storageFull'],
+    ['keep-disabled', 'storageFull'],
+  ] as const)('says what a full browser may have saved of the answer %s, and keeps the question', async (answer, key) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    hoisted.db.resolveUnknownSets.mockRejectedValue(new DOMException('full', 'QuotaExceededError'));
+    const { result } = await renderLoaded();
+    act(() => result.current.showUnknownSets(['NEO']));
+    await act(() => result.current.answerUnknownSets(answer));
+    expect(result.current.message).toEqual({ severity: 'error', key });
+    expect(result.current.unknownSets).toEqual(['NEO']);
+    log.mockRestore();
+  });
 
   it('answers the new-sets question', async () => {
 

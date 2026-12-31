@@ -22,7 +22,8 @@ it('uses one queue for catalogue, collection, metadata, printings, both searches
   const start = Date.now();
   vi.stubGlobal('fetch', vi.fn((url: string) => {
     started.push([url.replace(SCRYFALL_API, ''), Date.now() - start]);
-    return Promise.resolve(new Response(JSON.stringify({ id: 'card', name: 'Named', data: [] })));
+    const card = { id: 'card', name: 'Named' };
+    return Promise.resolve(new Response(JSON.stringify({ ...card, data: [card], has_more: false })));
   }));
   const requests = [
     fetchNamedCard('Named'),
@@ -50,7 +51,7 @@ it('uses one queue for catalogue, collection, metadata, printings, both searches
 
 it.each([
   ['named', () => fetchNamedCard('Limited')],
-  ['collection', () => fetchCollection([{ name: 'Limited collection' }])],
+  ['collection', () => fetchCollection([{ name: 'Limited collection' }]).then((cards) => cards.get('Limited collection'))],
   ['metadata', () => fetchScryfallDetail('limited-detail', '')],
   ['printings', () => fetchPrintings('Limited printings')],
   ['autocomplete', () => searchCards('limited')],
