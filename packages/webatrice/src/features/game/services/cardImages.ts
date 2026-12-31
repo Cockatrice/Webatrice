@@ -19,6 +19,13 @@ export interface GameImageLookup {
 
 const pending = new Map<string, Promise<GameImageLookup>>();
 const successful = new Map<string, GameImageLookup>();
+/** Cards Scryfall gave no answer about. Every board refresh asks for its cards again, and without a pause those requests pile up. */
+const failed = new Map<string, { until: number; pause: number; lookup: GameImageLookup }>();
+// Each failure in a row doubles the pause.
+const FIRST_PAUSE_MS = 2_000;
+const LONGEST_PAUSE_MS = 25_000;
+/** Pending lookups that must ask Scryfall themselves instead of settling for a remembered failure. */
+const retrying = new Set<string>();
 const priming = new Map<string, Promise<void>>();
 const tokenImages = new Map<string, Promise<LookupResult | null>>();
 const printingImages = new Map<string, Promise<LookupResult | undefined>>();
@@ -33,6 +40,8 @@ onCardDataPreferencesRefreshed((next) => {
   if (preferences && preferences !== next) {
     lookupGeneration++;
     successful.clear();
+    failed.clear();
+    retrying.clear();
     pending.clear();
     priming.clear();
   }
@@ -41,6 +50,8 @@ onCardDataPreferencesRefreshed((next) => {
 onSessionEnd(() => {
   pending.clear();
   successful.clear();
+  failed.clear();
+  retrying.clear();
   priming.clear();
   tokenImages.clear();
   printingImages.clear();
@@ -51,10 +62,26 @@ const exactName = (name: string) => name.trim().normalize('NFC').toLowerCase();
 const imageName = (name: string) => cleanScryfallName(name).normalize('NFC').toLowerCase();
 const validWireId = (id?: string) => id && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ? id : undefined;
 
+function recentFailure(key: string): GameImageLookup | undefined {
+  const entry = failed.get(key);
+  return entry && Date.now() < entry.until ? entry.lookup : undefined;
+}
+
+function remember(key: string, lookup: GameImageLookup): void {
+  if (lookup.card.found || lookup.card.notFound) {
+    successful.set(key, lookup);
+    failed.delete(key);
+  } else if (lookup.card.failure && !recentFailure(key)) {
+    const previous = failed.get(key)?.pause;
+    const pause = previous ? Math.min(previous * 2, LONGEST_PAUSE_MS) : FIRST_PAUSE_MS;
+    failed.set(key, { until: Date.now() + pause, pause, lookup });
+  }
+}
+
 export function primeGameCards(names: readonly string[]): Promise<void> {
   const unique = new Map(names.filter((name) => name.trim()).map((name) => [exactName(name), name]));
   const waiting = [...new Set([...unique.keys()].flatMap((key) => priming.get(key) ?? []))];
-  const needed = [...unique].filter(([key]) => !successful.has(key) && !priming.has(key));
+  const needed = [...unique].filter(([key]) => !successful.has(key) && !priming.has(key) && !recentFailure(key));
   if (needed.length === 0) {
     return Promise.all(waiting).then(() => {});
   }
@@ -66,8 +93,8 @@ export function primeGameCards(names: readonly string[]): Promise<void> {
     if (generation === sessionGeneration() && revision === lookupGeneration && index) {
       for (const [key, name] of needed) {
         const card = results.get(name);
-        if (card?.found || card?.notFound) {
-          successful.set(key, gameLookup(name, card, index));
+        if (card) {
+          remember(key, gameLookup(name, card, index));
         }
       }
     }
@@ -113,6 +140,20 @@ function readTokenIndex(): Promise<TokenIndex> {
 
 export function lookupGameCard(name: string): Promise<GameImageLookup> {
   const key = exactName(name);
+  const failure = successful.has(key) ? undefined : recentFailure(key);
+  return failure ? Promise.resolve(failure) : askGameCard(key, name);
+}
+
+/** For a caller with few tries left. It asks Scryfall even during a pause, because board refreshes keep renewing the pause. */
+export function retryGameCard(name: string): Promise<GameImageLookup> {
+  const key = exactName(name);
+  if (!successful.has(key)) {
+    retrying.add(key);
+  }
+  return askGameCard(key, name);
+}
+
+function askGameCard(key: string, name: string): Promise<GameImageLookup> {
   const cached = successful.get(key);
   if (cached) {
     return Promise.resolve(cached);
@@ -126,18 +167,20 @@ export function lookupGameCard(name: string): Promise<GameImageLookup> {
   const request = Promise.all([
     Promise.resolve().then(async () => {
       await priming.get(key);
-      return successful.get(key)?.card ?? lookupCard(name);
+      const known = successful.get(key) ?? (retrying.has(key) ? undefined : recentFailure(key));
+      return known?.card ?? lookupCard(name);
     }),
     readTokenIndex().catch(() => undefined),
   ]).then(([card, index]) => {
     const lookup = gameLookup(name, card, index);
-    if ((card.found || card.notFound) && index && generation === sessionGeneration() && revision === lookupGeneration) {
-      successful.set(key, lookup);
+    if (index && generation === sessionGeneration() && revision === lookupGeneration) {
+      remember(key, lookup);
     }
     return lookup;
   }).finally(() => {
     if (pending.get(key) === request) {
       pending.delete(key);
+      retrying.delete(key);
     }
   });
   pending.set(key, request);
@@ -156,7 +199,7 @@ export async function resolveGameImagePrinting(
   const token = cleanScryfallName(name) !== name.trim() || /\bToken\b/i.test(lookup.card.typeLine ?? '');
   const tokenRecord = lookup.card.layout === 'token' || lookup.card.layout === 'double_faced_token'
     || (lookup.card.layout !== 'front_card' && /\bToken\b/i.test(lookup.card.typeLine ?? ''));
-  if (!wirePrinting && !lookup.token && token && !tokenRecord) {
+  if (!wirePrinting && !lookup.token && token && !tokenRecord && !lookup.card.failure) {
     const key = imageName(name);
     let request = tokenImages.get(key);
     if (!request) {

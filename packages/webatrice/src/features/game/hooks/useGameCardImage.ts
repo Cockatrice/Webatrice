@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 
 import {
-  gameCardImageFallback, gameCardImageUrl, lookupGameCard, resolveGameImagePrinting, type GameImageCard, type GameImageLookup,
+  gameCardImageFallback, gameCardImageUrl, lookupGameCard, resolveGameImagePrinting, retryGameCard,
+  type GameImageCard, type GameImageLookup,
 } from '../services/cardImages';
 
 export function useGameCardImage(target: GameImageCard | null | undefined) {
@@ -19,7 +20,7 @@ export function useGameCardImage(target: GameImageCard | null | undefined) {
     const load = async () => {
       let lookup: GameImageLookup | undefined;
       try {
-        lookup = await lookupGameCard(name);
+        lookup = await (retries > 0 ? retryGameCard(name) : lookupGameCard(name));
         lookup = await resolveGameImagePrinting(lookup, wireId, name);
         if (!cancelled) {
           setResolved({ name, lookup });

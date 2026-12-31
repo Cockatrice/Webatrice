@@ -24,6 +24,11 @@ vi.mock('@app/services', async (importOriginal) => ({
   ...catalog,
 }));
 
+vi.mock('../../../services/cardImages', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../services/cardImages')>();
+  return { ...actual, lookupGameCard: vi.fn(actual.lookupGameCard) };
+});
+
 afterEach(endSession);
 
 const record = (name: string, extra: Partial<LookupResult> = {}): LookupResult => ({
@@ -183,6 +188,32 @@ describe('useSeatCardMetadata', () => {
       await waitFor(() => expect(result.current.tokenMetaByName.get('Unknown token')?.found).toBe(true));
     }
     expect(attempts).toBe(status === 404 ? 1 : 2);
+  });
+
+  it('waits once for a slow answer however often the board refreshes, then asks again if it failed', async () => {
+    const answers: { reject: (reason: Error) => void; resolve: (result: LookupResult) => void }[] = [];
+    catalog.lookupCards.mockRejectedValue(new Error('offline'));
+    catalog.lookupCard.mockImplementation(() => new Promise<LookupResult>((resolve, reject) => answers.push({ resolve, reject })));
+    vi.mocked(lookupGameCard).mockClear();
+    const { result, rerender } = renderHook(({ battlefieldCards }) => useSeatCardMetadata({
+      isSelf: false, deckCards: NO_DECK, battlefieldCards,
+    }), { initialProps: { battlefieldCards: [battlefieldCard(1, 'Bear')] } });
+    for (let i = 0; i < 20; i++) {
+      rerender({ battlefieldCards: [battlefieldCard(1, 'Bear')] });
+    }
+    expect(lookupGameCard).toHaveBeenCalledTimes(1);
+
+    await waitFor(() => expect(answers).toHaveLength(1));
+    vi.mocked(lookupGameCard).mockResolvedValue({ card: BEAR });
+    onTestFinished(() => {
+      vi.mocked(lookupGameCard).mockReset();
+    });
+    answers[0].reject(new Error('offline'));
+    await waitFor(() => {
+      rerender({ battlefieldCards: [battlefieldCard(1, 'Bear')] });
+      expect(result.current.cardMetaByName.get('Bear')?.pt).toBe('2/2');
+    });
+    expect(lookupGameCard).toHaveBeenCalledTimes(2);
   });
 
   it('resolves the face image of a transformed card, and nothing for a single-faced one', async () => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   cardOverride,
   cleanScryfallName,
@@ -137,6 +137,34 @@ export function useSeatCardMetadata({
     Map<string, LookupResult>
   >(() => new Map());
 
+  // The board refreshes far more often than a slow Scryfall answers. A name already asked for isn't
+  // waited for again, so refreshes can't pile up, and its answer counts whichever refresh asked.
+  const waitingFor = useRef(new Set<string>());
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const loadMetadata = useCallback(async (names: readonly string[]) => {
+    names.forEach((name) => waitingFor.current.add(name));
+    try {
+      const results = (await Promise.all(names.map(async (name) => {
+        const { card } = await lookupGameCard(name);
+        return card.found ? [[name, seatCardMetaFromLookup(card, name)] as const] : [];
+      }))).flat();
+      // Nothing new keeps the same map, so refreshes during an outage don't draw the board twice.
+      if (mounted.current && results.length > 0) {
+        setCardMetaByName((prev) => new Map([...prev, ...results]));
+      }
+    } catch {
+      // The next refresh asks again.
+    } finally {
+      names.forEach((name) => waitingFor.current.delete(name));
+    }
+  }, []);
+
   const resolveFaceImageUri = (cardName: string): string | undefined => {
     const faces = cardMetaByName.get(cardName)?.faces;
     return faces?.find((face) => cleanScryfallName(face.name).toLowerCase() === cleanScryfallName(cardName).toLowerCase())?.imageUri;
@@ -164,7 +192,6 @@ export function useSeatCardMetadata({
     if (!isSelf || deckCards.length === 0) {
       return;
     }
-    let cancelled = false;
     // Include sideboard cards in the Scryfall metadata fetch —
     // the sideboard viewer's Group by Type / Sort by CMC / etc.
     // dropdowns need the same enrichment as the main deck view.
@@ -172,33 +199,11 @@ export function useSeatCardMetadata({
     // assumption they wouldn't be inspected in-game.
     const uniqueNames = Array.from(
       new Set(deckCards.map((c) => c.name)),
-    ).filter((name) => !cardMetaByName.has(name));
+    ).filter((name) => !cardMetaByName.has(name) && !waitingFor.current.has(name));
     if (uniqueNames.length === 0) {
       return;
     }
-    void (async () => {
-      const results = await Promise.all(
-        uniqueNames.map(async (name) => {
-          const { card } = await lookupGameCard(name);
-          return card.found ? [name, seatCardMetaFromLookup(card, name)] as const : null;
-        }),
-      );
-      if (cancelled) {
-        return;
-      }
-      setCardMetaByName((prev) => {
-        const next = new Map(prev);
-        for (const entry of results) {
-          if (entry) {
-            next.set(...entry);
-          }
-        }
-        return next;
-      });
-    })().catch(() => {});
-    return () => {
-      cancelled = true;
-    };
+    void loadMetadata(uniqueNames);
     // cardMetaByName intentionally omitted: we don't want an
     // "already-cached names" recomputation to re-enter the effect,
     // just want a re-run when the deck changes.
@@ -222,37 +227,14 @@ export function useSeatCardMetadata({
     if (visible.length === 0) {
       return;
     }
-    let cancelled = false;
     const uniqueNames = Array.from(
       new Set(visible.map((c) => c.name)),
-    ).filter((name) => name && !cardMetaByName.has(name));
+    ).filter((name) => name && !cardMetaByName.has(name) && !waitingFor.current.has(name));
     if (uniqueNames.length === 0) {
       return;
     }
     void primeGameCards(uniqueNames);
-    void (async () => {
-      const results = await Promise.all(
-        uniqueNames.map(async (name) => {
-          const { card } = await lookupGameCard(name);
-          return card.found ? [name, seatCardMetaFromLookup(card, name)] as const : null;
-        }),
-      );
-      if (cancelled) {
-        return;
-      }
-      setCardMetaByName((prev) => {
-        const next = new Map(prev);
-        for (const entry of results) {
-          if (entry) {
-            next.set(...entry);
-          }
-        }
-        return next;
-      });
-    })().catch(() => {});
-    return () => {
-      cancelled = true;
-    };
+    void loadMetadata(uniqueNames);
     // cardMetaByName intentionally omitted for the same reason as
     // the deck-driven effect above.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
