@@ -39,6 +39,8 @@ Importing `renderWithProviders` (including through the `__test-utils__` barrel) 
 
 Vitest runs a spec's `afterEach` before Testing Library's automatic cleanup. Call `cleanup()` before resetting stores with mounted subscribers. Use Testing Library's `waitFor` for async UI assertions and `act` for updates issued directly through callbacks or stores.
 
+In unit specs, [setupTests.ts](../../packages/webatrice/src/setupTests.ts) registers an empty i18n instance. A component rendered without a provider then shows its explicit default values, or translation keys where it has none. Importing anything that registers its own instance, such as `renderWithProviders`, replaces that default for the whole spec file. To check real text, use `renderWithProviders` or wrap the component in `I18nextProvider`. The integration suite has no default instance.
+
 Store slices have co-located `__mocks__/fixtures.ts` files exposing `make*` factories that build protobuf messages via `create(Schema, overrides)`. Reuse them instead of hand-rolling proto objects.
 
 Only the `Game.cardOps.characterization`, `Game.menuMoves`, `Game.pileCardMenu`, and `Game.seatPrompts` specs import `./__test-utils__/mockGameNavigationAndDock` before `Game`. Keep navigation and chat mounted for keyboard and focus tests. Leave this mock out of global setup.

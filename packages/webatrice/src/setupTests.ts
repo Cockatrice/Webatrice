@@ -3,6 +3,12 @@ import type { Setting } from './types/settings';
 import type { SettingDTO } from './services/dexie/DexieDTOs/SettingDTO';
 
 import '@testing-library/jest-dom/vitest';
+import { createInstance } from 'i18next';
+import { initReactI18next } from 'react-i18next';
+
+// A component rendered without its own i18n provider shows translation keys. Specs that load
+// text, such as those using renderWithProviders, register their own instance over this one.
+void createInstance().use(initReactI18next).init({ lng: 'en-US', fallbackLng: 'en-US', resources: {} });
 
 // jsdom doesn't provide ResizeObserver; react-window needs it.
 if (typeof globalThis.ResizeObserver === 'undefined') {
