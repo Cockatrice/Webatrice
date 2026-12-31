@@ -5,7 +5,7 @@ import { server } from '@cockatrice/datatrice';
 import {
   Response_DeckListSchema, ServerInfo_DeckStorage_TreeItemSchema, ServerInfo_User_UserLevelFlag,
 } from '@cockatrice/sockatrice/generated';
-import { importCustomSetFiles, importReplayFiles, lookupCards, parseCod } from '@app/services';
+import { importCustomSetFiles, importReplayFiles, lookupCards, parseCod, type LookupResult } from '@app/services';
 import { useBackendDeckList } from '@app/hooks';
 import { hasUnloadRisk } from '../../../services/unloadGuard';
 
@@ -17,6 +17,7 @@ import { useDeckMigration, type DeckMigration } from './useDeckMigration';
 vi.mock('@app/services', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@app/services')>()),
   lookupCards: vi.fn(),
+  lookupLocalCards: vi.fn(async () => new Map()),
   importReplayFiles: vi.fn(),
   importCustomSetFiles: vi.fn(),
 }));
@@ -78,7 +79,7 @@ async function previewed(state = registered, files = SOURCES) {
 it('scans dropped files into a preview with folders, unknown cards and replays', async () => {
   await previewed();
   expect(migration.previews).toEqual([expect.objectContaining({
-    name: 'burn', folder: ['Burn'], cardCount: 6, unknownCount: 2, onServer: false,
+    name: 'burn', folder: ['Burn'], cardCount: 6, unknownCount: 2, uncheckedCount: 0, uncheckedPrintingCount: 0, onServer: false,
   })]);
   expect(migration.sources?.replays).toHaveLength(1);
   expect(migration.plan.folders).toEqual([
@@ -168,7 +169,7 @@ it.each(['pending', 'failed', 'replaced'])('stops before upload when a refresh i
   await act(() => started);
   expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
   expect(migration.result?.decks?.notStarted).toBe(1);
-  expect(migration.result?.legErrors).toEqual([{ leg: 'decks', detail: 'DeckMigration.error.destinationChanged' }]);
+  expect(migration.result?.legErrors).toEqual([{ leg: 'decks', destinationChanged: true }]);
 });
 
 it('requires opt-in before creating a new descendant in a public folder and honours the confirmed import', async () => {
@@ -212,7 +213,7 @@ it('rechecks the folder before writing if a public lookalike appeared during a l
   await act(() => migration.start());
   expect(migration.result?.replays?.imported).toHaveLength(1);
   expect(migration.result?.decks?.notStarted).toBe(1);
-  expect(migration.result?.legErrors).toEqual([{ leg: 'decks', detail: 'DeckMigration.error.destinationChanged' }]);
+  expect(migration.result?.legErrors).toEqual([{ leg: 'decks', destinationChanged: true }]);
   expect(webClient.request.session.deckNewDir).not.toHaveBeenCalled();
   expect(webClient.request.session.deckUpload).not.toHaveBeenCalled();
 });
@@ -237,7 +238,7 @@ it('does not retry a paced upload into a folder that has since become public', a
   });
   await act(() => started);
   expect(webClient.request.session.deckUpload).toHaveBeenCalledOnce();
-  expect(migration.result?.legErrors).toEqual([{ leg: 'decks', detail: 'DeckMigration.error.destinationChanged' }]);
+  expect(migration.result?.legErrors).toEqual([{ leg: 'decks', destinationChanged: true }]);
 });
 
 it('creates folders, uploads with pacing, retries a flood and summarises every leg', async () => {
@@ -358,12 +359,16 @@ it('stops between legs when cancelled during the replay import, and reports what
 
 it('reaches the summary with the error when a local leg fails', async () => {
   await previewed(connectedState);
-  vi.mocked(importReplayFiles).mockRejectedValue(new Error('disk full'));
+  const failure = new Error('disk full');
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.mocked(importReplayFiles).mockRejectedValue(failure);
   await act(() => migration.start());
 
   expect(migration.stage).toBe('done');
   expect(migration.result?.replays).toBeNull();
-  expect(migration.result?.legErrors).toEqual([{ leg: 'replays', detail: 'disk full' }]);
+  expect(migration.result?.legErrors).toEqual([{ leg: 'replays' }]);
+  expect(log).toHaveBeenCalledWith('Failed to import replays', failure);
+  log.mockRestore();
 });
 
 it('imports replays only, and no decks, for an unregistered user', async () => {
@@ -380,4 +385,119 @@ it('says when nothing importable was found', async () => {
   await act(() => migration.addSources([source('Cockatrice/settings/servers.ini', 'x')]));
   expect(migration.stage).toBe('source');
   expect(migration.error).toBe('DeckMigration.error.nothingFound');
+});
+
+it('tells unchecked cards from unknown ones, and a retry keeps the cards it already found', async () => {
+  vi.mocked(lookupCards).mockResolvedValueOnce(new Map([
+    ['Lightning Bolt', { found: true, source: 'scryfall', name: 'Lightning Bolt', colors: ['R'], printings: [] }],
+    ['Negate', { found: false, source: 'unknown', name: 'Negate', printings: [], failure: 'rateLimited' }],
+  ]));
+  await previewed();
+  expect(migration.previews[0]).toMatchObject({ unknownCount: 0, uncheckedCount: 2 });
+  expect(migration.lookupFailure).toBe('rateLimited');
+
+  vi.mocked(lookupCards).mockResolvedValueOnce(new Map([
+    ['Negate', { found: true, source: 'scryfall', name: 'Negate', colors: ['U'], printings: [] }],
+  ]));
+  await act(() => migration.recheckCards());
+  expect(vi.mocked(lookupCards).mock.lastCall?.[0]).toEqual([{ name: 'Negate' }]);
+  expect(migration.previews[0]).toMatchObject({ unknownCount: 0, uncheckedCount: 0 });
+  expect(migration.lookupFailure).toBeNull();
+});
+
+it('says that no card was checked when the lookup itself breaks', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.mocked(lookupCards).mockRejectedValueOnce(new Error('database closed'));
+  await previewed();
+  expect(migration.previews[0]).toMatchObject({ unknownCount: 0, uncheckedCount: 6 });
+  expect(migration.lookupFailure).toBe('failed');
+  await act(() => migration.recheckCards());
+  expect(migration.previews[0]).toMatchObject({ unknownCount: 2, uncheckedCount: 0 });
+  log.mockRestore();
+});
+
+it('retries only the cards of decks it would upload', async () => {
+  const failed = (name: string): [string, LookupResult] =>
+    [name, { found: false, source: 'unknown', name, printings: [], failure: 'failed' }];
+  vi.mocked(lookupCards).mockResolvedValueOnce(new Map([failed('Lightning Bolt'), failed('Negate'), failed('Opt')]));
+  const { store } = await previewed(registered, [
+    source('burn.txt', '4 Lightning Bolt'), source('counter.txt', '2 Negate'), source('taken.txt', '1 Opt'),
+  ]);
+  act(() => {
+    migration.setDestination('');
+    store.dispatch(server.Actions.backendDecks({ deckList: create(Response_DeckListSchema, {
+      root: { items: [{ id: 7, name: 'taken', file: {} }] },
+    }) }));
+  });
+  act(() => migration.toggle([migration.previews[0].id], false));
+  expect(migration.plan.uploads.map((upload) => upload.name)).toEqual(['counter']);
+  expect(migration.lookupFailure).toBe('failed');
+
+  vi.mocked(lookupCards).mockResolvedValueOnce(new Map([
+    ['Negate', { found: true, source: 'scryfall', name: 'Negate', colors: ['U'], printings: [] }],
+  ]));
+  await act(() => migration.recheckCards());
+  expect(vi.mocked(lookupCards).mock.lastCall?.[0]).toEqual([{ name: 'Negate' }]);
+  expect(migration.lookupFailure).toBeNull();
+  expect(migration.previews.map((preview) => preview.uncheckedCount)).toEqual([4, 0, 1]);
+
+  const calls = vi.mocked(lookupCards).mock.calls.length;
+  await act(() => migration.recheckCards());
+  expect(lookupCards).toHaveBeenCalledTimes(calls);
+  act(() => migration.toggle([migration.previews[0].id], true));
+  expect(migration.lookupFailure).toBe('failed');
+});
+
+it.each(['guest', 'nothing selected'])('reports no failed lookup when no deck would be uploaded: %s', async (reason) => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.mocked(lookupCards).mockRejectedValueOnce(new Error('database closed'));
+  await previewed(reason === 'guest' ? connectedState : registered);
+  if (reason !== 'guest') {
+    act(() => migration.toggle([migration.previews[0].id], false));
+  }
+  expect(migration.previews[0].uncheckedCount).toBe(6);
+  expect(migration.lookupFailure).toBeNull();
+  log.mockRestore();
+});
+
+it('keeps a known card and its unverified printing through a failed retry, uploads both and says so', async () => {
+  const bolt: LookupResult = {
+    found: true, source: 'dexie', name: 'Lightning Bolt', colors: ['R'], printings: [{ set: 'M11', collectorNumber: '149' }],
+  };
+  vi.mocked(lookupCards).mockResolvedValueOnce(new Map([['Lightning Bolt', { ...bolt, printingFailure: 'rateLimited' }]]));
+  const { webClient, store } = await previewed(registered, [source('burn.txt', '4 Lightning Bolt (LEA) 161')]);
+  act(() => migration.setDestination(''));
+  expect(migration.previews[0]).toMatchObject({ unknownCount: 0, uncheckedCount: 0, uncheckedPrintingCount: 4 });
+  expect(migration.lookupFailure).toBe('rateLimited');
+
+  vi.mocked(lookupCards).mockResolvedValueOnce(new Map([
+    ['Lightning Bolt', { found: false, source: 'unknown', name: 'Lightning Bolt', printings: [], failure: 'failed' }],
+  ]));
+  await act(() => migration.recheckCards());
+  expect(vi.mocked(lookupCards).mock.lastCall?.[0]).toEqual([{ name: 'Lightning Bolt', set: 'LEA', collectorNumber: '161' }]);
+  expect(migration.previews[0]).toMatchObject({ uncheckedCount: 0, uncheckedPrintingCount: 4 });
+
+  let started!: Promise<void>;
+  act(() => {
+    started = migration.start();
+  });
+  await waitFor(() => expect(webClient.request.session.deckUpload).toHaveBeenCalledOnce());
+  const [path, , xml, , colors, requestId] = vi.mocked(webClient.request.session.deckUpload).mock.calls[0];
+  expect(parseCod(xml).cards[0]).toMatchObject({ quantity: 4, set: 'LEA', collectorNumber: '161' });
+  expect(colors).toBe('R');
+  act(() => store.dispatch(server.Actions.deckUpload({
+    path, requestId, treeItem: create(ServerInfo_DeckStorage_TreeItemSchema, { id: 42, name: 'burn', file: {} }),
+  })));
+  await act(() => started);
+  expect(migration.result?.decks?.imported[0]).toMatchObject({ uncheckedCount: 0, uncheckedPrintingCount: 4 });
+});
+
+it('clears an unverified printing once a retry confirms it', async () => {
+  const bolt: LookupResult = { found: true, source: 'dexie', name: 'Lightning Bolt', printings: [] };
+  vi.mocked(lookupCards).mockResolvedValueOnce(new Map([['Lightning Bolt', { ...bolt, printingFailure: 'failed' }]]));
+  await previewed(registered, [source('burn.txt', '4 Lightning Bolt (LEA) 161')]);
+  vi.mocked(lookupCards).mockResolvedValueOnce(new Map([['Lightning Bolt', bolt]]));
+  await act(() => migration.recheckCards());
+  expect(migration.previews[0].uncheckedPrintingCount).toBe(0);
+  expect(migration.lookupFailure).toBeNull();
 });

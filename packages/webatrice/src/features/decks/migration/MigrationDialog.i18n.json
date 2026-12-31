@@ -40,6 +40,7 @@
       "topFolder": "Top level",
       "cards": "{count, plural, one {# card} other {# cards}}",
       "unknown": "{count, plural, one {# unknown card} other {# unknown cards}}",
+      "unchecked": "{count, plural, one {# card not checked} other {# cards not checked}}",
       "onServer": "Name already taken",
       "destination": "Put them in this folder (subfolders are kept)",
       "publicWarning": "Other players can see and download decks you import into these public folders. Choose another destination to keep them private.",
@@ -84,6 +85,7 @@
       "disconnected": "The connection dropped, so {count, plural, one {# deck was} other {# decks were}} not imported.",
       "cancelled": "Stopped: {count, plural, one {# deck was} other {# decks were}} not imported.",
       "unknown": "Some cards weren't recognised and were imported with a warning. Open these decks to fix them: {names}",
+      "unchecked": "Some cards couldn't be checked with Scryfall. Webatrice looks them up again when you open these decks: {names}",
       "renamed": "Decks whose names were already taken were imported with a number after the name.",
       "again": "Run the import again to finish. \"Skip it\" leaves out decks whose names are already taken in their folder; \"Keep both\" imports them again with a number after the name.",
       "more": "Import more",
@@ -92,9 +94,9 @@
       "stoppedReplays": "Stopped before all replays were imported.",
       "stoppedCustomSets": "Stopped before all custom set files were imported.",
       "legFailed": {
-        "replays": "Replays couldn't be imported: {detail}",
-        "customSets": "Custom sets couldn't be imported: {detail}",
-        "decks": "The deck import stopped with an error: {detail}"
+        "replays": "Replays couldn't be imported.",
+        "customSets": "Custom sets couldn't be imported.",
+        "decks": "The deck import stopped because of a problem."
       }
     },
     "error": {

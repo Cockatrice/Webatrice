@@ -24,6 +24,8 @@ import './CardDatabase.css';
 const ERROR_KEYS = {
   load: 'EditTokens.error.load',
   save: 'EditTokens.error.save',
+  nameCheck: 'EditTokens.error.nameCheck',
+  storageFull: 'CardDatabaseOverview.message.storageFull',
   stale: 'EditTokens.error.stale',
   propertyText: 'EditTokens.error.propertyText',
 } as const;
@@ -246,7 +248,7 @@ const EditTokens = () => {
 
       {editor.error && (
         <div className="cardDatabase-error" role="alert">
-          {t(ERROR_KEYS[editor.error.key], { error: editor.error.detail })}
+          {t(ERROR_KEYS[editor.error.key])}
         </div>
       )}
     </div>

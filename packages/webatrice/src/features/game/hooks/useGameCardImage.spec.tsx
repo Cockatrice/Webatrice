@@ -1,7 +1,7 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { Images } from '@app/images';
 import { lookupCard, type CardDataPreferences, type Token } from '@app/services';
-import { lookupGameCard, primeGameCards } from '../services/cardImages';
+import { lookupGameCard, primeGameCards, retryGameCard } from '../services/cardImages';
 import { scryfallToLookup } from '../../../services/cards/catalog/scryfallCardMapper';
 import { createAllRelated } from '../components/context-menus/CardContextMenu/relatedCardActions';
 import { endSession } from '../../../services/session';
@@ -181,6 +181,8 @@ it.each(['429', 'network'])('does not freeze seat metadata or persistent not-fou
   expect(database.put).not.toHaveBeenCalled();
   expect(view.result.current.cardMetaByName.has('Beast Token')).toBe(false);
   fetchMock.mockImplementation(fakeCards({ id, name: 'Beast', power: '3', toughness: '3' }));
+  await flush(); // Lets the failure be recorded before its pause starts.
+  await flush(2_000);
   view.rerender({ battlefieldCards: [...cards] });
   await flush(failure === '429' ? 30_000 : 500);
   expect(view.result.current.cardMetaByName.get('Beast Token')).toMatchObject({ pt: '3/3' });
@@ -336,6 +338,7 @@ it('does not retain a failed lookup as a successful session entry', async () => 
   const first = lookupGameCard('Beast Token');
   await flush();
   expect((await first).card.found).toBe(false);
+  await flush(2_000);
   const second = lookupGameCard('Beast Token');
   await flush(500);
   expect((await second).card.found).toBe(true);
@@ -656,4 +659,169 @@ it('uses a mid-session printing pin after preferences refresh without a wire id'
   expect((await lookupGameCard('Opt')).card.pinnedPrintingId).toBe(pinnedId);
   expect(fetchMock.mock.calls.filter(([url]) => url.includes('/cards/named'))).toHaveLength(1);
   next.unmount();
+});
+
+describe('a board refreshed many times', () => {
+  const names = Array.from({ length: 20 }, (_, i) => `Board Card ${i}`);
+  const board = () => names.map((name, i) => ({
+    name, id: String(i), scryfallId: '', slot: { row: 0, col: i }, subSlot: 0, tapped: false,
+  }));
+  const renderBoard = () => renderHook(({ cards }) => useSeatCardMetadata({ isSelf: false, deckCards: [], battlefieldCards: cards }), {
+    initialProps: { cards: board() },
+  });
+  const refresh = async (view: ReturnType<typeof renderBoard>, times: number) => {
+    for (let i = 0; i < times; i++) {
+      view.rerender({ cards: board() });
+      await flush(100);
+    }
+  };
+
+  it('asks for unanswered cards ever less often, then loads them all when Scryfall is back', async () => {
+    let online = false;
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (!online) {
+        throw new TypeError('offline');
+      }
+      expect(url).toMatch(/\/cards\/collection$/);
+      const { identifiers } = JSON.parse(String(init?.body)) as { identifiers: Array<{ name: string }> };
+      return new Response(JSON.stringify({ data: identifiers.map(({ name }) => ({ id, name, type_line: 'Creature' })) }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const view = renderBoard();
+    await flush(1000);
+    // One batch, and one card by name to tell a broken batch from no connection.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // 300 refreshes in 30 seconds, with pauses of 2, 4, 8 and 16 seconds between four more attempts at most.
+    await refresh(view, 300);
+    const calls = fetchMock.mock.calls.length;
+    expect(calls).toBeGreaterThan(2);
+    expect(calls).toBeLessThanOrEqual(10);
+
+    online = true;
+    await flush(25_000);
+    await refresh(view, 1);
+    await flush(1000);
+    expect(fetchMock).toHaveBeenCalledTimes(calls + 1);
+    expect(view.result.current.cardMetaByName.size).toBe(names.length);
+    view.unmount();
+  });
+
+  it('remembers cards Scryfall does not know', async () => {
+    const fetchMock = vi.fn(async (url: string) => url.endsWith('/cards/collection')
+      ? new Response(JSON.stringify({ data: [] })) : new Response('', { status: 404 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const view = renderBoard();
+    await flush(12_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1 + names.length);
+    await flush(30_000);
+    await refresh(view, 50);
+    expect(fetchMock).toHaveBeenCalledTimes(1 + names.length);
+    view.unmount();
+  });
+
+  it('shares one request while Scryfall is slow, and uses its answer even though the board refreshed', async () => {
+    let answer!: (response: Response) => void;
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => {
+      answer = resolve;
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const view = renderBoard();
+    await refresh(view, 50);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    answer(new Response(JSON.stringify({ data: names.map((name) => ({ id, name, type_line: 'Creature' })) })));
+    await flush(500);
+    expect(view.result.current.cardMetaByName.size).toBe(names.length);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
+  it('loads a picture on its last try, even while board refreshes keep renewing the pause', async () => {
+    let online = false;
+    let lastCall = Date.now();
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      lastCall = Date.now();
+      if (!online) {
+        throw new TypeError('offline');
+      }
+      const wanted = init?.body
+        ? (JSON.parse(String(init.body)) as { identifiers: Array<{ name: string }> }).identifiers.map(({ name }) => name) : undefined;
+      return new Response(JSON.stringify(wanted
+        ? { data: wanted.map((name) => ({ id, name, type_line: 'Creature' })) } : { id, name: names[5], type_line: 'Creature' }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const start = Date.now();
+    const view = renderBoard();
+    const pictures = render(<><Card name={names[5]} /><Card name={names[5]} /></>);
+    // Scryfall comes back between the picture's second and last try, just after a board attempt has failed and renewed the pause.
+    while (lastCall - start < 55_000 || Date.now() - lastCall < 600) {
+      await refresh(view, 1);
+    }
+    // At most seven board attempts of two requests each, and one retry for the picture.
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(15);
+    expect(Date.now() - start).toBeLessThan(60_000);
+    expect(view.result.current.cardMetaByName.size).toBe(0);
+
+    online = true;
+    fetchMock.mockClear();
+    await refresh(view, 50);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain(`exact=${encodeURIComponent(names[5])}`);
+    expect([...pictures.container.querySelectorAll('img')].map((image) => image.getAttribute('src'))).toEqual([cdn(), cdn()]);
+
+    // The other cards wait for the pause to end, then load together.
+    await refresh(view, 250);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(view.result.current.cardMetaByName.size).toBe(names.length);
+    pictures.unmount();
+    view.unmount();
+  });
+
+  it('asks again when a picture retries during a board lookup that then fails', async () => {
+    let failBatch!: (reason: Error) => void;
+    const batch = new Promise<Response>((_, reject) => {
+      failBatch = reject;
+    });
+    const named = vi.fn().mockRejectedValueOnce(new TypeError('offline'))
+      .mockImplementation(async () => new Response(JSON.stringify({ id, name: 'Late Card', type_line: 'Creature' })));
+    vi.stubGlobal('fetch', vi.fn((url: string) => url.endsWith('/cards/collection') ? batch : named()));
+    const primed = primeGameCards(['Late Card']);
+    void lookupGameCard('Late Card');
+    await flush(1000);
+    const retry = retryGameCard('Late Card');
+    failBatch(new TypeError('offline'));
+    await flush(2000);
+    await primed;
+    expect((await retry).card.found).toBe(true);
+    expect(named).toHaveBeenCalledTimes(2);
+  });
+
+  it('makes one request for retries of the same card, without shortening the pause', async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError('offline');
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    await lookupGameCard('Paused Card');
+    const retries = [retryGameCard('Paused Card'), retryGameCard('Paused Card')];
+    await flush(1000);
+    await Promise.all(retries);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await lookupGameCard('Paused Card');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('forgets failures when the session ends', async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError('offline');
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    await lookupGameCard('Session Card');
+    await lookupGameCard('Session Card');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    endSession();
+    const again = lookupGameCard('Session Card');
+    await flush(1000);
+    await again;
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

@@ -32,8 +32,12 @@ import { GameReadOnlyProvider } from '../components/ui/GameReadOnlyContext';
 import GameReplay from './GameReplay';
 
 vi.mock('../../../hooks/useSettings');
-vi.mock('../../../services/cards/cardCatalog', async () =>
-  (await import('../__test-utils__/unknownCardCatalog')).unknownCardCatalog());
+// Card data plays no part here, so its lookups stay unanswered instead of updating the board after a test.
+vi.mock('../../../services/cards/catalog/lookup', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  lookupCard: vi.fn(() => new Promise(() => {})),
+  lookupCards: vi.fn(() => new Promise(() => {})),
+}));
 
 function renderReplayRoute(replayKey: string, webClient: WebClient = createMockWebClient(), store = makeStore()) {
   return renderWithProviders(

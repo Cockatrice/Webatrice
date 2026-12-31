@@ -46,8 +46,8 @@
       "discard": "Discard changes"
     },
     "error": {
-      "load": "Could not read the sets: {error}",
-      "save": "Could not save the set preferences: {error}"
+      "load": "Could not read the sets. Reload the page to try again.",
+      "save": "Could not save the set preferences. Try again."
     }
   }
 }

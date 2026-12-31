@@ -16,6 +16,7 @@ import './CardDatabase.css';
 const ERROR_KEYS = {
   load: 'CardSourcesSettings.error.load',
   save: 'CardSourcesSettings.error.save',
+  storageFull: 'CardDatabaseOverview.message.storageFull',
 } as const;
 
 const buildTemplateSchema = (t: TFunction) => z.object({
@@ -129,7 +130,7 @@ const CardSourcesSettings = ({ labelId, describedBy }: CardSourcesSettingsProps)
       {message && <div role="status">{message}</div>}
       {sources.error && (
         <div className="cardDatabase-error" role="alert">
-          {t(ERROR_KEYS[sources.error.key], { error: sources.error.detail })}
+          {t(ERROR_KEYS[sources.error.key])}
         </div>
       )}
     </div>

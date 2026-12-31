@@ -7,14 +7,21 @@ import { useWebClient } from '@cockatrice/datatrice/react';
 import type { ServerInfo_DeckStorage_TreeItem } from '@cockatrice/sockatrice/generated';
 import { ServerInfo_User_UserLevelFlag } from '@cockatrice/sockatrice/generated';
 import { newRequestId, useDeckListRequest, useReduxEffect, useUnloadRisk } from '@app/hooks';
-import { importCustomSetFiles, importReplayFiles, type CardSourceImportSummary, type ImportSummary } from '@app/services';
+import {
+  importCustomSetFiles, importReplayFiles, type CardSourceImportSummary, type ImportSummary, type LookupFailure,
+  type LookupResult,
+} from '@app/services';
 import { useAppSelector, type RootState } from '@app/store';
 
 import {
   buildImportedDeckCod,
+  countResolvedRows,
+  importFailure,
   lookupImportEntries,
   resolvedImportColorIdentity,
   resolveWithLookups,
+  unansweredLookup,
+  type ImportEntry,
   type ImportLookups,
 } from '../deckImport';
 import { extraZoneSummary } from '../deckFiles';
@@ -54,6 +61,10 @@ export interface DeckPreview {
   cardCount: number;
   format: string;
   unknownCount: number;
+  /** Cards Scryfall gave no answer about, so they may well exist. */
+  uncheckedCount: number;
+  /** Known cards whose printing Scryfall gave no answer about. */
+  uncheckedPrintingCount: number;
   extraZones: Array<{ zone: string; count: number }>;
   ignored: string[];
   onServer: boolean;
@@ -63,7 +74,10 @@ export interface DeckPreview {
 export type DeckFailure = 'flood' | 'server' | 'timeout' | 'folder' | 'storageLimit';
 
 export interface DeckMigrationResult {
-  imported: Array<{ id: string; deckId?: number; name: string; path: string; renamedFrom?: string; unknownCount: number }>;
+  imported: Array<{
+    id: string; deckId?: number; name: string; path: string; renamedFrom?: string;
+    unknownCount: number; uncheckedCount: number; uncheckedPrintingCount: number;
+  }>;
   skipped: Array<{ name: string; reason: DeckImportSkipReason | DeckScanProblem }>;
   failed: Array<{ name: string; reason: DeckFailure; code?: number; folder?: string }>;
   notStarted: number;
@@ -75,7 +89,7 @@ export interface MigrationResult {
   replays: ImportSummary | null;
   customSets: CardSourceImportSummary | null;
   stoppedLegs: MigrationLeg[];
-  legErrors: Array<{ leg: MigrationLeg; detail: string }>;
+  legErrors: Array<{ leg: MigrationLeg; destinationChanged?: boolean }>;
 }
 
 interface PendingResponse {
@@ -86,14 +100,18 @@ interface PendingResponse {
 function deckPreview(scanned: ScannedDeck, lookups: ImportLookups | null, onServer: boolean): DeckPreview {
   const deck = scanned.deck;
   const rows = deck && lookups ? resolveWithLookups(deck.cards, lookups) : [];
+  const cardCount = deck?.cards.reduce((sum, c) => sum + c.quantity, 0) ?? 0;
+  const { missing, unchecked, uncheckedPrintings } = countResolvedRows(rows);
   return {
     id: scanned.id,
     name: deck?.name ?? scanned.fileName,
     fileName: scanned.fileName,
     folder: scanned.folder,
-    cardCount: deck?.cards.reduce((sum, c) => sum + c.quantity, 0) ?? 0,
+    cardCount,
     format: deck?.format ?? '',
-    unknownCount: rows.filter((r) => !r.lookup.found).reduce((sum, r) => sum + r.entry.quantity, 0),
+    unknownCount: missing,
+    uncheckedCount: lookups ? unchecked : cardCount,
+    uncheckedPrintingCount: uncheckedPrintings,
     extraZones: extraZoneSummary(deck?.extraZonesXml),
     ignored: scanned.ignored ?? [],
     onServer,
@@ -113,8 +131,20 @@ function processedCount(summary: ImportSummary): number {
   return summary.imported.length + summary.skipped.length + summary.failed.length;
 }
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+function keepAnswers(previous: ImportLookups['byName'], next: ImportLookups['byName']): ImportLookups['byName'] {
+  const answered = (lookup: LookupResult | undefined) => !lookup || lookup.failure ? 0 : lookup.printingFailure ? 1 : 2;
+  return new Map([...previous, ...[...next].filter(([key, lookup]) => answered(lookup) >= answered(previous.get(key)))]);
+}
+
+class DestinationChangedError extends Error {}
+
+async function lookUpCards(entries: readonly ImportEntry[]): Promise<ImportLookups | null> {
+  try {
+    return entries.length ? await lookupImportEntries(entries) : { hinted: new Map(), byName: new Map() };
+  } catch (error) {
+    console.error('Failed to look up the cards of the imported decks', error);
+    return null;
+  }
 }
 
 function yieldToBrowser(): Promise<void> {
@@ -142,6 +172,7 @@ export function useDeckMigration() {
   const [sources, setSources] = useState<ClassifiedSources | null>(null);
   const [scanned, setScanned] = useState<ScannedDeck[]>([]);
   const [lookups, setLookups] = useState<ImportLookups | null>(null);
+  const [rechecking, setRechecking] = useState(false);
   const [scanProgress, setScanProgress] = useState({ done: 0, total: 0, checkingCards: false });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [destination, setDestination] = useState(DEFAULT_DESTINATION);
@@ -204,6 +235,7 @@ export function useDeckMigration() {
 
   const reset = useCallback(() => {
     run.current += 1;
+    setRechecking(false);
     setStage('source');
     setSources(null);
     setScanned([]);
@@ -245,15 +277,7 @@ export function useDeckMigration() {
     }
     setScanned(out);
     setScanProgress({ done: out.length, total: out.length, checkingCards: true });
-    let found: ImportLookups | null = null;
-    const entries = out.flatMap((s) => s.deck?.cards ?? []);
-    if (entries.length) {
-      try {
-        found = await lookupImportEntries(entries);
-      } catch {
-        found = null;
-      }
-    }
+    const found = await lookUpCards(out.flatMap((s) => s.deck?.cards ?? []));
     if (current !== run.current) {
       return;
     }
@@ -271,6 +295,38 @@ export function useDeckMigration() {
     () => planDeckImport(scanned, root, { destination: destination.trim(), choice, selected }),
     [scanned, root, destination, choice, selected],
   );
+
+  // Only the decks this import would upload. The notice offers to import anyway, which is wrong for any other deck.
+  const uncheckedEntries = useMemo((): ImportEntry[] => {
+    const uploading = new Set(plan.uploads.map((upload) => upload.id));
+    return scanned.filter((s) => uploading.has(s.id)).flatMap((s) => s.deck?.cards ?? [])
+      .filter((entry) => !lookups || unansweredLookup(resolveWithLookups([entry], lookups)[0].lookup));
+  }, [scanned, plan, lookups]);
+  const lookupFailure = useMemo((): LookupFailure | null => {
+    if (lookups) {
+      return importFailure(resolveWithLookups(uncheckedEntries, lookups));
+    }
+    return uncheckedEntries.length ? 'failed' : null;
+  }, [uncheckedEntries, lookups]);
+
+  const recheckCards = async () => {
+    if (stage !== 'preview' || rechecking || !lookupFailure) {
+      return;
+    }
+    const current = run.current;
+    setRechecking(true);
+    // With no lookups at all, a partial answer would make every other deck's cards look unknown, so check them all.
+    const found = await lookUpCards(lookups ? uncheckedEntries : scanned.flatMap((s) => s.deck?.cards ?? []));
+    if (current !== run.current) {
+      return;
+    }
+    // A repeat can fail for a name that got an answer before, so keep every earlier answer.
+    setLookups((previous) => previous && found ? {
+      hinted: keepAnswers(previous.hinted, found.hinted),
+      byName: keepAnswers(previous.byName, found.byName),
+    } : found ?? previous);
+    setRechecking(false);
+  };
 
   const publicPaths = useMemo(
     () => [...new Set(plan.uploads.filter((upload) => upload.public).map((upload) => upload.path))],
@@ -328,7 +384,7 @@ export function useDeckMigration() {
       if (!isCurrent() || !root || !latest || server.Selectors.selectSessionEpoch(state) !== session
         || !(level & ServerInfo_User_UserLevelFlag.IsRegistered)
         || !canApplyDeckImportStep(root, latest, step.kind === 'folder' ? step.folder : step.upload)) {
-        throw new Error(t('DeckMigration.error.destinationChanged'));
+        throw new DestinationChangedError();
       }
       if (step.kind === 'folder') {
         setProgress((p) => ({ ...p, current: folderPath(step.folder), creatingFolder: true }));
@@ -368,6 +424,8 @@ export function useDeckMigration() {
           name: step.upload.name,
           path: step.upload.path,
           unknownCount: previewById.get(step.upload.id)?.unknownCount ?? 0,
+          uncheckedCount: previewById.get(step.upload.id)?.uncheckedCount ?? 0,
+          uncheckedPrintingCount: previewById.get(step.upload.id)?.uncheckedPrintingCount ?? 0,
           ...(step.upload.renamedFrom ? { renamedFrom: step.upload.renamedFrom } : {}),
         });
         return 'ok';
@@ -415,6 +473,7 @@ export function useDeckMigration() {
       return;
     }
     const current = ++run.current;
+    setRechecking(false);
     cancelled.current = false;
     setStopping(false);
     setStage('importing');
@@ -441,7 +500,8 @@ export function useDeckMigration() {
         }
         return summary;
       } catch (failure) {
-        outcome.legErrors.push({ leg: name, detail: errorText(failure) });
+        console.error(`Failed to import ${name}`, failure);
+        outcome.legErrors.push({ leg: name });
         return null;
       }
     };
@@ -464,7 +524,11 @@ export function useDeckMigration() {
           await runDecks(current, decks);
         } catch (failure) {
           decks.notStarted = Math.max(0, plan.uploads.length - decks.imported.length - decks.failed.length);
-          outcome.legErrors.push({ leg: 'decks', detail: errorText(failure) });
+          const destinationChanged = failure instanceof DestinationChangedError;
+          if (!destinationChanged) {
+            console.error('Failed to import decks', failure);
+          }
+          outcome.legErrors.push({ leg: 'decks', ...(destinationChanged ? { destinationChanged } : {}) });
         }
       }
     }
@@ -493,6 +557,9 @@ export function useDeckMigration() {
     needsPublicConfirmation,
     sources,
     previews,
+    lookupFailure,
+    rechecking,
+    recheckCards,
     scanProgress,
     selected,
     toggle,

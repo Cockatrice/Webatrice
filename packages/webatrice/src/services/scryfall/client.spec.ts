@@ -4,12 +4,14 @@ import {
   fetchCollection,
   fetchNamedCard,
   fetchPrintings,
+  fetchTokenCard,
   postCollection,
   SCRYFALL_COLLECTION_LIMIT,
   scryfallCardUrl,
   scryfallNamedUrl,
   scryfallSearchUrl,
 } from './client';
+import { ScryfallRateLimitError } from './scheduler';
 
 function respond(body: unknown, ok = true, status = 200) {
   return Promise.resolve({ ok, status, json: () => Promise.resolve(body) } as Response);
@@ -92,6 +94,24 @@ describe('fetchNamedCard', () => {
   });
 });
 
+describe('answers without usable data', () => {
+  it.each([[{}], [null], [{ object: 'error' }], [{ id: 'x' }]])('rejects %j as a named card', async (body) => {
+    fetchMock.mockImplementation(() => respond(body));
+    await expect(fetchNamedCard('Opt')).rejects.toThrow('Scryfall answered without a card');
+  });
+
+  it.each([[{}], [null], [{ data: [] }]])('rejects %j as a token search', async (body) => {
+    fetchMock.mockImplementation(() => respond(body));
+    await expect(fetchTokenCard('Goblin')).rejects.toThrow('Scryfall answered');
+  });
+
+  it('finds no token on a 404 or among other cards', async () => {
+    await expect(fetchTokenCard('Goblin')).resolves.toBeNull();
+    fetchMock.mockImplementation(() => respond({ data: [{ id: 'x', name: 'Goblin', type_line: 'Card' }] }));
+    await expect(fetchTokenCard('Goblin')).resolves.toBeNull();
+  });
+});
+
 describe('fetchCollection', () => {
   it.each([{ scryfallId: 'wanted' }, { set: 'xln', collectorNumber: '65' }, { set: 'xln' }])(
     'does not substitute a different printing for a hinted miss: %j', async (hint) => {
@@ -106,7 +126,7 @@ describe('fetchCollection', () => {
         { id: 'wrong-set', name, set: 'dom' },
         { id: 'wanted', name, set: 'mh2' },
       ] }));
-      expect((await fetchCollection([{ name: requested, set: 'MH2' }])).get(requested)?.id).toBe('wanted');
+      expect((await fetchCollection([{ name: requested, set: 'MH2' }])).get(requested)).toMatchObject({ id: 'wanted' });
     },
   );
 
@@ -131,10 +151,10 @@ describe('fetchCollection', () => {
 
     const result = await fetchCollection([{ name: 'opt', set: 'XLN', collectorNumber: '65' }, { name: 'Fire' }, { name: 'Gone' }]);
 
-    expect([...result.entries()].map(([k, v]) => [k, v.id])).toEqual([['opt', 'a'], ['Fire', 'b']]);
+    expect([...result]).toEqual([['opt', expect.objectContaining({ id: 'a' })], ['Fire', expect.objectContaining({ id: 'b' })]]);
   });
 
-  it('leaves a thrown chunk out without failing the others', async () => {
+  it('reports the names of a thrown chunk without losing the others', async () => {
     fetchMock
       .mockImplementationOnce(() => Promise.reject(new TypeError('offline')))
       .mockImplementationOnce(() => respond({ data: [{ id: 'z', name: 'Card 75' }] }));
@@ -142,13 +162,38 @@ describe('fetchCollection', () => {
 
     const result = await fetchCollection(hints);
 
-    expect([...result.keys()]).toEqual(['Card 75']);
+    expect(result.get('Card 75')).toMatchObject({ id: 'z' });
+    expect(result.size).toBe(76);
+    expect(hints.slice(0, 75).every(({ name }) => result.get(name) instanceof TypeError)).toBe(true);
+  });
+
+  it('keeps an answered chunk when Scryfall limits the next one', async () => {
+    const hints = Array.from({ length: 76 }, (_, i) => ({ name: `Card ${i}` }));
+    fetchMock.mockImplementation((_url: string, init: RequestInit) => JSON.parse(init.body as string).identifiers.length === 75
+      ? respond({ data: [{ id: 'first', name: 'Card 0' }] }) : respond({}, false, 429));
+
+    const result = await fetchCollection(hints);
+
+    expect([...result.keys()]).toEqual(['Card 0', 'Card 75']);
+    expect(result.get('Card 0')).toMatchObject({ id: 'first' });
+    expect(result.get('Card 75')).toBeInstanceOf(ScryfallRateLimitError);
+  });
+
+  it.each([
+    ['a server error', { data: [] }, false, 503],
+    ['an answer without a card list', { object: 'error' }, true, 200],
+    ['a list with an unreadable card', { data: [{}] }, true, 200],
+  ])('does not read %s as a missing card', async (_case, body, ok, status) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    fetchMock.mockImplementation(() => respond(body, ok, status));
+    expect((await fetchCollection([{ name: 'Opt' }])).get('Opt')).toBeInstanceOf(Error);
+    warn.mockRestore();
   });
 });
 
 describe('fetchPrintings', () => {
   it('searches every printing of the exact name, newest first', async () => {
-    fetchMock.mockImplementation(() => respond({ data: [{ id: 'p', name: 'Say "Hi"' }] }));
+    fetchMock.mockImplementation(() => respond({ data: [{ id: 'p', name: 'Say "Hi"' }], has_more: false }));
 
     await expect(fetchPrintings('Say "Hi" Token')).resolves.toEqual([{ id: 'p', name: 'Say "Hi"' }]);
     expect(fetchMock).toHaveBeenCalledWith(
@@ -157,7 +202,59 @@ describe('fetchPrintings', () => {
     );
   });
 
-  it('returns no printings on a failed request', async () => {
+  it('returns no printings only when Scryfall knows none', async () => {
     await expect(fetchPrintings('Opt')).resolves.toEqual([]);
+  });
+
+  it.each([
+    ['offline', () => Promise.reject(new TypeError('offline')), 'offline'],
+    ['a server error', () => respond({}, false, 500), 'Scryfall printings request failed: 500'],
+    ['a rate limit', () => respond({}, false, 429), 'Scryfall request limit exceeded'],
+    ['an answer without a card list', () => respond({}), 'Scryfall answered without a list of cards'],
+    ['an empty list', () => respond({ data: [], has_more: false }), 'Scryfall answered a search with an empty list'],
+  ])('rejects on %s', async (_case, answer, message) => {
+    fetchMock.mockImplementation(answer);
+    await expect(fetchPrintings('Opt')).rejects.toThrow(message);
+  });
+
+  const nextPage = 'https://api.scryfall.com/cards/search?page=2';
+
+  it('follows every page and reports the printings so far', async () => {
+    fetchMock.mockImplementation((url: string) => url === nextPage
+      ? respond({ data: [{ id: 'old', name: 'Forest' }], has_more: false })
+      : respond({ data: [{ id: 'new', name: 'Forest' }], has_more: true, next_page: nextPage }));
+    const onProgress = vi.fn();
+
+    expect((await fetchPrintings('Forest', undefined, onProgress)).map((card) => card.id)).toEqual(['new', 'old']);
+    expect(onProgress.mock.calls).toEqual([[[{ id: 'new', name: 'Forest' }]]]);
+  });
+
+  it.each([
+    ['fails', nextPage, () => respond({}, false, 500)],
+    ['is gone', nextPage, () => respond({}, false, 404)],
+    ['is empty', nextPage, () => respond({ data: [], has_more: false })],
+    ['has no card list', nextPage, () => respond({})],
+    ['has no link', undefined, undefined],
+    ['is on another site', 'https://example.com/cards', undefined],
+  ])('rejects after handing over the first page when the next one %s', async (_case, next, answer) => {
+    fetchMock.mockImplementation((url: string) => url === next && answer
+      ? answer() : respond({ data: [{ id: 'new', name: 'Forest' }], has_more: true, next_page: next }));
+    const onProgress = vi.fn();
+    await expect(fetchPrintings('Forest', undefined, onProgress)).rejects.toThrow();
+    expect(onProgress).toHaveBeenCalledExactlyOnceWith([{ id: 'new', name: 'Forest' }]);
+    expect(fetchMock).toHaveBeenCalledTimes(answer ? 2 : 1);
+  });
+
+  it.each([undefined, null, 'false', 0])('does not call the list complete when has_more is %j', async (hasMore) => {
+    fetchMock.mockImplementation(() => respond({ data: [{ id: 'new', name: 'Forest' }], has_more: hasMore }));
+    const onProgress = vi.fn();
+    await expect(fetchPrintings('Forest', undefined, onProgress)).rejects.toThrow('no usable link');
+    expect(onProgress).toHaveBeenCalledExactlyOnceWith([{ id: 'new', name: 'Forest' }]);
+  });
+
+  it('stops when a page links back to itself', async () => {
+    fetchMock.mockImplementation(() => respond({ data: [{ id: 'x', name: 'Forest' }], has_more: true, next_page: nextPage }));
+    await expect(fetchPrintings('Forest')).rejects.toThrow('no usable link');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -14,7 +14,7 @@ import { toCardDataError, type CardDataError } from './cardDataError';
 import { applyTokenData, createCustomToken, type TokenData } from './customTokens';
 
 export type AddTokenOutcome = 'added' | 'conflict' | 'cancelled' | 'failed';
-type TokenEditError = CardDataError | { key: 'propertyText' | 'stale'; detail?: never };
+type TokenEditError = CardDataError | { key: 'propertyText' | 'stale' | 'nameCheck' };
 
 export interface EditTokens {
   loading: boolean;
@@ -113,7 +113,8 @@ export function useEditTokens(): EditTokens {
         return 'conflict';
       }
     } catch (e) {
-      setError(toCardDataError('load', e));
+      console.error('Could not check a token name', e);
+      setError({ key: 'nameCheck' });
       return 'failed';
     }
     if (!await confirm()) {

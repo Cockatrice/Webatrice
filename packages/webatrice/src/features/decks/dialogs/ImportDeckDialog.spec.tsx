@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import { lookupCards, parseCod } from '@app/services';
+import { lookupCards, parseCod, type LookupResult } from '@app/services';
 
 import { ImportDeckDialog } from './ImportDeckDialog';
 
@@ -51,6 +51,52 @@ describe('ImportDeckDialog', () => {
     expect(screen.getByText('ImportDeckDialog.importing')).toBeInTheDocument();
     const deck = parseCod(onImport.mock.calls[0][0]);
     expect(deck.cards.map((c) => [c.name, c.quantity])).toEqual([['Sol Ring', 1], ['Nope', 2]]);
+  });
+
+  it('marks cards Scryfall gave no answer about, and checks only those again', async () => {
+    const found = (name: string): LookupResult => ({ found: true, source: 'scryfall', name, printings: [] });
+    vi.mocked(lookupCards).mockReset().mockResolvedValueOnce(new Map([
+      ['Sol Ring', found('Sol Ring')],
+      ['Opt', { found: false, source: 'unknown', name: 'Opt', printings: [], failure: 'rateLimited' }],
+    ]));
+    render(<ImportDeckDialog open onClose={() => {}} onImport={() => {}} />);
+    fireEvent.change(screen.getByLabelText('ImportDeckDialog.decklist'), { target: { value: '1 Sol Ring\n1 Opt' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ImportDeckDialog.next' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('DeckImport.lookup.rateLimited');
+    expect(screen.getByText('ImportDeckDialog.review.unchecked')).toBeInTheDocument();
+    expect(screen.getByText('ImportDeckDialog.review.notChecked')).toBeInTheDocument();
+    expect(screen.queryByText('ImportDeckDialog.review.unknown')).toBeNull();
+    expect(screen.queryByText('ImportDeckDialog.review.missing')).toBeNull();
+    expect(screen.getByRole('button', { name: 'ImportDeckDialog.importCards' })).toBeEnabled();
+
+    vi.mocked(lookupCards).mockResolvedValueOnce(new Map([['Opt', found('Opt')]]));
+    fireEvent.click(screen.getByRole('button', { name: 'Decks.retry' }));
+    await waitFor(() => expect(screen.queryByText('ImportDeckDialog.review.notChecked')).toBeNull());
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(vi.mocked(lookupCards).mock.calls[1][0]).toEqual([{ name: 'Opt' }]);
+  });
+
+  it('says when only a printing could not be checked, and a retry clears that', async () => {
+    const bolt: LookupResult = { found: true, source: 'dexie', name: 'Lightning Bolt', printings: [{ set: 'M11' }] };
+    vi.mocked(lookupCards).mockReset().mockResolvedValueOnce(new Map([['Lightning Bolt', { ...bolt, printingFailure: 'failed' }]]));
+    const onImport = vi.fn((_xml: string, _colors: string) => false);
+    render(<ImportDeckDialog open onClose={() => {}} onImport={onImport} />);
+    fireEvent.change(screen.getByLabelText('ImportDeckDialog.decklist'), { target: { value: '4 Lightning Bolt (LEA) 161' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ImportDeckDialog.next' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('DeckImport.lookup.failed');
+    expect(screen.getByText('DeckImport.lookup.printingsNotChecked')).toBeInTheDocument();
+    expect(screen.getByText('DeckImport.lookup.printingNotChecked')).toBeInTheDocument();
+    expect(screen.queryByText('ImportDeckDialog.review.notChecked')).toBeNull();
+    expect(screen.queryByText('ImportDeckDialog.review.unchecked')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'ImportDeckDialog.importCards' }));
+    expect(parseCod(onImport.mock.calls[0][0]).cards[0]).toMatchObject({ set: 'LEA', collectorNumber: '161' });
+
+    vi.mocked(lookupCards).mockResolvedValueOnce(new Map([['Lightning Bolt', bolt]]));
+    fireEvent.click(screen.getByRole('button', { name: 'Decks.retry' }));
+    await waitFor(() => expect(screen.queryByText('DeckImport.lookup.printingNotChecked')).toBeNull());
+    expect(screen.queryByText('DeckImport.lookup.failed')).toBeNull();
   });
 
   it('blocks submission during review and keeps the pasted list available to copy', async () => {

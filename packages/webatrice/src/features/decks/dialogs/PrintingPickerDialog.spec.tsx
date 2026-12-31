@@ -17,7 +17,7 @@ const a25 = { set: 'a25', collectorNumber: '141', scryfallId: 'a25-id' };
 
 function printings(overrides: Partial<ReturnType<typeof useCardPrintings>>) {
   vi.mocked(useCardPrintings).mockReturnValue({
-    printings: [], loading: false, error: null, prices: emptyPriceLookup(), ...overrides,
+    printings: [], loading: false, error: null, retry: vi.fn(), prices: emptyPriceLookup(), ...overrides,
   });
 }
 
@@ -67,6 +67,26 @@ describe('PrintingPickerDialog', () => {
     rerender(<PrintingPickerDialog request={{ index: 0, card: bolt }} onClose={vi.fn()} onPick={vi.fn()} />);
     expect(screen.getByText('PrintingPicker.empty')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps partial printings usable next to the warning, and retries without losing focus', () => {
+    const retry = vi.fn();
+    const onPick = vi.fn();
+    printings({ printings: [m11], error: 'Some may be missing', retry });
+    const view = <PrintingPickerDialog request={{ index: 0, card: bolt }} onClose={vi.fn()} onPick={onPick} />;
+    const { rerender } = render(view);
+    expect(screen.getByRole('alert')).toHaveTextContent('Some may be missing');
+    fireEvent.click(screen.getByTitle('M11 · Lightning Bolt'));
+    expect(onPick).toHaveBeenCalledWith(m11);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Decks.retry' }));
+    expect(retry).toHaveBeenCalledOnce();
+    expect(screen.getByRole('heading', { name: 'PrintingPicker.title' })).toHaveFocus();
+
+    printings({ printings: [m11], loading: true });
+    rerender(<PrintingPickerDialog request={{ index: 0, card: bolt }} onClose={vi.fn()} onPick={onPick} />);
+    expect(screen.getByRole('status')).toHaveTextContent('PrintingPicker.loading');
+    expect(screen.getByTitle('M11 · Lightning Bolt')).toBeInTheDocument();
   });
 
   it('closes on Escape', () => {

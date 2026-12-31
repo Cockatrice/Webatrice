@@ -60,6 +60,9 @@ async function holdWrites(page: Page, table: string) {
   return () => page.evaluate(() => (window as unknown as { releaseWrites: () => void }).releaseWrites());
 }
 
+/** What the player reads after `failNextTokenWrite`, which makes the browser report full storage. */
+const STORAGE_FULL = 'This browser has no storage space left for card data. Free up some space, then try again.';
+
 async function failNextTokenWrite(page: Page) {
   await page.evaluate(() => {
     const { put } = IDBObjectStore.prototype;
@@ -116,7 +119,7 @@ test('TK.xml waits for a token save and exports only saved edits', async ({ page
 
   await failNextTokenWrite(page);
   await save.click();
-  await expect(dialog.getByRole('alert')).toContainText('Could not save your tokens');
+  await expect(dialog.getByRole('alert')).toContainText(STORAGE_FULL);
   await checkExport('4/4');
   await expect(pt).toHaveValue('5/5');
   await save.click();
@@ -233,7 +236,7 @@ test('unsaved token edits are only lost after a question', async ({ page }) => {
     await expect(dialog.getByRole('button', { name: 'Save token' })).toBeEnabled(); // The save before this one is done.
     await failNextTokenWrite(page);
     await annotation.press('Enter');
-    await expect(dialog.getByRole('alert')).toContainText('Could not save your tokens');
+    await expect(dialog.getByRole('alert')).toContainText(STORAGE_FULL);
     await expect(annotation).toHaveValue('C');
     await expect(annotation).toBeFocused();
     await tab('Loaded data').click();

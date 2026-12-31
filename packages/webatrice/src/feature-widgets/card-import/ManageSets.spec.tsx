@@ -164,8 +164,8 @@ describe('ManageSets', () => {
     expect(hook.select).not.toHaveBeenCalled();
   });
 
-  it('shows a failed save as a translated message with the error as detail', () => {
-    hoisted.useManageSets.mockReturnValue(makeHook({ error: { key: 'save', detail: 'QuotaExceededError' } }));
+  it('shows a failed save as a translated message', () => {
+    hoisted.useManageSets.mockReturnValue(makeHook({ error: { key: 'save' } }));
     renderWithProviders(<ManageSets />);
     expect(screen.getByRole('alert')).toHaveTextContent('ManageSets.error.save');
   });

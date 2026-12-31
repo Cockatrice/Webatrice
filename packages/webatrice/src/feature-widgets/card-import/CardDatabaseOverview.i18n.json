@@ -46,7 +46,8 @@
       "yes": "Yes",
       "yesAlways": "Yes, always enable",
       "no": "No",
-      "view": "View sets"
+      "view": "View sets",
+      "failed": "Webatrice couldn't confirm that your answer was saved. Try again."
     },
     "message": {
       "reloaded": "Card database reloaded: {cards} cards, {sets} sets, {tokens} tokens.",
@@ -60,7 +61,9 @@
       "httpError": "{url} answered HTTP {status}; nothing was changed.",
       "tooLarge": "The file at {url} is too large to download. Nothing was changed.",
       "unreadable": "Webatrice couldn't read the file it downloaded from {url}. Nothing was changed.",
-      "failed": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again. Error: {error}"
+      "failed": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again.",
+      "storageFull": "This browser has no storage space left for card data. Free up some space, then try again.",
+      "storageFullPartly": "This browser has no storage space left for card data. Some changes may already be saved. Free up some space, then try again."
     }
   }
 }

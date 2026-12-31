@@ -2,11 +2,14 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useUnloadRisk } from '@app/hooks';
+import type { LookupFailure } from '@app/services';
 import type { ParsedDeck } from '@app/types';
 
 import {
   buildImportedDeckCod,
   countResolvedRows,
+  importFailure,
+  recheckImportRows,
   resolveImportEntries,
   resolvedImportColorIdentity,
   summarizeImportRows,
@@ -33,6 +36,13 @@ export interface DeckImportFlow {
   ignored: string[];
   matchedCount: number;
   missingCount: number;
+  uncheckedCount: number;
+  /** Matched cards whose chosen printing couldn't be checked. */
+  uncheckedPrintingCount: number;
+  /** Why some cards or printings couldn't be checked, or null when all of them got an answer. */
+  lookupFailure: LookupFailure | null;
+  rechecking: boolean;
+  recheck: () => Promise<void>;
   totalCount: number;
   extraZones: Array<{ zone: string; count: number }>;
   fileName: string | null;
@@ -54,6 +64,7 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
   const [resolved, setResolved] = useState<ResolvedImportRow[]>([]);
   const [ignored, setIgnored] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [rechecking, setRechecking] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const generation = useRef(0);
@@ -82,6 +93,7 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
     setResolved([]);
     setIgnored([]);
     setError(null);
+    setRechecking(false);
     setFileName(null);
     resetFileInput();
   }, [open, initialText]);
@@ -115,6 +127,28 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
       setPhase('input');
       console.error('Failed to look up the imported cards', e);
       setError(t('DeckImport.error.resolveFailed'));
+    }
+  };
+
+  const recheck = async () => {
+    if (phase !== 'review' || rechecking) {
+      return;
+    }
+    const run = ++generation.current;
+    setRechecking(true);
+    try {
+      const rows = await recheckImportRows(resolved);
+      if (run === generation.current) {
+        reviewedXml.current = null;
+        setResolved(rows);
+      }
+    } catch (e) {
+      // The rows still say which cards weren't checked.
+      console.error('Failed to look up the imported cards again', e);
+    } finally {
+      if (run === generation.current) {
+        setRechecking(false);
+      }
     }
   };
 
@@ -165,6 +199,7 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
 
   const backToInput = () => {
     generation.current += 1;
+    setRechecking(false);
     setError(null);
     setPhase('input');
     setFileName(null);
@@ -182,6 +217,8 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
       return;
     }
     reviewedXml.current = xml;
+    generation.current += 1;
+    setRechecking(false);
     setError(null);
     setPhase('importing');
     sending.current = true;
@@ -199,7 +236,7 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
     }
   };
 
-  const { matched, missing } = countResolvedRows(resolved);
+  const { matched, missing, unchecked, uncheckedPrintings } = countResolvedRows(resolved);
 
   return {
     phase,
@@ -214,6 +251,11 @@ export function useDeckImportFlow(open: boolean, onImport: DeckImportHandler, in
     ignored,
     matchedCount: matched,
     missingCount: missing,
+    uncheckedCount: unchecked,
+    uncheckedPrintingCount: uncheckedPrintings,
+    lookupFailure: importFailure(resolved),
+    rechecking,
+    recheck,
     totalCount: summarizeImportRows(resolved).total,
     extraZones: extraZoneSummary(deck?.extraZonesXml),
     fileName,

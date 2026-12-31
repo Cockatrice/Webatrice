@@ -1,3 +1,6 @@
+/** Why Scryfall gave no answer about a card. */
+export type LookupFailure = 'rateLimited' | 'failed';
+
 /** Unified result shape returned by all `lookup*` functions. Callers
  *  can render straight from this without switching on the source. */
 export interface LookupResult {
@@ -5,6 +8,10 @@ export interface LookupResult {
   fetchedAt?: number;
   found: boolean;
   notFound?: boolean;
+  /** Set on a card that wasn't found when Scryfall gave no answer, so nobody knows whether it exists. */
+  failure?: LookupFailure;
+  /** Set on a card found locally without the requested printing, when Scryfall gave no answer about that printing. */
+  printingFailure?: LookupFailure;
   source: 'dexie' | 'scryfall' | 'dexie+scryfall' | 'unknown';
   name: string;
   typeLine?: string;

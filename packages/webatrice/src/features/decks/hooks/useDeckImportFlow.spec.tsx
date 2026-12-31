@@ -154,3 +154,25 @@ it('explains a failed card lookup in the chosen language, logs its details and k
   expect(log).toHaveBeenCalledWith(expect.any(String), failure);
   log.mockRestore();
 });
+
+it('imports what it has during a repeat lookup, and ignores the late answer', async () => {
+  vi.mocked(lookupCards).mockResolvedValueOnce(new Map([
+    ['Lightning Bolt', { found: false, source: 'unknown', name: 'Lightning Bolt', printings: [], failure: 'failed' }],
+  ]));
+  const webClient = createMockWebClient();
+  renderWithProviders(<Probe />, { preloadedState: connectedState, webClient });
+  act(() => flow.setText('4 Lightning Bolt'));
+  await act(() => flow.resolve());
+  expect(flow).toMatchObject({ uncheckedCount: 4, missingCount: 0, lookupFailure: 'failed' });
+
+  let answer!: (found: Awaited<ReturnType<typeof lookupCards>>) => void;
+  vi.mocked(lookupCards).mockReturnValueOnce(new Promise((resolve) => {
+    answer = resolve;
+  }));
+  act(() => void flow.recheck());
+  expect(flow.rechecking).toBe(true);
+  act(() => flow.confirm());
+  expect(webClient.request.session.deckUpload).toHaveBeenCalledOnce();
+  await act(async () => answer(new Map()));
+  expect(flow).toMatchObject({ phase: 'importing', rechecking: false, uncheckedCount: 4 });
+});

@@ -504,9 +504,10 @@ export default function CardSearchDock({
           {dock.printingName && (
             <PrintingStrip
               cardName={dock.printingName}
-              printings={dock.printings}
+              printings={dock.printingName === selectedName ? dock.printings : []}
               loading={dock.printingsLoading || dock.printingName !== selectedName}
-              error={dock.printingsError}
+              error={dock.printingName === selectedName ? dock.printingsError : null}
+              onRetry={dock.retryPrintings}
               prices={dock.printingPrices}
               chosen={dock.chosenPrinting}
               onChoose={dock.choosePrinting}

@@ -1,6 +1,6 @@
 import { cardOverride, currentCardDataPreferences, type CardDataPreferences } from '../../cardDatabase';
 import { fetchCollection, fetchNamedCard, fetchPrintings, SCRYFALL_NAMED_RETRY_CAP } from '../../scryfall/client';
-import { throwIfAborted } from '../../scryfall/scheduler';
+import { isCancellation, ScryfallRateLimitError, throwIfAborted } from '../../scryfall/scheduler';
 import { bulkGetFromDexie, dexieToLookup, getFromDexie } from './dexieCardMapper';
 import {
   bulkGetFromScryfallCache,
@@ -10,18 +10,27 @@ import {
   matchesHint,
   putScryfallCache,
 } from './scryfallCache';
+import type { ScryfallCard } from '../../scryfall/types';
 import { scryfallToLookup } from './scryfallCardMapper';
-import type { LookupHint, LookupInput, LookupResult, PrintingSummary, RelatedCardRef } from './types';
+import type { LookupFailure, LookupHint, LookupInput, LookupResult, PrintingSummary, RelatedCardRef } from './types';
 
-async function fetchForLookup<T>(request: Promise<T>): Promise<T | undefined> {
+export function scryfallFailure(error: unknown): LookupFailure {
+  return error instanceof ScryfallRateLimitError ? 'rateLimited' : 'failed';
+}
+
+async function fetchForLookup<T>(request: Promise<T>): Promise<{ value?: T; failure?: LookupFailure }> {
   try {
-    return await request;
+    return { value: await request };
   } catch (error) {
-    if ((error as { name?: string })?.name === 'AbortError') {
+    if (isCancellation(error)) {
       throw error;
     }
-    return undefined;
+    return { failure: scryfallFailure(error) };
   }
+}
+
+function withFailure(result: LookupResult, failure: LookupFailure | undefined): LookupResult {
+  return failure && !result.found ? { ...result, failure } : result;
 }
 
 /**
@@ -44,8 +53,11 @@ export async function lookupCard(name: string, signal?: AbortSignal): Promise<Lo
 
   let scryfallLookup = scryfallCached;
   let notFound = false;
+  let failure: LookupFailure | undefined;
   if (!scryfallLookup || !isScryfallCacheFresh(scryfallLookup)) {
-    const fetched = await fetchForLookup(fetchNamedCard(name, signal));
+    const answer = await fetchForLookup(fetchNamedCard(name, signal));
+    const fetched = answer.value;
+    failure = answer.failure;
     notFound = fetched === null;
     if (fetched) {
       scryfallLookup = { ...scryfallToLookup(fetched), fetchedAt: Date.now() };
@@ -58,7 +70,7 @@ export async function lookupCard(name: string, signal?: AbortSignal): Promise<Lo
     }
   }
 
-  const result = mergeLookup(name, xmlLookup, scryfallLookup);
+  const result = withFailure(mergeLookup(name, xmlLookup, scryfallLookup), failure);
   if (notFound && !result.found) {
     result.notFound = true;
   }
@@ -79,6 +91,20 @@ export async function lookupCard(name: string, signal?: AbortSignal): Promise<Lo
  */
 const sessionCache = new Map<string, LookupResult>();
 const hydrationOnlyResults = new WeakSet<LookupResult>();
+/** When Scryfall last failed to add to a local card. Without this the session would never ask again. */
+const failedRefreshes = new WeakMap<LookupResult, number>();
+const FAILED_REFRESH_RETRY_MS = 60_000;
+
+function canReuse(cached: LookupResult): boolean {
+  if (hydrationOnlyResults.has(cached)) {
+    return false;
+  }
+  if (cached.source === 'dexie' && cached.fetchedAt === undefined) {
+    const failedAt = failedRefreshes.get(cached);
+    return failedAt === undefined || Date.now() - failedAt < FAILED_REFRESH_RETRY_MS;
+  }
+  return isScryfallCacheFresh(cached);
+}
 
 let sessionCachePreferences: CardDataPreferences | undefined;
 
@@ -105,9 +131,7 @@ export async function lookupCardsCached(
   throwIfAborted(signal);
   for (const name of names) {
     const cached = sessionCache.get(name);
-    const fresh = cached && !hydrationOnlyResults.has(cached)
-      && ((cached.source === 'dexie' && cached.fetchedAt === undefined) || isScryfallCacheFresh(cached));
-    if (cached && (allowStale || fresh)) {
+    if (cached && (allowStale || canReuse(cached))) {
       out.set(name, cached);
     } else {
       missing.push(name);
@@ -116,12 +140,15 @@ export async function lookupCardsCached(
   if (missing.length === 0) {
     return out;
   }
-  const fresh = await lookupCards(missing, signal);
+  const { lookups: fresh, failures } = await lookupBatch(missing, signal);
   const canRemember = preferences === await readCardDataPreferences();
   for (const [name, result] of fresh) {
     out.set(name, result);
     if (canRemember && result.source !== 'unknown') {
       sessionCache.set(name, result);
+      if (failures.has(name)) {
+        failedRefreshes.set(result, Date.now());
+      }
     }
   }
   return out;
@@ -143,8 +170,16 @@ export async function lookupCards(
   input: LookupInput[],
   signal?: AbortSignal,
 ): Promise<Map<string, LookupResult>> {
-  throwIfAborted(signal);
-  const out = new Map<string, LookupResult>();
+  return (await lookupBatch(input, signal)).lookups;
+}
+
+interface LookupBatch {
+  lookups: Map<string, LookupResult>;
+  /** Names whose Scryfall request failed, including those with usable local data. */
+  failures: Map<string, LookupFailure>;
+}
+
+function uniqueByName(input: readonly LookupInput[]): LookupHint[] {
   // Normalize to `LookupHint`, deduped by name (first hint wins if a
   // caller passes the same name twice with conflicting printing
   // hints — arbitrary but stable). Returned Map is keyed by name so
@@ -157,11 +192,17 @@ export async function lookupCards(
       uniqueHints.set(hint.name, hint);
     }
   }
-  if (uniqueHints.size === 0) {
-    return out;
+  return Array.from(uniqueHints.values());
+}
+
+async function lookupBatch(input: LookupInput[], signal?: AbortSignal): Promise<LookupBatch> {
+  throwIfAborted(signal);
+  const out = new Map<string, LookupResult>();
+  const hints = uniqueByName(input);
+  if (hints.length === 0) {
+    return { lookups: out, failures: new Map() };
   }
 
-  const hints = Array.from(uniqueHints.values());
   const local = await readLocalLookups(hints, signal);
 
   // Names we still need to fetch from Scryfall. Any name without a
@@ -169,15 +210,42 @@ export async function lookupCards(
   // because we want Scryfall's `all_parts` list for the related-
   // tokens menu.
   const needScryfall = hints.filter((hint) => local.get(printingKey(hint))!.needsRefresh);
-  const fetched = await fetchLookupBatch(needScryfall, signal);
+  const { lookups: fetched, failures } = await fetchLookupBatch(needScryfall, signal);
   for (const hint of hints) {
     const entry = local.get(printingKey(hint))!;
     const refreshed = fetched.get(hint.name);
     out.set(hint.name, refreshed?.notFound && entry.lookup.found ? entry.lookup
-      : refreshed ? applyPin(mergeHintedPrintingLookup(hint, entry.xml, refreshed), entry.pin) : entry.matchedLookup);
+      : refreshed ? applyPin(mergeHintedPrintingLookup(hint, entry.xml, refreshed), entry.pin)
+        : withFailure(entry.matchedLookup, failures.get(hint.name)));
   }
 
-  return completePins(out, signal);
+  const lookups = await completePins(out, signal);
+  for (const hint of hints) {
+    const failure = failures.get(hint.name);
+    const lookup = lookups.get(hint.name)!;
+    if (failure && lookup.found && !hasPrinting(lookup.printings, hint)) {
+      lookups.set(hint.name, { ...lookup, printingFailure: failure });
+    }
+  }
+  return { lookups, failures };
+}
+
+/** Whether these printings include the one asked for. A hint that names no printing is always met. */
+export function hasPrinting(printings: PrintingSummary[], hint: LookupHint): boolean {
+  if (matchesHint(printings, hint)) {
+    return true;
+  }
+  // Card database files can leave out Scryfall ids. The set and number still name one printing.
+  const { set, collectorNumber } = hint;
+  return Boolean(set && collectorNumber)
+    && matchesHint(printings.filter((printing) => !printing.scryfallId), { set, collectorNumber });
+}
+
+/** What the card database and the cache know, however old, without asking Scryfall. For use after it has failed. */
+export async function lookupLocalCards(input: LookupInput[], signal?: AbortSignal): Promise<Map<string, LookupResult>> {
+  const hints = uniqueByName(input);
+  const local = await readLocalLookups(hints, signal);
+  return new Map(hints.map((hint) => [hint.name, local.get(printingKey(hint))!.lookup]));
 }
 
 export function printingKey(hint: LookupHint): string {
@@ -209,27 +277,24 @@ export function printingRounds(hints: readonly LookupHint[]): LookupHint[][] {
  * printings that were in the user's imported Cockatrice XML, which
  * for many cards is a single entry. Scryfall has the full history.
  *
- * Empty array on network error / 404 (Scryfall returns 404 for "no
- * matches") so the caller can degrade to `lookupCard(name).printings`
- * without a try/catch.
+ * Empty when Scryfall has none (it answers 404). Rejects when a request
+ * fails, after `onProgress` has had the printings from earlier pages.
  */
-export async function fetchAllPrintings(name: string, signal?: AbortSignal): Promise<PrintingSummary[]> {
-  const cards = await fetchPrintings(name, signal);
-  try {
-    return cards.map((c) => ({
-      name: c.name,
-      set: c.set,
-      collectorNumber: c.collector_number,
-      scryfallId: c.id,
-      imageUri:
-        c.image_uris?.normal ??
-        c.image_uris?.small ??
-        c.card_faces?.[0]?.image_uris?.normal ??
-        c.card_faces?.[0]?.image_uris?.small,
-    }));
-  } catch {
-    return [];
-  }
+export async function fetchAllPrintings(
+  name: string, signal?: AbortSignal, onProgress?: (printings: PrintingSummary[]) => void,
+): Promise<PrintingSummary[]> {
+  const summarize = (cards: ScryfallCard[]) => cards.map((c) => ({
+    name: c.name,
+    set: c.set,
+    collectorNumber: c.collector_number,
+    scryfallId: c.id,
+    imageUri:
+      c.image_uris?.normal ??
+      c.image_uris?.small ??
+      c.card_faces?.[0]?.image_uris?.normal ??
+      c.card_faces?.[0]?.image_uris?.small,
+  }));
+  return summarize(await fetchPrintings(name, signal, (cards) => onProgress?.(summarize(cards))));
 }
 
 // ---------- Merge ----------
@@ -298,71 +363,82 @@ function mergeLookup(
   };
 }
 
-async function fetchLookupBatch(hints: LookupHint[], signal?: AbortSignal): Promise<Map<string, LookupResult>> {
-  const scryfallLookups = new Map<string, LookupResult>();
-  if (hints.length > 0) {
-    const collected = await fetchForLookup(fetchCollection(hints, signal));
-    const toCache: LookupResult[] = [];
-    for (const hint of hints) {
-      const hit = collected?.get(hint.name);
-      if (hit) {
-        const parsed = { ...scryfallToLookup(hit), fetchedAt: Date.now() };
-        scryfallLookups.set(hint.name, parsed);
-        toCache.push(parsed);
-        if (parsed.name !== hint.name) {
-          toCache.push({ ...parsed, name: hint.name });
-        }
-      }
+async function fetchLookupBatch(hints: LookupHint[], signal?: AbortSignal): Promise<LookupBatch> {
+  const lookups = new Map<string, LookupResult>();
+  const failures = new Map<string, LookupFailure>();
+  if (hints.length === 0) {
+    return { lookups, failures };
+  }
+  const toCache: LookupResult[] = [];
+  const addHit = (name: string, card: ScryfallCard) => {
+    const parsed = { ...scryfallToLookup(card), fetchedAt: Date.now() };
+    lookups.set(name, parsed);
+    toCache.push(parsed);
+    if (parsed.name !== name) {
+      toCache.push({ ...parsed, name });
     }
-    // Retry batch misses individually via `/cards/named?exact=`. The
-    // batch `/cards/collection` endpoint silently drops names it can't
-    // resolve (e.g. odd Unicode variants, network partial failures),
-    // which for zone-view flows like an opponent's revealed library
-    // would leave most cards with `typeLine=null` and bucket every
-    // creature under "Other" in the group-by-type view. The individual
-    // endpoint has more permissive matching so a second pass usually
-    // recovers what the batch missed. Capped at 50 to avoid a
-    // self-inflicted DoS when the batch endpoint fails wholesale —
-    // 700 concurrent /cards/named calls would blow past Scryfall's
-    // recommended rate limit and be actively slower than a single
-    // clean batch failure. If more than 50 names are unresolved, the
-    // batch is broken for reasons individual calls won't fix and we
-    // give up gracefully; the console.warn on the batch failure is
-    // the actionable signal.
-    const stillMissing = hints.filter(
-      (h) => collected && !collected.has(h.name) && !h.scryfallId && !h.set && !h.collectorNumber,
-    );
-    if (stillMissing.length > 0 && stillMissing.length <= SCRYFALL_NAMED_RETRY_CAP) {
-      const retried = await Promise.all(
-        stillMissing.map((h) => fetchForLookup(fetchNamedCard(h.name, signal))),
-      );
-      for (let i = 0; i < stillMissing.length; i++) {
-        const hit = retried[i];
-        if (hit === null) {
-          scryfallLookups.set(stillMissing[i].name, {
-            found: false, notFound: true, source: 'unknown', name: stillMissing[i].name, printings: [],
-          });
-        } else if (hit) {
-          const parsed = { ...scryfallToLookup(hit), fetchedAt: Date.now() };
-          scryfallLookups.set(stillMissing[i].name, parsed);
-          toCache.push(parsed);
-          if (parsed.name !== stillMissing[i].name) {
-            toCache.push({ ...parsed, name: stillMissing[i].name });
-          }
-        }
-      }
-    } else if (stillMissing.length > SCRYFALL_NAMED_RETRY_CAP) {
-      console.warn(
-        `Skipping per-name Scryfall retry: ${stillMissing.length} names unresolved (over ${SCRYFALL_NAMED_RETRY_CAP}-name cap).`
-        + ' Batch endpoint likely failed wholesale; individual retries would exceed Scryfall rate limits.',
-      );
+  };
+  const addNamedAnswer = (name: string, card: ScryfallCard | null | undefined) => {
+    if (card === null) {
+      lookups.set(name, { found: false, notFound: true, source: 'unknown', name, printings: [] });
+    } else if (card) {
+      addHit(name, card);
     }
-    if (toCache.length > 0) {
-      void bulkPutScryfallCache(toCache);
+  };
+
+  const collected = await fetchForLookup(fetchCollection(hints, signal));
+  const missed: string[] = [];
+  const unanswered: string[] = [];
+  for (const hint of hints) {
+    const hit = collected.value?.get(hint.name);
+    const failure = collected.failure ?? (hit instanceof Error ? scryfallFailure(hit) : undefined);
+    const nameOnly = !hint.scryfallId && !hint.set && !hint.collectorNumber;
+    if (failure) {
+      failures.set(hint.name, failure);
+      if (nameOnly && failure !== 'rateLimited' && !collected.failure) {
+        unanswered.push(hint.name);
+      }
+    } else if (hit && !(hit instanceof Error)) {
+      addHit(hint.name, hit);
+    } else if (nameOnly) {
+      missed.push(hint.name);
     }
   }
 
-  return scryfallLookups;
+  // Ask again by exact name, which matches more loosely than a batch (odd
+  // Unicode variants, for example). Without it, an opponent's revealed library
+  // could leave cards without a type, all grouped under "Other". Capped,
+  // because hundreds of single requests would exceed Scryfall's limits.
+  for (const names of [missed, unanswered]) {
+    if (names.length > SCRYFALL_NAMED_RETRY_CAP) {
+      console.warn(
+        `Skipping per-name Scryfall retry: ${names.length} names unresolved (over ${SCRYFALL_NAMED_RETRY_CAP}-name cap).`,
+      );
+      names.length = 0;
+    }
+  }
+  const answers = await Promise.all(missed.map((name) => fetchForLookup(fetchNamedCard(name, signal))));
+  answers.forEach(({ value, failure }, i) => {
+    addNamedAnswer(missed[i], value);
+    if (failure) {
+      failures.set(missed[i], failure);
+    }
+  });
+  // The batch for these failed. Go one at a time and stop at the first
+  // failure, so an offline player isn't kept waiting for every card.
+  for (const [i, name] of unanswered.entries()) {
+    const { value, failure } = await fetchForLookup(fetchNamedCard(name, signal));
+    if (failure) {
+      unanswered.slice(i).forEach((left) => failures.set(left, failure));
+      break;
+    }
+    failures.delete(name);
+    addNamedAnswer(name, value);
+  }
+  if (toCache.length > 0) {
+    void bulkPutScryfallCache(toCache);
+  }
+  return { lookups, failures };
 }
 
 let lookupRevision = 0;
@@ -465,12 +541,12 @@ async function resolvePins(
     }
   }
   if (missing.length && fetchMissing) {
-    const fetched = await fetchForLookup(fetchCollection(missing, signal));
+    const { value: fetched } = await fetchForLookup(fetchCollection(missing, signal));
     throwIfAborted(signal);
     const toCache: LookupResult[] = [];
     for (const hint of missing) {
       const hit = fetched?.get(hint.name);
-      if (hit?.id === hint.scryfallId && hit.name === hint.name) {
+      if (hit && !(hit instanceof Error) && hit.id === hint.scryfallId && hit.name === hint.name) {
         const card = { ...scryfallToLookup(hit), fetchedAt: Date.now() };
         pins.set(hint.name, { id: hit.id, card, printing: card.printings.find((printing) => printing.scryfallId === hit.id) });
         const previous = cached.find((entry) => entry?.name === card.name);
@@ -571,7 +647,7 @@ export async function lookupCardsForHydration(input: LookupInput[], signal?: Abo
   const fetchHints = async (wanted: LookupHint[], abort?: AbortSignal) => {
     const needsData = wanted.filter((hint) => local.get(printingKey(hint))!.needsRefresh);
     const batches = await Promise.all(printingRounds(needsData).map(async (round) => {
-      const found = await fetchLookupBatch(round, abort);
+      const { lookups: found } = await fetchLookupBatch(round, abort);
       return round.flatMap((hint) => {
         const hit = found.get(hint.name);
         const entry = local.get(printingKey(hint))!;

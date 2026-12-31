@@ -134,3 +134,90 @@ it('lists the lines a deck file had that could not be read', async () => {
   expect(await screen.findByText('DeckMigration.preview.ignored')).toBeInTheDocument();
   expect(screen.getByText('==== junk ====')).toBeInTheDocument();
 });
+
+describe('when Scryfall gives no answer', () => {
+  const NOTICE = 'DeckImport.lookup.failed';
+  const importButton = () => screen.findByRole('button', { name: 'DeckMigration.preview.import' });
+  const pick = (...files: Array<[path: string, text: string]>) => {
+    fireEvent.change(screen.getByLabelText('DeckMigration.source.pickFolder'), { target: { files: files.map(([path, text]) => {
+      const file = new File([text], path.split('/').pop()!);
+      Object.defineProperty(file, 'webkitRelativePath', { value: `Cockatrice/${path}` });
+      return file;
+    }) } });
+  };
+  const BURN: [string, string] = ['decks/burn.txt', '4 Lightning Bolt'];
+
+  beforeEach(() => {
+    vi.mocked(lookupCards).mockResolvedValue(new Map([
+      ['Lightning Bolt', { found: false, source: 'unknown', name: 'Lightning Bolt', printings: [], failure: 'failed' }],
+      ['Negate', { found: true, source: 'scryfall', name: 'Negate', colors: ['U'], printings: [] }],
+    ]));
+  });
+
+  const GUEST_IMPORTS: Array<[name: string, extra: Array<[string, string]>, enabled: boolean]> = [
+    ['decks only', [], false],
+    ['decks and a replay', [['replays/replay_1.cor', 'x']], true],
+    ['decks and a custom set', [['customsets/local.xml', 'x']], true],
+  ];
+  it.each(GUEST_IMPORTS)('never tells a guest to import the decks anyway: %s', async (_, files, enabled) => {
+    setup(connectedState);
+    pick(BURN, ...files);
+    expect(((await importButton()) as HTMLButtonElement).disabled).toBe(!enabled);
+    expect(screen.getByText('DeckMigration.guest')).toBeInTheDocument();
+    expect(screen.getByText('DeckMigration.preview.unchecked')).toBeInTheDocument();
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Decks.retry' })).toBeNull();
+  });
+
+  it('waits for the deck list before offering a retry, and stops offering it if the list fails', async () => {
+    const { listed, store } = setup();
+    pick(BURN);
+    expect(await importButton()).toBeDisabled();
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    listed();
+    expect(screen.getByText(NOTICE)).toBeInTheDocument();
+    expect(await importButton()).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Common.action.back' }));
+    pick(BURN);
+    await importButton();
+    act(() => store.dispatch(server.Actions.deckListFailed({ responseCode: 3 })));
+    expect(screen.getByText('DeckMigration.listFailed')).toBeInTheDocument();
+    expect(screen.queryByText(NOTICE)).toBeNull();
+  });
+
+  it('shows the notice only while a deck with unchecked cards is selected', async () => {
+    const { listed } = setup();
+    pick(BURN, ['decks/counter.txt', '2 Negate']);
+    await importButton();
+    listed();
+    expect(screen.getByText(NOTICE)).toBeInTheDocument();
+    const burn = screen.getByRole('checkbox', { name: 'burn' });
+    fireEvent.click(burn);
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    expect(screen.getByText('DeckMigration.preview.unchecked')).toBeInTheDocument();
+    expect(await importButton()).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'DeckMigration.preview.none' }));
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    expect(await importButton()).toBeDisabled();
+    fireEvent.click(burn);
+    expect(screen.getByText(NOTICE)).toBeInTheDocument();
+  });
+
+  it('still needs consent for a public folder, and a retry does not change that answer', async () => {
+    const { listed } = setup();
+    pick(BURN);
+    await importButton();
+    listed(create(Response_DeckListSchema, { root: { items: [{ name: 'Imported from desktop', folder: { isPublic: true } }] } }));
+    expect(screen.getByText(NOTICE)).toBeInTheDocument();
+    const confirm = screen.getByRole('checkbox', { name: 'DeckMigration.preview.confirmPublic' });
+    for (const confirmed of [false, true]) {
+      if (confirmed) {
+        fireEvent.click(confirm);
+      }
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Decks.retry' })));
+      expect(screen.queryAllByRole('checkbox', { name: 'DeckMigration.preview.confirmPublic', checked: true }))
+        .toHaveLength(confirmed ? 1 : 0);
+      expect(((await importButton()) as HTMLButtonElement).disabled).toBe(!confirmed);
+    }
+  });
+});

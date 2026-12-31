@@ -156,7 +156,7 @@ export function stubThirdPartyFetch(override?: FetchOverride) {
       const exact = /^!"(.*)"$/.exec(q);
       if (exact) {
         const printings = CARDS[exact[1]] ?? [];
-        return printings.length > 0 ? json({ data: printings.map(toScryfallJson) }) : json({}, 404);
+        return printings.length > 0 ? json({ data: printings.map(toScryfallJson), has_more: false }) : json({}, 404);
       }
       const text = q.split(' ')[0].toLowerCase();
       const data = Object.keys(CARDS)

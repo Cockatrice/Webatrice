@@ -1490,6 +1490,10 @@
     "english": "Yes, always enable",
     "text": "Ja, altijd inschakelen"
   },
+  "CardDatabaseOverview.newSets.failed": {
+    "english": "Webatrice couldn't confirm that your answer was saved. Try again.",
+    "text": "Webatrice kon niet bevestigen dat je antwoord is opgeslagen. Probeer het opnieuw."
+  },
   "CardDatabaseOverview.message.reloaded": {
     "english": "Card database reloaded: {cards} cards, {sets} sets, {tokens} tokens.",
     "text": "Kaartdatabase opnieuw geladen: {cards, plural, one {# kaart} other {# kaarten}}, {sets, plural, one {# set} other {# sets}}, {tokens, plural, one {# token} other {# tokens}}."
@@ -1531,8 +1535,16 @@
     "text": "Webatrice kon het bestand dat van {url} is gedownload niet lezen. Er is niets gewijzigd."
   },
   "CardDatabaseOverview.message.failed": {
-    "english": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again. Error: {error}",
-    "text": "Er ging iets mis. Sommige wijzigingen kunnen al zijn opgeslagen, dus controleer de geladen bestanden voordat je het opnieuw probeert. Fout: {error}"
+    "english": "Something went wrong. Some changes may already be saved, so check the loaded files before you try again.",
+    "text": "Er ging iets mis. Sommige wijzigingen kunnen al zijn opgeslagen, dus controleer de geladen bestanden voordat je het opnieuw probeert."
+  },
+  "CardDatabaseOverview.message.storageFull": {
+    "english": "This browser has no storage space left for card data. Free up some space, then try again.",
+    "text": "Deze browser heeft geen opslagruimte meer voor kaartgegevens. Maak ruimte vrij en probeer het opnieuw."
+  },
+  "CardDatabaseOverview.message.storageFullPartly": {
+    "english": "This browser has no storage space left for card data. Some changes may already be saved. Free up some space, then try again.",
+    "text": "Deze browser heeft geen opslagruimte meer voor kaartgegevens. Sommige wijzigingen kunnen al zijn opgeslagen. Maak ruimte vrij en probeer het opnieuw."
   },
   "CardImportDialog.title": {
     "english": "Card database",
@@ -1647,12 +1659,12 @@
     "text": "De download-URL's zijn gereset."
   },
   "CardSourcesSettings.error.load": {
-    "english": "Could not read the download URLs: {error}",
-    "text": "De download-URL's konden niet worden gelezen: {error}"
+    "english": "Could not read the download URLs. Reload the page to try again.",
+    "text": "De download-URL's konden niet worden gelezen. Laad de pagina opnieuw om het nog eens te proberen."
   },
   "CardSourcesSettings.error.save": {
-    "english": "Could not save the download URLs: {error}",
-    "text": "De download-URL's konden niet worden opgeslagen: {error}"
+    "english": "Could not save the download URLs. Try again.",
+    "text": "De download-URL's konden niet worden opgeslagen. Probeer het opnieuw."
   },
   "EditTokens.list": {
     "english": "Custom tokens",
@@ -1707,12 +1719,16 @@
     "text": "Kies een token om die te bewerken."
   },
   "EditTokens.error.load": {
-    "english": "Could not read your tokens: {error}",
-    "text": "Je tokens konden niet worden gelezen: {error}"
+    "english": "Could not read your tokens. Reload the page to try again.",
+    "text": "Je tokens konden niet worden gelezen. Laad de pagina opnieuw om het nog eens te proberen."
   },
   "EditTokens.error.save": {
-    "english": "Could not save your tokens: {error}",
-    "text": "Je tokens konden niet worden opgeslagen: {error}"
+    "english": "Could not save your tokens. Try again.",
+    "text": "Je tokens konden niet worden opgeslagen. Probeer het opnieuw."
+  },
+  "EditTokens.error.nameCheck": {
+    "english": "Could not check whether that name is taken. Try again.",
+    "text": "Er kon niet worden gecontroleerd of die naam al in gebruik is. Probeer het opnieuw."
   },
   "EditTokens.error.stale": {
     "english": "This token changed or was removed. Nothing was saved. Copy any edits you want to keep, then reopen Custom tokens to load the latest data.",
@@ -1799,12 +1815,12 @@
     "text": "Wijzigingen weggooien"
   },
   "ManageSets.error.load": {
-    "english": "Could not read the sets: {error}",
-    "text": "De sets konden niet worden gelezen: {error}"
+    "english": "Could not read the sets. Reload the page to try again.",
+    "text": "De sets konden niet worden gelezen. Laad de pagina opnieuw om het nog eens te proberen."
   },
   "ManageSets.error.save": {
-    "english": "Could not save the set preferences: {error}",
-    "text": "De setvoorkeuren konden niet worden opgeslagen: {error}"
+    "english": "Could not save the set preferences. Try again.",
+    "text": "De setvoorkeuren konden niet worden opgeslagen. Probeer het opnieuw."
   },
   "ChatDock.region": {
     "english": "Private chats",
@@ -6129,6 +6145,22 @@
     "english": "Imported deck",
     "text": "Geïmporteerd deck"
   },
+  "DeckImport.lookup.failed": {
+    "english": "Some cards couldn't be checked because a request to Scryfall failed. Retry, or import now. The cards are kept either way.",
+    "text": "Sommige kaarten konden niet worden gecontroleerd doordat een verzoek aan Scryfall is mislukt. Probeer het opnieuw of importeer nu. De kaarten blijven hoe dan ook behouden."
+  },
+  "DeckImport.lookup.rateLimited": {
+    "english": "Some cards couldn't be checked because Scryfall is limiting requests. Wait a minute and retry, or import now. The cards are kept either way.",
+    "text": "Sommige kaarten konden niet worden gecontroleerd doordat Scryfall het aantal verzoeken beperkt. Wacht een minuut en probeer het opnieuw, of importeer nu. De kaarten blijven hoe dan ook behouden."
+  },
+  "DeckImport.lookup.printingNotChecked": {
+    "english": "printing not checked",
+    "text": "druk niet gecontroleerd"
+  },
+  "DeckImport.lookup.printingsNotChecked": {
+    "english": "{count, plural, one {# card: printing not checked} other {# cards: printing not checked}}",
+    "text": "{count, plural, one {# kaart: druk niet gecontroleerd} other {# kaarten: druk niet gecontroleerd}}"
+  },
   "DeckImport.error.readFailed": {
     "english": "Could not read the selected file",
     "text": "Het gekozen bestand kon niet worden gelezen"
@@ -6449,9 +6481,17 @@
     "english": "{count, plural, one {# unrecognised line} other {# unrecognised lines}}",
     "text": "{count, plural, one {# niet-herkende regel} other {# niet-herkende regels}}"
   },
+  "ImportDeckDialog.review.unchecked": {
+    "english": "{count, plural, other {# not checked}}",
+    "text": "{count, plural, other {# niet gecontroleerd}}"
+  },
   "ImportDeckDialog.review.unknown": {
     "english": "unknown",
     "text": "onbekend"
+  },
+  "ImportDeckDialog.review.notChecked": {
+    "english": "not checked",
+    "text": "niet gecontroleerd"
   },
   "ImportDeckDialog.review.kept": {
     "english": "Kept as in the file: {zones}",
@@ -6560,6 +6600,14 @@
   "PrintingPicker.loadFailed": {
     "english": "Failed to load printings",
     "text": "De drukken konden niet worden geladen"
+  },
+  "PrintingPicker.incomplete": {
+    "english": "Some printings may be missing because a request to Scryfall failed.",
+    "text": "Mogelijk ontbreken er drukken doordat een verzoek aan Scryfall is mislukt."
+  },
+  "PrintingPicker.incompleteRateLimited": {
+    "english": "Some printings may be missing because Scryfall is limiting requests. Wait a minute, then try again.",
+    "text": "Mogelijk ontbreken er drukken doordat Scryfall het aantal verzoeken beperkt. Wacht een minuut en probeer het opnieuw."
   },
   "PrintingPicker.rateLimited": {
     "english": "Scryfall is limiting requests. Wait a minute, then try again.",
@@ -6701,6 +6749,10 @@
     "english": "{count, plural, one {# unknown card} other {# unknown cards}}",
     "text": "{count, plural, one {# onbekende kaart} other {# onbekende kaarten}}"
   },
+  "DeckMigration.preview.unchecked": {
+    "english": "{count, plural, one {# card not checked} other {# cards not checked}}",
+    "text": "{count, plural, one {# kaart niet gecontroleerd} other {# kaarten niet gecontroleerd}}"
+  },
   "DeckMigration.preview.onServer": {
     "english": "Name already taken",
     "text": "Naam al in gebruik"
@@ -6837,6 +6889,10 @@
     "english": "Some cards weren't recognised and were imported with a warning. Open these decks to fix them: {names}",
     "text": "Niet alle kaarten zijn herkend. Onbekende kaarten zijn met een waarschuwing geïmporteerd. Open elk genoemd deck om de kaarten te controleren en zo nodig aan te passen: {names}"
   },
+  "DeckMigration.summary.unchecked": {
+    "english": "Some cards couldn't be checked with Scryfall. Webatrice looks them up again when you open these decks: {names}",
+    "text": "Sommige kaarten konden niet bij Scryfall worden gecontroleerd. Webatrice zoekt ze opnieuw op wanneer je deze decks opent: {names}"
+  },
   "DeckMigration.summary.renamed": {
     "english": "Decks whose names were already taken were imported with a number after the name.",
     "text": "Decks met een naam die al in gebruik was, zijn geïmporteerd met een nummer achter de naam."
@@ -6866,16 +6922,16 @@
     "text": "Gestopt voordat alle bestanden met eigen sets waren geïmporteerd."
   },
   "DeckMigration.summary.legFailed.replays": {
-    "english": "Replays couldn't be imported: {detail}",
-    "text": "De replays konden niet worden geïmporteerd: {detail}"
+    "english": "Replays couldn't be imported.",
+    "text": "De replays konden niet worden geïmporteerd."
   },
   "DeckMigration.summary.legFailed.customSets": {
-    "english": "Custom sets couldn't be imported: {detail}",
-    "text": "De eigen sets konden niet worden geïmporteerd: {detail}"
+    "english": "Custom sets couldn't be imported.",
+    "text": "De eigen sets konden niet worden geïmporteerd."
   },
   "DeckMigration.summary.legFailed.decks": {
-    "english": "The deck import stopped with an error: {detail}",
-    "text": "Het importeren van decks is gestopt door een fout: {detail}"
+    "english": "The deck import stopped because of a problem.",
+    "text": "Het importeren van decks is gestopt door een probleem."
   },
   "DeckMigration.error.destinationChanged": {
     "english": "Your deck library changed. Check the destination and try again.",

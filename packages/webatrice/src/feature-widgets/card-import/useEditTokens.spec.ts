@@ -108,7 +108,7 @@ describe('useEditTokens', () => {
     await act(() => result.current.removeSelected());
 
     expect(result.current.selected).toEqual(createCustomToken('Spirit'));
-    expect(result.current.error).toEqual({ key: 'save', detail: 'quota' });
+    expect(result.current.error).toEqual({ key: 'save' });
   });
 
   it('does not mutate tokens while the source is loading', async () => {
@@ -168,6 +168,6 @@ describe('useEditTokens', () => {
       expect(await result.current.addToken('Angel')).toBe('failed');
     });
     expect(result.current.tokens.map((t) => t.name.value)).toEqual(['Spirit']);
-    expect(result.current.error).toEqual({ key: 'save', detail: 'quota' });
+    expect(result.current.error).toEqual({ key: 'save' });
   });
 });

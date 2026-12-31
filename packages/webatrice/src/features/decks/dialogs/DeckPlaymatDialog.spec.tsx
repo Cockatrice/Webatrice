@@ -70,6 +70,18 @@ it('rejects unknown cards and keeps the dialog editable', async () => {
   expect(onSave).not.toHaveBeenCalled();
 });
 
+it('asks to try again, once, when Scryfall gave no answer about the card', async () => {
+  vi.mocked(lookupCard).mockResolvedValue({ found: false, failure: 'failed', name: 'Island', source: 'unknown', printings: [] });
+  const onSave = vi.fn();
+  render(<DeckPlaymatDialog playmat={null} onClose={vi.fn()} onSave={onSave} />);
+  fireEvent.change(screen.getByRole('combobox', { name: 'DeckPlaymat.card' }), { target: { value: 'Island' } });
+  expect(await screen.findByRole('alert')).toHaveTextContent('DeckPlaymat.lookupFailed');
+  fireEvent.click(screen.getByRole('button', { name: 'DeckPlaymat.ok' }));
+  await waitFor(() => expect(screen.getByRole('combobox', { name: 'DeckPlaymat.card' })).toHaveAttribute('aria-invalid', 'true'));
+  expect(screen.getByRole('alert')).toHaveTextContent('DeckPlaymat.lookupFailed');
+  expect(onSave).not.toHaveBeenCalled();
+});
+
 it('retains the current playmat when the search field is cleared, until Remove is chosen', async () => {
   const onSave = vi.fn();
   render(<DeckPlaymatDialog playmat={playmat} onClose={vi.fn()} onSave={onSave} />);
