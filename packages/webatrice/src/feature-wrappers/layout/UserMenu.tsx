@@ -1,7 +1,7 @@
 import { useCallback, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Grid3x3, LogOut, PanelTop } from 'lucide-react';
+import { Grid3x3, LogOut } from 'lucide-react';
 
 import { server, ServerCapability } from '@cockatrice/datatrice';
 import { useAppSelector } from '@app/store';
@@ -25,8 +25,6 @@ export interface UserMenuProps {
   serverName?: string | null;
   snapGridVisible: boolean;
   onToggleSnapGrid: () => void;
-  phaseTrackPinned: boolean;
-  onTogglePhaseTrackPinned: () => void;
   onNavigate: (route: RouteEnum) => void;
   onOpenDialog: (dialog: UserMenuDialog) => void;
   onSignOut: () => void;
@@ -50,8 +48,6 @@ export default function UserMenu({
   serverName,
   snapGridVisible,
   onToggleSnapGrid,
-  phaseTrackPinned,
-  onTogglePhaseTrackPinned,
   onNavigate,
   onOpenDialog,
   onSignOut,
@@ -165,14 +161,6 @@ export default function UserMenu({
               icon={<Grid3x3 size={15} aria-hidden className="shrink-0 text-text-muted" />}
             >
               {t('TopBar.game.snapGrid')}
-            </MenuCheckboxItem>
-            <MenuCheckboxItem
-              checked={!phaseTrackPinned}
-              onChange={onTogglePhaseTrackPinned}
-              icon={<PanelTop size={15} aria-hidden className="shrink-0 text-text-muted" />}
-              title={phaseTrackPinned ? t('TopBar.game.phaseTrackCollapse') : t('TopBar.game.phaseTrackPin')}
-            >
-              {t('TopBar.game.phaseTrackToggle')}
             </MenuCheckboxItem>
           </MenuGroup>
           <MenuSeparator />

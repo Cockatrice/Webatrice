@@ -24,10 +24,7 @@
       "signOut": "Sign out"
     },
     "game": {
-      "snapGrid": "Snap grid",
-      "phaseTrackToggle": "Auto-hide phase tracker",
-      "phaseTrackCollapse": "Collapse the phase track into an auto-hiding HUD",
-      "phaseTrackPin": "Keep the phase track always visible"
+      "snapGrid": "Snap grid"
     },
     "tabs": {
       "label": "Open tabs",

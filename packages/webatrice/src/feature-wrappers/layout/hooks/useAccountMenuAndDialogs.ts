@@ -4,7 +4,7 @@ import { generatePath, useNavigate } from 'react-router-dom';
 import { server } from '@cockatrice/datatrice';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import { useAppSelector } from '@app/store';
-import { usePhaseTrackPinnedSetting, useSnapGridSetting } from '@app/hooks';
+import { useSnapGridSetting } from '@app/hooks';
 import type { RouteEnum } from '@app/types';
 
 import { useStaffTools } from '../../staff/useStaffTools';
@@ -26,7 +26,6 @@ export function useAccountMenuAndDialogs(): AccountMenuAndDialogs {
   const serverName = useAppSelector(server.Selectors.getName);
   const avatarUrl = useOwnAvatarUrl();
   const [snapGridVisible, setSnapGridVisible] = useSnapGridSetting();
-  const [phaseTrackPinned, setPhaseTrackPinned] = usePhaseTrackPinnedSetting();
   const [openDialog, setOpenDialog] = useState<UserMenuDialog | null>(null);
   const staff = useStaffTools();
   const closeDialog = useCallback(() => setOpenDialog(null), []);
@@ -42,8 +41,6 @@ export function useAccountMenuAndDialogs(): AccountMenuAndDialogs {
       serverName,
       snapGridVisible,
       onToggleSnapGrid: () => setSnapGridVisible(!snapGridVisible),
-      phaseTrackPinned,
-      onTogglePhaseTrackPinned: () => setPhaseTrackPinned(!phaseTrackPinned),
       onNavigate: (route: RouteEnum) => navigate(generatePath(route)),
       onOpenDialog: setOpenDialog,
       onSignOut: () => {
