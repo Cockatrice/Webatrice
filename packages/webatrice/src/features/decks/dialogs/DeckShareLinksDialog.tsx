@@ -18,6 +18,7 @@ export interface DeckShareLinksDialogProps {
 export function DeckShareLinksDialog({ shares, error, pending = false, onRevoke, onClose }: DeckShareLinksDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
+  const questionId = useId();
   const [confirming, setConfirming] = useState<ServerInfo_DeckShareSummary | null>(null);
   const close = () => {
     if (!pending) {
@@ -25,10 +26,13 @@ export function DeckShareLinksDialog({ shares, error, pending = false, onRevoke,
     }
   };
   const confirmRef = useRef<HTMLButtonElement>(null);
+  const askedFrom = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    const button = confirmRef.current;
-    button?.scrollIntoView?.({ block: 'nearest' });
+    const button = confirming ? confirmRef.current : askedFrom.current;
+    if (confirming) {
+      button?.scrollIntoView?.({ block: 'nearest' });
+    }
     button?.focus();
   }, [confirming]);
 
@@ -63,7 +67,10 @@ export function DeckShareLinksDialog({ shares, error, pending = false, onRevoke,
                   </div>
                   <button
                     type="button"
-                    onClick={() => setConfirming(share)}
+                    onClick={(event) => {
+                      askedFrom.current = event.currentTarget;
+                      setConfirming(share);
+                    }}
                     disabled={pending}
                     className="p-2 rounded-md text-text-muted hover:text-danger hover:bg-red-500/10 shrink-0"
                     title={t('DeckShareLinks.revoke')}
@@ -76,8 +83,13 @@ export function DeckShareLinksDialog({ shares, error, pending = false, onRevoke,
             </ul>
           )}
           {confirming && (
-            <div role="alertdialog" aria-label={t('DeckShareLinks.revoke')} className="rounded-md border border-red-500/40 p-3 space-y-2">
-              <p>{t('DeckShareLinks.confirmRevoke', { name: confirming.name })}</p>
+            <div
+              role="alertdialog"
+              aria-label={t('DeckShareLinks.revoke')}
+              aria-describedby={questionId}
+              className="rounded-md border border-red-500/40 p-3 space-y-2"
+            >
+              <p id={questionId}>{t('DeckShareLinks.confirmRevoke', { name: confirming.name })}</p>
               <div className="flex items-center justify-end gap-2">
                 <button
                   type="button"

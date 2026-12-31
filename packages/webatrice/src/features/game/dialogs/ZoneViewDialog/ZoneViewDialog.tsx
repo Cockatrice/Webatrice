@@ -146,6 +146,13 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
 
   const { openSeatCardMenu } = useGameDialogsContext();
   const { pending, pickArrowAt, cancel: cancelPick } = usePendingTargetContext();
+  const onEscapeCancel = () => {
+    if (!pending) {
+      return false;
+    }
+    cancelPick();
+    return true;
+  };
 
   const { onCardPointerDown, onCardClick } = useZoneViewClickToPlay({
     playerId,
@@ -211,6 +218,7 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
           onClick: (event) => onCardClick(event, card, cards),
         })}
         onClose={() => handleClose(false)}
+        onEscapeCancel={onEscapeCancel}
       />
     );
   }
@@ -226,13 +234,7 @@ function ZoneViewDialog({ view, handleClose }: ZoneViewDialogProps) {
       onCardContextMenu={onCardContextMenu}
       onCardActivate={readOnly ? undefined : (_card, element) => pickArrowAt(element)}
       onCardMove={onCardMove}
-      onEscapeCancel={() => {
-        if (!pending) {
-          return false;
-        }
-        cancelPick();
-        return true;
-      }}
+      onEscapeCancel={onEscapeCancel}
       dropRef={panelDropRef}
       draggingCardIds={draggingCardIds}
       selectedIds={selectedIds}

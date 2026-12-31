@@ -144,6 +144,20 @@ describe('ServerNotices', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('moves focus into each queued notice, so the next one is read out', () => {
+      const { store } = setup();
+      act(() => {
+        store.dispatch(server.Actions.notifyUser({ notification: notify(Event_NotifyUser_NotificationType.PROMOTED) }));
+        store.dispatch(server.Actions.notifyUser({ notification: notify(Event_NotifyUser_NotificationType.IDLEWARNING) }));
+      });
+      const first = screen.getByRole('button', { name: 'OK' });
+      expect(first).toHaveFocus();
+      fireEvent.click(first);
+      const second = screen.getByRole('button', { name: 'OK' });
+      expect(second).not.toBe(first);
+      expect(second).toHaveFocus();
+    });
+
     it('skips notifications desktop would not show, including unknown future types', () => {
       const { store } = setup();
       act(() => {

@@ -10,9 +10,10 @@ import { useAppSelector } from '@app/store';
 import { useReduxEffect } from '@app/hooks';
 import { onSessionEnd } from '@app/services/session';
 
-type QueuedNotice =
+type QueuedNotice = { id: number } & (
   | { kind: 'notification'; event: Event_NotifyUser }
-  | { kind: 'closed'; reason: string };
+  | { kind: 'closed'; reason: string }
+);
 
 export interface NotificationNotice {
   title: string;
@@ -69,7 +70,8 @@ export default function ServerNotices() {
     storedShutdown ? Date.now() + storedShutdown.minutes * 60_000 : null);
   const [now, setNow] = useState(() => Date.now());
   const [notices, setNotices] = useState<QueuedNotice[]>(() =>
-    storedNotifications.map((event) => ({ kind: 'notification', event })));
+    storedNotifications.map((event, id) => ({ id, kind: 'notification', event })));
+  const nextId = useRef(storedNotifications.length);
   const received = useRef(new WeakSet(storedNotifications));
 
   useReduxEffect<{ notification: Event_NotifyUser }>(({ payload: { notification } }) => {
@@ -78,7 +80,8 @@ export default function ServerNotices() {
     }
     received.current.add(notification);
     if (describeNotification(t, notification)) {
-      setNotices((queue) => [...queue, { kind: 'notification', event: notification }]);
+      const id = nextId.current++;
+      setNotices((queue) => [...queue, { id, kind: 'notification', event: notification }]);
     }
   }, server.Types.NOTIFY_USER, [t]);
 
@@ -95,7 +98,8 @@ export default function ServerNotices() {
     const reason = status.description;
     if (wasLoggedIn && status.state === WebsocketTypes.StatusEnum.DISCONNECTED && reason
       && reason !== 'Connection Closed' && reason !== 'Connection Failed') {
-      setNotices((queue) => [...queue, { kind: 'closed', reason }]);
+      const id = nextId.current++;
+      setNotices((queue) => [...queue, { id, kind: 'closed', reason }]);
     }
   }, server.Types.UPDATE_STATUS);
 
@@ -118,9 +122,11 @@ export default function ServerNotices() {
       : describeNotification(t, entry.event) }))
     .find((item): item is { entry: QueuedNotice; notice: NotificationNotice } => item.notice !== null);
 
+  // Each notice has its own key, so focus moves into the next one and screen readers have something new to read.
   if (shutdown && shutdownDeadline != null) {
     return (
       <AlertDialog
+        key="shutdown"
         isOpen
         severity="info"
         title={t('ServerNotices.shutdown.title')}
@@ -139,6 +145,7 @@ export default function ServerNotices() {
 
   return (
     <AlertDialog
+      key={current.entry.id}
       isOpen
       severity={current.notice.severity}
       title={current.notice.title}

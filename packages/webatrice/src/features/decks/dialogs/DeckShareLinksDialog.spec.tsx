@@ -47,6 +47,21 @@ describe('DeckShareLinksDialog', () => {
     expect(props.onRevoke).not.toHaveBeenCalled();
   });
 
+  it.each(['Cancel', 'Escape'])('describes the confirmation, and %s returns to the button that asked', (how) => {
+    const props = renderDialog({ shares: [cube, create(ServerInfo_DeckShareSummarySchema, { id: 5, name: 'Pauper' })] });
+    const second = screen.getAllByRole('button', { name: 'DeckShareLinks.revokeNamed' })[1];
+    fireEvent.click(second);
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription('DeckShareLinks.confirmRevoke');
+    if (how === 'Cancel') {
+      fireEvent.click(screen.getByRole('button', { name: 'DeckSharing.cancel' }));
+    } else {
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    }
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(second).toHaveFocus();
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
   it('shows loading, empty and error states', () => {
     const { unmount } = render(<DeckShareLinksDialog shares={null} error={null} onRevoke={vi.fn()} onClose={vi.fn()} />);
     expect(screen.getByRole('status')).toHaveTextContent('DeckShareLinks.loading');

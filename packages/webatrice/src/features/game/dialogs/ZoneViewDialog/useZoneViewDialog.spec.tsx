@@ -135,6 +135,14 @@ describe('useZoneViewDialog', () => {
     expect(view.title).toBe('Trajer\'s library');
   });
 
+  it('is titled with the cards asked for until the server sends them', () => {
+    const zone = { name: ZoneName.DECK, type: ServerInfo_Zone_ZoneType.HiddenZone, cards: [], cardCount: 2 };
+    const view = { playerId: 1, zoneName: ZoneName.DECK, numberCards: 3 };
+    expect(render(view, setup(zone).Wrapper, 1).title).toBe('Top 2 cards — Trajer');
+    const { Wrapper } = setup({ ...zone, revealedCards: [makeCard({ id: 0, name: 'Island' })] });
+    expect(render(view, Wrapper, 1).title).toBe('Top 1 cards — Trajer');
+  });
+
   it('is empty without a current game', () => {
     const { Wrapper } = setup({ name: ZoneName.GRAVE, cards: [makeCard({ id: 1 })], cardCount: 1 });
 

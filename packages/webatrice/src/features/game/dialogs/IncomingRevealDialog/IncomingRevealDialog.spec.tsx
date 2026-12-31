@@ -194,6 +194,35 @@ describe('IncomingRevealDialog', () => {
     expect(reveal().incomingReveal).toBeNull();
   });
 
+  it('leaves focus alone when it opens, and gives it back when closed from inside', async () => {
+    const { store } = await renderReadyReveal();
+    const shown = store.getState().games.incomingReveal!;
+    act(() => {
+      store.dispatch(games.Actions.incomingRevealDismissed());
+    });
+    const chat = screen.getByRole('combobox', { name: 'ChatLog.inputLabel' });
+    act(() => chat.focus());
+    await act(async () => {
+      store.dispatch(games.Actions.incomingRevealShown(shown));
+    });
+    expect(chat).toHaveFocus();
+
+    const close = within(popup()).getAllByRole('button', { name: 'Common.action.close' })[0];
+    act(() => close.focus());
+    fireEvent.click(close);
+    expect(screen.queryByRole('heading', { name: TITLE })).not.toBeInTheDocument();
+    expect(chat).toHaveFocus();
+  });
+
+  it('stays open on Escape while a dialog covers it', async () => {
+    const { reveal } = await renderReadyReveal();
+    const modal = document.body.appendChild(document.createElement('div'));
+    modal.setAttribute('aria-modal', 'true');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    modal.remove();
+    expect(reveal().incomingReveal).not.toBeNull();
+  });
+
   describe('read-only reveal card menu', () => {
     function rightClick(name: string) {
       act(() => {

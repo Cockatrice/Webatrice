@@ -53,7 +53,10 @@ export function useZoneViewDialog(gameId: number | undefined, view: ZoneViewTarg
     [zone],
   );
   const count = zone?.cardCount ?? cards.length;
-  const title = zoneViewTitle(t, view, seatDisplayName(t, realName, isLocal, playerId), cards.length);
+  // The window takes focus before the server has sent its cards, and would be read out as "Top 0 cards".
+  const waiting = isOrderedView(view) && isHiddenZone(zone) && !zone?.revealedCards;
+  const shownCount = waiting ? Math.min(view.numberCards ?? 0, count) : cards.length;
+  const title = zoneViewTitle(t, view, seatDisplayName(t, realName, isLocal, playerId), shownCount);
 
   return { zone, cards, count, title, isLocal };
 }
