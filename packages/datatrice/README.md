@@ -46,7 +46,7 @@ Login success actions now carry a `loginId`. If your client saves credentials, c
 
 ## Development (inside the Webatrice monorepo)
 
-Datatrice lives at `packages/datatrice/` in the [Webatrice monorepo](https://github.com/Cockatrice/Webatrice). For development, use Node.js 24.24.0 and npm 11.21.3. After `npm install` at the root:
+Datatrice lives at `packages/datatrice/` in the [Webatrice monorepo](https://github.com/Cockatrice/Webatrice). For development, use Node.js 26.15.1 and npm 11.21.3. After `npm install` at the root:
 
 ```sh
 npm run -w @cockatrice/sockatrice build
