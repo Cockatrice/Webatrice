@@ -69,15 +69,35 @@ describe('shortcutsReducer — recording state machine', () => {
       undefined,
       Actions.setOverride({ actionId: 'game.untapAll', sequences: ['Ctrl+KeyU'] }),
     );
-    const after = shortcutsReducer(seeded, Actions.startRecording({ actionId: 'game.untapAll' }));
+    const after = shortcutsReducer(seeded, Actions.startRecording({ actionId: 'game.untapAll', defaultSequences: [] }));
     expect(after.recordingActionId).toBe('game.untapAll');
     expect(after.recordingSequences).toEqual(['Ctrl+KeyU']);
   });
 
-  it('appendCapturedSequence pushes a new sequence and de-dupes by string equality', () => {
-    let state = shortcutsReducer(undefined, Actions.startRecording({ actionId: 'deck.addCard' }));
+  it('startRecording falls back to the default bindings', () => {
+    const after = shortcutsReducer(
+      undefined,
+      Actions.startRecording({ actionId: 'game.nextPhase', defaultSequences: ['Tab', 'Ctrl+Space'] }),
+    );
+    expect(after.recordingSequences).toEqual(['Tab', 'Ctrl+Space']);
+    expect(after.capturing).toBe(false);
+  });
+
+  it('captures one sequence each time it is asked', () => {
+    let state = shortcutsReducer(undefined, Actions.startRecording({ actionId: 'deck.addCard', defaultSequences: [] }));
+    expect(state.capturing).toBe(true);
     state = shortcutsReducer(state, Actions.appendCapturedSequence({ sequence: 'Equal' }));
+    expect(state.capturing).toBe(false);
+    state = shortcutsReducer(state, Actions.appendCapturedSequence({ sequence: 'Tab' }));
+    expect(state.recordingSequences).toEqual(['Equal']);
+  });
+
+  it('appendCapturedSequence pushes a new sequence and de-dupes by string equality', () => {
+    let state = shortcutsReducer(undefined, Actions.startRecording({ actionId: 'deck.addCard', defaultSequences: [] }));
+    state = shortcutsReducer(state, Actions.appendCapturedSequence({ sequence: 'Equal' }));
+    state = shortcutsReducer(state, Actions.captureSequence());
     state = shortcutsReducer(state, Actions.appendCapturedSequence({ sequence: 'NumpadAdd' }));
+    state = shortcutsReducer(state, Actions.captureSequence());
     state = shortcutsReducer(state, Actions.appendCapturedSequence({ sequence: 'Equal' })); // dup
     expect(state.recordingSequences).toEqual(['Equal', 'NumpadAdd']);
   });
@@ -88,15 +108,16 @@ describe('shortcutsReducer — recording state machine', () => {
   });
 
   it('removeCapturedSequence drops the matching entry', () => {
-    let state = shortcutsReducer(undefined, Actions.startRecording({ actionId: 'deck.addCard' }));
+    let state = shortcutsReducer(undefined, Actions.startRecording({ actionId: 'deck.addCard', defaultSequences: [] }));
     state = shortcutsReducer(state, Actions.appendCapturedSequence({ sequence: 'Equal' }));
+    state = shortcutsReducer(state, Actions.captureSequence());
     state = shortcutsReducer(state, Actions.appendCapturedSequence({ sequence: 'NumpadAdd' }));
     state = shortcutsReducer(state, Actions.removeCapturedSequence({ sequence: 'Equal' }));
     expect(state.recordingSequences).toEqual(['NumpadAdd']);
   });
 
   it('cancelRecording clears the capture state', () => {
-    let state = shortcutsReducer(undefined, Actions.startRecording({ actionId: 'game.untapAll' }));
+    let state = shortcutsReducer(undefined, Actions.startRecording({ actionId: 'game.untapAll', defaultSequences: [] }));
     state = shortcutsReducer(state, Actions.appendCapturedSequence({ sequence: 'F6' }));
     state = shortcutsReducer(state, Actions.cancelRecording());
     expect(state.recordingActionId).toBeNull();
@@ -104,9 +125,9 @@ describe('shortcutsReducer — recording state machine', () => {
   });
 
   it('startRecording on a different action seeds fresh capture state from that action', () => {
-    let state = shortcutsReducer(undefined, Actions.startRecording({ actionId: 'game.untapAll' }));
+    let state = shortcutsReducer(undefined, Actions.startRecording({ actionId: 'game.untapAll', defaultSequences: [] }));
     state = shortcutsReducer(state, Actions.appendCapturedSequence({ sequence: 'F6' }));
-    state = shortcutsReducer(state, Actions.startRecording({ actionId: 'deck.save' }));
+    state = shortcutsReducer(state, Actions.startRecording({ actionId: 'deck.save', defaultSequences: [] }));
     expect(state.recordingActionId).toBe('deck.save');
     expect(state.recordingSequences).toEqual([]);
   });

@@ -3074,8 +3074,8 @@
     "text": "Sneltoetsen"
   },
   "ShortcutsTab.description": {
-    "english": "Customize keyboard shortcuts. Click the pencil beside an action to record a new key combination. Multiple combinations per action are supported.",
-    "text": "Pas de sneltoetsen aan. Klik op het potlood naast een actie om een nieuwe toetsencombinatie op te nemen. Een actie kan meerdere combinaties hebben."
+    "english": "Customize keyboard shortcuts. Click the pencil beside an action to change its key combinations. Multiple combinations per action are supported.",
+    "text": "Pas de sneltoetsen aan. Klik op het potlood naast een actie om de toetsencombinaties te wijzigen. Een actie kan meerdere combinaties hebben."
   },
   "ShortcutsTab.search": {
     "english": "Search shortcuts",
@@ -3110,8 +3110,20 @@
     "text": "Druk op een toetsencombinatie…"
   },
   "ShortcutsTab.recordingHint": {
-    "english": "Press Esc to cancel. Add additional combinations to support multiple bindings for one action.",
-    "text": "Druk op Esc om te annuleren. Je kunt meerdere combinaties toevoegen voor dezelfde actie."
+    "english": "The next key combination is recorded, even Tab or Enter. Press Esc to cancel without saving.",
+    "text": "De volgende toetsencombinatie wordt opgenomen, ook Tab of Enter. Druk op Esc om te annuleren zonder op te slaan."
+  },
+  "ShortcutsTab.editingHint": {
+    "english": "Choose Save to keep your changes, or press Esc to cancel without saving.",
+    "text": "Kies “Opslaan” om je wijzigingen te bewaren of druk op Esc om te annuleren zonder op te slaan."
+  },
+  "ShortcutsTab.addBinding": {
+    "english": "Add a combination",
+    "text": "Combinatie toevoegen"
+  },
+  "ShortcutsTab.addAnotherBinding": {
+    "english": "Add another combination",
+    "text": "Nog een combinatie toevoegen"
   },
   "ShortcutsTab.cancel": {
     "english": "Cancel",

@@ -9,6 +9,7 @@ export const Selectors = {
   getOverrides: ({ shortcuts }: State) => shortcuts.overrides,
   getRecordingActionId: ({ shortcuts }: State) => shortcuts.recordingActionId,
   getRecordingSequences: ({ shortcuts }: State) => shortcuts.recordingSequences,
+  isCapturing: ({ shortcuts }: State) => shortcuts.capturing,
   isOverridden: ({ shortcuts }: State, actionId: string): boolean =>
     actionId in shortcuts.overrides,
 };
