@@ -102,6 +102,8 @@ If you have more time, play a few turns against someone else. Hearing what an op
 
 It also helps to have them send you a private message while a window such as Roll Dice (Ctrl+I) is open. **Listen for** their name and the message, without closing the window.
 
+Then ask them to reveal their hand to you. **Listen for** their name and anything that tells you a window has opened. Focus stays where it was, so note whether you could find the window.
+
 ## On a Mac
 
 VoiceOver is built in. Use Safari, and press Cmd+F5 to turn VoiceOver on and off. On some keyboards you also need to hold fn. The steps are the same, with these differences:

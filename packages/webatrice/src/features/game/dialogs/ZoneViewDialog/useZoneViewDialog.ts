@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { ZoneName } from '@cockatrice/sockatrice';
@@ -53,7 +53,15 @@ export function useZoneViewDialog(gameId: number | undefined, view: ZoneViewTarg
     [zone],
   );
   const count = zone?.cardCount ?? cards.length;
-  const title = zoneViewTitle(t, view, seatDisplayName(t, realName, isLocal, playerId), cards.length);
+  // The window takes focus before the server has sent its cards, and would be read out as "Top 0 cards".
+  // Once they have come, the store drops them again when the last one leaves, and then 0 is right.
+  const loadedView = useRef<ZoneViewTarget>(undefined);
+  if (zone?.revealedCards) {
+    loadedView.current = view;
+  }
+  const waiting = isOrderedView(view) && isHiddenZone(zone) && loadedView.current !== view;
+  const shownCount = waiting ? Math.min(view.numberCards ?? 0, count) : cards.length;
+  const title = zoneViewTitle(t, view, seatDisplayName(t, realName, isLocal, playerId), shownCount);
 
   return { zone, cards, count, title, isLocal };
 }

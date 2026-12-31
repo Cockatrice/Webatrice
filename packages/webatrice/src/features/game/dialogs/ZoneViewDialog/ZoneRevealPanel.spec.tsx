@@ -1,7 +1,10 @@
 
-import { fireEvent, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { renderWithProviders } from '../../../../__test-utils__';
+import { getSettings, settingsStore } from '../../../../hooks/useSettings';
 import ZoneRevealPanel from './ZoneRevealPanel';
 
 const CARDS = [
@@ -16,8 +19,14 @@ function renderPanel(props: Partial<React.ComponentProps<typeof ZoneRevealPanel>
 const dialog = () => screen.getByRole('heading', { name: 'Top 2' }).closest<HTMLElement>('.pointer-events-auto.resize')!;
 const cells = () => Array.from(dialog().querySelectorAll<HTMLElement>('[data-card][data-card-id]'));
 
+beforeEach(async () => {
+  await getSettings();
+});
+
 afterEach(() => {
+  cleanup();
   window.localStorage.clear();
+  settingsStore.reset();
 });
 
 describe('ZoneRevealPanel', () => {
@@ -61,6 +70,38 @@ describe('ZoneRevealPanel', () => {
     renderPanel({ onClose });
     screen.getAllByRole('button', { name: 'Common.action.close' }).forEach((button) => fireEvent.click(button));
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    [false, 'the heading', () => screen.getByRole('heading', { name: 'Top 2' })],
+    [true, 'what had it', () => screen.getByRole('button', { name: 'Open' })],
+  ])('with "Keep game chat focused" %s, opens with focus on %s and gives it back', async (keepGameChatFocus, _where, focused) => {
+    settingsStore.setValue(Object.assign(await getSettings(), { keepGameChatFocus }));
+    function Opener() {
+      const [open, setOpen] = useState(false);
+      return <>
+        <button onClick={() => setOpen(true)}>Open</button>
+        {open && <ZoneRevealPanel title="Top 2" cards={CARDS} onClose={() => setOpen(false)} />}
+      </>;
+    }
+    const user = userEvent.setup();
+    renderWithProviders(<Opener />);
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    expect(focused()).toHaveFocus();
+
+    act(() => screen.getAllByRole('button', { name: 'Common.action.close' })[0].focus());
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+  });
+
+  it('stays open on an Escape that cancelled something else', () => {
+    const onClose = vi.fn();
+    const onEscapeCancel = vi.fn(() => true);
+    renderPanel({ onClose, onEscapeCancel });
+    fireEvent.keyDown(screen.getByRole('heading', { name: 'Top 2' }), { key: 'Escape' });
+    expect(onEscapeCancel).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   describe('floating geometry', () => {

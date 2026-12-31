@@ -114,19 +114,44 @@ describe('GamePointerSensor', () => {
     expect(props.onEnd).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['a drag keeps Escape from', { moved: true, modal: false }, false],
+    ['a press that has not moved leaves Escape to', { moved: false, modal: false }, true],
+    ['a drag under a dialog leaves Escape to', { moved: true, modal: true }, true],
+  ])('%s the focused window, and is cancelled either way', (_what, { moved, modal }, reached) => {
+    const focused = document.body.appendChild(document.createElement('div'));
+    if (modal) {
+      focused.setAttribute('aria-modal', 'true');
+    }
+    const onKeyDown = vi.fn();
+    focused.addEventListener('keydown', onKeyDown);
+    const { props } = start({ activationDistance: 4 });
+    if (moved) {
+      window.dispatchEvent(pointer('pointermove', 120, 100));
+    }
+
+    focused.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    window.dispatchEvent(pointer('pointerup', 120, 100));
+    focused.remove();
+
+    expect(onKeyDown).toHaveBeenCalledTimes(reached ? 1 : 0);
+    expect(props.onCancel).toHaveBeenCalledTimes(1);
+    expect(props.onEnd).not.toHaveBeenCalled();
+  });
+
   it('removes every window listener it added when the gesture ends', () => {
     const add = vi.spyOn(window, 'addEventListener');
     const remove = vi.spyOn(window, 'removeEventListener');
     start({ activationDistance: 4 });
-    const added = add.mock.calls.map(([type, listener]) => [type, listener]);
+    const added = add.mock.calls.map((call) => [...call]);
     expect(added.map(([type]) => type)).toEqual(
       expect.arrayContaining(['pointermove', 'pointerup', 'pointercancel', 'keydown']),
     );
 
     window.dispatchEvent(pointer('pointerup', 100, 100));
 
-    for (const [type, listener] of added) {
-      expect(remove).toHaveBeenCalledWith(type, listener);
+    for (const call of added) {
+      expect(remove).toHaveBeenCalledWith(...call);
     }
     vi.restoreAllMocks();
   });

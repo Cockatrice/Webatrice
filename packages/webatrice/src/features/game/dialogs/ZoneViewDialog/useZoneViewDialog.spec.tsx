@@ -1,6 +1,6 @@
 import { ZoneName } from '@cockatrice/sockatrice';
 import { ServerInfo_Zone_ZoneType } from '@cockatrice/sockatrice/generated';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { combineReducers } from '@reduxjs/toolkit';
 
 import { games, type GamesState } from '@cockatrice/datatrice';
@@ -133,6 +133,32 @@ describe('useZoneViewDialog', () => {
     expect(view.cards.map((c) => c.name)).toEqual(['Island', 'Ponder']);
     expect(view.count).toBe(40);
     expect(view.title).toBe('Trajer\'s library');
+  });
+
+  it('is titled with the cards asked for until the server sends them', () => {
+    const zone = { name: ZoneName.DECK, type: ServerInfo_Zone_ZoneType.HiddenZone, cards: [], cardCount: 2 };
+    const view = { playerId: 1, zoneName: ZoneName.DECK, numberCards: 3 };
+    expect(render(view, setup(zone).Wrapper, 1).title).toBe('Top 2 cards — Trajer');
+    const { Wrapper } = setup({ ...zone, revealedCards: [makeCard({ id: 0, name: 'Island' })] });
+    expect(render(view, Wrapper, 1).title).toBe('Top 1 cards — Trajer');
+  });
+
+  it('counts none once the last shown card has left, until a new view is asked for', () => {
+    const { Wrapper, store } = setup({
+      name: ZoneName.DECK, type: ServerInfo_Zone_ZoneType.HiddenZone, cards: [], cardCount: 9,
+      revealedCards: [makeCard({ id: 0, name: 'Island' })],
+    });
+    const top = { playerId: 1, zoneName: ZoneName.DECK, numberCards: 1 };
+    const { result, rerender } = renderHook(({ view }) => useZoneViewDialog(1, view), {
+      wrapper: Wrapper, initialProps: { view: top },
+    });
+    expect(result.current.title).toBe('Top 1 cards — Trajer');
+    act(() => {
+      store.dispatch(games.Actions.zoneViewCardRemoved({ gameId: 1, playerId: 1, zoneName: ZoneName.DECK, position: 0 }));
+    });
+    expect(result.current.title).toBe('Top 0 cards — Trajer');
+    rerender({ view: { ...top, numberCards: 3 } });
+    expect(result.current.title).toBe('Top 3 cards — Trajer');
   });
 
   it('is empty without a current game', () => {

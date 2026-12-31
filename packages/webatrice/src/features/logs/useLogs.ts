@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useWebClient } from '@cockatrice/datatrice/react';
@@ -12,6 +12,7 @@ import { useStaffToolAvailable } from '@app/feature-wrappers/staff';
 import { logDateRangeHours, type LogSearchFormValues } from './LogSearchForm/logSearchFormSchema';
 
 export interface LogsNotice {
+  id: number;
   title: string;
   message: string;
   severity: 'info' | 'error';
@@ -50,6 +51,11 @@ export function useLogs(): Logs {
   const [logs, setLogs] = useState(() => storedLogs);
   const webClient = useWebClient();
   const [notices, setNotices] = useState<LogsNotice[]>([]);
+  const nextNoticeId = useRef(0);
+  const notify = useCallback((notice: Omit<LogsNotice, 'id'>) => {
+    const id = nextNoticeId.current++;
+    setNotices((queue) => [...queue, { ...notice, id }]);
+  }, []);
   const requests = useRequestTracker();
   const { developerOnlyLogs: developer } = useUserCapabilities();
   const available = useStaffToolAvailable('logs');
@@ -66,20 +72,20 @@ export function useLogs(): Logs {
     }
     setLogs(normalizeLogs(payload.logs));
     if (payload.logs.length === 0) {
-      setNotices((queue) => [...queue, { title: t('Logs.notice.title'), message: t('Logs.notice.empty'), severity: 'info' }]);
+      notify({ title: t('Logs.notice.title'), message: t('Logs.notice.empty'), severity: 'info' });
     }
-  }, server.Types.VIEW_LOGS, [requests, t]);
+  }, server.Types.VIEW_LOGS, [notify, requests, t]);
 
   useReduxEffect<{ command: string; failure?: WebsocketTypes.CommandFailure; requestId?: string }>(({ payload }) => {
     if (payload.command !== 'viewLogHistory' || !requests.settle(payload.requestId)) {
       return;
     }
-    setNotices((queue) => [...queue, {
+    notify({
       title: t('Logs.notice.title'),
       message: describeFailure(payload.failure, t('Logs.notice.failed')),
       severity: 'error',
-    }]);
-  }, server.Types.MODERATOR_COMMAND_FAILED, [describeFailure, requests, t]);
+    });
+  }, server.Types.MODERATOR_COMMAND_FAILED, [describeFailure, notify, requests, t]);
 
   const onSubmit = useCallback((values: LogSearchFormValues) => {
     if (!available) {

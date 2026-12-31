@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { useMergedRefs } from '@app/hooks';
+import { useDialogFocus, useMergedRefs, usePreference } from '@app/hooks';
 
+import { GAME_FOCUS_RING } from '../../components/ui/focusRing';
 import { CARD_WIDTH } from '../../components/ui/SeatCard/cardSize';
 import { useFloatingPanelGeometry } from '../shared/useFloatingPanelGeometry';
 import { ZoneCardCell } from '../shared/ZoneCardCell';
@@ -36,6 +37,8 @@ export interface ZoneRevealPanelProps {
   draggingCardIds?: Set<string>;
   cardInteraction?: (card: HandCard) => HTMLAttributes<HTMLDivElement> & { ref?: (element: HTMLElement | null) => void };
   onClose: () => void;
+  /** Runs first on Escape. Return true to keep the panel open. */
+  onEscapeCancel?: () => boolean;
 }
 
 const STORAGE_KEY = 'webatrice.zoneReveal';
@@ -52,6 +55,7 @@ export default function ZoneRevealPanel({
   draggingCardIds,
   cardInteraction,
   onClose,
+  onEscapeCancel,
 }: ZoneRevealPanelProps) {
   const { t } = useTranslation();
   const { panelRef, panelStyle, dragging, onHeaderPointerDown } = useFloatingPanelGeometry({
@@ -59,7 +63,18 @@ export default function ZoneRevealPanel({
     minSize: MIN_SIZE,
     initialSize: DEFAULT_SIZE,
   });
-  const ref = useMergedRefs(panelRef, dropRef);
+  const { getDialogProps } = useDialogFocus({
+    isOpen: true,
+    onEscape: () => {
+      if (!onEscapeCancel?.()) {
+        onClose();
+      }
+    },
+    modal: false,
+    moveFocusIn: !usePreference('keepGameChatFocus'),
+  });
+  const dialogFocusProps = getDialogProps();
+  const ref = useMergedRefs(panelRef, dropRef, dialogFocusProps.ref);
 
   return createPortal(
     // The outer wrapper is pointer-events: none so clicks pass through
@@ -70,6 +85,7 @@ export default function ZoneRevealPanel({
       onPointerDown={(e) => e.stopPropagation()}
     >
       <div
+        {...dialogFocusProps}
         role="dialog"
         aria-label={title}
         ref={ref}
@@ -88,7 +104,11 @@ export default function ZoneRevealPanel({
           ].join(' ')}
         >
           <div className="min-w-0 flex-1">
-            <h2 className="font-modern text-base font-semibold text-text-primary truncate">
+            <h2
+              tabIndex={-1}
+              data-autofocus
+              className={`font-modern text-base font-semibold text-text-primary truncate rounded-sm ${GAME_FOCUS_RING}`}
+            >
               {title}
             </h2>
             {subtitle && (

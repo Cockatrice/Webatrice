@@ -8,6 +8,7 @@ describe('DeleteFolderDialog', () => {
     const folder = { name: 'Modern', path: 'Modern', deckCount: 3, directDeckCount: 2, folderCount: 1, visibility: 'private' as const };
     render(<DeleteFolderDialog folder={folder} {...props} />);
     expect(screen.getByText('DeleteFolder.scope')).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog')).toHaveAccessibleDescription(/DeleteFolder\.scope/);
 
     fireEvent.click(screen.getByRole('button', { name: 'DeleteFolder.delete' }));
     fireEvent.click(screen.getByRole('button', { name: 'DeleteFolder.cancel' }));

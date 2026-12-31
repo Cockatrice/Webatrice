@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Loader2, X } from 'lucide-react';
 
+import { isModalOpen, useDialogFocus, useMergedRefs } from '@app/hooks';
 import { ShortcutScope, useMenuShortcut, useShortcut } from '@app/feature-widgets/shortcuts';
 import { lookupCardsCached, type RelatedCardRef } from '@app/services';
 
@@ -143,6 +144,10 @@ function IncomingRevealPanel({
     initialSize: DEFAULT_SIZE,
     openKey: reveal,
   });
+  // Someone else opens this window, so it never takes focus. It only gives it back.
+  const { getDialogProps } = useDialogFocus({ isOpen: true, modal: false, moveFocusIn: false });
+  const dialogFocusProps = getDialogProps();
+  const ref = useMergedRefs(panelRef, dialogFocusProps.ref);
 
   const startLentDrag = useSeatDragSource('incoming-reveal', {
     seatPlayerId: localPlayerId ?? -1,
@@ -153,7 +158,7 @@ function IncomingRevealPanel({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !isModalOpen()) {
         e.preventDefault();
         close();
       }
@@ -301,9 +306,10 @@ function IncomingRevealPanel({
       onPointerDown={(e) => e.stopPropagation()}
     >
       <div
+        {...dialogFocusProps}
         role="dialog"
         aria-label={title}
-        ref={panelRef}
+        ref={ref}
         className={[
           'bg-bg-surface border border-border-subtle rounded-lg',
           'shadow-glow flex flex-col pointer-events-auto resize overflow-hidden',

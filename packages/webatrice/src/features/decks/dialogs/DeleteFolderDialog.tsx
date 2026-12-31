@@ -13,16 +13,17 @@ export interface DeleteFolderDialogProps {
 export function DeleteFolderDialog({ folder, onCancel, onConfirm }: DeleteFolderDialogProps) {
   const { t } = useTranslation();
   const titleId = useId();
+  const messageId = useId();
 
   return (
-    <DeckDialogFrame onClose={onCancel} titleId={titleId} role="alertdialog">
+    <DeckDialogFrame onClose={onCancel} titleId={titleId} descriptionId={messageId} role="alertdialog">
       <div
         className="relative w-full max-w-sm rounded-xl bg-bg-surface border border-border-subtle shadow-glow overflow-hidden"
       >
         <div className="px-5 py-4 border-b border-border-subtle">
           <h2 id={titleId} className="font-modern text-lg font-semibold text-text-primary">{t('DeleteFolder.title')}</h2>
         </div>
-        <div className="px-5 py-4 text-sm text-text-secondary space-y-2">
+        <div id={messageId} className="px-5 py-4 text-sm text-text-secondary space-y-2">
           <p>{t('DeleteFolder.body', { name: folder.name })}</p>
           {(folder.deckCount > 0 || folder.folderCount > 0) && (
             <p className="text-danger">

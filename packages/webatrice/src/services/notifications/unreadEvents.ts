@@ -145,7 +145,8 @@ export function unreadChange(
   if (action.type === server.Types.USER_MESSAGE) {
     return chatChange(action, after, view, checks);
   }
-  if (action.type?.startsWith(GAME_PREFIX)) {
+  // Some game actions, such as closing a revealed hand, are about no single game and carry nothing.
+  if (action.payload && action.type?.startsWith(GAME_PREFIX)) {
     return gameChange(action, before, after, view, checks);
   }
   return null;

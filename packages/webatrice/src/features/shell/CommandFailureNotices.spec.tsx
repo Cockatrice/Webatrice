@@ -45,6 +45,20 @@ describe('CommandFailureNotices', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('moves focus into each queued notice, so the next one is read out', () => {
+    const { store } = setup();
+    act(() => {
+      store.dispatch(rooms.Actions.createGameFailed({ roomId: 1, responseCode: Response_ResponseCode.RespContextError }));
+      store.dispatch(server.Actions.deckUploadFailed({ path: '', responseCode: Response_ResponseCode.RespContextError }));
+    });
+    const first = screen.getByRole('button', { name: 'OK' });
+    expect(first).toHaveFocus();
+    fireEvent.click(first);
+    const second = screen.getByRole('button', { name: 'OK' });
+    expect(second).not.toBe(first);
+    expect(second).toHaveFocus();
+  });
+
   it('explains a create-game timeout with the transport reason', () => {
     const { store } = setup();
     act(() => {

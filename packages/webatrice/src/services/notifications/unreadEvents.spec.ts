@@ -75,6 +75,12 @@ describe('unreadChange', () => {
     expect(change(games.Actions.gameLeft({ gameId: 4 }))).toEqual({ op: 'clear', scope: 'games', key: 4 });
   });
 
+  it('ignores game actions that carry nothing, such as closing a revealed hand', () => {
+    expect(change(games.Actions.incomingRevealDismissed())).toBeNull();
+    expect(change(games.Actions.incomingRevealDismissed(), '/game/4')).toBeNull();
+    expect(change(games.Actions.clearStore())).toBeNull();
+  });
+
   it('counts turn changes and phase changes on your turn, not every card move', () => {
     const view = currentView('/');
     const turn = games.Actions.activePlayerSet({ gameId: 4, activePlayerId: 2 });

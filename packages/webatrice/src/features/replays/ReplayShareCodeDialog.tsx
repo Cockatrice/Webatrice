@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@app/components';
@@ -12,6 +12,7 @@ export interface ReplayShareCodeDialogProps {
 function ReplayShareCodeDialog({ code, onClose }: ReplayShareCodeDialogProps) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
+  const messageId = useId();
 
   const copy = async () => {
     if (!code) {
@@ -35,6 +36,7 @@ function ReplayShareCodeDialog({ code, onClose }: ReplayShareCodeDialogProps) {
       isOpen={code != null}
       handleClose={close}
       title={t('Replays.share.codeTitle')}
+      describedBy={messageId}
       footer={(
         <>
           <Button data-autofocus onClick={copy}>{copied ? t('Replays.share.copied') : t('Replays.share.copy')}</Button>
@@ -42,8 +44,10 @@ function ReplayShareCodeDialog({ code, onClose }: ReplayShareCodeDialogProps) {
         </>
       )}
     >
-      <p>{t('Replays.share.codeMessage')}</p>
-      <code className="mt-2 block break-all text-text-primary" data-testid="replay-share-code">{code}</code>
+      <div id={messageId}>
+        <p>{t('Replays.share.codeMessage')}</p>
+        <code className="mt-2 block break-all text-text-primary" data-testid="replay-share-code">{code}</code>
+      </div>
     </DialogShell>
   );
 }

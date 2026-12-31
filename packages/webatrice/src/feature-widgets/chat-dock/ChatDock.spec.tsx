@@ -162,6 +162,19 @@ describe('ChatDock', () => {
     expect(screen.getByRole('dialog', { name: 'ChatDock.profile.label' })).toBeInTheDocument();
   });
 
+  it('returns focus to the profile button after a dialog opened from the card closes', () => {
+    renderWithProviders(<UserGamesProvider><ChatDock /></UserGamesProvider>, { preloadedState: state });
+    open('alice');
+    const trigger = screen.getByRole('button', { name: 'ChatDock.showProfile' });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('button', { name: 'ChatDock.profile.more' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'UserGamesDialog.menu.showGames' }));
+    expect(screen.queryByRole('dialog', { name: 'ChatDock.profile.label' })).not.toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
   it('keeps a draft when the window is minimised and reopened', () => {
     renderWithProviders(<ChatDock />, { preloadedState: state });
     open('alice');

@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { isModalOpen } from '@app/hooks';
+
 export function usePopover() {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
 
-  const close = useCallback(() => setOpen(false), []);
+  // Before what was chosen opens a dialog, which returns focus to whatever has it now.
+  const close = useCallback(() => {
+    triggerRef.current?.focus();
+    setOpen(false);
+  }, []);
   const toggle = useCallback(() => setOpen((value) => !value), []);
 
   useEffect(() => {
@@ -15,7 +21,7 @@ export function usePopover() {
     popoverRef.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
     const inMenu = (target: EventTarget | null) => target instanceof Element && target.closest('[role="menu"]') !== null;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !inMenu(event.target)) {
+      if (event.key === 'Escape' && !inMenu(event.target) && !isModalOpen()) {
         event.stopPropagation();
         setOpen(false);
         triggerRef.current?.focus();

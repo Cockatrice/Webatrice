@@ -23,9 +23,11 @@ export type ModerationFlow =
   | { kind: 'banUser'; userName: string; stage: Stage; noUserInfo: boolean }
   | { kind: 'warnHistory' | 'banHistory' | 'adminNotes'; userName: string; stage: Stage };
 
+type QueuedNotice = AlertDialogNotice & { id: number };
+
 export interface ModerationFlowState {
   flow: ModerationFlow | null;
-  notice: AlertDialogNotice | null;
+  notice: QueuedNotice | null;
   userInfo: ServerInfo_User | undefined;
   warnList: Response_WarnList | undefined;
   banHistory: ServerInfo_Ban[] | undefined;
@@ -55,8 +57,12 @@ export function useModerationFlow(): ModerationFlowState {
     setFlowState(next);
   }, []);
   const [data, setData] = useState<DialogData>({});
-  const [notices, setNotices] = useState<AlertDialogNotice[]>([]);
-  const notify = useCallback((notice: AlertDialogNotice) => setNotices((queue) => [...queue, notice]), []);
+  const [notices, setNotices] = useState<QueuedNotice[]>([]);
+  const nextNoticeId = useRef(0);
+  const notify = useCallback((notice: AlertDialogNotice) => {
+    const id = nextNoticeId.current++;
+    setNotices((queue) => [...queue, { ...notice, id }]);
+  }, []);
   const changeRole = useRoleChanges(notify);
   const close = useCallback(() => {
     requests.cancel();

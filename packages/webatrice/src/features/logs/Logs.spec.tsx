@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
+import { server } from '@cockatrice/datatrice';
 import { ServerInfo_User_UserLevelFlag as Level } from '@cockatrice/sockatrice/generated';
 import { renderWithProviders, createMockWebClient, connected31State, makeUser } from '../../__test-utils__';
 
@@ -100,6 +101,27 @@ describe('Logs', () => {
     const params = (hoisted.mockWebClient.request.moderator.viewLogHistory as any).mock.calls[0][0];
     expect(params.userName).toBe('targetUser');
     expect(params.maximumResults).toBe(1000);
+  });
+
+  it('moves focus into each queued answer, so the next one is read out', async () => {
+    const { store } = renderWithProviders(<Logs />, { preloadedState: modState });
+    const viewLogHistory = vi.mocked(hoisted.mockWebClient.request.moderator.viewLogHistory);
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'targetUser' } });
+    for (const searches of [1, 2]) {
+      fireEvent.submit(screen.getByRole('button', { name: /LogSearchForm\.button\.search/ }).closest('form')!);
+      await waitFor(() => expect(viewLogHistory).toHaveBeenCalledTimes(searches));
+    }
+    act(() => {
+      for (const [, requestId] of viewLogHistory.mock.calls) {
+        store.dispatch(server.Actions.viewLogs({ logs: [], requestId }));
+      }
+    });
+    const first = screen.getByRole('button', { name: 'OK' });
+    expect(first).toHaveFocus();
+    fireEvent.click(first);
+    const second = screen.getByRole('button', { name: 'OK' });
+    expect(second).not.toBe(first);
+    expect(second).toHaveFocus();
   });
 
   it('does not dispatch viewLogHistory when the form is submitted with no required fields', async () => {
