@@ -103,3 +103,51 @@ for (const [width, height] of [[1024, 576], [853, 480]]) {
     }
   });
 }
+
+// Russian has the widest Join button. 1176 is just past where the Watching column appears.
+for (const { language, width, nameWidth } of [
+  { language: 'en', width: 853, nameWidth: 150 },
+  { language: 'ru', width: 853, nameWidth: 80 },
+  { language: 'en', width: 1176, nameWidth: 200 },
+  { language: 'ru', width: 1176, nameWidth: 180 },
+]) {
+  test(`columns fit their headings, names and buttons in ${language} at ${width} pixels`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript((value) => localStorage.setItem('i18nextLng', value), language);
+    await openHarness(page, { route: 'dashboard' });
+    await page.locator('nav a[href="/room/1"]').first().click();
+    const rows = page.locator('[role="grid"] [role="row"]');
+    await expect(page.locator('html')).toHaveAttribute('lang', new RegExp(`^${language}`));
+    await expect.poll(() => rows.count()).toBeGreaterThan(8);
+
+    const report = () => rows.evaluateAll((elements) => {
+      const problems: string[] = [];
+      const starts = elements.map((row) => {
+        const edge = row.getBoundingClientRect();
+        const cells = Array.from(row.querySelectorAll<HTMLElement>('[role="gridcell"], [role="columnheader"]'));
+        const boxes = cells.map((cell) => Array.from(cell.querySelectorAll('*'))
+          .map((item) => item.getBoundingClientRect())
+          .filter((box) => box.width > 1 && box.height > 1));
+        boxes.forEach((own, index) => {
+          const others = boxes.slice(index + 1).flat();
+          if (own.some((a) => a.left < edge.left || a.right > edge.right || a.bottom > edge.bottom || others.some((b) => (
+            a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1
+          )))) {
+            problems.push(`${row.textContent} (column ${index + 1})`);
+          }
+          if (index > 0 && own.some((box) => box.left < cells[index].getBoundingClientRect().left - 1)) {
+            problems.push(`${row.textContent} (column ${index + 1} is too narrow)`);
+          }
+        });
+        return cells.slice(1).map((cell) => Math.round(cell.getBoundingClientRect().left)).join();
+      });
+      return { problems, starts: new Set(starts).size };
+    });
+    await expect.poll(report).toEqual({ problems: [], starts: 1 });
+    for (const [game, seats] of [['Precons only', '1 / 7'], ['Casual Commander, bracket 2', '2 / 8']]) {
+      await expect(rows.filter({ hasText: game }).getByText(seats, { exact: true })).toBeVisible();
+    }
+    const name = rows.nth(1).getByRole('gridcell').first();
+    expect(await name.evaluate((cell) => cell.clientWidth)).toBeGreaterThan(nameWidth);
+  });
+}

@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next';
 import { Eye, EyeOff, Lock, MoreHorizontal } from 'lucide-react';
 
 import { games, rooms, type Game, type GametypeMap } from '@cockatrice/datatrice';
-import { AvailabilityBadge, Button, Chip, IconButton, SeatDots, UserBadges, type Availability } from '@app/components';
+import { AvailabilityBadge, Button, Chip, IconButton, SeatDots, UserBadges, buttonClass, type Availability } from '@app/components';
 import { useCanOverrideGameRestrictions, type GridRowProps } from '@app/hooks';
 import { Images } from '@app/images';
 import { useAppSelector } from '@app/store';
@@ -26,6 +26,7 @@ export interface GameRowProps {
   gametypeMap: GametypeMap;
   watchingColumn: boolean;
   stacked: boolean;
+  compact: boolean;
   onSelect: (gameId: number) => void;
   onActivate: (gameId: number) => void;
   onAction: (gameId: number, action: RowAction) => void;
@@ -40,7 +41,13 @@ const STRIPE: Record<Availability, string> = {
   started: 'bg-info',
 };
 
-const MAX_SEAT_DOTS = 8;
+// More dots than this run past the seats column, so larger games show only the count.
+const MAX_SEAT_DOTS = 6;
+
+const ACTIONS = 'flex items-center justify-end gap-1';
+const COMPACT_BUTTON = 'gap-1! px-1.5!';
+const MORE_MARGIN = '-mr-2 ml-2';
+const COMPACT_MORE_MARGIN = '-mr-2';
 
 const RESTRICTION_KEYS = {
   buddiesOnly: 'GameRow.restriction.buddiesOnly',
@@ -94,6 +101,19 @@ function Watching({ game, className }: { game: Game; className?: string }) {
   );
 }
 
+/** Invisible copy of a row's widest buttons. The actions column takes its width, so every language fits. */
+export function ActionsSizer({ compact, joinLock, spectateLock }: { compact: boolean; joinLock: boolean; spectateLock: boolean }) {
+  const { t } = useTranslation();
+  const button = buttonClass({ variant: 'ghost', size: 'sm', className: compact ? COMPACT_BUTTON : undefined });
+  return (
+    <span className={ACTIONS}>
+      <span className={button}>{spectateLock && <Lock size={13} />}{t('GamesList.action.spectate')}</span>
+      <span className={cx(button, 'border')}>{joinLock && <Lock size={13} />}{t('Common.action.join')}</span>
+      <span className={cx('h-7 w-7 shrink-0', compact ? COMPACT_MORE_MARGIN : MORE_MARGIN)} />
+    </span>
+  );
+}
+
 function stylesEqual(a: CSSProperties, b: CSSProperties): boolean {
   const keys = Object.keys(a) as (keyof CSSProperties)[];
   return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
@@ -111,6 +131,7 @@ function GameRow({
   gametypeMap,
   watchingColumn,
   stacked,
+  compact,
   onSelect,
   onActivate,
   onAction,
@@ -135,6 +156,8 @@ function GameRow({
   const host = info.creatorInfo;
   const joinWhy = state.joinBlock ? t(BLOCKED_KEYS[state.joinBlock]) : undefined;
   const spectateWhy = state.spectateBlock ? t(BLOCKED_KEYS[state.spectateBlock]) : undefined;
+  const seats = t('DesignSystem.seats', { taken: info.playerCount, max: info.maxPlayers });
+  const showDots = !compact && info.maxPlayers <= MAX_SEAT_DOTS;
   const badge = availability !== 'open' && (
     <span className="shrink-0">
       <AvailabilityBadge state={availability} />
@@ -151,9 +174,10 @@ function GameRow({
       onClick={() => onSelect(info.gameId)}
       onDoubleClick={() => onActivate(info.gameId)}
       className={cx(
-        'relative grid cursor-pointer gap-gap border-b border-border-subtle/70 px-pad transition-colors',
+        'relative grid cursor-pointer border-b border-border-subtle/70 px-pad transition-colors',
         // Stacked details take their own line under every column, clear of the seats and buttons.
         stacked ? 'items-start pt-1' : 'items-center',
+        compact ? 'gap-2' : 'gap-gap',
         'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
         selected ? 'bg-accent/15 hover:bg-accent/20' : 'hover:bg-bg-elevated/40',
       )}
@@ -218,22 +242,25 @@ function GameRow({
       <div
         role="gridcell"
         className={cx('flex items-center gap-2', stacked && 'h-7')}
-        title={t('DesignSystem.seats', { taken: info.playerCount, max: info.maxPlayers })}
+        title={seats}
       >
-        {info.maxPlayers <= MAX_SEAT_DOTS && <SeatDots taken={info.playerCount} max={info.maxPlayers} />}
-        <span className="whitespace-nowrap text-[12px] tabular-nums text-text-secondary" aria-hidden={info.maxPlayers <= MAX_SEAT_DOTS}>
+        {showDots
+          ? <SeatDots taken={info.playerCount} max={info.maxPlayers} />
+          : <span className="sr-only">{seats}</span>}
+        <span className="whitespace-nowrap text-[12px] tabular-nums text-text-secondary" aria-hidden>
           {info.playerCount} / {info.maxPlayers}
         </span>
       </div>
       {watchingColumn && (
-        <div role="gridcell" className="min-w-0">
+        <div role="gridcell" className={cx('min-w-0', stacked && 'flex h-7 items-center')}>
           <Watching game={game} className="min-w-0" />
         </div>
       )}
-      <div role="gridcell" className="flex items-center justify-end gap-1" onDoubleClick={(event) => event.stopPropagation()}>
+      <div role="gridcell" className={ACTIONS} onDoubleClick={(event) => event.stopPropagation()}>
         <Button
           size="sm"
           variant="ghost"
+          className={compact ? COMPACT_BUTTON : undefined}
           data-spectate-game={info.gameId}
           disabled={!state.canSpectate}
           title={spectateWhy}
@@ -258,7 +285,7 @@ function GameRow({
             ? t('GameRow.joinBlocked', { game: name, reason: joinWhy })
             : state.joinNeedsPassword ? t('GameRow.joinWithPassword', { game: name }) : t('GameRow.join', { game: name })}
           icon={state.joinNeedsPassword ? <Lock size={13} aria-hidden /> : undefined}
-          className="border border-accent/70"
+          className={cx('border border-accent/70', compact && COMPACT_BUTTON)}
           onClick={(event) => {
             event.stopPropagation();
             onAction(info.gameId, 'join');
@@ -270,7 +297,7 @@ function GameRow({
           size="sm"
           label={t('GameRow.more', { game: name })}
           aria-haspopup="menu"
-          className="-mr-2 ml-2"
+          className={compact ? COMPACT_MORE_MARGIN : MORE_MARGIN}
           onClick={(event) => {
             event.stopPropagation();
             onMore(info.gameId, event.currentTarget);
@@ -295,6 +322,7 @@ export default memo(GameRow, (previous, next) =>
   && previous.gametypeMap === next.gametypeMap
   && previous.watchingColumn === next.watchingColumn
   && previous.stacked === next.stacked
+  && previous.compact === next.compact
   && previous.onSelect === next.onSelect
   && previous.onActivate === next.onActivate
   && previous.onAction === next.onAction

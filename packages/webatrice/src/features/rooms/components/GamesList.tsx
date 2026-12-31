@@ -8,7 +8,7 @@ import { AlertDialog, ConfirmDialog } from '@app/dialogs';
 import { cx } from '@app/utils';
 
 import RoomGameInfoDialog from '../dialogs/RoomGameInfoDialog/RoomGameInfoDialog';
-import GameRow, { gameName } from './GameRow';
+import GameRow, { ActionsSizer, gameName } from './GameRow';
 import PasswordPopover from './PasswordPopover';
 import QuickFilterBar, { SORT_KEYS } from './QuickFilterBar';
 import { useElementWidth } from './useElementWidth';
@@ -26,9 +26,13 @@ const ROW_HEIGHT_FALLBACK = 40;
 const WATCHING_MIN_WIDTH = 760;
 // Below this the details of a game rarely fit beside its seats, so they go underneath.
 const DETAILS_BESIDE_MIN_WIDTH = 840;
+// Below this the seat dots go and the buttons tighten, to leave room for the game's name.
+const COMPACT_MAX_WIDTH = 600;
 const PASSWORD_TOGGLE_MIN_WIDTH = 980;
-const COLUMNS_WIDE = 'minmax(0,1fr) 116px 92px 216px';
-const COLUMNS_NARROW = 'minmax(0,1fr) 116px 216px';
+const SEATS_WIDTH = 116;
+const WATCHING_WIDTH = 92;
+const ACTIONS_MIN_WIDTH = 216;
+const SIZER = 'invisible absolute right-0 top-0 w-max';
 
 function rowHeight(): number {
   const raw = typeof window === 'undefined'
@@ -54,7 +58,17 @@ export default function GamesList({ room, header }: GamesListProps) {
   const watchingColumn = width >= WATCHING_MIN_WIDTH;
   const stacked = width < DETAILS_BESIDE_MIN_WIDTH;
   const passwordInBar = width >= PASSWORD_TOGGLE_MIN_WIDTH;
-  const columns = watchingColumn ? COLUMNS_WIDE : COLUMNS_NARROW;
+  const compact = width < COMPACT_MAX_WIDTH;
+  const [seatsSizer, seatsNeed] = useElementWidth<HTMLElement>();
+  const [actionsSizer, actionsNeed] = useElementWidth<HTMLElement>();
+  const seatsWidth = compact && Number.isFinite(seatsNeed) ? seatsNeed + 1 : SEATS_WIDTH;
+  const actionsFit = Number.isFinite(actionsNeed) ? actionsNeed + 1 : ACTIONS_MIN_WIDTH;
+  const actionsWidth = compact ? actionsFit : Math.max(ACTIONS_MIN_WIDTH, actionsFit);
+  const columns = [
+    'minmax(0,1fr)', `${seatsWidth}px`, ...(watchingColumn ? [`${WATCHING_WIDTH}px`] : []), `${actionsWidth}px`,
+  ].join(' ');
+  const joinLock = gameList.some(({ info }) => info.withPassword);
+  const spectateLock = gameList.some(({ info }) => info.withPassword && info.spectatorsNeedPassword);
   const [height] = useState(rowHeight);
 
   const passwordGameId = password?.gameId;
@@ -80,6 +94,7 @@ export default function GamesList({ room, header }: GamesListProps) {
       gametypeMap={room.gametypeMap}
       watchingColumn={watchingColumn}
       stacked={stacked}
+      compact={compact}
       onSelect={handleSelect}
       onActivate={handleActivate}
       onAction={onAction}
@@ -87,10 +102,10 @@ export default function GamesList({ room, header }: GamesListProps) {
     />
   ), [
     columns, selectedGameId, getRowProps, nowSeconds, room.info.roomId, room.gametypeMap, watchingColumn,
-    stacked, handleSelect, handleActivate, onAction, onMore,
+    stacked, compact, handleSelect, handleActivate, onAction, onMore,
   ]);
 
-  const sortLabel = t(SORT_KEYS[sort ?? 'custom']);
+  const gameHeading = t('GamesList.column.game', { sort: t(SORT_KEYS[sort ?? 'custom']) });
 
   return (
     <section
@@ -125,22 +140,32 @@ export default function GamesList({ room, header }: GamesListProps) {
             role="row"
             aria-rowindex={1}
             className={[
-              'grid items-center gap-gap overflow-hidden border-b border-border-subtle bg-bg-elevated/40 px-pad py-1.5',
+              'relative grid items-center overflow-hidden border-b border-border-subtle bg-bg-elevated/40 px-pad py-1.5',
               'text-[11px] font-semibold uppercase tracking-[0.06em] text-text-muted [scrollbar-gutter:stable]',
+              compact ? 'gap-2' : 'gap-gap',
             ].join(' ')}
             style={{ gridTemplateColumns: columns }}
           >
             <span
               role="columnheader"
               aria-sort={sort ? (descending ? 'descending' : 'ascending') : undefined}
-              className="inline-flex items-center gap-1"
+              className="flex min-w-0 items-center gap-1"
             >
-              {t('GamesList.column.game', { sort: sortLabel })}
-              {sort && (descending ? <ArrowDown size={11} aria-hidden /> : <ArrowUp size={11} aria-hidden />)}
+              <span className="truncate" title={gameHeading}>{gameHeading}</span>
+              {sort && (descending
+                ? <ArrowDown size={11} className="shrink-0" aria-hidden />
+                : <ArrowUp size={11} className="shrink-0" aria-hidden />)}
             </span>
             <span role="columnheader">{t('GamesList.column.seats')}</span>
             {watchingColumn && <span role="columnheader">{t('GamesList.column.watching')}</span>}
-            <span role="columnheader" className="pr-9 text-right">{t('GamesList.column.actions')}</span>
+            <span role="columnheader" className={cx('text-right', compact ? 'pr-6' : 'pr-9')}>{t('GamesList.column.actions')}</span>
+            <span ref={seatsSizer} aria-hidden className={cx(SIZER, 'flex flex-col')}>
+              <span>{t('GamesList.column.seats')}</span>
+              <span className="text-[12px] font-normal normal-case tabular-nums tracking-normal">88 / 88</span>
+            </span>
+            <span ref={actionsSizer} aria-hidden className={cx(SIZER, 'normal-case tracking-normal')}>
+              <ActionsSizer compact={compact} joinLock={joinLock} spectateLock={spectateLock} />
+            </span>
           </div>
         </div>
         {gameList.length === 0 ? (

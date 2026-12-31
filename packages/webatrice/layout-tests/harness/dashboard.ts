@@ -55,7 +55,7 @@ const game = ({ host, formats, ...info }: GameSpec): Game => makeGame({
 const MAGIC_GAMES: Game[] = [
   game({
     gameId: 101, host: HOSTS.kessig, formats: ['Commander'], description: 'cEDH pod, fast tables',
-    maxPlayers: 4, playerCount: 3, spectatorsCount: 2,
+    maxPlayers: 6, playerCount: 3, spectatorsCount: 2,
   }),
   game({
     gameId: 102, host: HOSTS.mainman, formats: ['Legacy'], description: 'Legacy league practice',
@@ -67,7 +67,7 @@ const MAGIC_GAMES: Game[] = [
   }),
   game({
     gameId: 104, host: HOSTS.bobby, formats: ['Commander'], description: 'Casual Commander, bracket 2',
-    maxPlayers: 4, playerCount: 2,
+    maxPlayers: 8, playerCount: 2,
   }),
   game({
     gameId: 105, host: HOSTS.lena, formats: ['Pauper'], description: 'Pauper gauntlet',
@@ -75,7 +75,7 @@ const MAGIC_GAMES: Game[] = [
   }),
   game({
     gameId: 106, host: HOSTS.golbog, formats: ['Commander'], description: 'Precons only',
-    maxPlayers: 4, playerCount: 1, withPassword: true,
+    maxPlayers: 7, playerCount: 1, withPassword: true,
   }),
   game({
     gameId: 107, host: HOSTS.goyf, formats: ['Modern', 'Pioneer'], description: 'Modern or Pioneer testing',

@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
 
 import { ServerInfo_GameSchema, ServerInfo_User_UserLevelFlag } from '@cockatrice/sockatrice/generated';
@@ -223,6 +224,44 @@ describe('GamesList', () => {
       expect(webClient.request.rooms.joinGame).toHaveBeenLastCalledWith(
         1, expect.objectContaining({ gameId: 1, spectator: false }), expect.any(String),
       );
+    });
+
+    it('spectates and joins from the keyboard in a very narrow list, where seats are a number', async () => {
+      const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(438);
+      try {
+        const user = userEvent.setup();
+        const { webClient } = setup({ games: { 1: makeGame(1, 'Alpha') } });
+        act(() => observers.forEach(({ callback }) => callback([])));
+        expect(screen.queryByRole('img', { name: 'DesignSystem.seats' })).not.toBeInTheDocument();
+        expect(within(row('Alpha')).getByText('DesignSystem.seats')).toBeInTheDocument();
+        expect(within(row('Alpha')).getByText('1 / 2')).toBeInTheDocument();
+
+        row('Alpha').focus();
+        await user.tab();
+        expect(spectate()).toHaveFocus();
+        await user.keyboard('{Enter}');
+        expect(webClient.request.rooms.joinGame).toHaveBeenLastCalledWith(
+          1, expect.objectContaining({ gameId: 1, spectator: true }), expect.any(String),
+        );
+        await user.tab();
+        expect(join()).toHaveFocus();
+        await user.keyboard(' ');
+        expect(webClient.request.rooms.joinGame).toHaveBeenLastCalledWith(
+          1, expect.objectContaining({ gameId: 1, spectator: false }), expect.any(String),
+        );
+        expect(webClient.request.rooms.joinGame).toHaveBeenCalledTimes(2);
+      } finally {
+        width.mockRestore();
+      }
+    });
+
+    it('shows seats as dots for up to six players and as a number for more', () => {
+      setup({ games: { 1: makeGame(1, 'Six', 1, true, { maxPlayers: 6 }), 2: makeGame(2, 'Seven', 1, true, { maxPlayers: 7 }) } });
+
+      expect(within(row('Six')).getByRole('img', { name: 'DesignSystem.seats' })).toBeInTheDocument();
+      expect(within(row('Seven')).queryByRole('img', { name: 'DesignSystem.seats' })).not.toBeInTheDocument();
+      expect(within(row('Seven')).getByText('DesignSystem.seats')).toBeInTheDocument();
+      expect(within(row('Seven')).getByText('1 / 7')).toBeInTheDocument();
     });
 
     it('disables Join and Spectate while a join is pending', () => {
