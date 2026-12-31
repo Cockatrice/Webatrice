@@ -107,7 +107,7 @@ function SectionHeader({ section, open, count, roomName, onToggle }: {
       onClick={() => onToggle(section)}
       className={cx(
         'flex h-full w-full items-center gap-1.5 rounded-ui-sm px-2 text-left hover:bg-bg-elevated',
-        'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+        'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
       )}
     >
       <Chevron size={14} className="shrink-0 text-text-muted" aria-hidden />
@@ -121,7 +121,7 @@ function SectionHeader({ section, open, count, roomName, onToggle }: {
 
 const NAME_LINE = cx(
   'flex min-w-0 items-center text-[13px] font-medium text-text-primary [&_a:hover]:text-accent [&_a]:rounded-ui-sm',
-  '[&_a]:focus-visible:outline [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-accent',
+  '[&_a]:focus-visible:outline-solid [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-accent',
   '[&_img:not([src])]:hidden',
 );
 
@@ -185,7 +185,7 @@ function EveryonePreview({ users, more, onOpen }: { users: ServerInfo_User[]; mo
         className={cx(
           'flex w-full items-center gap-2.5 rounded-ui border border-dashed border-border-strong px-2.5 py-2 text-left',
           'text-[12px] text-text-secondary hover:border-accent/60 hover:text-text-primary',
-          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
         )}
       >
         <span className="flex shrink-0 items-center -space-x-1.5" aria-hidden>

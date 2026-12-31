@@ -89,7 +89,7 @@ export function ExportDeckDialog({
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-3 right-3 p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
+          className="absolute top-3 right-3 p-1 rounded-sm text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
           aria-label={t('Common.action.close')}
         >
           <X size={18} />
@@ -134,7 +134,7 @@ export function ExportDeckDialog({
             onFocus={(e) => e.currentTarget.select()}
             className={[
               'w-full h-64 bg-bg-base border border-border-subtle rounded-md px-3 py-2 text-xs font-mono',
-              'text-text-primary focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent',
+              'text-text-primary focus:outline-hidden focus:border-accent focus:ring-1 focus:ring-accent',
             ].join(' ')}
           />
         </div>

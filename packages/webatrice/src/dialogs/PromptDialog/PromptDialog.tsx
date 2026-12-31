@@ -85,7 +85,7 @@ function PromptDialog({
           aria-describedby={help ? helpId : undefined}
           className={[
             'w-full px-3 py-2 rounded-md text-sm text-text-primary bg-bg-elevated border transition-colors',
-            'placeholder:text-text-muted focus:outline-none focus:ring-1 focus:border-accent focus:ring-accent',
+            'placeholder:text-text-muted focus:outline-hidden focus:ring-1 focus:border-accent focus:ring-accent',
             error ? 'border-danger' : 'border-border-control hover:border-text-muted',
           ].join(' ')}
         />

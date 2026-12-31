@@ -51,7 +51,7 @@ const CheckboxField = ({
         />
         <span
           className={[
-            'h-4 w-4 rounded border flex items-center justify-center transition-colors',
+            'h-4 w-4 rounded-sm border flex items-center justify-center transition-colors',
             checked ? 'bg-accent border-accent' : 'bg-bg-elevated border-border-control',
             !disabled && !checked ? 'peer-hover:border-accent' : '',
             !disabled ? FOCUS_RING_CLASS : '',

@@ -32,7 +32,7 @@ export interface DeckInspectorProps {
   onAdd: (name: string, zone: 'main' | 'side', scryfallId?: string) => void;
 }
 
-const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
+const FOCUS = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent';
 
 export function DeckInspector({
   selected,
@@ -138,7 +138,7 @@ export function DeckInspector({
           >
             <span
               className={cx(
-                'absolute top-0.5 h-4 w-4 rounded-full shadow transition-all',
+                'absolute top-0.5 h-4 w-4 rounded-full shadow-sm transition-all',
                 mainCard.isCommander ? 'left-[18px] bg-on-accent' : 'left-0.5 bg-text-muted',
               )}
             />

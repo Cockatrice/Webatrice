@@ -17,13 +17,13 @@ const VARIANTS = {
     select: [
       'w-full appearance-none bg-bg-base border border-border-subtle',
       'rounded-md pl-3 pr-8 py-2 text-sm text-text-primary',
-      'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors',
+      'focus:outline-hidden focus:border-accent focus:ring-1 focus:ring-accent transition-colors',
     ].join(' '),
     chevronPosition: 'right 10px center',
     input: [
       'w-full bg-bg-base border border-border-subtle rounded-md px-3 py-2',
       'text-sm text-text-primary placeholder:text-text-muted',
-      'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors',
+      'focus:outline-hidden focus:border-accent focus:ring-1 focus:ring-accent transition-colors',
     ].join(' '),
     autoFocus: true,
   },
@@ -31,11 +31,11 @@ const VARIANTS = {
     root: 'mt-1 space-y-1.5',
     select: [
       'w-full appearance-none bg-bg-base border border-border-subtle rounded-md pl-2 pr-7',
-      'py-1 text-xs text-text-primary focus:outline-none focus:border-accent transition-colors',
+      'py-1 text-xs text-text-primary focus:outline-hidden focus:border-accent transition-colors',
     ].join(' '),
     chevronPosition: 'right 6px center',
     input: 'w-full bg-bg-base border border-border-subtle rounded-md px-2 py-1 text-xs '
-      + 'text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent '
+      + 'text-text-primary placeholder:text-text-muted focus:outline-hidden focus:border-accent '
       + 'transition-colors',
     autoFocus: false,
   },

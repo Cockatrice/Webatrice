@@ -1,5 +1,8 @@
 /* Pre-boot tokens mirror src/styles/tokens.css for the palette preflight.js applies from the
    saved theme (html data-theme and data-scheme); the bare block is the default theme's dark palette. */
+body {
+  margin: 0;
+}
 .Unsupported {
   --bg-base: 30 31 34;
   --bg-surface: 43 45 49;
@@ -31,6 +34,12 @@
   margin: 0 0 8px;
   font-size: 2rem;
   font-weight: 500;
+}
+/* reset.css does this with :where(), which the browsers this screen is for may not know. */
+.Unsupported-paper p,
+.Unsupported-paper li {
+  margin: 0;
+  padding: 0;
 }
 .Unsupported-paper__header {
   margin-bottom: 40px;

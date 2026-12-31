@@ -23,7 +23,7 @@ export interface ChipPickerProps {
   className?: string;
 }
 
-const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+const FOCUS = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent';
 const PILL = 'inline-flex h-6 shrink-0 items-center gap-1 rounded-full border pl-2.5 pr-1.5 text-[12px]';
 
 export function ChipPicker({

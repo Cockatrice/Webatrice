@@ -15,7 +15,7 @@ import type { DeckCard } from '../../types';
 
 const LINK_CLASS = [
   'inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-ui bg-accent px-3.5 text-[13px] font-medium',
-  'text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline focus-visible:outline-2',
+  'text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline-solid focus-visible:outline-2',
   'focus-visible:outline-offset-2 focus-visible:outline-accent',
 ].join(' ');
 

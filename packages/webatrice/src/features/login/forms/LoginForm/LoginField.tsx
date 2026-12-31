@@ -51,7 +51,7 @@ const LoginField = ({ label, error, touched, revealable, type, className, ref, .
           autoComplete={rest.autoComplete ?? 'off'}
           aria-invalid={showError || undefined}
           aria-describedby={showError ? errorId : undefined}
-          className="h-full min-w-0 flex-1 bg-transparent text-[14px] text-text-primary placeholder:text-text-muted focus:outline-none"
+          className="h-full min-w-0 flex-1 bg-transparent text-[14px] text-text-primary placeholder:text-text-muted focus:outline-hidden"
         />
         {revealable && (
           <IconButton

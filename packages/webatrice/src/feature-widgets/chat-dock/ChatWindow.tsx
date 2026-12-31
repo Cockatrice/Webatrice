@@ -99,7 +99,7 @@ export default function ChatWindow({ name, focusSeq, registerInput, onMinimise, 
             onClick={profile.toggle}
             className={cx(
               'flex min-w-0 flex-1 items-center gap-2',
-              'rounded-ui-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+              'rounded-ui-sm text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
             )}
           >
             <span className="relative shrink-0">

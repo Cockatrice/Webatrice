@@ -31,7 +31,7 @@ export interface CreateGameDialogProps {
   onSubmit: (params: CreateGameParams) => void;
 }
 
-const FOCUS_RING = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+const FOCUS_RING = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 const PRESET_ICONS: Record<PresetId, ReactNode> = {
   commanderPod: <UsersRound size={18} aria-hidden />,
@@ -120,7 +120,7 @@ function PresetCard({
       <span
         className={cx(
           'flex flex-col gap-1.5 rounded-ui border p-3 text-left',
-          'peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2',
+          'peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2',
           'peer-focus-visible:outline-accent',
           checked ? 'border-accent bg-accent/10' : 'border-border-subtle',
           disabled ? 'cursor-not-allowed opacity-45' : 'cursor-pointer hover:border-accent/60',

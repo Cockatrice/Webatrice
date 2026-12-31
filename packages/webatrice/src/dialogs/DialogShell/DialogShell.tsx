@@ -67,7 +67,7 @@ const DialogShell = ({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : describedBy}
         className={[
-          'relative z-10 w-full max-h-[90vh] flex flex-col overflow-hidden focus:outline-none',
+          'relative z-10 w-full max-h-[90vh] flex flex-col overflow-hidden focus:outline-hidden',
           'rounded-xl bg-bg-surface border border-border-subtle shadow-glow',
           maxWidth,
           className ?? '',
@@ -91,7 +91,7 @@ const DialogShell = ({
             <button
               type="button"
               onClick={handleClose}
-              className="sticky top-0 p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
+              className="sticky top-0 p-1 rounded-sm text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
               title={t('Common.action.close')}
               aria-label={t('Common.action.close')}
             >

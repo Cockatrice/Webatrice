@@ -26,14 +26,14 @@ export function DeckDialogFrame({
   return createPortal(
     <div
       {...getDialogProps()}
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 focus:outline-none"
+      className="fixed inset-0 z-50 flex items-center justify-center px-4 focus:outline-hidden"
       role={role}
       aria-modal="true"
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       onSubmit={(e) => e.stopPropagation()}
     >
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-xs" onClick={onClose} aria-hidden />
       {children}
     </div>,
     document.body,

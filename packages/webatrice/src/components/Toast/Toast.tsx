@@ -106,7 +106,7 @@ function Toast({
       className={cx(
         'pointer-events-auto flex min-h-[50px] w-[400px] max-w-[calc(100vw-2rem)] items-center gap-2.5',
         'rounded-ui-lg border border-border-strong bg-bg-surface py-1.5 pl-2.5 pr-1.5 shadow-pop',
-        'text-[13px] text-text-primary motion-safe:transition-[transform,opacity] motion-safe:duration-200 ease-out',
+        'text-[13px] text-text-primary motion-safe:transition-[translate,opacity] motion-safe:duration-200',
         entered ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0',
       )}
     >

@@ -66,8 +66,8 @@ export function DeckStorageError({ message, onDismiss }: { message: string; onDi
         onClick={onDismiss}
         aria-label={t('Decks.dismiss')}
         className={[
-          'shrink-0 rounded p-0.5 text-danger hover:bg-danger/15',
-          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+          'shrink-0 rounded-sm p-0.5 text-danger hover:bg-danger/15',
+          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
         ].join(' ')}
       >
         <X size={14} />

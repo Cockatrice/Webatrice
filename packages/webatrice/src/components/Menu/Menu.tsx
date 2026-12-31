@@ -39,7 +39,7 @@ export const SUBMENU_CLOSE_DELAY = 300;
 export const MENU_ITEM_CLASS =
   'w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left text-text-secondary '
   + 'hover:text-text-primary hover:bg-bg-elevated focus:text-text-primary focus:bg-bg-elevated '
-  + 'focus:outline-none transition-colors '
+  + 'focus:outline-hidden transition-colors '
   + 'aria-disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:hover:bg-transparent';
 
 interface MenuLevel {
@@ -264,7 +264,7 @@ export function Menu({
         onContextMenu={(event) => event.preventDefault()}
         className={[
           'fixed z-[9999] overflow-y-auto rounded-md bg-bg-surface border border-border-subtle shadow-glow py-1',
-          'select-none focus:outline-none',
+          'select-none focus:outline-hidden',
           className ?? 'w-[200px]',
         ].join(' ')}
       >

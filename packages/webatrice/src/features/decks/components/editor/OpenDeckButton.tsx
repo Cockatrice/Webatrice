@@ -96,7 +96,7 @@ export function useOpenDeck({
                   onClick={() => pick(deck)}
                   className={[
                     'w-full rounded-ui px-3 py-2 text-left text-text-primary hover:bg-bg-elevated',
-                    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                    'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
                   ].join(' ')}
                 >
                   {deck.path ? `${deck.path}/${deck.name}` : deck.name}

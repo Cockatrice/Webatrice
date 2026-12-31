@@ -46,7 +46,7 @@ export default function PlaymatCropEditor({ playmat, onChange }: PlaymatCropEdit
                 aria-valuetext={format(params[key])}
                 className={cx(
                   'h-1.5 w-full cursor-pointer accent-accent',
-                  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
                 )}
                 onDraft={(raw) => setDraft({ ...params, [key]: Number(raw) })}
                 onCommit={(raw) => {

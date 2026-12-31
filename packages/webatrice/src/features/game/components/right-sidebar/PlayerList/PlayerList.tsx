@@ -245,7 +245,7 @@ function PlayerList({ kind = 'all' }: PlayerListProps) {
                     }
                   }}
                   className={[
-                    'shrink-0 p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-elevated board-motion transition-colors',
+                    'shrink-0 p-1 rounded-sm text-text-muted hover:text-text-primary hover:bg-bg-elevated board-motion transition-colors',
                     GAME_FOCUS_RING,
                   ].join(' ')}
                 >

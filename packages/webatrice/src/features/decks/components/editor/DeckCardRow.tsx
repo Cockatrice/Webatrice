@@ -95,7 +95,7 @@ export function DeckCardRow({
       className={[
         'group flex items-center gap-2 rounded-ui-sm pl-2 pr-1 transition-colors',
         'h-7 text-[13px]',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+        'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent',
         selected ? 'bg-accent/15 text-accent' : illegal ? 'bg-danger/10 hover:bg-danger/15' : 'text-text-primary hover:bg-bg-elevated',
       ].join(' ')}
       onClick={onSelect}
@@ -157,7 +157,7 @@ export function DeckCardRow({
           className={[
             'inline-flex items-center justify-center rounded-ui-sm text-text-muted transition-colors',
             'h-6 w-6',
-            'hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+            'hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
           ].join(' ')}
           aria-label={t('DeckEditor.rowActions.trigger', { card: card.name })}
           title={t('DeckEditor.rowActions.trigger', { card: card.name })}

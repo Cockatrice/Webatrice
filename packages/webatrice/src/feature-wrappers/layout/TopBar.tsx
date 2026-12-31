@@ -49,7 +49,7 @@ export default function TopBar() {
           end
           to={generatePath(RouteEnum.SERVER)}
           aria-label={t('NavRail.home')}
-          className="rounded-ui focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="rounded-ui focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent"
         >
           <img src={Images.Logo} alt="" className="h-[30px] w-[30px] rounded-ui-sm" />
         </NavLink>

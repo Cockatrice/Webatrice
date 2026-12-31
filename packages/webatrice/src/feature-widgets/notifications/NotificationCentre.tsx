@@ -29,7 +29,7 @@ const PERMISSION_KEYS: Record<string, string> = {
   unsupported: 'NotificationCentre.permission.unsupported',
 };
 
-const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+const focusRing = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent';
 
 export default function NotificationCentre() {
   useUnreadTracker();
@@ -60,7 +60,7 @@ function NotificationDrawer({ panel, onClose }: { panel: RefObject<HTMLElement |
       tabIndex={-1}
       aria-labelledby={headingId}
       className={cx(
-        'fixed bottom-0 right-0 top-11 z-[35] flex w-[384px] max-w-full flex-col outline-none',
+        'fixed bottom-0 right-0 top-11 z-[35] flex w-[384px] max-w-full flex-col outline-hidden',
         'border-l border-border-subtle bg-bg-surface shadow-pop',
       )}
     >

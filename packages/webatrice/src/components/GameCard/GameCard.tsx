@@ -25,7 +25,7 @@ export interface GameCardProps {
 
 const ACTION_CLASS = [
   'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-ui px-3 text-[12.5px] font-semibold',
-  'transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+  'transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
   'disabled:cursor-not-allowed disabled:border-border-subtle disabled:bg-transparent disabled:text-text-muted disabled:opacity-70',
 ].join(' ');
 

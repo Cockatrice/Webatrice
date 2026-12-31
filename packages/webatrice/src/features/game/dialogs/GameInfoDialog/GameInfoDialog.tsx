@@ -141,7 +141,7 @@ function GameInfoDialog() {
                       <span
                         key={tag}
                         className={[
-                          'px-1.5 py-0.5 rounded text-[10px] font-bold uppercase',
+                          'px-1.5 py-0.5 rounded-sm text-[10px] font-bold uppercase',
                           'tracking-wide bg-bg-elevated border border-border-subtle text-text-secondary',
                         ].join(' ')}
                       >

@@ -32,7 +32,7 @@ export interface UserMenuProps {
   onSignOut: () => void;
 }
 
-const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent';
+const focusRing = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent';
 
 function GroupHeading({ children }: { children: string }) {
   return (
@@ -141,7 +141,7 @@ export default function UserMenu({
           describedBy={identityId}
           onClose={close}
           triggerRef={triggerRef}
-          className="w-[304px] !rounded-ui-lg !border-border-strong px-1.5 !py-1.5 !shadow-pop"
+          className="w-[304px] rounded-ui-lg! border-border-strong! px-1.5 py-1.5! shadow-pop!"
         >
           <div className="flex items-center gap-2.5 px-2.5 pb-2 pt-1">
             <Avatar name={displayName} size={32} src={avatarUrl ?? undefined} />

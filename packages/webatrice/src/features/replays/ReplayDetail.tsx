@@ -13,7 +13,7 @@ import type { ReplayLibrary } from './useReplayLibrary';
 import type { ReplayPreviewState } from './useReplayPreview';
 import { useReplayShortcuts } from './useReplayShortcuts';
 
-const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+const focusRing = 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 function Players({ players, countries }: { players: string[]; countries: Record<string, string> }) {
   const { t } = useTranslation();
@@ -80,7 +80,7 @@ function MatchActions({ item, library }: { item: MatchItem; library: ReplayLibra
           <IconButton
             size="sm"
             label={t('Replays.detail.deleteFile')}
-            className="hover:!text-danger"
+            className="hover:text-danger!"
             onClick={() => library.local.requestDelete(localEntryId)}
           >
             <Trash2 size={14} />
@@ -91,7 +91,7 @@ function MatchActions({ item, library }: { item: MatchItem; library: ReplayLibra
         size="sm"
         label={t('Replays.detail.deleteFromServer')}
         disabled={!enabled || server.deleting}
-        className="hover:!text-danger"
+        className="hover:text-danger!"
         onClick={server.requestDelete}
       >
         <Trash2 size={14} />
@@ -110,7 +110,7 @@ function FileActions({ item, library }: { item: FileItem; library: ReplayLibrary
       <IconButton
         size="sm"
         label={t('Replays.detail.deleteFile')}
-        className="hover:!text-danger"
+        className="hover:text-danger!"
         onClick={() => library.local.requestDelete(item.entryId)}
       >
         <Trash2 size={14} />
@@ -235,7 +235,7 @@ function ReplayDetail({ library, preview }: ReplayDetailProps) {
                 onClick={() => library.setGameIndex(index)}
                 className={cx(
                   'inline-flex h-7 items-center gap-1.5 rounded-[calc(var(--radius)-2px)] px-2.5 text-[12px] font-medium',
-                  index === library.gameIndex ? 'bg-bg-elevated text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary',
+                  index === library.gameIndex ? 'bg-bg-elevated text-text-primary shadow-xs' : 'text-text-muted hover:text-text-primary',
                   focusRing,
                 )}
               >

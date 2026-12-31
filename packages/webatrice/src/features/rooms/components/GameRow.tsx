@@ -145,7 +145,7 @@ function GameRow({
       onDoubleClick={() => onActivate(info.gameId)}
       className={cx(
         'relative grid cursor-pointer items-center gap-gap border-b border-border-subtle/70 px-pad transition-colors',
-        'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+        'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
         selected ? 'bg-accent/15 hover:bg-accent/20' : 'hover:bg-bg-elevated/40',
       )}
     >

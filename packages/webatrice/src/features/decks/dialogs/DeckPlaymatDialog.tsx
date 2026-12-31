@@ -109,7 +109,7 @@ export function DeckPlaymatDialog({ playmat, onClose, onSave }: {
     }
     onSave(value);
   });
-  const inputClass = 'block w-full rounded border border-border-subtle bg-bg-elevated p-2 text-sm';
+  const inputClass = 'block w-full rounded-sm border border-border-subtle bg-bg-elevated p-2 text-sm';
   const params = [
     { key: 'marginPctL', min: 0, max: 0.95 },
     { key: 'marginPctR', min: 0, max: 0.95 },

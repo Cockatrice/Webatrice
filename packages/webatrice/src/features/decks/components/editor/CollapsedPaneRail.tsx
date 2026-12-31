@@ -29,7 +29,7 @@ export const CollapsedPaneRail = forwardRef<HTMLButtonElement, CollapsedPaneRail
         title={expandLabel}
         className={cx(
           'flex min-h-0 w-9 flex-col items-center gap-3 rounded-ui py-2 text-text-secondary transition-colors',
-          'hover:bg-bg-elevated hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+          'hover:bg-bg-elevated hover:text-text-primary focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
         )}
       >
         {icon}

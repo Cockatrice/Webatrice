@@ -84,7 +84,7 @@ export function CreateFolderDialog({ open, check, parentPath, siblings, onClose,
                   aria-invalid={fieldState.invalid}
                   className={[
                     'mt-1 w-full bg-bg-base border border-border-subtle rounded-md px-3 py-2 text-sm text-text-primary',
-                    'focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent',
+                    'focus:outline-hidden focus:border-accent focus:ring-1 focus:ring-accent',
                   ].join(' ')}
                 />
                 {fieldState.error && (

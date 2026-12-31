@@ -38,10 +38,10 @@ export const UserDetailsModal = memo(function UserDetailsModal({
       )}
     >
       <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-[80px,1fr] gap-3 items-start">
+        <div className="grid grid-cols-[80px_1fr] gap-3 items-start">
           <div
             className={
-              'h-20 w-20 rounded-md bg-gradient-to-br from-accent-secondary '
+              'h-20 w-20 rounded-md bg-linear-to-br/srgb from-accent-secondary '
               + 'to-accent flex items-center justify-center text-white text-2xl '
               + 'font-modern font-bold shrink-0'
             }
@@ -49,7 +49,7 @@ export const UserDetailsModal = memo(function UserDetailsModal({
           >
             {(user.name || '?').slice(0, 1).toUpperCase()}
           </div>
-          <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-sm min-w-0">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm min-w-0">
             {user.realName && (
               <>
                 <dt className="text-text-muted">{t('PlayerListDialogs.realName')}</dt>

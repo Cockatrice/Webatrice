@@ -109,7 +109,7 @@ export function DeckCardGroup({
             onClick={onToggleCollapsed}
             className={[
               '-ml-1 flex min-w-0 flex-1 items-center gap-2 rounded-ui-sm px-1 text-left',
-              'hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+              'hover:text-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
             ].join(' ')}
           >
             <ChevronDown

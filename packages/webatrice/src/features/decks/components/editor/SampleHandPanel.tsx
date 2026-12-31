@@ -66,7 +66,7 @@ export function SampleHand({ cards, showImages, random }: SampleHandPanelProps) 
 
 function SampleHandImage({ card }: { card: DeckCard }) {
   return (
-    <DeckCardImage urls={imageCandidatesOf(card)} alt={card.name} className="aspect-[5/7] w-full rounded-md shadow" lazy>
+    <DeckCardImage urls={imageCandidatesOf(card)} alt={card.name} className="aspect-[5/7] w-full rounded-md shadow-sm" lazy>
       <div className="h-full rounded-md border border-border-subtle bg-bg-elevated p-2 text-xs text-text-primary">
         {card.name}
       </div>

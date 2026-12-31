@@ -60,7 +60,7 @@ export function PrintingStrip({
                   title={t('CardSearchDock.printings.choose', { set, number: p.collectorNumber ?? '' })}
                   className={cx(
                     'flex w-full flex-col gap-1 rounded-ui border p-1.5 text-left',
-                    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                    'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
                     isChosen ? 'border-accent bg-accent/10' : 'border-border-subtle hover:bg-bg-elevated',
                   )}
                 >

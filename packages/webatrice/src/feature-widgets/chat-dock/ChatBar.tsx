@@ -33,7 +33,7 @@ export default function ChatBar({ name, unread, registerButton, onClose }: ChatB
         className={cx(
           'flex h-full min-w-0 flex-1 items-center gap-2',
           'rounded-t-ui-lg pl-2.5 pr-1',
-          'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
         )}
       >
         <span className="relative shrink-0">
@@ -66,7 +66,7 @@ export default function ChatBar({ name, unread, registerButton, onClose }: ChatB
         className={cx(
           'mr-1 inline-flex h-7 w-7 shrink-0 items-center justify-center',
           'rounded-ui-sm text-text-muted hover:bg-bg-surface hover:text-text-primary',
-          'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
         )}
       >
         <X size={13} />

@@ -344,7 +344,7 @@ function LinkChip({
       // on non-loading chips.
       disabled={loading}
       className={[
-        'inline-flex items-center gap-1 px-1.5 py-0.5 rounded border',
+        'inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm border',
         'border-border-subtle bg-bg-elevated text-text-primary text-xs',
         'transition-colors hover:bg-border-subtle hover:text-accent cursor-pointer disabled:opacity-80',
       ].join(' ')}

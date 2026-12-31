@@ -98,7 +98,7 @@ export function DeckCardFace({
       <span className="relative flex h-[124px] items-end overflow-hidden rounded-t-ui-lg px-2 pb-1 pt-2">
         <DeckArt url={artUrl} className="absolute inset-0 h-full w-full" />
         <span
-          className="absolute inset-0 bg-gradient-to-b from-transparent from-60% to-over-art-backdrop/90"
+          className="absolute inset-0 bg-linear-to-b/srgb from-transparent from-60% to-over-art-backdrop/90"
           aria-hidden
         />
         <span className="relative flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">

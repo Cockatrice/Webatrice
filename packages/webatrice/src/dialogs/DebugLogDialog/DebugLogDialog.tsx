@@ -62,7 +62,7 @@ function OpenDebugLogDialog({ onClose }: Pick<DebugLogDialogProps, 'onClose'>) {
           ref={textRef}
           className={[
             'w-full h-[55vh] resize-none rounded-md p-3 font-mono text-xs leading-relaxed',
-            'bg-bg-base text-text-primary border border-border-subtle focus:outline-none focus:border-accent',
+            'bg-bg-base text-text-primary border border-border-subtle focus:outline-hidden focus:border-accent',
           ].join(' ')}
           readOnly
           spellCheck={false}

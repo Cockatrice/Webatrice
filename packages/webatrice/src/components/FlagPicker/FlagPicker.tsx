@@ -118,7 +118,7 @@ export function FlagPicker({ label, value, options, onChange, onBlur, compact }:
         }}
         className={cx(
           'flex w-full items-center gap-2 px-3 py-2 rounded-md text-sm text-left text-text-primary bg-bg-elevated transition-colors',
-          'border border-border-control hover:border-text-muted focus:outline-none focus:ring-1 focus:border-accent focus:ring-accent',
+          'border border-border-control hover:border-text-muted focus:outline-hidden focus:ring-1 focus:border-accent focus:ring-accent',
         )}
       >
         {options[selected]?.flag}

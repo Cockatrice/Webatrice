@@ -47,7 +47,7 @@ export function PrintingPickerDialog({
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-3 right-3 p-1 rounded text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
+          className="absolute top-3 right-3 p-1 rounded-sm text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
           aria-label={t('Common.action.close')}
         >
           <X size={18} />
@@ -148,7 +148,7 @@ export function PrintingPickerDialog({
                         <div
                           className={[
                             'absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5',
-                            'rounded bg-accent text-on-accent text-[10px] font-semibold shadow-glow',
+                            'rounded-sm bg-accent text-on-accent text-[10px] font-semibold shadow-glow',
                           ].join(' ')}
                         >
                           <CheckCircle2 size={10} /> {t('PrintingPicker.current')}

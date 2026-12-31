@@ -60,7 +60,7 @@ const InputField = ({
         className={[
           'w-full px-3 py-2 rounded-md text-sm text-text-primary bg-bg-elevated border transition-colors',
           'placeholder:text-text-muted',
-          'focus:outline-none focus:ring-1 focus:border-accent focus:ring-accent',
+          'focus:outline-hidden focus:ring-1 focus:border-accent focus:ring-accent',
           showError ? 'border-danger' : 'border-border-control hover:border-text-muted',
           disabled ? 'opacity-60 cursor-not-allowed' : '',
         ].join(' ')}

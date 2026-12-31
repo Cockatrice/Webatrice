@@ -72,7 +72,7 @@ export default function CardPreviewPane() {
               className={cx(
                 'flex h-20 w-full flex-col items-center justify-center gap-1 rounded-ui border border-dashed border-accent/40',
                 'bg-accent/5 p-2 text-center text-[11px] text-text-muted hover:bg-accent/10 board-motion transition-colors',
-                'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
               )}
               style={{ borderRadius: CARD_CORNER_RADIUS }}
             >
@@ -123,7 +123,7 @@ export default function CardPreviewPane() {
                         onClick={pane.back}
                         className={cx(
                           'inline-flex items-center gap-1 self-start text-[11px] font-medium text-text-secondary hover:text-text-primary',
-                          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
                         )}
                         title={t('CardPreviewPane.backTo', { name: pane.previousInStack.name })}
                       >

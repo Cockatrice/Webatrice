@@ -85,7 +85,7 @@ export default function InviteToGameDialog({ isOpen, onlyBuddies, excludeNames, 
           aria-label={t('GameInvite.dialog.search')}
           className={[
             'w-full px-3 py-2 rounded-md bg-bg-base border border-border-subtle text-sm text-text-primary',
-            'placeholder:text-text-muted focus:outline-none focus:border-accent',
+            'placeholder:text-text-muted focus:outline-hidden focus:border-accent',
           ].join(' ')}
         />
         <div className="h-72 rounded-md border border-border-subtle bg-bg-base/40" data-testid="invite-user-list">

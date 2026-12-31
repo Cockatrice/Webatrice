@@ -93,7 +93,7 @@ export function PlaymatCollection({ labelId, describedBy, disabled }: CustomCont
                 <span className="min-w-0 flex-1 truncate" title={name}>{name}</span>
                 <IconButton
                   size="sm"
-                  className="!h-6 !w-6"
+                  className="h-6! w-6!"
                   label={t('PlaymatSettings.collection.moveEarlier', { card: name })}
                   disabled={disabled || index === 0}
                   onClick={() => move(index, index - 1)}
@@ -102,7 +102,7 @@ export function PlaymatCollection({ labelId, describedBy, disabled }: CustomCont
                 </IconButton>
                 <IconButton
                   size="sm"
-                  className="!h-6 !w-6"
+                  className="h-6! w-6!"
                   label={t('PlaymatSettings.collection.moveLater', { card: name })}
                   disabled={disabled || index === list.length - 1}
                   onClick={() => move(index, index + 1)}
@@ -112,7 +112,7 @@ export function PlaymatCollection({ labelId, describedBy, disabled }: CustomCont
                 <IconButton
                   ref={(element) => registerCropButton(index, element)}
                   size="sm"
-                  className="!h-6 !w-6"
+                  className="h-6! w-6!"
                   label={t('PlaymatSettings.collection.editCrop', { card: name })}
                   active={editing === index}
                   disabled={disabled}
@@ -122,7 +122,7 @@ export function PlaymatCollection({ labelId, describedBy, disabled }: CustomCont
                 </IconButton>
                 <IconButton
                   size="sm"
-                  className="!h-6 !w-6 hover:!text-danger"
+                  className="h-6! w-6! hover:text-danger!"
                   label={t('PlaymatSettings.collection.removeCard', { card: name })}
                   disabled={disabled}
                   onClick={() => remove(index)}

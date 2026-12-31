@@ -1,7 +1,7 @@
 
 export const FIELD_CLASS =
   'w-full px-3 py-2 rounded-md text-sm text-text-primary bg-bg-elevated border border-border-control '
-  + 'hover:border-text-muted focus:outline-none focus:ring-1 focus:border-accent focus:ring-accent '
+  + 'hover:border-text-muted focus:outline-hidden focus:ring-1 focus:border-accent focus:ring-accent '
   + 'disabled:opacity-60 disabled:cursor-not-allowed';
 
 export const LABEL_CLASS = 'block text-xs font-medium text-text-muted mb-1';

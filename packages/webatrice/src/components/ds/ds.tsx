@@ -51,7 +51,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       className={cx(
         [
           'inline-flex shrink-0 items-center justify-center rounded-ui transition-colors',
-          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
           'disabled:cursor-not-allowed disabled:opacity-45',
         ].join(' '),
         active ? 'bg-accent/15 text-accent' : 'text-text-secondary hover:bg-bg-elevated hover:text-text-primary',
@@ -232,7 +232,7 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function T
         <input
           ref={ref}
           className={cx(
-            'h-full min-w-0 flex-1 bg-transparent text-[13px] text-text-primary placeholder:text-text-muted focus:outline-none',
+            'h-full min-w-0 flex-1 bg-transparent text-[13px] text-text-primary placeholder:text-text-muted focus:outline-hidden',
             className,
           )}
           {...rest}
@@ -266,7 +266,7 @@ export function Toggle({
       onClick={() => onChange(!checked)}
       className={cx(
         [
-          'flex items-start gap-3 rounded-ui-sm text-left focus-visible:outline',
+          'flex items-start gap-3 rounded-ui-sm text-left focus-visible:outline-solid',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
           'disabled:cursor-not-allowed disabled:opacity-45',
         ].join(' '),
@@ -282,7 +282,7 @@ export function Toggle({
       >
         <span
           className={cx(
-            'absolute top-0.5 h-4 w-4 rounded-full shadow transition-all',
+            'absolute top-0.5 h-4 w-4 rounded-full shadow-sm transition-all',
             checked ? 'left-[18px] bg-on-accent' : 'left-0.5 bg-text-muted',
           )}
         />
@@ -318,7 +318,7 @@ export function Checkbox({
       className={cx(
         [
           'flex items-center gap-2 rounded-ui-sm text-left text-[13px] text-text-primary',
-          'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2',
           'focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45',
         ].join(' '),
         className,
@@ -383,9 +383,9 @@ export function Segmented<T extends string>({
           className={cx(
             [
               'rounded-[calc(var(--radius)-2px)] px-2.5 py-1 text-[12px] font-medium',
-              'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+              'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
             ].join(' '),
-            it.value === value ? 'bg-bg-elevated text-text-primary shadow-sm' : 'text-text-muted hover:text-text-primary',
+            it.value === value ? 'bg-bg-elevated text-text-primary shadow-xs' : 'text-text-muted hover:text-text-primary',
           )}
         >
           {it.label}

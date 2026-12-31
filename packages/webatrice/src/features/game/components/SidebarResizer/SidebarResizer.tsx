@@ -114,7 +114,7 @@ export default function SidebarResizer({ width, onResize }: SidebarResizerProps)
       className={[
         'group h-full w-2 cursor-col-resize select-none',
         'flex items-center justify-center',
-        'hover:bg-accent/20 focus:outline-none focus:bg-accent/30',
+        'hover:bg-accent/20 focus:outline-hidden focus:bg-accent/30',
         dragging ? 'bg-accent/30' : '',
       ].join(' ')}
       title={t('SidebarResizer.title')}

@@ -271,7 +271,7 @@ const LoginFormBody = ({
           onClick={onResetPassword}
           className={[
             'ml-auto rounded-ui-sm font-medium text-accent hover:underline',
-            'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+            'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
           ].join(' ')}
         >
           {t('LoginForm.label.forgot')}
@@ -283,7 +283,7 @@ const LoginFormBody = ({
         variant="primary"
         size="lg"
         disabled={loginDisabled}
-        className="mt-4 w-full text-[15px] disabled:!opacity-100 disabled:bg-accent/20 disabled:text-text-primary"
+        className="mt-4 w-full text-[15px] disabled:opacity-100! disabled:bg-accent/20 disabled:text-text-primary"
         icon={progress.busy ? <Loader2 size={17} className="animate-spin" aria-hidden /> : undefined}
         iconRight={progress.canSubmit ? <ArrowRight size={17} aria-hidden /> : undefined}
       >

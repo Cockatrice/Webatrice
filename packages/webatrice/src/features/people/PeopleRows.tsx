@@ -40,7 +40,7 @@ function ProfileLink({ name, className }: { name: string; className?: string }) 
       to={generatePath(RouteEnum.PLAYER, { name })}
       aria-label={t('People.action.profile', { name })}
       className={cx(
-        'truncate rounded-ui-sm hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+        'truncate rounded-ui-sm hover:underline focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
         className,
       )}
     >

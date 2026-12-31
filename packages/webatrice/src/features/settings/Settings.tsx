@@ -84,7 +84,7 @@ const Settings = ({ sections = settingsSections }: SettingsProps) => {
               aria-label={t('Settings.searchLabel')}
               aria-keyshortcuts="/"
               className={cx(
-                'min-w-0 flex-1 bg-transparent text-[14px] text-text-primary placeholder:text-text-muted focus:outline-none',
+                'min-w-0 flex-1 bg-transparent text-[14px] text-text-primary placeholder:text-text-muted focus:outline-hidden',
                 '[&::-webkit-search-cancel-button]:hidden',
               )}
             />
@@ -229,10 +229,10 @@ function SectionBlock({ entry, query, children }: SectionBlockProps) {
     <section id={sectionDomId(section.id)} aria-labelledby={headingId} className="flex flex-col gap-3 pb-8">
       <div
         data-section-header
-        className="sticky top-0 z-10 -mx-8 flex flex-wrap items-end gap-3 bg-bg-base/95 px-8 pb-2 pt-5 backdrop-blur"
+        className="sticky top-0 z-10 -mx-8 flex flex-wrap items-end gap-3 bg-bg-base/95 px-8 pb-2 pt-5 backdrop-blur-sm"
       >
         <div className="flex flex-col">
-          <h2 id={headingId} tabIndex={-1} className="font-display text-[18px] font-semibold text-text-primary outline-none">
+          <h2 id={headingId} tabIndex={-1} className="font-display text-[18px] font-semibold text-text-primary outline-hidden">
             <Highlight text={title} query={query} />
           </h2>
           <span className="text-[12px] text-text-muted">{t(SECTION_BLURB_KEYS[section.id])}</span>
@@ -275,7 +275,7 @@ function GroupCard({ id, title, query, flash, children }: GroupCardProps) {
         id={headingId}
         tabIndex={-1}
         className={cx(
-          'border-b border-border-subtle px-pad py-2.5 outline-none',
+          'border-b border-border-subtle px-pad py-2.5 outline-hidden',
           'text-[12px] font-semibold uppercase tracking-[0.07em] text-text-muted',
         )}
       >

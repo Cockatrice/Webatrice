@@ -22,9 +22,9 @@ React 19 + TypeScript, built with [Vite](https://vite.dev/) 8. State via Redux T
 
 ## Supported browsers
 
-Webatrice supports desktop Chrome and Edge 111+, Firefox 114+, and Safari 16.4+ on macOS. Phones and tablets are unsupported.
-The browser targets are declared in `packages/webatrice/package.json` `browserslist` (which also drives autoprefixer) and pinned as the Vite
-build target in `vite.config.mts`. The e2e suite runs on Chromium, Firefox and WebKit.
+Webatrice supports desktop Chrome and Edge 111+, Firefox 128+, and Safari 16.4+ on macOS. Phones and tablets are unsupported.
+The browser targets are declared in `packages/webatrice/package.json` `browserslist` and pinned as the Vite
+build target in `vite.config.mts`, which also decides the CSS prefixes. Tailwind 4 needs at least these versions. The e2e suite runs on Chromium, Firefox and WebKit.
 
 Before the app loads, a small classic script (`public/preflight.js`) checks that the browser can run it. When something
 required is missing (modern JavaScript syntax, ES modules, BigInt, WebSocket, IndexedDB, ResizeObserver, …), it shows an

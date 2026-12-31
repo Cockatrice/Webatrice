@@ -137,7 +137,7 @@ export default function TabList({ groups, activeKey, onClose, unreadOf = () => 0
                         'transition-colors',
                         tab.title ? 'max-w-[200px]' : 'max-w-[240px]',
                         active
-                          ? 'border-border-strong bg-bg-elevated text-text-primary shadow-sm'
+                          ? 'border-border-strong bg-bg-elevated text-text-primary shadow-xs'
                           : 'border-transparent text-text-secondary hover:bg-bg-elevated/60 hover:text-text-primary',
                       ].join(' ')}
                     >
@@ -154,7 +154,8 @@ export default function TabList({ groups, activeKey, onClose, unreadOf = () => 0
                         aria-current={active ? 'page' : undefined}
                         className={[
                           'flex h-full min-w-0 flex-1 items-center gap-2 rounded-ui-sm pl-2.5 pr-1',
-                          'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+                          'focus-visible:outline-solid focus-visible:outline-2',
+                          'focus-visible:-outline-offset-2 focus-visible:outline-accent',
                         ].join(' ')}
                       >
                         <TabIcon tab={tab} active={active} />
@@ -169,7 +170,7 @@ export default function TabList({ groups, activeKey, onClose, unreadOf = () => 0
                           className={[
                             'mr-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-ui-sm text-text-muted',
                             'hover:bg-bg-base/60 hover:text-text-primary',
-                            'focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent',
+                            'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
                           ].join(' ')}
                           title={t('TopBar.tabs.close', { title })}
                           aria-label={t('TopBar.tabs.close', { title })}

@@ -58,7 +58,7 @@ const ShortcutsRow = ({ actionId, conflicts, onEdit }: ShortcutsRowProps) => {
           onClick={onEdit}
           aria-label={t('ShortcutsTab.editAction', { action })}
           title={t('ShortcutsTab.edit')}
-          className="p-1.5 rounded text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
+          className="p-1.5 rounded-sm text-text-muted hover:text-text-primary hover:bg-bg-elevated transition-colors"
         >
           <Pencil size={14} />
         </button>
@@ -69,7 +69,7 @@ const ShortcutsRow = ({ actionId, conflicts, onEdit }: ShortcutsRowProps) => {
           aria-label={t('ShortcutsTab.resetNamedAction', { action })}
           title={t('ShortcutsTab.resetAction')}
           className={[
-            'p-1.5 rounded text-text-muted hover:text-text-primary',
+            'p-1.5 rounded-sm text-text-muted hover:text-text-primary',
             'hover:bg-bg-elevated transition-colors disabled:opacity-30 disabled:cursor-not-allowed',
           ].join(' ')}
         >
