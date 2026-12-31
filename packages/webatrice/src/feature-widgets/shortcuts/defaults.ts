@@ -270,7 +270,7 @@ export const defaults: Record<ActionId, ShortcutDef> = {
 
   'game.mulligan': { scope: ShortcutScope.GAME, group: 'gameDrawing', sequences: ['Ctrl+KeyM'] },
   'game.mulliganSameSize': { scope: ShortcutScope.GAME, group: 'gameDrawing', sequences: ['Ctrl+Shift+KeyM'] },
-  'game.mulliganMinusOne': { scope: ShortcutScope.GAME, group: 'gameDrawing', sequences: ['Ctrl+Shift+Alt+KeyM'] },
+  'game.mulliganMinusOne': { scope: ShortcutScope.GAME, group: 'gameDrawing', sequences: ['Ctrl+Alt+Shift+KeyM'] },
   'game.drawCard': { scope: ShortcutScope.GAME, group: 'gameDrawing', sequences: ['Ctrl+KeyD'] },
   'game.drawMultipleCards': { scope: ShortcutScope.GAME, group: 'gameDrawing', sequences: ['Ctrl+KeyE'] },
   'game.undoDraw': { scope: ShortcutScope.GAME, group: 'gameDrawing', sequences: ['Ctrl+Shift+KeyD'] },
