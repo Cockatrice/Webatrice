@@ -3159,18 +3159,6 @@
     "english": "Snap grid",
     "text": "Grade de posições"
   },
-  "TopBar.game.phaseTrackToggle": {
-    "english": "Auto-hide phase tracker",
-    "text": "Ocultar fases automaticamente"
-  },
-  "TopBar.game.phaseTrackCollapse": {
-    "english": "Collapse the phase track into an auto-hiding HUD",
-    "text": "Recolher a barra de fases, que passa a se ocultar sozinha"
-  },
-  "TopBar.game.phaseTrackPin": {
-    "english": "Keep the phase track always visible",
-    "text": "Manter a barra de fases sempre visível"
-  },
   "TopBar.tabs.label": {
     "english": "Open tabs",
     "text": "Abas abertas"

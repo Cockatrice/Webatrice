@@ -17,8 +17,6 @@ function renderMenu(overrides: Partial<UserMenuProps> = {}, route = '/server') {
     userLevel: Level.IsUser | Level.IsRegistered,
     snapGridVisible: false,
     onToggleSnapGrid: vi.fn(),
-    phaseTrackPinned: true,
-    onTogglePhaseTrackPinned: vi.fn(),
     onNavigate: vi.fn(),
     onOpenDialog: vi.fn(),
     onSignOut: vi.fn(),
@@ -56,17 +54,16 @@ describe('UserMenu', () => {
     expect(screen.getByRole('button', { name: 'TopBar.user.signedIn' })).toBeInTheDocument();
   });
 
-  it('shows the board toggles, auto-hide as the inverse of the pinned phase track', () => {
-    const props = renderMenu({ snapGridVisible: true, phaseTrackPinned: true });
+  it('shows whether the snap grid is on and toggles it', () => {
+    const props = renderMenu({ snapGridVisible: true });
     fireEvent.click(trigger());
 
-    expect(screen.getByRole('menuitemcheckbox', { name: 'TopBar.game.snapGrid' })).toHaveAttribute('aria-checked', 'true');
-    const autoHide = screen.getByRole('menuitemcheckbox', { name: 'TopBar.game.phaseTrackToggle' });
-    expect(autoHide).toHaveAttribute('aria-checked', 'false');
+    const snapGrid = screen.getByRole('menuitemcheckbox', { name: 'TopBar.game.snapGrid' });
+    expect(snapGrid).toHaveAttribute('aria-checked', 'true');
 
-    fireEvent.click(autoHide);
+    fireEvent.click(snapGrid);
 
-    expect(props.onTogglePhaseTrackPinned).toHaveBeenCalledTimes(1);
+    expect(props.onToggleSnapGrid).toHaveBeenCalledTimes(1);
   });
 
   it('navigates to a route entry and closes', () => {
@@ -154,12 +151,12 @@ describe('UserMenu', () => {
     expect(screen.queryByRole('menuitem', { name: 'UserMenu.administration' })).not.toBeInTheDocument();
   });
 
-  it('groups the board toggles', () => {
+  it('offers only the snap grid under the board heading', () => {
     renderMenu();
     fireEvent.click(trigger());
 
     const board = screen.getByRole('group', { name: 'UserMenu.onTheBoard' });
-    expect(within(board).getAllByRole('menuitemcheckbox')).toHaveLength(2);
+    expect(within(board).getAllByRole('menuitemcheckbox').map((item) => item.textContent)).toEqual(['TopBar.game.snapGrid']);
   });
 
   describe('account identity', () => {

@@ -2927,18 +2927,6 @@
     "english": "Snap grid",
     "text": "Grille d'alignement"
   },
-  "TopBar.game.phaseTrackToggle": {
-    "english": "Auto-hide phase tracker",
-    "text": "Masquage auto des phases"
-  },
-  "TopBar.game.phaseTrackCollapse": {
-    "english": "Collapse the phase track into an auto-hiding HUD",
-    "text": "Réduire la barre des phases, qui se masque alors automatiquement"
-  },
-  "TopBar.game.phaseTrackPin": {
-    "english": "Keep the phase track always visible",
-    "text": "Garder la barre des phases toujours visible"
-  },
   "TopBar.tabs.label": {
     "english": "Open tabs",
     "text": "Onglets ouverts"

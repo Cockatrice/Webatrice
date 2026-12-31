@@ -162,6 +162,24 @@ describe('TopBar user menu', () => {
     expect(screen.queryByRole('menuitem', { name: 'UserMenu.settings' })).not.toBeInTheDocument();
   });
 
+  it('keeps the snap grid toggle working beside a leftover auto-hide phase tracker choice', () => {
+    window.localStorage.setItem('webatrice.phaseTrackPinned', '0');
+    renderTopBar();
+
+    fireEvent.click(screen.getByRole('button', { name: 'testUser' }));
+    const toggles = screen.getAllByRole('menuitemcheckbox');
+    expect(toggles.map((item) => item.textContent)).toEqual(['TopBar.game.snapGrid']);
+
+    fireEvent.click(toggles[0]);
+    expect(toggles[0]).toHaveAttribute('aria-checked', 'true');
+    expect(window.localStorage.getItem('webatrice.snapGridVisible')).toBe('1');
+
+    fireEvent.click(toggles[0]);
+    expect(toggles[0]).toHaveAttribute('aria-checked', 'false');
+    expect(window.localStorage.getItem('webatrice.snapGridVisible')).toBe('0');
+    expect(window.localStorage.getItem('webatrice.phaseTrackPinned')).toBe('0');
+  });
+
   it('gives an unsaved deck draft the deck editor tab', () => {
     renderTopBar('/deck/draft/abc');
 
