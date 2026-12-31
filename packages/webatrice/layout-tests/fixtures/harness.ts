@@ -8,6 +8,10 @@ export type LayoutWindow = typeof window & {
     say: (message: string) => void;
     privateMessage: (from: string, message: string) => void;
     notice: (title: string, message: string) => void;
+    /** Player 2 shows us their hand. */
+    reveal: () => void;
+    /** Answers a registration by asking for the token from the activation email. */
+    awaitActivation: () => void;
     startGame: () => void;
     resync: () => void;
     setTurn: (playerId: number, phase: number) => void;
@@ -51,20 +55,34 @@ export interface HarnessOptions {
   as?: 'player' | 'spectator';
   route?: 'game' | 'home' | 'dashboard' | 'room' | 'deck' | 'people' | 'replays' | 'decks';
   lobby?: boolean;
+  /** Opens this page instead of the route's own, on the same sample data. */
+  path?: string;
+  /** The server answers what an account or a staff member asks of it. */
+  user?: 'registered' | 'admin' | 'signedOut';
+  /** Puts a deck named Bolts and a folder named Modern in the server's storage. */
+  storedDecks?: boolean;
   /** Opens a deck stored on the server whose saves end this way. */
   deckSave?: 'failed' | 'tooLarge';
   previewMode?: 'image' | 'text' | 'both';
 }
 
 export async function openHarness(page: Page, options: HarnessOptions = {}): Promise<void> {
-  const { players = 4, as = 'player', route = 'game', lobby = false, deckSave, previewMode = 'image' } = options;
+  const {
+    players = 4, as = 'player', route = 'game', lobby = false, path, user, storedDecks, deckSave, previewMode = 'image',
+  } = options;
   await page.route((url) => !LOCAL_HOSTS.has(url.hostname), stubExternal);
+  // The sign-in page tests its server as soon as it opens.
+  await page.routeWebSocket((url) => !LOCAL_HOSTS.has(url.hostname), (socket) => socket.close());
   await page.addInitScript((mode) => {
     window.localStorage.setItem('webatrice.cardPreviewMode', mode);
   }, previewMode);
-  const save = deckSave ? `&deckSave=${deckSave}` : '';
-  await page.goto(`/layout-tests/harness.html?players=${players}&as=${as}&route=${route}${lobby ? '&lobby=1' : ''}${save}`);
-  if (route === 'game' && !lobby) {
+  const query = new URLSearchParams({
+    players: String(players), as, route,
+    ...(lobby && { lobby: '1' }), ...(path && { path }), ...(user && { user }),
+    ...(storedDecks && { storedDecks: '1' }), ...(deckSave && { deckSave }),
+  });
+  await page.goto(`/layout-tests/harness.html?${query}`);
+  if (route === 'game' && !lobby && !path) {
     await page.locator('[data-battlefield-owner]').first().waitFor({ timeout: 90_000 });
   } else {
     await page.locator('#root nav, #root main').first().waitFor({ timeout: 90_000 });

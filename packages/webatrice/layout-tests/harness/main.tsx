@@ -6,19 +6,21 @@ import type { Middleware } from '@reduxjs/toolkit';
 import { games, rooms, server } from '@cockatrice/datatrice';
 import {
   Event_GameStateChangedSchema, Event_NotifyUser_NotificationType, Event_NotifyUserSchema, Event_RoomSaySchema,
-  Event_UserMessageSchema, ServerInfo_PlayerPropertiesSchema, ServerInfo_User_UserLevelFlag as Level,
+  Event_UserMessageSchema, ServerInfo_DeckStorage_FolderSchema, ServerInfo_PlayerPropertiesSchema,
+  ServerInfo_User_UserLevelFlag as Level,
 } from '@cockatrice/sockatrice/generated';
+import { ZoneName } from '@cockatrice/sockatrice';
 import { createRoot } from 'react-dom/client';
 
 import { DatatriceProvider, WebClientProvider, useWebClient } from '@cockatrice/datatrice/react';
-import { makeReplayMatch, makeUser } from '@cockatrice/datatrice/testing';
+import { makeCard, makeDeckList, makeDeckTreeItem, makeReplayMatch, makeReport, makeUser } from '@cockatrice/datatrice/testing';
 import { extensions, useAppDispatch } from '@app/store';
 import { AppTheme } from '@app/components';
 import { currentMaxExpandedChats, dispatchChatDock } from '@app/hooks';
 import { REPLAY_LIBRARY_ROOT, ReplayFileDTO } from '@app/services';
 import { CLIENT_CONFIG, CLIENT_OPTIONS } from '../../src/clientConfig';
 import AppShell from '../../src/AppShell';
-import { connected31State, connectedWithRoomsState } from '../../src/__test-utils__/storeFixtures';
+import { connected31State, connectedWithRoomsState, disconnectedState } from '../../src/__test-utils__/storeFixtures';
 import type { LayoutWindow } from '../fixtures/harness';
 import { buildLayoutGame } from './fixture';
 import { DASHBOARD_ENDPOINT, DASHBOARD_SERVER_NAME, buildDashboard, seedRecentDecks } from './dashboard';
@@ -39,9 +41,9 @@ const route = query.get('route');
 const dashboard = route === 'dashboard';
 const replays = route === 'replays';
 const deckSave = query.get('deckSave');
-window.localStorage.setItem('webatrice.lastRoute', route === 'home' || dashboard ? '/'
+window.localStorage.setItem('webatrice.lastRoute', query.get('path') ?? (route === 'home' || dashboard ? '/'
   : route === 'room' ? '/room/1' : route === 'people' ? '/people' : route === 'deck' ? '/deck/draft/layout'
-    : replays ? '/replays' : deckSave ? '/deck/5' : route === 'decks' ? '/decks' : '/game/1');
+    : replays ? '/replays' : deckSave ? '/deck/5' : route === 'decks' ? '/decks' : '/game/1'));
 if (route === 'deck') {
   setCachedDraft('layout', { name: '', meta: { v: 1, updatedAt: '2026-10-11T00:00:00Z' }, cards: [], format: '' });
 }
@@ -55,7 +57,12 @@ if (deckSave) {
 }
 
 const game = buildLayoutGame({ players, spectator, started: !query.has('lobby') });
-const self = makeUser({ name: spectator ? 'AzureJay' : 'Alex' });
+const account = query.get('user');
+const answering = account === 'registered' || account === 'admin';
+const self = makeUser({
+  name: spectator ? 'AzureJay' : 'Alex',
+  ...(answering && { userLevel: Level.IsUser | Level.IsRegistered | (account === 'admin' ? Level.IsModerator | Level.IsAdmin : 0) }),
+});
 const seated = Object.values(game.players).map((p) => p.properties.userInfo!);
 const users = Object.fromEntries(
   [self, ...chatPeers.map((name) => makeUser({ name })), ...seated].map((u) => [u.name, u]),
@@ -75,7 +82,15 @@ const seed = dashboard ? buildDashboard(Object.values(users)) : null;
 if (dashboard) {
   seedRecentDecks(self.name);
 }
-const state = {
+const storedDecks = makeDeckList({
+  root: create(ServerInfo_DeckStorage_FolderSchema, {
+    items: [
+      makeDeckTreeItem({ id: 5, name: 'Bolts', file: { creationTime: 1 } }),
+      makeDeckTreeItem({ id: 0, name: 'Modern', folder: { items: [] } }),
+    ],
+  }),
+});
+const signedInState = {
   ...base,
   server: seed ? {
     ...base.server,
@@ -87,6 +102,7 @@ const state = {
     ...base.server, user: self, users: { ...base.server.users, ...users },
     // The server keeps replays only for registered users.
     ...(replays && { user: { ...self, userLevel: Level.IsUser | Level.IsRegistered } }),
+    ...(query.has('storedDecks') && { backendDecks: storedDecks }),
   },
   rooms: seed ? {
     ...base.rooms,
@@ -113,6 +129,7 @@ const state = {
   } : { ...base.rooms, joinedGameIds: { 1: { 1: true } } },
   games: { ...base.games, games: { 1: game } },
 };
+const state = account === 'signedOut' ? disconnectedState : signedInState;
 
 const keepSession: Middleware = () => next => action =>
   (server.Actions.initialized.match(action) ? action : next(action));
@@ -128,6 +145,8 @@ layoutWindow.layoutHarness = {
   say: () => undefined,
   privateMessage: () => undefined,
   notice: () => undefined,
+  reveal: () => undefined,
+  awaitActivation: () => undefined,
   startGame: () => undefined,
   resync: () => undefined,
   setTurn: () => undefined,
@@ -146,8 +165,44 @@ function ReplayServer() {
   const dispatch = useAppDispatch();
   const client = useWebClient();
   useState(() => {
+    const replayGetCode: typeof client.request.session.replayGetCode = (_gameId, onCodeReceived) => {
+      setTimeout(() => onCodeReceived('1-abc'), 100);
+    };
     const replayList = (requestId?: string) => dispatch(server.Actions.replayList({ matchList: [replayMatch], requestId }));
-    Object.defineProperty(client.request, 'session', { configurable: true, value: { ...client.request.session, replayList } });
+    const session = { ...client.request.session, replayList, replayGetCode };
+    Object.defineProperty(client.request, 'session', { configurable: true, value: session });
+  });
+  return null;
+}
+
+// Answers late, as a server does, so what the request opens can't rely on the press that sent it.
+function AccountServer() {
+  const dispatch = useAppDispatch();
+  const client = useWebClient();
+  useState(() => {
+    type Requests = typeof client.request;
+    const later = (answer: () => void) => void setTimeout(answer, 100);
+    const answers: { [Scope in 'session' | 'moderator' | 'admin']: Partial<Requests[Scope]> } = {
+      session: {
+        getUserInfo: (name, requestId) =>
+          later(() => dispatch(server.Actions.getUserInfo({ userInfo: users[name || self.name], requestId }))),
+        report: (_params, onSubmitted) => later(() => onSubmitted?.()),
+      },
+      moderator: {
+        getAdminNotes: (userName, requestId) =>
+          later(() => dispatch(server.Actions.getAdminNotes({ userName, notes: 'Be kind.', requestId }))),
+        getBanHistory: (userName, requestId) =>
+          later(() => dispatch(server.Actions.banHistory({ userName, banHistory: [], requestId }))),
+        reportResolve: () => undefined, // Never answered, so what it disables stays that way.
+        reportList: (_unresolvedOnly, _limit, _offset, requestId) => later(() => dispatch(server.Actions.reportList({
+          reports: [makeReport({ reportId: 7, reportedUserName: 'Jsiggy54' })], totalCount: 1, requestId,
+        }))),
+      },
+      admin: { resetUserPassword: (userName, onReset) => later(() => onReset?.(userName, 'swordfish')) },
+    };
+    for (const scope of ['session', 'moderator', 'admin'] as const) {
+      Object.defineProperty(client.request, scope, { configurable: true, value: { ...client.request[scope], ...answers[scope] } });
+    }
   });
   return null;
 }
@@ -203,6 +258,13 @@ function ServerEvents() {
     layoutHarness.privateMessage = (senderName, message) => dispatch(server.Actions.userMessage({
       timeReceived: Date.now(), messageData: create(Event_UserMessageSchema, { senderName, receiverName: self.name, message }),
     }));
+    layoutHarness.reveal = () => dispatch(games.Actions.incomingRevealShown({
+      gameId: 1, sourceOwnerId: 2, zoneName: ZoneName.HAND, grantWriteAccess: false, snapshotOnly: true,
+      cards: [makeCard({ id: 1, name: 'Opt' }), makeCard({ id: 2, name: 'Duress' })],
+    }));
+    layoutHarness.awaitActivation = () => dispatch(server.Actions.accountAwaitingActivation({
+      options: { host: 'localhost', port: '4748', userName: 'Alex' },
+    }));
     layoutHarness.notice = (customTitle, customContent) => dispatch(server.Actions.notifyUser({
       notification: create(Event_NotifyUserSchema, { type: Event_NotifyUser_NotificationType.CUSTOM, customTitle, customContent }),
     }));
@@ -218,6 +280,7 @@ createRoot(document.getElementById('root')!).render(
           {(dashboard || replays) && <DashboardEndpoint />}
           {replays && <ReplayServer />}
           {deckSave && <FailingDeckSaves />}
+          {answering && <AccountServer />}
           <ServerEvents />
           <AppShell />
         </Suspense>

@@ -1,30 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
-import { openChats, openHarness, type LayoutWindow } from '../fixtures/harness';
-
-const message = (page: Page, from: string, text: string) => page.evaluate(([sender, body]) =>
-  (window as LayoutWindow).layoutHarness.privateMessage(sender, body), [from, text]);
-
-/** What assistive technology is given: the names of every node Chromium does not leave out. */
-async function exposedNames(page: Page): Promise<string[]> {
-  const session = await page.context().newCDPSession(page);
-  const { nodes } = await session.send('Accessibility.getFullAXTree');
-  await session.detach();
-  return nodes.filter((node) => !node.ignored).map((node) => String(node.name?.value ?? '')).filter(Boolean);
-}
-
-async function expectOnlyDialogAndMessage(page: Page, browserName: string, background: string, text: string) {
-  const live = page.locator('[aria-live="polite"]').filter({ hasText: text });
-  await expect(live).toHaveCount(1);
-  expect(await live.evaluate((region) => region.closest('[inert],[aria-hidden="true"]'))).toBeNull();
-  const behind = page.locator('#root').getByRole('button', { name: background, includeHidden: true }).first();
-  await behind.evaluate((button: HTMLElement) => button.focus());
-  await expect(behind).not.toBeFocused();
-  if (browserName === 'chromium') {
-    const names = await exposedNames(page);
-    expect(names).toContain(text);
-    expect(names).not.toContain(background);
-  }
-}
+import { expect, test } from '@playwright/test';
+import { buttonBehind, expectOnlyDialogAndMessage, sendMessage, showNotice } from '../fixtures/dialogs';
+import { openChats, openHarness } from '../fixtures/harness';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -39,8 +15,8 @@ test('a deck dialog leaves messages readable, the page behind it inactive, and g
   await expect(dialog).toBeVisible();
   expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
 
-  await message(page, 'mainman879', 'Are you free for a game?');
-  await expectOnlyDialogAndMessage(page, browserName, 'New deck', 'Are you free for a game?');
+  await sendMessage(page, 'mainman879', 'Are you free for a game?');
+  await expectOnlyDialogAndMessage(page, browserName, buttonBehind(page, 'New deck'), 'Are you free for a game?');
 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
@@ -50,15 +26,15 @@ test('a deck dialog leaves messages readable, the page behind it inactive, and g
 test('a message from a chat already on screen is announced, not shown again, while a dialog covers it', async ({ page, browserName }) => {
   await openHarness(page);
   await openChats(page, 1);
-  await message(page, 'mainman879', 'Seen in the chat window');
+  await sendMessage(page, 'mainman879', 'Seen in the chat window');
   await expect(page.locator('[data-modal-exempt]')).toHaveText('');
 
   await page.locator('[data-battlefield-owner="1"]').focus();
   await page.keyboard.press('Control+i');
   const dialog = page.getByRole('dialog', { name: 'Roll Dice' });
   await expect(dialog.getByRole('textbox', { name: 'Number of sides' })).toBeFocused();
-  await message(page, 'mainman879', 'Covered by the dialog');
-  await expectOnlyDialogAndMessage(page, browserName, 'Upkeep', 'Covered by the dialog');
+  await sendMessage(page, 'mainman879', 'Covered by the dialog');
+  await expectOnlyDialogAndMessage(page, browserName, buttonBehind(page, 'Upkeep'), 'Covered by the dialog');
   expect(await page.getByTestId('toast').count()).toBe(0); // Not a retrying check, which a toast could outlast.
 
   await page.keyboard.press('Escape');
@@ -71,15 +47,15 @@ test('a message is announced while a server notice covers the open notifications
   await page.keyboard.press('Enter');
   const drawer = page.getByRole('complementary', { name: 'Notifications' });
   await expect(drawer).toBeFocused();
-  await message(page, 'mainman879', 'Listed in the drawer');
+  await sendMessage(page, 'mainman879', 'Listed in the drawer');
   await expect(drawer).toContainText('Listed in the drawer');
   await expect(page.locator('[data-modal-exempt]')).toHaveText('');
 
-  await page.evaluate(() => (window as LayoutWindow).layoutHarness.notice('Restart soon', 'Games are saved first.'));
+  await showNotice(page, 'Restart soon', 'Games are saved first.');
   const notice = page.getByRole('dialog', { name: 'Restart soon' });
   await expect(notice).toBeVisible();
-  await message(page, 'mainman879', 'Behind the notice');
-  await expectOnlyDialogAndMessage(page, browserName, 'Close notifications', 'Behind the notice');
+  await sendMessage(page, 'mainman879', 'Behind the notice');
+  await expectOnlyDialogAndMessage(page, browserName, buttonBehind(page, 'Close notifications'), 'Behind the notice');
   expect(await page.getByTestId('toast').count()).toBe(0);
 
   await page.keyboard.press('Enter');
@@ -92,7 +68,7 @@ test('a toast behind a dialog offers nothing to press, and pressing it leaves th
   await page.getByRole('button', { name: 'New deck' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Create a deck' });
   await expect(dialog).toBeVisible();
-  await message(page, 'mainman879', 'Are you there?');
+  await sendMessage(page, 'mainman879', 'Are you there?');
   const toast = page.getByTestId('toast');
   await expect(toast).toContainText('Are you there?');
   const box = (await toast.boundingBox())!;
@@ -104,7 +80,7 @@ test('a toast behind a dialog offers nothing to press, and pressing it leaves th
 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
-  await message(page, 'mainman879', 'Hello again');
+  await sendMessage(page, 'mainman879', 'Hello again');
   await toast.filter({ hasText: 'Hello again' }).getByRole('button', { name: 'Reply' }).click();
   await expect(page.getByRole('textbox', { name: /mainman879/ })).toBeFocused();
 });
@@ -112,7 +88,7 @@ test('a toast behind a dialog offers nothing to press, and pressing it leaves th
 test('pressing the backdrop beside a toast still closes the dialog', async ({ page }) => {
   await openHarness(page, { route: 'decks' });
   await page.getByRole('button', { name: 'New deck' }).first().click();
-  await message(page, 'mainman879', 'Are you there?');
+  await sendMessage(page, 'mainman879', 'Are you there?');
   await expect(page.getByTestId('toast')).toBeVisible();
   await page.mouse.click(20, 850);
   await expect(page.getByRole('dialog', { name: 'Create a deck' })).toBeHidden();
