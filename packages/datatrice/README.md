@@ -86,6 +86,8 @@ Opt-in React glue via `@cockatrice/datatrice/react`:
 
 Import `App`, `Enriched` and game types from `@cockatrice/datatrice/types`.
 
+TypeScript libraries can re-export a slice’s `Actions` or `Selectors` with their inferred types. If your build reports TS2883 for one of them, update Datatrice and Sockatrice together. Some of the type names come from `@cockatrice/sockatrice/types`, so updating only one package can leave the error in place.
+
 ## License
 
 GPL-2.0-or-later. See [LICENSE](./LICENSE).
