@@ -111,7 +111,9 @@ export default function GamesList({ room, header }: GamesListProps) {
         tabIndex={-1}
         aria-label={t('GamesList.heading', { room: room.info.name })}
         aria-rowcount={gameList.length + 1}
-        className="flex min-h-min flex-1 flex-col overflow-hidden border-t border-border-subtle"
+        // Clip rather than hide: a flex item that can't scroll never gets smaller than its content, here the headings
+        // and one row. Firefox ignores min-height: min-content, so it can't hold that space for a scrolling box.
+        className="flex flex-1 flex-col overflow-clip border-t border-border-subtle"
       >
         <div role="rowgroup" className="shrink-0">
           <div
