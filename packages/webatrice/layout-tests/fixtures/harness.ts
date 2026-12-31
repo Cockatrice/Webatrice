@@ -6,11 +6,16 @@ export type LayoutWindow = typeof window & {
     openChats: (open: number, minimised?: number) => void;
     closeChats: () => void;
     say: (message: string) => void;
+    privateMessage: (from: string, message: string) => void;
     notice: (title: string, message: string) => void;
     startGame: () => void;
     resync: () => void;
     setTurn: (playerId: number, phase: number) => void;
     gameCommands: string[];
+    /** The same commands with what they carried. */
+    gameCalls: [name: string, ...args: unknown[]][];
+    /** Plays the server accepting the last deck choice or ready change. */
+    acceptLastCommand: () => void;
   };
 };
 
@@ -44,18 +49,21 @@ async function stubExternal(route: Route): Promise<void> {
 export interface HarnessOptions {
   players?: number;
   as?: 'player' | 'spectator';
-  route?: 'game' | 'home' | 'dashboard' | 'room' | 'deck' | 'people' | 'replays';
+  route?: 'game' | 'home' | 'dashboard' | 'room' | 'deck' | 'people' | 'replays' | 'decks';
   lobby?: boolean;
+  /** Opens a deck stored on the server whose saves end this way. */
+  deckSave?: 'failed' | 'tooLarge';
   previewMode?: 'image' | 'text' | 'both';
 }
 
 export async function openHarness(page: Page, options: HarnessOptions = {}): Promise<void> {
-  const { players = 4, as = 'player', route = 'game', lobby = false, previewMode = 'image' } = options;
+  const { players = 4, as = 'player', route = 'game', lobby = false, deckSave, previewMode = 'image' } = options;
   await page.route((url) => !LOCAL_HOSTS.has(url.hostname), stubExternal);
   await page.addInitScript((mode) => {
     window.localStorage.setItem('webatrice.cardPreviewMode', mode);
   }, previewMode);
-  await page.goto(`/layout-tests/harness.html?players=${players}&as=${as}&route=${route}${lobby ? '&lobby=1' : ''}`);
+  const save = deckSave ? `&deckSave=${deckSave}` : '';
+  await page.goto(`/layout-tests/harness.html?players=${players}&as=${as}&route=${route}${lobby ? '&lobby=1' : ''}${save}`);
   if (route === 'game' && !lobby) {
     await page.locator('[data-battlefield-owner]').first().waitFor({ timeout: 90_000 });
   } else {
@@ -86,6 +94,14 @@ export async function closeChats(page: Page): Promise<void> {
 
 export async function gameCommands(page: Page): Promise<string[]> {
   return page.evaluate(() => [...(window as LayoutWindow).layoutHarness.gameCommands]);
+}
+
+export async function acceptLastCommand(page: Page): Promise<[name: string, ...args: unknown[]]> {
+  return page.evaluate(() => {
+    const { layoutHarness } = window as LayoutWindow;
+    layoutHarness.acceptLastCommand();
+    return layoutHarness.gameCalls.at(-1)!;
+  });
 }
 
 export async function startGame(page: Page): Promise<void> {

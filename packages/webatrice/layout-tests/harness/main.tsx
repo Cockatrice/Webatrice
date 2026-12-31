@@ -6,7 +6,7 @@ import type { Middleware } from '@reduxjs/toolkit';
 import { games, rooms, server } from '@cockatrice/datatrice';
 import {
   Event_GameStateChangedSchema, Event_NotifyUser_NotificationType, Event_NotifyUserSchema, Event_RoomSaySchema,
-  ServerInfo_User_UserLevelFlag as Level,
+  Event_UserMessageSchema, ServerInfo_PlayerPropertiesSchema, ServerInfo_User_UserLevelFlag as Level,
 } from '@cockatrice/sockatrice/generated';
 import { createRoot } from 'react-dom/client';
 
@@ -22,7 +22,9 @@ import { connected31State, connectedWithRoomsState } from '../../src/__test-util
 import type { LayoutWindow } from '../fixtures/harness';
 import { buildLayoutGame } from './fixture';
 import { DASHBOARD_ENDPOINT, DASHBOARD_SERVER_NAME, buildDashboard, seedRecentDecks } from './dashboard';
-import { setCachedDraft } from '../../src/features/decks/deckEditorCache';
+import { setCachedDeck, setCachedDraft } from '../../src/features/decks/deckEditorCache';
+import { deckSaveSignature } from '../../src/features/decks/deckPersistence';
+import type { HydratedDeck } from '../../src/features/decks/types';
 
 import '../../src/i18n';
 import '../../src/index.css';
@@ -36,11 +38,20 @@ Object.defineProperty(window, 'onbeforeunload', { configurable: true, get: () =>
 const route = query.get('route');
 const dashboard = route === 'dashboard';
 const replays = route === 'replays';
+const deckSave = query.get('deckSave');
 window.localStorage.setItem('webatrice.lastRoute', route === 'home' || dashboard ? '/'
   : route === 'room' ? '/room/1' : route === 'people' ? '/people' : route === 'deck' ? '/deck/draft/layout'
-    : replays ? '/replays' : '/game/1');
+    : replays ? '/replays' : deckSave ? '/deck/5' : route === 'decks' ? '/decks' : '/game/1');
 if (route === 'deck') {
   setCachedDraft('layout', { name: '', meta: { v: 1, updatedAt: '2026-10-11T00:00:00Z' }, cards: [], format: '' });
+}
+if (deckSave) {
+  const deck: HydratedDeck = {
+    name: 'Bolts', meta: { v: 1, updatedAt: '2026-10-11T00:00:00Z' }, format: 'modern',
+    cards: [{ name: 'Lightning Bolt', quantity: 2, category: 'main', lookupSource: 'unknown' }],
+    ...(deckSave === 'tooLarge' && { playmatXml: `<playmatCard>${'x'.repeat(70_000)}</playmatCard>` }),
+  };
+  setCachedDeck(5, { deck, savedSignature: deckSaveSignature(deck) });
 }
 
 const game = buildLayoutGame({ players, spectator, started: !query.has('lobby') });
@@ -115,11 +126,14 @@ layoutWindow.layoutHarness = {
   },
   closeChats: () => chatPeers.forEach((name) => dispatchChatDock({ type: 'close', name })),
   say: () => undefined,
+  privateMessage: () => undefined,
   notice: () => undefined,
   startGame: () => undefined,
   resync: () => undefined,
   setTurn: () => undefined,
   gameCommands: [],
+  gameCalls: [],
+  acceptLastCommand: () => undefined,
 };
 
 function DashboardEndpoint() {
@@ -138,13 +152,25 @@ function ReplayServer() {
   return null;
 }
 
+function FailingDeckSaves() {
+  const client = useWebClient();
+  useState(() => {
+    const deckUpdate: typeof client.request.session.deckUpdate = (_id, _xml, _path, _colors, onSettled) => {
+      setTimeout(() => onSettled?.({ responseCode: 3 }), 100);
+    };
+    Object.defineProperty(client.request, 'session', { configurable: true, value: { ...client.request.session, deckUpdate } });
+  });
+  return null;
+}
+
 function ServerEvents() {
   const dispatch = useAppDispatch();
   const client = useWebClient();
   useState(() => {
     const { game: request } = client.request;
-    const recorded = Object.fromEntries(Object.keys(request).map((name) => [name, () => {
+    const recorded = Object.fromEntries(Object.keys(request).map((name) => [name, (_gameId: number, ...args: unknown[]) => {
       layoutWindow.layoutHarness.gameCommands.push(name);
+      layoutWindow.layoutHarness.gameCalls.push([name, ...args]);
     }]));
     Object.defineProperty(client.request, 'game', { value: { ...request, ...recorded } });
   });
@@ -161,6 +187,22 @@ function ServerEvents() {
     layoutHarness.say = (message) => dispatch(rooms.Actions.roomSayReceived({
       roomId: 1, message: { ...create(Event_RoomSaySchema, { name: 'arrival', message }), timeReceived: Date.now() },
     }));
+    layoutHarness.acceptLastCommand = () => {
+      const [name, params] = layoutHarness.gameCalls.at(-1)!;
+      const changed = (properties: Parameters<typeof create<typeof ServerInfo_PlayerPropertiesSchema>>[1]) =>
+        dispatch(games.Actions.playerPropertiesChanged({
+          gameId: 1, playerId: 1, properties: create(ServerInfo_PlayerPropertiesSchema, { playerId: 1, ...properties }),
+        }));
+      if (name === 'readyStart') {
+        changed({ readyStart: (params as { ready: boolean }).ready });
+      } else if (name === 'deckSelect') {
+        changed({ deckHash: 'accepted', sideboardLocked: true });
+        dispatch(games.Actions.deckSelected({ gameId: 1, deckList: (params as { deck: string }).deck }));
+      }
+    };
+    layoutHarness.privateMessage = (senderName, message) => dispatch(server.Actions.userMessage({
+      timeReceived: Date.now(), messageData: create(Event_UserMessageSchema, { senderName, receiverName: self.name, message }),
+    }));
     layoutHarness.notice = (customTitle, customContent) => dispatch(server.Actions.notifyUser({
       notification: create(Event_NotifyUserSchema, { type: Event_NotifyUser_NotificationType.CUSTOM, customTitle, customContent }),
     }));
@@ -175,6 +217,7 @@ createRoot(document.getElementById('root')!).render(
         <Suspense fallback="loading">
           {(dashboard || replays) && <DashboardEndpoint />}
           {replays && <ReplayServer />}
+          {deckSave && <FailingDeckSaves />}
           <ServerEvents />
           <AppShell />
         </Suspense>

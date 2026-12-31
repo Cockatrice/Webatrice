@@ -36,7 +36,7 @@ function renderButton(props: Partial<OpenDeckButtonProps> = {}) {
   };
   renderWithProviders(
     <>
-      <OpenDeckButton deckId={1} isModified={false} isBlank={false} {...callbacks} {...props} />
+      <OpenDeckButton deckId={1} saveState="idle" isModified={false} isBlank={false} {...callbacks} {...props} />
       <LocationProbe />
     </>,
     {

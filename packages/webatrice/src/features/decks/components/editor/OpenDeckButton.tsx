@@ -6,15 +6,18 @@ import { FolderOpen } from 'lucide-react';
 import { server } from '@cockatrice/datatrice';
 import { Button } from '@app/components';
 import { DialogShell } from '@app/dialogs';
-import { usePreference } from '@app/hooks';
+import { DialogNoticeContext, usePreference } from '@app/hooks';
 import { useAppSelector } from '@app/store';
 import { RouteEnum, type DeckRouteState } from '@app/types';
 
 import { deckOpenLocation, resolveDeckOpenChoice, type DeckOpenChoice, type DeckOpenLocation } from '../../deckOpenLocation';
 import { flattenFolder, type FlatDeck } from '../../deckTree';
+import type { SaveState } from '../../hooks/useDeckAutosave';
+import { isSaveProblem, SaveProblem } from './SaveProblem';
 
 export interface OpenDeckFlowProps {
   deckId: number | null;
+  saveState: SaveState;
   isModified: boolean;
   isBlank: boolean;
   saveNow: () => Promise<boolean>;
@@ -29,7 +32,7 @@ export interface OpenDeckFlow {
 }
 
 export function useOpenDeck({
-  deckId, isModified, isBlank, saveNow, discardChanges, pauseAutosave, resumeAutosave,
+  deckId, saveState, isModified, isBlank, saveNow, discardChanges, pauseAutosave, resumeAutosave,
 }: OpenDeckFlowProps): OpenDeckFlow {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -107,15 +110,18 @@ export function useOpenDeck({
         )}
       </DialogShell>
 
-      <DialogShell isOpen={pending !== null} handleClose={() => void choose('cancel')} title={t('OpenDeckButton.confirmTitle')}>
-        <p className="whitespace-pre-line">{t('OpenDeckButton.confirmMessage')}</p>
-        <div className="mt-4 flex flex-wrap justify-end gap-2">
-          <Button variant="quiet" onClick={() => void choose('cancel')}>{t('OpenDeckButton.cancel')}</Button>
-          <Button variant="quiet" onClick={() => void choose('new-tab')}>{t('OpenDeckButton.openInNewTab')}</Button>
-          <Button variant="quiet" onClick={() => void choose('discard')}>{t('OpenDeckButton.discard')}</Button>
-          <Button variant="primary" onClick={() => void choose('save')}>{t('OpenDeckButton.save')}</Button>
-        </div>
-      </DialogShell>
+      {/* Autosave is held while this is open, so its own Save is the way to try again. */}
+      <DialogNoticeContext.Provider value={isSaveProblem(saveState) && <SaveProblem state={saveState} />}>
+        <DialogShell isOpen={pending !== null} handleClose={() => void choose('cancel')} title={t('OpenDeckButton.confirmTitle')}>
+          <p className="whitespace-pre-line">{t('OpenDeckButton.confirmMessage')}</p>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <Button variant="quiet" onClick={() => void choose('cancel')}>{t('OpenDeckButton.cancel')}</Button>
+            <Button variant="quiet" onClick={() => void choose('new-tab')}>{t('OpenDeckButton.openInNewTab')}</Button>
+            <Button variant="quiet" onClick={() => void choose('discard')}>{t('OpenDeckButton.discard')}</Button>
+            <Button variant="primary" onClick={() => void choose('save')}>{t('OpenDeckButton.save')}</Button>
+          </div>
+        </DialogShell>
+      </DialogNoticeContext.Provider>
     </>
   );
 

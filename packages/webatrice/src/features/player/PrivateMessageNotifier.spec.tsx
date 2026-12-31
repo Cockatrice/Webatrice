@@ -1,4 +1,4 @@
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 import { server } from '@cockatrice/datatrice';
 import { Event_UserMessageSchema } from '@cockatrice/sockatrice/generated';
@@ -115,6 +115,16 @@ describe('PrivateMessageNotifier', () => {
 
     expect(screen.queryByText('hello there')).not.toBeInTheDocument();
     expect(playSound).not.toHaveBeenCalled();
+  });
+
+  it('only announces a message for the open conversation while a dialog covers it', async () => {
+    const { store } = renderNotifier('/player/alice');
+    render(<div role="dialog" aria-modal="true" />);
+    await receive(store, 'alice', 'behind the dialog');
+
+    expect(screen.queryByTestId('toast')).not.toBeInTheDocument();
+    expect(screen.getByText('behind the dialog').closest('[aria-live="polite"]')).not.toBeNull();
+    expect(notificationStore.getState().entries[0]).toMatchObject({ actor: 'alice', read: true });
   });
 
   it('uses an OS notification instead of a toast while the tab is hidden', async () => {

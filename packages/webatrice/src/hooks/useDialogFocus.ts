@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, type FocusEvent, type KeyboardEvent } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 
 import { registerModal } from './modalStack';
 
@@ -41,6 +41,9 @@ export function tabbableElements(container: HTMLElement): HTMLElement[] {
 }
 
 export type ReturnFocusTo = (opener: HTMLElement) => HTMLElement | null;
+
+/** Something every dialog inside the provider shows, because its usual place on the page is inert behind them. */
+export const DialogNoticeContext = createContext<ReactNode>(null);
 
 export const DialogReturnFocusContext = createContext<ReturnFocusTo | undefined>(undefined);
 

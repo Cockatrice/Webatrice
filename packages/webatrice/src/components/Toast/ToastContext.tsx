@@ -15,6 +15,8 @@ export interface PushToastOptions {
   lead?: ReactNode;
   action?: ToastActionButton;
   sessionScoped?: boolean;
+  /** Read out by screen readers but not shown. */
+  announceOnly?: boolean;
 }
 
 interface ToastContextValue {
@@ -55,6 +57,7 @@ export const ToastProvider: FC<PropsWithChildren> = ({ children }) => {
         lead: options?.lead,
         action: options?.action,
         sessionScoped: options?.sessionScoped,
+        announceOnly: options?.announceOnly,
         pushed: true,
         keep: focusedKey.current,
       },
@@ -100,6 +103,7 @@ export const ToastProvider: FC<PropsWithChildren> = ({ children }) => {
       severity={entry.severity}
       lead={entry.lead}
       action={entry.action}
+      announceOnly={entry.announceOnly}
       onFocusChange={(focused) => {
         focusedKey.current = focused ? key : focusedKey.current === key ? null : focusedKey.current;
       }}

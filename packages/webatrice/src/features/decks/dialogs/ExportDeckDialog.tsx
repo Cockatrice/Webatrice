@@ -83,7 +83,7 @@ export function ExportDeckDialog({
       <div
         className={[
           'relative w-full max-w-2xl rounded-xl bg-bg-surface border',
-          'border-border-subtle shadow-glow p-6 max-h-[calc(100vh-2rem)] flex flex-col',
+          'border-border-subtle shadow-glow p-6 max-h-[calc(100vh-2rem)] overflow-y-auto flex flex-col',
         ].join(' ')}
       >
         <button
@@ -127,7 +127,7 @@ export function ExportDeckDialog({
           })}
         </div>
 
-        <div className="flex-1 min-h-0 mb-4">
+        <div className="mb-4">
           <textarea
             readOnly
             value={content}

@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { create } from '@bufbuild/protobuf';
 import { games, rooms, server } from '@cockatrice/datatrice';
 import { makeGameEntry, makeGameInfo, makePlayerEntry, makePlayerProperties } from '@cockatrice/datatrice/testing';
@@ -41,6 +41,8 @@ const setPreferences = async (patch: Partial<Preferences>) => {
 };
 
 const renderAlerts = (route = '/') => renderWithProviders(<AppAlerts />, { preloadedState, route });
+
+const openDialog = () => render(<div role="dialog" aria-modal="true" />);
 
 const roomSay = (name: string, message: string, messageType = Event_RoomSay_RoomMessageType.UserMessage) =>
   rooms.Actions.roomSayReceived({
@@ -105,6 +107,41 @@ describe('AppAlerts', () => {
       join(3, true);
       expect(notificationStore.getState().entries).toHaveLength(1);
     });
+  });
+
+  it.each([
+    ['a mention in the room', '/room/1', () => roomSay('otherUser', 'hey @testUser')],
+    ['a full game', '/game/1', () => games.Actions.playerJoined({
+      gameId: 1, playerProperties: makePlayerProperties({ playerId: 2 }),
+    })],
+  ])('announces %s you are looking at only while a dialog covers it', (_what, route, event) => {
+    const news = () => document.querySelector('[data-modal-exempt]')?.textContent;
+    const { store } = renderAlerts(route);
+    act(() => {
+      store.dispatch(event());
+    });
+    expect(notificationStore.getState().entries).toHaveLength(1);
+    expect(news()).toBe('');
+    cleanup();
+
+    const { store: covered } = renderAlerts(route);
+    openDialog();
+    act(() => {
+      covered.dispatch(event());
+    });
+    expect(news()).not.toBe('');
+    expect(screen.queryByTestId('toast')).not.toBeInTheDocument();
+  });
+
+  it('says nothing about a mention behind a dialog when mention popups are off', async () => {
+    await setPreferences({ showMentionPopups: false });
+    const { store } = renderAlerts('/room/1');
+    openDialog();
+    act(() => {
+      store.dispatch(roomSay('otherUser', 'hey @testUser'));
+    });
+    expect(notificationStore.getState().entries).toHaveLength(1);
+    expect(document.querySelector('[data-modal-exempt]')).toHaveTextContent('');
   });
 
   describe('room mentions', () => {

@@ -63,6 +63,12 @@ export function registerModal(element: HTMLElement): () => void {
   };
 }
 
+/** True for a press that lands on a toast through a dialog's backdrop, which isn't a wish to close the dialog. */
+export function isOverToast({ clientX, clientY }: { clientX: number; clientY: number }): boolean {
+  // jsdom has no elementsFromPoint.
+  return document.elementsFromPoint?.(clientX, clientY).some((element) => element.closest('[data-modal-exempt]')) ?? false;
+}
+
 /** True while anything on the page is modal, including dialogs that don't register here. */
 export function isModalOpen(): boolean {
   return document.querySelector('[aria-modal="true"]') !== null;

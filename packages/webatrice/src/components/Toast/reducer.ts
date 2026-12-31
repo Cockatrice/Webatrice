@@ -22,6 +22,7 @@ export interface ToastEntry {
   action?: ToastActionButton;
   pushed?: boolean;
   sessionScoped?: boolean;
+  announceOnly?: boolean;
 }
 
 export const MAX_PUSHED_TOASTS = 3;
@@ -46,6 +47,7 @@ export type ToastAction =
       action?: ToastActionButton;
       pushed?: boolean;
       sessionScoped?: boolean;
+      announceOnly?: boolean;
       keep?: string | null;
     };
   }
@@ -58,16 +60,16 @@ export type ToastAction =
 export function reducer(state: ToastState, action: ToastAction): ToastState {
   switch (action.type) {
     case ACTIONS.ADD_TOAST: {
-      const { key, children, icon, severity, lead, action: button, pushed, sessionScoped, keep } = action.payload;
+      const { key, children, icon, severity, lead, action: button, pushed, sessionScoped, announceOnly, keep } = action.payload;
       const existing = state.toasts[key];
       const toasts = {
         ...state.toasts,
         [key]: existing
           ? { ...existing, refs: existing.refs + 1 }
-          : { isOpen: false, children, refs: 1, icon, severity, lead, action: button, pushed, sessionScoped },
+          : { isOpen: false, children, refs: 1, icon, severity, lead, action: button, pushed, sessionScoped, announceOnly },
       };
       if (pushed && !existing) {
-        const pushedKeys = Object.keys(toasts).filter((k) => toasts[k].pushed);
+        const pushedKeys = Object.keys(toasts).filter((k) => toasts[k].pushed && toasts[k].announceOnly === announceOnly);
         const excess = Math.max(0, pushedKeys.length - MAX_PUSHED_TOASTS);
         pushedKeys.filter((k) => k !== keep).slice(0, excess).forEach((k) => delete toasts[k]);
       }

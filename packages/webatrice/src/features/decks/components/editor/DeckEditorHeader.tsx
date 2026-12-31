@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
-  Check, CircleAlert, FolderOpen, Image as ImageIcon, LayoutTemplate, Loader2, MoreHorizontal, Pencil, Plus, Share2, Tag, Upload,
+  Check, FolderOpen, Image as ImageIcon, LayoutTemplate, Loader2, MoreHorizontal, Pencil, Plus, Share2, Tag, Upload,
   Wallpaper,
 } from 'lucide-react';
 
@@ -22,6 +22,7 @@ import { DeckBuyButton } from './DeckBuyButton';
 import { DeckOnlineServiceItems } from './DeckOnlineServices';
 import { DeckTagsEditor } from './DeckTagsEditor';
 import { useOpenDeck, type OpenDeckFlowProps } from './OpenDeckButton';
+import { SaveProblem } from './SaveProblem';
 
 export interface DeckEditorHeaderProps {
   deck: HydratedDeck;
@@ -38,7 +39,7 @@ export interface DeckEditorHeaderProps {
   onEditPlaymat: () => void;
   onExport: () => void;
   onShare?: () => void;
-  openDeck: OpenDeckFlowProps;
+  openDeck: Omit<OpenDeckFlowProps, 'saveState'>;
   history: ReactNode;
   legality: ReactNode;
   prices: PriceLookup;
@@ -81,7 +82,7 @@ export function DeckEditorHeader({
   const [moreAnchor, setMoreAnchor] = useState<MenuAnchor | null>(null);
   const [tagsOpen, setTagsOpen] = useState(false);
   const [bannerOpen, setBannerOpen] = useState(false);
-  const openDeckFlow = useOpenDeck(openDeck);
+  const openDeckFlow = useOpenDeck({ ...openDeck, saveState });
 
   const tagOption = (tag: string) => ({ value: tag, label: tag });
 
@@ -283,20 +284,8 @@ function SaveIndicator({ state, onRetry }: { state: SaveState; onRetry: () => vo
         </span>
       );
     case 'tooLarge':
-      return <span role="alert" className="whitespace-normal text-danger">{t('DeckStorageSize.save')}</span>;
     case 'failed':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-danger" role="alert" title={t('DeckHeader.saveFailedHint')}>
-          <CircleAlert size={12} /> {t('DeckHeader.saveFailed')}
-          <button
-            type="button"
-            onClick={onRetry}
-            className="underline hover:text-danger/80 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            {t('DeckHeader.retrySave')}
-          </button>
-        </span>
-      );
+      return <SaveProblem state={state} onRetry={onRetry} />;
     default:
       return null;
   }

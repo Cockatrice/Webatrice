@@ -36,7 +36,7 @@ export * from './useMergedRefs';
 export * from './useNativePickerEscape';
 export * from './useCanOverrideGameRestrictions';
 export * from './useDialogFocus';
-export { isModalOpen } from './modalStack';
+export { isModalOpen, isOverToast } from './modalStack';
 export * from './useDocumentLanguage';
 export * from './useDocumentTitle';
 export * from './useWatchReplay';
