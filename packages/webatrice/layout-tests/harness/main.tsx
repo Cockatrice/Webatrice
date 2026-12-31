@@ -13,7 +13,9 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import { createRoot } from 'react-dom/client';
 
 import { DatatriceProvider, WebClientProvider, useWebClient } from '@cockatrice/datatrice/react';
-import { makeCard, makeDeckList, makeDeckTreeItem, makeReplayMatch, makeReport, makeUser } from '@cockatrice/datatrice/testing';
+import {
+  makeCard, makeDeckList, makeDeckTreeItem, makeReplayMatch, makeReport, makeUser, makeWarnHistoryItem, makeWarnListItem,
+} from '@cockatrice/datatrice/testing';
 import { extensions, useAppDispatch } from '@app/store';
 import { AppTheme } from '@app/components';
 import { currentMaxExpandedChats, dispatchChatDock } from '@app/hooks';
@@ -146,6 +148,7 @@ layoutWindow.layoutHarness = {
   privateMessage: () => undefined,
   notice: () => undefined,
   reveal: () => undefined,
+  showTopCards: () => undefined,
   awaitActivation: () => undefined,
   startGame: () => undefined,
   resync: () => undefined,
@@ -193,6 +196,13 @@ function AccountServer() {
           later(() => dispatch(server.Actions.getAdminNotes({ userName, notes: 'Be kind.', requestId }))),
         getBanHistory: (userName, requestId) =>
           later(() => dispatch(server.Actions.banHistory({ userName, banHistory: [], requestId }))),
+        getWarnHistory: (userName, requestId) => later(() => dispatch(server.Actions.warnHistory({
+          userName, requestId,
+          warnHistory: [makeWarnHistoryItem({ userName, adminName: 'Jsiggy54', reason: 'Spamming', timeOf: '2026-10-11 12:00:00' })],
+        }))),
+        getWarnList: (_modName, userName, userClientid, requestId) => later(() => dispatch(server.Actions.warnListOptions({
+          warnList: [makeWarnListItem({ userName, userClientid, warning: ['Spamming'] })], requestId,
+        }))),
         reportResolve: () => undefined, // Never answered, so what it disables stays that way.
         reportList: (_unresolvedOnly, _limit, _offset, requestId) => later(() => dispatch(server.Actions.reportList({
           reports: [makeReport({ reportId: 7, reportedUserName: 'Jsiggy54' })], totalCount: 1, requestId,
@@ -261,6 +271,9 @@ function ServerEvents() {
     layoutHarness.reveal = () => dispatch(games.Actions.incomingRevealShown({
       gameId: 1, sourceOwnerId: 2, zoneName: ZoneName.HAND, grantWriteAccess: false, snapshotOnly: true,
       cards: [makeCard({ id: 1, name: 'Opt' }), makeCard({ id: 2, name: 'Duress' })],
+    }));
+    layoutHarness.showTopCards = (...names) => dispatch(games.Actions.zoneViewRevealed({
+      gameId: 1, playerId: 1, zoneName: ZoneName.DECK, isReversed: false, cards: names.map((name, id) => makeCard({ id, name })),
     }));
     layoutHarness.awaitActivation = () => dispatch(server.Actions.accountAwaitingActivation({
       options: { host: 'localhost', port: '4748', userName: 'Alex' },

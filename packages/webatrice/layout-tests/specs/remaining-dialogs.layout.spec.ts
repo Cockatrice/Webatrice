@@ -21,6 +21,8 @@ interface DialogCase {
   /** Defaults to Enter on the opener. */
   open?: (page: Page, opener: Locator) => Promise<void>;
   dialog: string | RegExp;
+  /** What the dialog's markup says explains it. */
+  description?: string | RegExp;
   role?: 'dialog' | 'alertdialog';
   /** A name only the page behind has. */
   background?: string;
@@ -104,6 +106,14 @@ const CASES: DialogCase[] = [
     opener: button('Ban from server'), dialog: 'Ban user from server',
   },
   {
+    what: 'warning a user, once their details and the warnings load', harness: { path: `/player/${MODERATED}`, user: 'admin' },
+    opener: button('Warn user'), dialog: 'Warn user for misconduct',
+  },
+  {
+    what: 'a warning history, once it loads', harness: { path: `/player/${MODERATED}`, user: 'admin' },
+    opener: button('View user\'s warn history'), dialog: 'Warning History',
+  },
+  {
     what: 'admin notes, once they load', harness: { path: `/player/${MODERATED}`, user: 'admin' },
     opener: button('View admin notes'), dialog: `Admin Notes for ${MODERATED}`,
   },
@@ -138,7 +148,7 @@ const CASES: DialogCase[] = [
   {
     what: 'a replay\'s share code, once the server sends it', harness: { route: 'replays' },
     ready: (page) => page.getByTestId('replay-item-match:1').click(),
-    opener: button('Share match'), dialog: 'Replay Share Code',
+    opener: button('Share match'), dialog: 'Replay Share Code', description: /list on the server: 1-abc$/,
   },
   {
     what: 'the card database', harness: { route: 'home' },
@@ -197,7 +207,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const { what, harness, ready, opener: find, open = (_page, opener) => press(opener), dialog: name, role = 'dialog',
-  background = OPEN_TABS, smoke } of CASES) {
+  description, background = OPEN_TABS, smoke } of CASES) {
   test(`${what}: only the dialog and new messages are reachable, and focus returns${smoke ? ' @smoke' : ''}`, async ({
     page, browserName,
   }) => {
@@ -213,6 +223,9 @@ for (const { what, harness, ready, opener: find, open = (_page, opener) => press
     const dialog = page.getByRole(role, { name, exact: true });
     await expect(dialog).toHaveAttribute('aria-modal', 'true');
     await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    if (description) {
+      await expect(dialog).toHaveAccessibleDescription(description);
+    }
 
     if (harness.user === 'signedOut') { // Nobody can write to them.
       await expectInactive(page, browserName, { control: opener, name: background });
@@ -320,6 +333,99 @@ test('viewing the top cards moves focus to the window and back, and leaves the b
   await expect(battlefield).toBeFocused();
 });
 
+test('Escape during a drag out of the top cards cancels the drag, keeps the window and moves nothing', async ({ page }) => {
+  await openHarness(page, { players: 2 });
+  await press(ownBattlefield(page), 'Control+Alt+w');
+  await expect(page.getByRole('dialog', { name: 'View top cards of library' }).getByRole('spinbutton')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => (window as LayoutWindow).layoutHarness.showTopCards('Opt', 'Duress', 'Ponder'));
+  const view = page.getByRole('dialog', { name: /^Top 3 cards/ });
+  const card = view.getByRole('option', { name: 'Opt' });
+  await expect(card).toBeVisible();
+  await expect(view.getByRole('heading')).toBeFocused();
+
+  const from = (await card.boundingBox())!;
+  const to = await page.evaluate(() => {
+    const board = document.querySelector('[data-battlefield-owner="1"]')!;
+    const { left, top, right, bottom } = board.getBoundingClientRect();
+    for (let y = top + 10; y < bottom; y += 10) {
+      for (let x = left + 10; x < right; x += 10) {
+        if (board.contains(document.elementFromPoint(x, y))) {
+          return { x, y };
+        }
+      }
+    }
+    throw new Error('The window covers the whole battlefield.');
+  });
+  const drag = async () => {
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 5 });
+    await expect(card).toHaveCSS('opacity', '0');
+  };
+
+  await drag();
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCSS('opacity', '1');
+  await page.mouse.up();
+  await expect(view).toBeVisible();
+  expect(await gameCommands(page)).toEqual(['dumpZone']);
+
+  // The same drag does move the card when nothing cancels it.
+  await drag();
+  await page.mouse.up();
+  await expect.poll(() => gameCommands(page)).toEqual(['dumpZone', 'moveCard']);
+  await page.keyboard.press('Escape');
+  await expect(view).toBeHidden();
+});
+
+test('Escape during a drag on the board keeps the selection, and the next Escape clears it', async ({ page }) => {
+  await openHarness(page, { players: 2 });
+  const card = ownBattlefield(page).getByRole('option').first();
+  await press(card, ' ');
+  const selected = page.locator('[data-card][aria-selected="true"]');
+  await expect(selected).toHaveCount(1);
+  const centre = async (target: Locator) => {
+    const { x, y, width, height } = (await target.boundingBox())!;
+    return [x + width / 2, y + height / 2] as const;
+  };
+  const from = await centre(card);
+  const to = await centre(page.locator('[data-battlefield-owner="2"]'));
+  const drag = async () => {
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move(...to, { steps: 5 });
+    await expect(page.locator('body')).toHaveCSS('cursor', 'grabbing');
+  };
+
+  await drag();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('body')).not.toHaveCSS('cursor', 'grabbing');
+  await page.mouse.up();
+  await expect(selected).toHaveCount(1);
+  expect(await gameCommands(page)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(selected).toHaveCount(0);
+
+  await drag();
+  await page.mouse.up();
+  await expect.poll(() => gameCommands(page)).toEqual(['moveCard']);
+});
+
+test('a revealed hand gives focus back to where you entered it from, not where you were as it opened', async ({ page }) => {
+  await openHarness(page, { players: 2 });
+  await ownBattlefield(page).focus();
+  await reveal(page);
+  const revealed = page.getByRole('dialog', { name: /reveals their hand$/ });
+  await expect(revealed).toBeVisible();
+  const life = page.getByRole('spinbutton', { name: 'Alex\'s life' });
+  await life.focus();
+
+  await press(revealed.getByRole('button', { name: 'Close' }).first());
+  await expect(revealed).toBeHidden();
+  await expect(life).toBeFocused();
+});
+
 test('a revealed hand leaves focus alone, and gives it back when closed from inside', async ({ page }) => {
   await openHarness(page, { players: 2 });
   const life = page.getByRole('spinbutton', { name: 'Alex\'s life' });
@@ -353,6 +459,9 @@ test('a hand revealed behind a dialog waits there, and Escape closes only the di
   await expect(dice).toBeHidden();
   await expect(revealed).toBeVisible();
   await expect(ownBattlefield(page)).toBeFocused();
+  if (browserName === 'chromium') {
+    expect(await exposedNames(page)).toContain('Opt');
+  }
 });
 
 test('Escape in a dialog leaves the chat profile behind it open', async ({ page, browserName }) => {

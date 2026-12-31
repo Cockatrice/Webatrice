@@ -10,6 +10,8 @@ export type LayoutWindow = typeof window & {
     notice: (title: string, message: string) => void;
     /** Player 2 shows us their hand. */
     reveal: () => void;
+    /** The server's answer to viewing the top of our library. */
+    showTopCards: (...names: string[]) => void;
     /** Answers a registration by asking for the token from the activation email. */
     awaitActivation: () => void;
     startGame: () => void;
