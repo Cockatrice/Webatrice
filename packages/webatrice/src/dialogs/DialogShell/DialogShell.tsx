@@ -1,9 +1,9 @@
-import { useId, type ReactNode } from 'react';
+import { useContext, useId, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 
-import { useDialogFocus, useDialogReturnFocus, type ReturnFocusTo } from '@app/hooks';
+import { DialogNoticeContext, isOverToast, useDialogFocus, useDialogReturnFocus, type ReturnFocusTo } from '@app/hooks';
 
 export interface DialogShellProps {
   isOpen: boolean;
@@ -38,6 +38,7 @@ const DialogShell = ({
   const { t } = useTranslation();
   const titleId = useId();
   const descriptionId = useId();
+  const notice = useContext(DialogNoticeContext);
   const inheritedReturnFocusTo = useDialogReturnFocus();
   const { getDialogProps } = useDialogFocus({
     isOpen,
@@ -58,7 +59,11 @@ const DialogShell = ({
     >
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"
-        onClick={handleClose}
+        onClick={(event) => {
+          if (!isOverToast(event)) {
+            handleClose?.();
+          }
+        }}
       />
       <div
         {...getDialogProps()}
@@ -108,6 +113,7 @@ const DialogShell = ({
         >
           {children}
         </div>
+        {notice && <div className="shrink-0 border-t border-border-subtle px-5 py-3 text-sm">{notice}</div>}
         {footer && (
           <footer className="shrink-0 flex flex-wrap items-center justify-end gap-2 px-5 py-3 border-t border-border-subtle">
             {footer}

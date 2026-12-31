@@ -46,7 +46,8 @@ export default function PrivateMessageNotifier() {
       entry: { kind: 'message', actor: sender, body: entry.message, target: { type: 'chat', userName: sender } },
       tag: `pm:${sender}`,
       system: prefs.showMessagePopups && !read,
-      toast: !shown,
+      toast: true,
+      onScreen: shown,
       read,
     });
   }, (action) => action.type === server.Types.USER_MESSAGE);

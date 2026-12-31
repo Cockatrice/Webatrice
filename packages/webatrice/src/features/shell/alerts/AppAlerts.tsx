@@ -99,7 +99,8 @@ export default function AppAlerts() {
       },
       tag: `mention:${roomId}`,
       system: prefs.showMentionPopups && !seen,
-      toast: prefs.showMentionPopups && !onRoomPage,
+      toast: prefs.showMentionPopups,
+      onScreen: onRoomPage,
       read: seen,
     });
   }
@@ -120,7 +121,8 @@ export default function AppAlerts() {
       },
       tag: `game-ready:${ready.gameId}`,
       system,
-      toast: !onGamePage,
+      toast: true,
+      onScreen: onGamePage,
       read: onGamePage && !isPageInactive(),
     });
   }

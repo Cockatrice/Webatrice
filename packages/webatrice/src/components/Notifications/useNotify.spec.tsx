@@ -84,6 +84,32 @@ describe('useNotify', () => {
     release();
   });
 
+  it.each([
+    ['the open drawer', false],
+    ['the page', true],
+  ])('leaves news that %s shows to it, and only announces it once a dialog covers that', (_where, onScreen) => {
+    if (!onScreen) {
+      notificationStore.dispatch({ type: 'setDrawer', open: true });
+    }
+    const { result } = renderHook(() => useNotify(), { wrapper });
+    const notify = () => result.current({ entry: message, system: false, toast: true, onScreen, read: onScreen });
+    act(() => {
+      expect(notify()).toBe('none');
+    });
+    expect(screen.queryByText('hi')).not.toBeInTheDocument();
+
+    render(<div role="dialog" aria-modal="true" />);
+    act(() => {
+      expect(notify()).toBe('announced');
+      expect(result.current({ entry: message, system: false, toast: false, onScreen })).toBe('none');
+    });
+    const announced = screen.getByText('hi');
+    expect(announced.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(screen.queryByTestId('toast')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(notificationStore.getState().entries.map((entry) => entry.read)).toEqual([false, onScreen, onScreen]);
+  });
+
   it('skips the OS notification when the user turned the popup off', () => {
     const { result } = renderHook(() => useNotify(), { wrapper });
 

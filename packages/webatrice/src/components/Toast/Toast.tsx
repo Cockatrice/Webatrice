@@ -25,6 +25,8 @@ export interface ToastProps {
   icon?: LucideIcon;
   lead?: ReactNode;
   action?: ToastActionButton;
+  /** Read out by screen readers but not shown. */
+  announceOnly?: boolean;
   onFocusChange?: (focused: boolean) => void;
 }
 
@@ -50,6 +52,7 @@ function Toast({
   icon,
   lead,
   action,
+  announceOnly = false,
   onFocusChange,
 }: ToastProps) {
   const [entered, setEntered] = useState(false);
@@ -86,6 +89,10 @@ function Toast({
     return null;
   }
 
+  if (announceOnly) {
+    return <div className="sr-only">{children}</div>;
+  }
+
   const Icon = icon ?? SEVERITY_ICON[severity];
 
   return (
@@ -116,21 +123,24 @@ function Toast({
         </span>
       )}
       <div className="min-w-0 flex-1">{children}</div>
-      {action && (
-        <Button
-          size="sm"
-          variant="primary"
-          onClick={() => {
-            action.onSelect();
-            onClose();
-          }}
-        >
-          {action.label}
-        </Button>
-      )}
-      <IconButton label={t('Common.action.dismiss')} size="sm" onClick={() => onClose()}>
-        <X size={14} />
-      </IconButton>
+      {/* An open dialog covers them: a click would land on its backdrop, and Reply would open a chat behind it. */}
+      <div className="flex shrink-0 items-center gap-2.5 [body:has([aria-modal=true])_&]:invisible">
+        {action && (
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => {
+              action.onSelect();
+              onClose();
+            }}
+          >
+            {action.label}
+          </Button>
+        )}
+        <IconButton label={t('Common.action.dismiss')} size="sm" onClick={() => onClose()}>
+          <X size={14} />
+        </IconButton>
+      </div>
     </div>
   );
 }

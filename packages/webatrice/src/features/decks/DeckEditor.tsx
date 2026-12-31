@@ -6,7 +6,7 @@ import { PanelLeftClose, PanelRight, PanelRightClose, Search, X } from 'lucide-r
 import { server } from '@cockatrice/datatrice';
 
 import { AuthGuard, IconButton, SectionLabel } from '@app/components';
-import { useRecordRecentDeck } from '@app/hooks';
+import { DialogNoticeContext, useRecordRecentDeck } from '@app/hooks';
 import { readDeckPlaymat } from '@app/services';
 import { AlertDialog } from '@app/dialogs';
 import { ShortcutScope, useShortcut } from '@app/feature-widgets/shortcuts';
@@ -22,6 +22,7 @@ import { DeckInspector } from './components/editor/DeckInspector';
 import { DeckLegalitySummary } from './components/editor/DeckLegalitySummary';
 import { DeckMainPane, type DeckMainPaneApi } from './components/editor/DeckMainPane';
 import { CollapsedPaneRail } from './components/editor/CollapsedPaneRail';
+import { isSaveProblem, SaveProblem } from './components/editor/SaveProblem';
 import { deckEditorGridStyle } from './components/editor/editorLayout';
 import { PaneResizer } from './components/editor/PaneResizer';
 import {
@@ -297,7 +298,7 @@ const DeckEditor = () => {
     </aside>
   );
 
-  return (
+  const page = (
     <Layout>
       <AuthGuard />
       <div
@@ -574,6 +575,13 @@ const DeckEditor = () => {
         onDismiss={() => setShareRefusal(null)}
       />
     </Layout>
+  );
+  return (
+    <DialogNoticeContext.Provider
+      value={isSaveProblem(editor.saveState) && <SaveProblem state={editor.saveState} onRetry={editor.retrySave} />}
+    >
+      {page}
+    </DialogNoticeContext.Provider>
   );
 };
 
