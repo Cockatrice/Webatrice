@@ -1,11 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 
 import { DialogShell } from '@app/dialogs';
 import { shortcuts, useAppDispatch, useAppSelector } from '@app/store';
 
+import { defaults } from '../defaults';
 import { ActionId } from '../types';
+import { useResolvedBinding } from '../useResolvedBinding';
 import { KeycapSequence } from './Keycap';
 
 interface SequenceEditProps {
@@ -17,12 +19,16 @@ const SequenceEdit = ({ actionId, onClose }: SequenceEditProps) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const sequences = useAppSelector(shortcuts.Selectors.getRecordingSequences);
+  const capturing = useAppSelector(shortcuts.Selectors.isCapturing);
+  const savedSequences = useResolvedBinding(actionId);
+  const hintId = useId();
+  const recordButton = useRef<HTMLButtonElement>(null);
   const recordingActionId = useAppSelector(shortcuts.Selectors.getRecordingActionId);
 
   // Start recording on open. The cleanup cancels recording so leaving the dialog any
   // way (Save, Cancel, dismiss) clears the slice's capture state.
   useEffect(() => {
-    dispatch(shortcuts.Actions.startRecording({ actionId }));
+    dispatch(shortcuts.Actions.startRecording({ actionId, defaultSequences: defaults[actionId].sequences }));
     return () => {
       dispatch(shortcuts.Actions.cancelRecording());
     };
@@ -41,16 +47,26 @@ const SequenceEdit = ({ actionId, onClose }: SequenceEditProps) => {
   }, [recordingActionId, onClose]);
 
   const handleSave = () => {
-    dispatch(shortcuts.Actions.setOverride({ actionId, sequences }));
+    if (sequences.join() !== savedSequences.join()) {
+      dispatch(shortcuts.Actions.setOverride({ actionId, sequences }));
+    }
     onClose();
   };
+
+  const handleRemove = (sequence: string) => {
+    dispatch(shortcuts.Actions.removeCapturedSequence({ sequence }));
+    // The button that had focus goes with the binding.
+    recordButton.current?.focus();
+  };
+
+  const recordLabel = sequences.length === 0 ? t('ShortcutsTab.addBinding') : t('ShortcutsTab.addAnotherBinding');
 
   return (
     <DialogShell
       isOpen
       handleClose={onClose}
       title={t(`ShortcutsTab.action.${actionId}`)}
-      description={t('ShortcutsTab.recording')}
+      describedBy={hintId}
       maxWidth="max-w-sm"
       footer={(
         <>
@@ -91,9 +107,7 @@ const SequenceEdit = ({ actionId, onClose }: SequenceEditProps) => {
               <KeycapSequence sequence={seq} />
               <button
                 type="button"
-                onClick={() =>
-                  dispatch(shortcuts.Actions.removeCapturedSequence({ sequence: seq }))
-                }
+                onClick={() => handleRemove(seq)}
                 aria-label={t('ShortcutsTab.removeBinding')}
                 title={t('ShortcutsTab.removeBinding')}
                 className="text-text-muted hover:text-text-primary transition-colors"
@@ -104,8 +118,21 @@ const SequenceEdit = ({ actionId, onClose }: SequenceEditProps) => {
           ))
         )}
       </div>
-      <p className="text-[11px] text-text-muted leading-snug">
-        {t('ShortcutsTab.recordingHint')}
+      <button
+        ref={recordButton}
+        type="button"
+        data-autofocus
+        data-shortcut-recorder
+        onClick={() => dispatch(shortcuts.Actions.captureSequence())}
+        className={[
+          'w-full px-3 py-1.5 mb-2 rounded-md border border-border-control text-sm font-medium',
+          'text-text-primary hover:bg-bg-elevated transition-colors',
+        ].join(' ')}
+      >
+        {capturing ? t('ShortcutsTab.recording') : recordLabel}
+      </button>
+      <p id={hintId} role="status" className="text-[11px] text-text-muted leading-snug">
+        {capturing ? t('ShortcutsTab.recordingHint') : t('ShortcutsTab.editingHint')}
       </p>
     </DialogShell>
   );

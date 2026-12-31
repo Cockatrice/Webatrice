@@ -64,6 +64,11 @@ describe('shortcut defaults', () => {
     expect(duplicateBindings(defaults)).toEqual([]);
   });
 
+  it('writes every default as the editor records it, so recording it again adds no duplicate', () => {
+    const sequences = allActionIds.flatMap((id) => defaults[id].sequences);
+    expect(sequences.filter((sequence) => normalizeSequence(sequence) !== sequence)).toEqual([]);
+  });
+
   it('labels every action and group in the Shortcuts tab', () => {
     const labels: Record<string, string> = i18n.ShortcutsTab.action;
     const groups: Record<string, string> = i18n.ShortcutsTab.group;

@@ -2322,8 +2322,8 @@
     "text": "Scorciatoie da tastiera"
   },
   "ShortcutsTab.description": {
-    "english": "Customize keyboard shortcuts. Click the pencil beside an action to record a new key combination. Multiple combinations per action are supported.",
-    "text": "Personalizza le scorciatoie da tastiera. Fai clic sulla matita accanto a un'azione per registrare una nuova combinazione di tasti. Ogni azione può avere più combinazioni."
+    "english": "Customize keyboard shortcuts. Click the pencil beside an action to change its key combinations. Multiple combinations per action are supported.",
+    "text": "Personalizza le scorciatoie da tastiera. Fai clic sulla matita accanto a un'azione per modificarne le combinazioni di tasti. Ogni azione può avere più combinazioni."
   },
   "ShortcutsTab.search": {
     "english": "Search shortcuts",
@@ -2358,8 +2358,20 @@
     "text": "Premi una combinazione di tasti…"
   },
   "ShortcutsTab.recordingHint": {
-    "english": "Press Esc to cancel. Add additional combinations to support multiple bindings for one action.",
-    "text": "Premi Esc per annullare. Puoi aggiungere altre combinazioni per la stessa azione."
+    "english": "The next key combination is recorded, even Tab or Enter. Press Esc to cancel without saving.",
+    "text": "Verrà registrata la prossima combinazione di tasti, anche Tab o Enter. Premi Esc per annullare senza salvare."
+  },
+  "ShortcutsTab.editingHint": {
+    "english": "Choose Save to keep your changes, or press Esc to cancel without saving.",
+    "text": "Scegli “Salva” per mantenere le modifiche oppure premi Esc per annullare senza salvare."
+  },
+  "ShortcutsTab.addBinding": {
+    "english": "Add a combination",
+    "text": "Aggiungi una combinazione"
+  },
+  "ShortcutsTab.addAnotherBinding": {
+    "english": "Add another combination",
+    "text": "Aggiungi un'altra combinazione"
   },
   "ShortcutsTab.removeBinding": {
     "english": "Remove",

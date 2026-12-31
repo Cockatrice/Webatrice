@@ -2,17 +2,13 @@ import { ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 
 import { isModalOpen } from '@app/hooks';
-import { shortcuts, useAppDispatch, useAppSelector } from '@app/store';
+import { shortcuts, useAppSelector } from '@app/store';
 import { ShortcutRegistration, ShortcutScope } from './types';
 import { firesInTextInputsFor, getDefaultFor } from './defaults';
-import {
-  formatEvent,
-  isModifierOnly,
-  matchesEvent,
-  normalizeSequence,
-} from './shortcutSequence';
+import { matchesEvent } from './shortcutSequence';
 import { ShortcutContext, ShortcutContextValue } from './shortcutContext';
 import { isTabNavigationKey, keepsTabNavigation } from './focusGuards';
+import { useSequenceCapture } from './useSequenceCapture';
 import { useShortcutsHydration } from './useShortcutsHydration';
 import { useShortcutsPersistence } from './useShortcutsPersistence';
 
@@ -50,16 +46,13 @@ function isTextInputTarget(target: EventTarget | null): boolean {
 export function ShortcutProvider({ children }: ShortcutProviderProps) {
   useShortcutsHydration();
   useShortcutsPersistence();
+  useSequenceCapture();
 
-  const dispatch = useAppDispatch();
   const location = useLocation();
-  const recordingActionId = useAppSelector(shortcuts.Selectors.getRecordingActionId);
   const overrides = useAppSelector(shortcuts.Selectors.getOverrides);
 
   const registry = useRef<Map<string, ShortcutRegistration[]>>(new Map());
 
-  const recordingRef = useRef(recordingActionId);
-  recordingRef.current = recordingActionId;
   const overridesRef = useRef(overrides);
   overridesRef.current = overrides;
   const pathnameRef = useRef(location.pathname);
@@ -113,17 +106,6 @@ export function ShortcutProvider({ children }: ShortcutProviderProps) {
     };
 
     const handler = (event: KeyboardEvent) => {
-      if (recordingRef.current) {
-        if (event.code === 'Escape') {
-          dispatch(shortcuts.Actions.cancelRecording());
-        } else if (!isModifierOnly(event)) {
-          dispatch(shortcuts.Actions.appendCapturedSequence({ sequence: normalizeSequence(formatEvent(event)) }));
-        }
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-
       if (event.defaultPrevented) {
         return;
       }
@@ -147,7 +129,7 @@ export function ShortcutProvider({ children }: ShortcutProviderProps) {
 
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [dispatch]);
+  }, []);
 
   return <ShortcutContext.Provider value={contextValue}>{children}</ShortcutContext.Provider>;
 }

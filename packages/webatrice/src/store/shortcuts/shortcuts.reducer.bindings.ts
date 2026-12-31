@@ -7,6 +7,7 @@ export const initialState: ShortcutsState = {
   hydrated: false,
   recordingActionId: null,
   recordingSequences: [],
+  capturing: false,
 };
 
 export const bindingsReducers = {
