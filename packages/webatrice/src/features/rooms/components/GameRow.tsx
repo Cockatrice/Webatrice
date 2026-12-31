@@ -25,6 +25,7 @@ export interface GameRowProps {
   nowSeconds: number;
   gametypeMap: GametypeMap;
   watchingColumn: boolean;
+  stacked: boolean;
   onSelect: (gameId: number) => void;
   onActivate: (gameId: number) => void;
   onAction: (gameId: number, action: RowAction) => void;
@@ -70,7 +71,7 @@ function Watching({ game, className }: { game: Game; className?: string }) {
   const { info } = game;
   if (!info.spectatorsAllowed) {
     return (
-      <span className={cx('flex items-center gap-1.5 text-[12px] text-text-muted', className)}>
+      <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-text-muted">
         <EyeOff size={14} aria-hidden />
         {t('GameRow.watching.none')}
       </span>
@@ -82,12 +83,12 @@ function Watching({ game, className }: { game: Game; className?: string }) {
   ].filter(Boolean);
   return (
     <span
-      className={cx('flex min-w-0 items-center gap-1.5 text-[12px] text-text-secondary', className)}
-      title={t('GameRow.watching.label', { count: info.spectatorsCount })}
+      className={cx('flex items-center gap-1.5 text-[12px] text-text-secondary', className)}
+      title={[t('GameRow.watching.label', { count: info.spectatorsCount }), ...extras].join(' · ')}
     >
       <Eye size={14} className="shrink-0 text-text-muted" aria-hidden />
       <span className="sr-only">{t('GameRow.watching.label', { count: info.spectatorsCount })}</span>
-      <span className="tabular-nums" aria-hidden>{info.spectatorsCount}</span>
+      <span className="shrink-0 tabular-nums" aria-hidden>{info.spectatorsCount}</span>
       {extras.length > 0 && <span className="truncate text-text-muted">· {extras.join(' · ')}</span>}
     </span>
   );
@@ -109,6 +110,7 @@ function GameRow({
   nowSeconds,
   gametypeMap,
   watchingColumn,
+  stacked,
   onSelect,
   onActivate,
   onAction,
@@ -133,6 +135,11 @@ function GameRow({
   const host = info.creatorInfo;
   const joinWhy = state.joinBlock ? t(BLOCKED_KEYS[state.joinBlock]) : undefined;
   const spectateWhy = state.spectateBlock ? t(BLOCKED_KEYS[state.spectateBlock]) : undefined;
+  const badge = availability !== 'open' && (
+    <span className="shrink-0">
+      <AvailabilityBadge state={availability} />
+    </span>
+  );
 
   return (
     <div
@@ -144,14 +151,16 @@ function GameRow({
       onClick={() => onSelect(info.gameId)}
       onDoubleClick={() => onActivate(info.gameId)}
       className={cx(
-        'relative grid cursor-pointer items-center gap-gap border-b border-border-subtle/70 px-pad transition-colors',
+        'relative grid cursor-pointer gap-gap border-b border-border-subtle/70 px-pad transition-colors',
+        // Stacked details take their own line under every column, clear of the seats and buttons.
+        stacked ? 'items-start pt-1' : 'items-center',
         'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
         selected ? 'bg-accent/15 hover:bg-accent/20' : 'hover:bg-bg-elevated/40',
       )}
     >
       <span aria-hidden className={cx('absolute bottom-1.5 left-0 top-1.5 w-[3px] rounded-r-full', STRIPE[availability])} />
       <div role="gridcell" className="flex min-w-0 flex-col gap-1">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className={cx('flex min-w-0 items-center gap-2', stacked && 'h-7')}>
           {info.withPassword && <Lock size={13} className="shrink-0 text-warning" aria-label={t('GameRow.passwordIcon')} />}
           <span
             className={cx(
@@ -162,13 +171,15 @@ function GameRow({
           >
             {name}
           </span>
-          {availability !== 'open' && (
-            <span className="shrink-0">
-              <AvailabilityBadge state={availability} />
-            </span>
-          )}
+          {!stacked && badge}
         </div>
-        <div className="flex min-w-0 items-center gap-2 text-[12px] text-text-muted">
+        <div
+          className={cx(
+            'flex min-w-0 items-center gap-2 text-[12px] text-text-muted',
+            stacked && 'absolute inset-x-0 bottom-1 px-pad',
+          )}
+        >
+          {stacked && badge}
           {shownFormats.slice(0, 1).map((format) => (
             <Chip key={format} outline className="shrink-0">{format}</Chip>
           ))}
@@ -176,7 +187,7 @@ function GameRow({
             <Chip outline className="shrink-0" title={shownFormats.slice(1).join(', ')}>+{shownFormats.length - 1}</Chip>
           )}
           {host && (
-            <span className="flex shrink-0 items-center gap-1.5 text-text-secondary">
+            <span className={cx('flex items-center gap-1.5 text-text-secondary', stacked ? 'min-w-0' : 'shrink-0')}>
               {host.country && Images.Countries[host.country] && (
                 <img
                   src={Images.Countries[host.country]}
@@ -184,29 +195,29 @@ function GameRow({
                   className="h-3 w-auto shrink-0 rounded-[2px]"
                 />
               )}
-              <span className="max-w-[12rem] truncate font-medium text-text-primary">{host.name}</span>
+              <span className="max-w-[12rem] truncate font-medium text-text-primary" title={host.name}>{host.name}</span>
               <UserBadges userLevel={host.userLevel} size={12} />
             </span>
           )}
           <span aria-hidden>·</span>
           <span className="shrink-0 tabular-nums">{ageText(t, gameAge(info.startTime, nowSeconds))}</span>
           {rules.length > 0 && (
-            <span className="flex min-w-0 items-center gap-2">
+            <span className="flex min-w-0 shrink-[9999] items-center gap-2">
               <span aria-hidden>·</span>
-              <span className="truncate">{rules.join(' · ')}</span>
+              <span className="truncate" title={rules.join(' · ')}>{rules.join(' · ')}</span>
             </span>
           )}
           {!watchingColumn && (
             <>
               <span aria-hidden>·</span>
-              <Watching game={game} className="shrink-0" />
+              <Watching game={game} className="min-w-11 shrink-[9999]" />
             </>
           )}
         </div>
       </div>
       <div
         role="gridcell"
-        className="flex items-center gap-2"
+        className={cx('flex items-center gap-2', stacked && 'h-7')}
         title={t('DesignSystem.seats', { taken: info.playerCount, max: info.maxPlayers })}
       >
         {info.maxPlayers <= MAX_SEAT_DOTS && <SeatDots taken={info.playerCount} max={info.maxPlayers} />}
@@ -216,7 +227,7 @@ function GameRow({
       </div>
       {watchingColumn && (
         <div role="gridcell" className="min-w-0">
-          <Watching game={game} />
+          <Watching game={game} className="min-w-0" />
         </div>
       )}
       <div role="gridcell" className="flex items-center justify-end gap-1" onDoubleClick={(event) => event.stopPropagation()}>
@@ -283,6 +294,7 @@ export default memo(GameRow, (previous, next) =>
   && previous.nowSeconds === next.nowSeconds
   && previous.gametypeMap === next.gametypeMap
   && previous.watchingColumn === next.watchingColumn
+  && previous.stacked === next.stacked
   && previous.onSelect === next.onSelect
   && previous.onActivate === next.onActivate
   && previous.onAction === next.onAction

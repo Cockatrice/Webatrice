@@ -24,6 +24,8 @@ interface GamesListProps {
 
 const ROW_HEIGHT_FALLBACK = 40;
 const WATCHING_MIN_WIDTH = 760;
+// Below this the details of a game rarely fit beside its seats, so they go underneath.
+const DETAILS_BESIDE_MIN_WIDTH = 840;
 const PASSWORD_TOGGLE_MIN_WIDTH = 980;
 const COLUMNS_WIDE = 'minmax(0,1fr) 116px 92px 216px';
 const COLUMNS_NARROW = 'minmax(0,1fr) 116px 216px';
@@ -50,6 +52,7 @@ export default function GamesList({ room, header }: GamesListProps) {
   const [gridHeader, setGridHeader] = useState<HTMLElement | null>(null);
   const [grid, setGrid] = useState<HTMLElement | null>(null);
   const watchingColumn = width >= WATCHING_MIN_WIDTH;
+  const stacked = width < DETAILS_BESIDE_MIN_WIDTH;
   const passwordInBar = width >= PASSWORD_TOGGLE_MIN_WIDTH;
   const columns = watchingColumn ? COLUMNS_WIDE : COLUMNS_NARROW;
   const [height] = useState(rowHeight);
@@ -76,6 +79,7 @@ export default function GamesList({ room, header }: GamesListProps) {
       nowSeconds={nowSeconds}
       gametypeMap={room.gametypeMap}
       watchingColumn={watchingColumn}
+      stacked={stacked}
       onSelect={handleSelect}
       onActivate={handleActivate}
       onAction={onAction}
@@ -83,7 +87,7 @@ export default function GamesList({ room, header }: GamesListProps) {
     />
   ), [
     columns, selectedGameId, getRowProps, nowSeconds, room.info.roomId, room.gametypeMap, watchingColumn,
-    handleSelect, handleActivate, onAction, onMore,
+    stacked, handleSelect, handleActivate, onAction, onMore,
   ]);
 
   const sortLabel = t(SORT_KEYS[sort ?? 'custom']);
