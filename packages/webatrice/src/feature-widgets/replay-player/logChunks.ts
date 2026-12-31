@@ -32,7 +32,9 @@ function startAfter(previous: ChunkedLog, messages: readonly GameMessage[]): num
  * A chunk whose lines are unchanged is returned as the same object, so a new line redraws only the last chunk.
  *
  * Taking away the top line moves all the others, which the browser pays for on every row. So lines that a full log
- * has dropped for new ones stay until their whole chunk has gone. Lines that leave in any other way go at once.
+ * has dropped for new ones stay until their whole chunk has gone. Lines that leave in any other way go at once, with one
+ * exception: taking the oldest line out of a full log in the same update that adds one looks just like dropping it.
+ * Nothing does that today. A feature that hides lines on purpose must say so, for example by listing them.
  */
 export function chunkLog(messages: readonly GameMessage[], previous?: ChunkedLog): ChunkedLog {
   const start = previous ? startAfter(previous, messages) : 0;

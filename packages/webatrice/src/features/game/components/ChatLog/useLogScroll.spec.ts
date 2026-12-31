@@ -8,6 +8,7 @@ const LINE = 20;
 /** A log with just enough layout: lines of equal height, a clamped scroll position and scroll events only when told. */
 function setupLog(count: number) {
   let height = LINE;
+  let messages = count;
   let top = 0;
   const list = document.createElement('div');
   const content = list.appendChild(document.createElement('div'));
@@ -40,8 +41,8 @@ function setupLog(count: number) {
     disconnect() {}
   });
   const listRef = { current: list };
-  const { result, rerender } = renderHook(({ messages }) => useLogScroll({ listRef, messages, visible: true }), {
-    initialProps: { messages: [{}] },
+  const { result, rerender } = renderHook((props: { messages: object[] }) => useLogScroll({ listRef, ...props, visible: true }), {
+    initialProps: { messages: Array<object>(count).fill({}) },
   });
   return {
     list,
@@ -57,7 +58,20 @@ function setupLog(count: number) {
     update: (dropped: number, added: number) => {
       [...content.children].slice(0, dropped).forEach((row) => row.remove());
       add(added);
-      rerender({ messages: [{}] });
+      messages += added - dropped;
+      rerender({ messages: Array<object>(messages).fill({}) });
+    },
+    /** Counts the first lines as dropped but still shown. */
+    showExtra: (lines: number) => {
+      messages -= lines;
+      rerender({ messages: Array<object>(messages).fill({}) });
+    },
+    /** Draws the whole log again, as going back in a replay does. */
+    rebuild: (lines: number) => {
+      content.replaceChildren();
+      add(lines);
+      messages = lines;
+      rerender({ messages: Array<object>(messages).fill({}) });
     },
     setLineHeight: (value: number) => {
       height = value;
@@ -119,6 +133,43 @@ describe('useLogScroll', () => {
     log.scrollTo(20 * LINE);
     log.update(50, 1);
     expect(log.list.scrollTop).toBe(0);
+  });
+
+  it('stays at the same place when a replay goes back and draws the log again', () => {
+    const log = setupLog(200);
+    log.scrollTo(60 * LINE + 7);
+    log.rebuild(190);
+    expect(log.list.scrollTop).toBe(60 * LINE + 7);
+    log.rebuild(180);
+    expect(log.list.scrollTop).toBe(60 * LINE + 7);
+  });
+
+  it('allows for the extra older lines that go when the log is drawn again', () => {
+    const log = setupLog(200);
+    log.showExtra(30);
+    log.scrollTo(100 * LINE);
+    log.rebuild(170);
+    expect(log.list.scrollTop).toBe(70 * LINE);
+  });
+
+  it('ends at the newest line, and follows it, when the log drawn again is shorter than the place', () => {
+    const log = setupLog(200);
+    log.scrollTo(150 * LINE);
+    log.rebuild(40);
+    expect(log.atNewest()).toBe(true);
+    log.update(0, 5);
+    expect(log.atNewest()).toBe(true);
+  });
+
+  it('forgets the last place read once it follows the newest line', () => {
+    const log = setupLog(200);
+    log.scrollTo(60 * LINE);
+    log.scrollTo(190 * LINE);
+    log.update(50, 60);
+    log.scrollTo(60 * LINE);
+    const reading = log.rows()[60];
+    log.update(0, 1);
+    expect(log.y(reading)).toBe(0);
   });
 
   it('holds the line being read when the text size changes', () => {

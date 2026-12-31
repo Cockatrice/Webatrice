@@ -6,7 +6,12 @@ interface Place {
   end: number;
   /** The lines in view, each with its distance from the first line of the log. */
   lines: { row: Element; top: number }[];
+  newest: Element | null;
+  /** The height of the older lines shown above the ones in `messages`. */
+  extra: number;
 }
+
+const NOWHERE: Place = { scrollTop: -1, end: 0, lines: [], newest: null, extra: 0 };
 
 export interface UseLogScrollArgs {
   /** The scrolling element. Its only child holds the lines. */
@@ -15,8 +20,17 @@ export interface UseLogScrollArgs {
   visible: boolean;
 }
 
-function placeOf(list: Element): Place {
-  return { scrollTop: list.scrollTop, end: list.scrollHeight - list.clientHeight, lines: linesInView(list) };
+function placeOf(list: Element, messageCount: number): Place {
+  const content = list.firstElementChild;
+  const rows = content?.children;
+  const oldest = rows?.[rows.length - messageCount];
+  return {
+    scrollTop: list.scrollTop,
+    end: list.scrollHeight - list.clientHeight,
+    lines: linesInView(list),
+    newest: content?.lastElementChild ?? null,
+    extra: content && oldest ? oldest.getBoundingClientRect().top - content.getBoundingClientRect().top : 0,
+  };
 }
 
 function linesInView(list: Element): Place['lines'] {
@@ -54,7 +68,8 @@ function linesInView(list: Element): Place['lines'] {
 export function useLogScroll({ listRef, messages, visible }: UseLogScrollArgs): () => void {
   const followingRef = useRef(true);
   const followedTopRef = useRef(0);
-  const placeRef = useRef<Place>({ scrollTop: -1, end: 0, lines: [] });
+  const placeRef = useRef(NOWHERE);
+  const messageCountRef = useRef(messages.length);
 
   const handleScroll = useCallback(() => {
     const list = listRef.current;
@@ -68,9 +83,11 @@ export function useLogScroll({ listRef, messages, visible }: UseLogScrollArgs): 
     } else if (list.scrollTop < followedTopRef.current) {
       followingRef.current = false;
     }
-    // The event for an earlier move can also arrive after the lines have rewrapped, when their places mean nothing yet.
-    if (!followingRef.current && list.scrollTop !== placeRef.current.scrollTop) {
-      placeRef.current = placeOf(list);
+    if (followingRef.current) {
+      placeRef.current = NOWHERE;
+    } else if (list.scrollTop !== placeRef.current.scrollTop) {
+      // The event for an earlier move can also arrive after the lines have rewrapped, when their places mean nothing yet.
+      placeRef.current = placeOf(list, messageCountRef.current);
     }
   }, [listRef]);
 
@@ -79,7 +96,7 @@ export function useLogScroll({ listRef, messages, visible }: UseLogScrollArgs): 
     if (!list || list.clientHeight === 0) {
       return;
     }
-    const { scrollTop, end, lines } = placeRef.current;
+    const { scrollTop, end, lines, newest, extra } = placeRef.current;
     // The player may have scrolled back to the end without the browser having reported it yet.
     const returned = list.scrollTop !== scrollTop && list.scrollTop >= end - 2;
     if (followingRef.current || returned) {
@@ -89,13 +106,15 @@ export function useLogScroll({ listRef, messages, visible }: UseLogScrollArgs): 
       const origin = list.firstElementChild?.getBoundingClientRect().top ?? 0;
       const moved = held ? held.row.getBoundingClientRect().top - origin - held.top : 0;
       if (!held) {
-        list.scrollTop = 0;
+        // With the newest line still here, the ones in view have dropped off and the oldest left are the nearest.
+        // Without it, a replay has gone back and drawn its log again, mostly with the same lines in the same places.
+        list.scrollTop = newest?.isConnected ? 0 : scrollTop - extra;
       } else if (moved !== 0) {
         // A shorter log may already have pulled the scroll position back to its end.
         const clamped = scrollTop > list.scrollHeight - list.clientHeight;
         list.scrollTop = (clamped ? scrollTop : list.scrollTop) + moved;
       }
-      placeRef.current = placeOf(list);
+      placeRef.current = placeOf(list, messageCountRef.current);
     }
     handleScroll();
   }, [listRef, handleScroll]);
@@ -103,6 +122,7 @@ export function useLogScroll({ listRef, messages, visible }: UseLogScrollArgs): 
   // A layout effect, so no scroll event can land between a new line and this.
   // Keyed on the array, as a full log's length never changes.
   useLayoutEffect(() => {
+    messageCountRef.current = messages.length;
     if (visible) {
       settle();
     }
