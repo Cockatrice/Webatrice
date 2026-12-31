@@ -1,10 +1,11 @@
-import { memo, type ReactNode } from 'react';
+import { memo, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { classifyLogTone, games, type GameMessage, type LogSegment, type LogTone, type PlayerEntry } from '@cockatrice/datatrice';
 import { renderGameLinks } from '@app/components';
 
 import { formatLogDescriptor } from './formatLogDescriptor';
+import { chunkLog, type LogChunk } from './logChunks';
 import { logRowKey } from './logRowKey';
 
 const TONE_CLASS: Record<LogTone, string> = {
@@ -120,19 +121,35 @@ const GameLogRowContent = memo(function GameLogRowContent({
   );
 });
 
-export const GameLogRows = memo(function GameLogRows({
-  messages,
-  players,
+interface GameLogChunkProps extends Omit<GameLogRowsProps, 'messages' | 'players'> {
+  chunk: LogChunk;
+  names: ReadonlyMap<number, string>;
+}
+
+// Adds no element of its own: WebKit would hold a reader's place by the chunk and lose the line when the log rewraps.
+const GameLogChunk = memo(function GameLogChunk({
+  chunk,
+  names,
   stampGameTime,
   onCardHover,
   onCardBigPreview,
   renderSender,
-}: GameLogRowsProps) {
+}: GameLogChunkProps) {
   return (
     <>
-      {messages.map((m, idx) => {
-        const senderName = m.senderName ?? players?.[m.playerId]?.properties.userInfo?.name;
-        const stripe = stripeClass(idx);
+      {chunk.messages.map((m, i) => {
+        const senderName = m.senderName ?? names.get(m.playerId);
+        const stripe = stripeClass(chunk.start + i);
+        const content = (
+          <GameLogRowContent
+            message={m}
+            senderName={senderName}
+            stampGameTime={stampGameTime}
+            onCardHover={onCardHover}
+            onCardBigPreview={onCardBigPreview}
+            renderSender={renderSender}
+          />
+        );
         if (m.kind === 'event') {
           const tone = m.descriptor ? games.logTone(m.descriptor.kind) : classifyLogTone(m.message);
           return (
@@ -142,30 +159,40 @@ export const GameLogRows = memo(function GameLogRows({
               data-log-kind={m.descriptor?.kind}
               className={['px-3 py-0.5 leading-snug break-words', TONE_CLASS[tone], stripe].join(' ')}
             >
-              <GameLogRowContent
-                message={m}
-                senderName={senderName}
-                stampGameTime={stampGameTime}
-                onCardHover={onCardHover}
-                onCardBigPreview={onCardBigPreview}
-                renderSender={renderSender}
-              />
+              {content}
             </div>
           );
         }
         return (
           <div key={logRowKey(m)} className={['px-3 py-0.5 text-text-primary leading-snug break-words', stripe].join(' ')}>
-            <GameLogRowContent
-              message={m}
-              senderName={senderName}
-              stampGameTime={stampGameTime}
-              onCardHover={onCardHover}
-              onCardBigPreview={onCardBigPreview}
-              renderSender={renderSender}
-            />
+            {content}
           </div>
         );
       })}
+    </>
+  );
+});
+
+// The players object changes with every card, life or counter update. Rows need only the names.
+function usePlayerNames(players: GameLogRowsProps['players']): ReadonlyMap<number, string> {
+  const key = JSON.stringify(Object.entries(players ?? {}).flatMap(([id, player]) => {
+    const name = player.properties.userInfo?.name;
+    return name === undefined ? [] : [[Number(id), name]];
+  }));
+  return useMemo(() => new Map<number, string>(JSON.parse(key)), [key]);
+}
+
+export const GameLogRows = memo(function GameLogRows({ messages, players, ...rowProps }: GameLogRowsProps) {
+  const names = usePlayerNames(players);
+  const [previous, setPrevious] = useState(() => chunkLog(messages));
+  let log = previous;
+  if (previous.messages !== messages) {
+    log = chunkLog(messages, previous);
+    setPrevious(log);
+  }
+  return (
+    <>
+      {log.chunks.map((chunk) => <GameLogChunk key={chunk.index} chunk={chunk} names={names} {...rowProps} />)}
     </>
   );
 });

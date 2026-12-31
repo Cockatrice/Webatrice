@@ -9,6 +9,7 @@ import ChatLog from './ChatLog';
 
 const LOGGED_AT = new Date(2026, 9, 3, 14, 3, 9).getTime();
 const MAX_GAME_MESSAGES = 1000;
+const LOG_CHUNK_SIZE = 50;
 
 function renderLog() {
   const preloadedState = buildSeatGameState({ localPlayerId: 1, seats: [{ playerId: 1, name: 'Alice' }] });
@@ -135,7 +136,7 @@ describe('ChatLog', () => {
       expect(screen.getByText(/hello/)).toBeInTheDocument();
     });
 
-    it('keeps the remaining lines when the full log drops its oldest one', () => {
+    it('keeps the remaining lines when the full log drops its oldest ones', () => {
       const preloadedState = buildSeatGameState({ localPlayerId: 1, seats: [{ playerId: 1, name: 'Alice' }] });
       preloadedState.games!.games![1]!.messages = Array.from({ length: MAX_GAME_MESSAGES }, (_, i) => ({
         playerId: 1, message: `line ${i}`, timeReceived: LOGGED_AT + i, kind: 'chat' as const, senderName: 'Alice',
@@ -147,9 +148,15 @@ describe('ChatLog', () => {
         { preloadedState },
       );
       const kept = screen.getByText('line 999').closest('div');
-      act(() => {
-        store.dispatch(games.Actions.gameSay({ gameId: 1, playerId: 1, message: 'newest', timeReceived: LOGGED_AT }));
+      const say = (count: number) => act(() => {
+        for (let i = 0; i < count; i++) {
+          store.dispatch(games.Actions.gameSay({ gameId: 1, playerId: 1, message: 'newest', timeReceived: LOGGED_AT }));
+        }
       });
+      say(1);
+      expect(store.getState().games.games[1].messages).toHaveLength(MAX_GAME_MESSAGES);
+      expect(screen.getByText('line 0')).toBeInTheDocument();
+      say(LOG_CHUNK_SIZE - 1);
       expect(screen.queryByText('line 0')).not.toBeInTheDocument();
       expect(screen.getByText('line 999').closest('div')).toBe(kept);
     });

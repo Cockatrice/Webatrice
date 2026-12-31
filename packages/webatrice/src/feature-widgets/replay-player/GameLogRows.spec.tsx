@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import type { GameMessage } from '@cockatrice/datatrice';
+import { makePlayerEntry, makePlayerProperties, makeUser } from '@cockatrice/datatrice/testing';
 
 import { renderWithProviders } from '../../__test-utils__';
 import { testI18n } from '../../__test-utils__/renderWithProviders';
@@ -59,6 +60,68 @@ describe('GameLogRows render stability', () => {
     expect(renderSender).toHaveBeenCalledTimes(3);
     expect(screen.getByText('second').closest('div')).toHaveClass('bg-transparent');
     expect(screen.getByText('first').closest('div')).toHaveClass('bg-black/15');
+  });
+
+  it('adds only the new line when a full log moves on, and drops old ones fifty at a time', () => {
+    const messages = Array.from({ length: 1000 }, (_, i): GameMessage => ({
+      kind: 'chat', playerId: 1, senderName: 'Alice', message: `line ${i}`, timeReceived: 0,
+    }));
+    const { container, rerender } = renderWithProviders(
+      <GameLogRows messages={messages} players={undefined} stampGameTime={false} />,
+    );
+    const observer = new MutationObserver(() => undefined);
+    observer.observe(container, { subtree: true, childList: true, attributes: true, characterData: true });
+    const step = (next: GameMessage[]) => {
+      rerender(<GameLogRows messages={next} players={undefined} stampGameTime={false} />);
+      return observer.takeRecords().map((record) => [
+        record.type,
+        ...[...record.removedNodes].map((node) => `- ${node.textContent}`),
+        ...[...record.addedNodes].map((node) => `+ ${node.textContent}`),
+      ]);
+    };
+    expect(step([...messages.slice(1), first])).toEqual([['childList', '+ [14:03:09]Alice: first']]);
+    expect(step([...messages.slice(2), first, second])).toEqual([['childList', '+ [14:03:10]Bob: second']]);
+    const changes = step([...messages.slice(50), first, second, third]);
+    expect(changes.slice(0, 50)).toEqual(messages.slice(0, 50).map((m) => ['childList', `- Alice: ${m.message}`]));
+    expect(changes.slice(50)).toEqual([['childList', '+ [14:03:11]Carol: third']]);
+    observer.disconnect();
+  });
+
+  it('shows no line of the last game or of a log since cleared', () => {
+    const game = (name: string, first: number, count = 1000) => Array.from({ length: count }, (_, i): GameMessage => ({
+      kind: 'chat', playerId: 1, senderName: name, message: `line ${first + i}`, timeReceived: 0,
+    }));
+    const alice = game('Alice', 0, 1010);
+    const view = (messages: GameMessage[]) => <GameLogRows messages={messages} players={undefined} stampGameTime={false} />;
+    const { container, rerender } = renderWithProviders(view(alice.slice(0, 1000)));
+    const shown = () => container.textContent!.match(/\w+: line \d+/g) ?? [];
+    const text = (messages: GameMessage[]) => messages.map((m) => `${m.senderName}: ${m.message}`);
+    rerender(view(alice.slice(10)));
+    expect(shown()).toEqual(text(alice));
+    const bob = game('Bob', 0);
+    rerender(view(bob));
+    expect(shown()).toEqual(text(bob));
+    rerender(view([]));
+    expect(shown()).toEqual([]);
+  });
+
+  it('leaves rows alone when a player changes, and follows a name that arrives late', () => {
+    const renderSender = vi.fn((name: string) => name);
+    const message: GameMessage = { kind: 'chat', playerId: 1, message: 'hello', timeReceived: 0 };
+    const messages = [message];
+    const player = (pingSeconds: number, name: string) => ({
+      1: makePlayerEntry({
+        properties: makePlayerProperties({ playerId: 1, pingSeconds, userInfo: makeUser({ name }) }),
+      }),
+    });
+    const view = (players: ReturnType<typeof player>) => (
+      <GameLogRows messages={messages} players={players} stampGameTime={false} renderSender={renderSender} />
+    );
+    const { rerender } = renderWithProviders(view(player(1, 'Alice')));
+    rerender(view(player(2, 'Alice')));
+    expect(renderSender).toHaveBeenCalledTimes(1);
+    rerender(view(player(2, 'Alicia')));
+    expect(screen.getByText('hello').closest('div')).toHaveTextContent('Alicia: hello');
   });
 
   it('shows both owners without offering a preview of a hidden card', () => {

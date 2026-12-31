@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { useEffect, useRef, useState, RefObject } from 'react';
+import { useState, RefObject } from 'react';
 import { useGameClock } from './useGameClock';
+import { useLogScroll } from './useLogScroll';
 import { useWebClient } from '@cockatrice/datatrice/react';
 import { games, server } from '@cockatrice/datatrice';
 import { useAdminLocked } from '@app/hooks';
@@ -78,25 +79,7 @@ export function useGameLog({ gameId, listRef, visible = true, initialDraft = '' 
 
   const [draft, setDraft] = useState(initialDraft);
 
-  // Pin to bottom unless the user scrolled up; capture before render.
-  const wasPinnedRef = useRef(true);
-  useEffect(() => {
-    const el = listRef.current;
-    if (!el || !visible) {
-      return;
-    }
-    if (wasPinnedRef.current) {
-      el.scrollTop = el.scrollHeight;
-    }
-  }, [messages.length, listRef, visible]);
-
-  const handleMessagesScroll = () => {
-    const el = listRef.current;
-    if (!el) {
-      return;
-    }
-    wasPinnedRef.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
-  };
+  const handleMessagesScroll = useLogScroll({ listRef, messages, visible });
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();

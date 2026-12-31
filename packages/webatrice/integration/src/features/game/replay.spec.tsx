@@ -20,8 +20,7 @@ function gameOf(gameId: number) {
   return store.getState().games.games[gameId];
 }
 
-function renderReplay() {
-  const replay = parseReplay(new Uint8Array(readFileSync(FIXTURE)));
+function renderReplay(replay = parseReplay(new Uint8Array(readFileSync(FIXTURE)))) {
   const replayKey = openReplay(replay, 'two-player-game.cor', WebClient.instance);
   const { gameId } = getOpenedReplay(replayKey)!;
   renderFeatureScreen(
@@ -92,6 +91,23 @@ describe('replay playback of a recorded game', () => {
     expect(gameOf(gameId).players).toEqual({});
     expect(gameOf(gameId).messages).toEqual([]);
     expect(fullLog).toBeGreaterThan(1);
+  });
+
+  it('shows only the lines said up to the target after seeking back in a log past its limit', () => {
+    const { gameId, seekToFraction } = renderReplay(buildReplay(Array.from({ length: 1201 }, (_, second) => sayContainer(second))));
+    const shown = () => screen.getByTestId('game-log').textContent!.match(/at \d+s/g) ?? [];
+    const logged = () => gameOf(gameId).messages.map((m) => m.message).filter((message) => /^at \d+s$/.test(message));
+
+    act(() => seekToFraction(0.99));
+    expect(logged()).toHaveLength(1000);
+    expect(shown().slice(-1000)).toEqual(logged());
+    for (const fraction of [0.875, 0.25]) {
+      act(() => seekToFraction(fraction));
+      expect(logged().at(-1)).toBe(`at ${1200 * fraction - 1}s`);
+      expect(shown()).toEqual(logged());
+    }
+    act(() => seekToFraction(0));
+    expect(shown()).toEqual(logged());
   });
 
   it('plays through to the recorded close and keeps the board', () => {

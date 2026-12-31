@@ -93,3 +93,8 @@ Press-and-hold-without-motion as an alternative activation path was attempted vi
 ## Message log
 
 Formatters in [messageLog.ts](../../packages/webatrice/src/store/game/messageLog.ts) mirror desktop `message_log_widget.cpp` — each `format*` function corresponds to a `log*` slot. Returning `null` means "desktop doesn't log this case" (e.g. same-zone table reorders). Preserve the null semantics when adding new formatters; callers rely on it to suppress lines.
+
+**Drawing a long log.** Every line stays on the page, so selection, find and screen readers reach all of it. Two things keep a full log cheap:
+
+- [logChunks.ts](../../packages/webatrice/src/feature-widgets/replay-player/logChunks.ts) gives each line a position that doesn't change when older lines drop off. Striping by array index restyles all 1,000 rows with every new line. Lines dropped by a full log leave in groups of 50, because removing the top row moves every other. Lines that leave in any other way go at once.
+- [useLogScroll.ts](../../packages/webatrice/src/features/game/components/ChatLog/useLogScroll.ts) follows the newest line or holds the reader's place. It replaces the browser's scroll anchoring, so keep `overflow-anchor: none` on the log.
