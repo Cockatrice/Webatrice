@@ -1,4 +1,8 @@
-import { ReadableStream } from 'node:stream/web';
+import { ReadableStream as NodeReadableStream } from 'node:stream/web';
+
+// These specs run without a global ReadableStream. Node's works in a Response, but its type
+// accepts fewer views than the DOM's when reading into a caller's buffer.
+const ReadableStream = NodeReadableStream as typeof globalThis.ReadableStream;
 
 const hoisted = vi.hoisted(() => ({
   addSources: vi.fn(),

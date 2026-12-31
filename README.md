@@ -18,7 +18,7 @@ React 19 + TypeScript, built with [Vite](https://vite.dev/) 8. State via Redux T
 
 ## Prerequisites
 
-- For development, use Node.js 24.24.0 and npm 11.21.3. The core APIs of Sockatrice and Datatrice support Node.js 20.19.0 and later. Sockatrice’s optional testing helpers require Vitest `^5.1.2`, which does not support Node.js 20.
+- For development, use Node.js 26.15.1 and npm 11.21.3. The core APIs of Sockatrice and Datatrice support Node.js 20.19.0 and later. Sockatrice’s optional testing helpers require Vitest `^5.1.2`, which does not support Node.js 20.
 
 ## Supported browsers
 

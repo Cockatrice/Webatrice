@@ -18,7 +18,7 @@ Cockatrice protocol is vendored, not re-implemented. `vendor/cockatrice` is a sp
 |---|---|
 | `@cockatrice/sockatrice` | `WebClient`, `*Commands` namespaces, `*Events` namespaces, `PROTOCOL_VERSION`, `SOCKATRICE_FEATURES`, `setPendingOptions` / `consumePendingOptions`, `buildWebSocketUrl`, password-hash utilities |
 | `@cockatrice/sockatrice/generated` | Raw proto types/schemas |
-| `@cockatrice/sockatrice/types` | `WebsocketTypes` (status enum, connect-options families, signal-payload contexts, request/response contracts) |
+| `@cockatrice/sockatrice/types` | `WebsocketTypes` (status enum, connect-options families, signal-payload contexts, request/response contracts). Also flat, type-only exports such as `StatusEnum` and `CommandFailure`, which let other libraries name inferred types. Take their values from `WebsocketTypes` |
 | `@cockatrice/sockatrice/testing` | Proto builders + mock-WebSocket helpers (side-effect-free) |
 | `@cockatrice/sockatrice/testing/setup-hooks` | vitest `setupFiles` entry — installs global mock WebSocket, registers `beforeEach`/`afterEach` |
 

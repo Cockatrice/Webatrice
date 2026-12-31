@@ -16,9 +16,18 @@ export * as games from './games';
 // Keep flat type imports available alongside the slice namespaces.
 // See .github/instructions/datatrice-store.instructions.md#slice-authoring.
 export type { GamesState } from './games/game.interfaces';
+export type { EventTime } from './games/game.actionTime';
 export type { RoomsState, GameFilters, JoinGameError } from './rooms/rooms.interfaces';
 export type { JoinRoomError } from './rooms/rooms.interfaces';
-export type { PrivateChatNotice, PrivateChatNoticeKind, PrivateConversationEntry } from './server/server.interfaces';
+export type {
+  JoinedGames,
+  JoinedRooms,
+  RoomsStateMessages,
+  RoomsStateRooms,
+  RoomsStateSortGamesBy,
+  RoomsStateSortUsersBy,
+} from './rooms/rooms.interfaces';
+export type { PrivateChatNotice, PrivateChatNoticeKind, PrivateConversationEntry, PrivateMessage } from './server/server.interfaces';
 export type { GamesOfUserStatus } from './server/server.interfaces';
 export type {
   ServerState,
@@ -28,7 +37,9 @@ export type {
   ServerStateStaff,
   UserInvestigation,
   ServerConnectionHealth,
+  ServerLatency,
   ServerStateReports,
+  ServerStateSortUsersBy,
   TestConnectionStatus,
 } from './server/server.interfaces';
 export type { CommandFailedPayload, SessionCommandFailedPayload } from './server/server.interfaces';

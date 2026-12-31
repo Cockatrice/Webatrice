@@ -40,7 +40,7 @@ If you implement `ISessionResponse.loginFailed`, accept an optional `WebsocketTy
 
 ## Development (inside the Webatrice monorepo)
 
-Sockatrice lives at `packages/sockatrice/` in the [Webatrice monorepo](https://github.com/Cockatrice/Webatrice). For development, use Node.js 24.24.0 and npm 11.21.3. Clone the monorepo, then:
+Sockatrice lives at `packages/sockatrice/` in the [Webatrice monorepo](https://github.com/Cockatrice/Webatrice). For development, use Node.js 26.15.1 and npm 11.21.3. Clone the monorepo, then:
 
 ```sh
 npm install                                            # at the monorepo root
