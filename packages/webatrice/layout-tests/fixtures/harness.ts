@@ -12,6 +12,10 @@ export type LayoutWindow = typeof window & {
     resync: () => void;
     setTurn: (playerId: number, phase: number) => void;
     gameCommands: string[];
+    /** The same commands with what they carried. */
+    gameCalls: [name: string, ...args: unknown[]][];
+    /** Plays the server accepting the last deck choice or ready change. */
+    acceptLastCommand: () => void;
   };
 };
 
@@ -90,6 +94,14 @@ export async function closeChats(page: Page): Promise<void> {
 
 export async function gameCommands(page: Page): Promise<string[]> {
   return page.evaluate(() => [...(window as LayoutWindow).layoutHarness.gameCommands]);
+}
+
+export async function acceptLastCommand(page: Page): Promise<[name: string, ...args: unknown[]]> {
+  return page.evaluate(() => {
+    const { layoutHarness } = window as LayoutWindow;
+    layoutHarness.acceptLastCommand();
+    return layoutHarness.gameCalls.at(-1)!;
+  });
 }
 
 export async function startGame(page: Page): Promise<void> {

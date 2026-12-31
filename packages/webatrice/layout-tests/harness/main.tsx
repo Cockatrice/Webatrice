@@ -6,7 +6,7 @@ import type { Middleware } from '@reduxjs/toolkit';
 import { games, rooms, server } from '@cockatrice/datatrice';
 import {
   Event_GameStateChangedSchema, Event_NotifyUser_NotificationType, Event_NotifyUserSchema, Event_RoomSaySchema,
-  Event_UserMessageSchema, ServerInfo_User_UserLevelFlag as Level,
+  Event_UserMessageSchema, ServerInfo_PlayerPropertiesSchema, ServerInfo_User_UserLevelFlag as Level,
 } from '@cockatrice/sockatrice/generated';
 import { createRoot } from 'react-dom/client';
 
@@ -132,6 +132,8 @@ layoutWindow.layoutHarness = {
   resync: () => undefined,
   setTurn: () => undefined,
   gameCommands: [],
+  gameCalls: [],
+  acceptLastCommand: () => undefined,
 };
 
 function DashboardEndpoint() {
@@ -166,8 +168,9 @@ function ServerEvents() {
   const client = useWebClient();
   useState(() => {
     const { game: request } = client.request;
-    const recorded = Object.fromEntries(Object.keys(request).map((name) => [name, () => {
+    const recorded = Object.fromEntries(Object.keys(request).map((name) => [name, (_gameId: number, ...args: unknown[]) => {
       layoutWindow.layoutHarness.gameCommands.push(name);
+      layoutWindow.layoutHarness.gameCalls.push([name, ...args]);
     }]));
     Object.defineProperty(client.request, 'game', { value: { ...request, ...recorded } });
   });
@@ -184,6 +187,19 @@ function ServerEvents() {
     layoutHarness.say = (message) => dispatch(rooms.Actions.roomSayReceived({
       roomId: 1, message: { ...create(Event_RoomSaySchema, { name: 'arrival', message }), timeReceived: Date.now() },
     }));
+    layoutHarness.acceptLastCommand = () => {
+      const [name, params] = layoutHarness.gameCalls.at(-1)!;
+      const changed = (properties: Parameters<typeof create<typeof ServerInfo_PlayerPropertiesSchema>>[1]) =>
+        dispatch(games.Actions.playerPropertiesChanged({
+          gameId: 1, playerId: 1, properties: create(ServerInfo_PlayerPropertiesSchema, { playerId: 1, ...properties }),
+        }));
+      if (name === 'readyStart') {
+        changed({ readyStart: (params as { ready: boolean }).ready });
+      } else if (name === 'deckSelect') {
+        changed({ deckHash: 'accepted', sideboardLocked: true });
+        dispatch(games.Actions.deckSelected({ gameId: 1, deckList: (params as { deck: string }).deck }));
+      }
+    };
     layoutHarness.privateMessage = (senderName, message) => dispatch(server.Actions.userMessage({
       timeReceived: Date.now(), messageData: create(Event_UserMessageSchema, { senderName, receiverName: self.name, message }),
     }));
