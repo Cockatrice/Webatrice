@@ -3,7 +3,6 @@ import type { TFunction } from 'i18next';
 import type { ParsedDeck } from '@app/types';
 
 import {
-  deckArtUrl,
   deckListSectionOf,
   deckSectionLabel,
   formatDisplayLabel,
@@ -82,23 +81,6 @@ describe('summariesEqual', () => {
     expect(summariesEqual({ ...a, tags: ['A'] }, { ...a, tags: ['A'] })).toBe(true);
     expect(summariesEqual({ ...a, tags: ['A'] }, { ...a, tags: ['B'] })).toBe(false);
     expect(summariesEqual(a, { ...a, bannerCardProviderId: 'p' })).toBe(false);
-  });
-});
-
-describe('deckArtUrl', () => {
-  it('prefers the banner card, then the commander printing, then the commander name', () => {
-    expect(deckArtUrl({ bannerCard: ' Sol Ring ', commanderScryfallId: 'id' }))
-      .toBe('https://api.scryfall.com/cards/named?exact=Sol%20Ring&format=image&version=art_crop');
-    expect(deckArtUrl({ commanderScryfallId: 'id-a', commanderName: 'Atraxa' }))
-      .toBe('https://api.scryfall.com/cards/id-a?format=image&version=art_crop');
-    expect(deckArtUrl({ commanderName: 'Atraxa, Grand Unifier' }))
-      .toBe('https://api.scryfall.com/cards/named?exact=Atraxa%2C%20Grand%20Unifier&format=image&version=art_crop');
-    expect(deckArtUrl({ bannerCard: 'Sol Ring', bannerCardProviderId: '0afa0e33-4804-4b00-b625-c2d6b61090fc' }))
-      .toBe('https://api.scryfall.com/cards/0afa0e33-4804-4b00-b625-c2d6b61090fc?format=image&version=art_crop');
-    expect(deckArtUrl({ bannerCard: 'Sol Ring', bannerCardProviderId: 'not-a-uuid' }))
-      .toBe('https://api.scryfall.com/cards/named?exact=Sol%20Ring&format=image&version=art_crop');
-    expect(deckArtUrl({ bannerCard: '  ' })).toBeNull();
-    expect(deckArtUrl(undefined)).toBeNull();
   });
 });
 

@@ -158,10 +158,12 @@ describe('GameLobby — refactor characterization', () => {
     const { container, webClient } = renderLobby({ deckList: '' });
     const input = container.querySelector('input[type="file"]')!;
     fireEvent.change(input, { target: { files: [new File(['<other/>'], 'bad.cod')] } });
-    await screen.findByText('GameLobby.upload.invalidCod');
+    expect(await screen.findByRole('alert')).toHaveTextContent('GameLobby.upload.invalidCod');
+    expect(button('GameLobby.upload.chooseFile')).toBeEnabled();
     expect(webClient.request.game.deckSelect).not.toHaveBeenCalled();
     fireEvent.change(input, { target: { files: [new File([DECK], 'deck.cod')] } });
     await waitFor(() => expect(webClient.request.game.deckSelect).toHaveBeenCalledWith(1, { deck: DECK }, expect.any(String)));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(webClient.request.game.gameSay).not.toHaveBeenCalled();
   });
 });
@@ -533,5 +535,92 @@ describe('GameLobby deck summaries', () => {
     endSession();
     const nextSession = renderPicker();
     expect(downloadsOf(nextSession.webClient, 101)).toBe(1);
+  });
+});
+
+describe('GameLobby deck art', () => {
+  const PRINTING = '0afa0e33-4804-4b00-b625-c2d6b61090fc';
+  const image = (query: string) => `https://api.scryfall.com/cards/${query}format=image&version=art_crop`;
+  const COMMANDER_DECK = '<cockatrice_deck version="1"><deckname>Private name</deckname><format>commander</format>'
+    + '<zone name="commander"><card number="1" name="Kess, Dissident Mage"/></zone>'
+    + '<zone name="main"><card number="99" name="Island"/></zone></cockatrice_deck>';
+  const artToggle = () => screen.getByRole('checkbox', { name: 'GameLobby.showArt' });
+  const imageUrls = (container: HTMLElement) => [...container.querySelectorAll('ul img')].map((img) => img.getAttribute('src'));
+
+  function renderArtPicker() {
+    const webClient = createMockWebClient() as unknown as WebClient;
+    const state = lobbyState({ deckList: '' });
+    state.server.backendDecks = create(Response_DeckListSchema, { root: { items: [
+      { id: 201, name: 'Listed', file: { bannerCardName: 'Opt', bannerCardProvider: PRINTING } },
+      { name: 'Folder', folder: { items: [{ id: 202, name: 'Nested', file: {} }] } },
+      { id: 203, name: 'Plain', file: {} },
+    ] } });
+    const utils = renderWithProviders(<GameLobby gameId={1} />, { preloadedState: state, webClient });
+    act(() => {
+      utils.store.dispatch(server.Actions.deckDownloaded({ deckId: 201, deck: DECK }));
+      utils.store.dispatch(server.Actions.deckDownloaded({ deckId: 202, deck: COMMANDER_DECK }));
+      utils.store.dispatch(server.Actions.deckDownloaded({ deckId: 203, deck: DECK }));
+    });
+    return { ...utils, webClient };
+  }
+
+  beforeEach(() => endSession());
+
+  it('asks for no images until the player chooses art, then only for banners and commanders', () => {
+    const { container, webClient } = renderArtPicker();
+    expect(artToggle()).not.toBeChecked();
+    expect(imageUrls(container)).toEqual([]);
+
+    fireEvent.click(artToggle());
+    expect(artToggle()).toBeChecked();
+    expect(imageUrls(container)).toEqual([image('named?exact=Kess%2C%20Dissident%20Mage&'), image(`${PRINTING}?`)]);
+    expect([...container.querySelectorAll('ul img')].every((img) => img.getAttribute('loading') === 'lazy')).toBe(true);
+    expect(webClient.request.session.deckDownload).toHaveBeenCalledTimes(3);
+
+    fireEvent.click(artToggle());
+    expect(imageUrls(container)).toEqual([]);
+  });
+
+  it('picks a deck the same way with art, without art and after its image fails', () => {
+    const { container, webClient } = renderArtPicker();
+    fireEvent.click(artToggle());
+    container.querySelectorAll('ul img').forEach((img) => fireEvent.error(img));
+    expect(imageUrls(container)).toEqual([]);
+    for (const [name, deckId] of [['Listed', 201], ['Nested', 202], ['Plain', 203]] as const) {
+      fireEvent.click(button(name));
+      expect(webClient.request.game.deckSelect).toHaveBeenLastCalledWith(1, { deckId }, expect.any(String));
+    }
+  });
+
+  it('tells apart decks whose long names differ only at the end', () => {
+    const { webClient, store } = renderArtPicker();
+    const names = ['without', 'with'].map((end) => `Kess Storm (tournament list, December update, ${end} Underworld Breach)`);
+    act(() => store.dispatch(server.Actions.backendDecks({ deckList: create(Response_DeckListSchema, {
+      root: { items: names.map((name, i) => ({ id: 301 + i, name, file: { bannerCardName: 'Opt' } })) },
+    }) })));
+    fireEvent.click(artToggle());
+    names.forEach((name, i) => {
+      expect(within(button(name)).getByTitle(name)).toHaveTextContent(name);
+      fireEvent.click(button(name));
+      expect(webClient.request.game.deckSelect).toHaveBeenLastCalledWith(1, { deckId: 301 + i }, expect.any(String));
+    });
+  });
+
+  it('remembers the choice for later lobbies until the session ends', () => {
+    const first = renderArtPicker();
+    fireEvent.click(artToggle());
+    first.unmount();
+    const second = renderArtPicker();
+    expect(artToggle()).toBeChecked();
+    second.unmount();
+    endSession();
+    const { container } = renderArtPicker();
+    expect(artToggle()).not.toBeChecked();
+    expect(imageUrls(container)).toEqual([]);
+  });
+
+  it('offers no choice without saved decks', () => {
+    renderLobby({ deckList: '' });
+    expect(screen.queryByRole('checkbox', { name: 'GameLobby.showArt' })).not.toBeInTheDocument();
   });
 });

@@ -1,8 +1,9 @@
 import type { BackendDeck } from '@app/hooks';
+import type { DeckArtSource } from '@app/services';
 import { MTG_FORMAT_LABELS, MTG_FORMATS, normalizeFormat } from '@app/types';
 import type { TFunction } from 'i18next';
 
-export interface DeckSummary {
+export interface DeckSummary extends DeckArtSource {
   format: string;
   bracketLevel?: number;
   /** Deck name from the .cod's <deckname> — used to match a

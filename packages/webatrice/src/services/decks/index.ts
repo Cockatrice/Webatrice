@@ -3,3 +3,4 @@ export { stageDeckDocument, takeStagedDeck } from './deckHandoff';
 export { defaultMeta, parseMeta, serializeMeta, touchMeta } from './cockatriceDeckMetadata';
 export { readDeckPlaymat, writeDeckPlaymat } from './deckPlaymat';
 export { patchDeckDetails } from './deckDetailsXml';
+export { deckArtSource, deckArtUrl, savedDeckArtUrl, type DeckArtSource, type ListedDeckBanner } from './deckArt';

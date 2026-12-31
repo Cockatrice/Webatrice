@@ -23,10 +23,14 @@ describe('useBackendDeckList', () => {
     act(() => store.dispatch(server.Actions.backendDecks({ deckList: create(Response_DeckListSchema, {
       root: { items: [
         { id: 1, name: '  Original Name  ', file: {} },
-        { name: 'Folder', folder: { items: [{ id: 2, name: 'Nested', file: {} }, { id: 3, name: 'Empty' }] } },
+        { name: 'Folder', folder: { items: [
+          { id: 2, name: 'Nested', file: { bannerCardName: 'Opt', bannerCardProvider: 'p' } }, { id: 3, name: 'Empty' },
+        ] } },
       ] },
     }) })));
-    expect(latest.decks).toEqual([{ id: 1, name: '  Original Name  ' }, { id: 2, name: 'Nested' }]);
+    expect(latest.decks).toEqual([{ id: 1, name: '  Original Name  ' }, {
+      id: 2, name: 'Nested', bannerCardName: 'Opt', bannerCardProvider: 'p',
+    }]);
     expect(latest.loading).toBe(false);
     rerender(<Probe beforeRequest={beforeRequest} />);
     expect(webClient.request.session.deckList).toHaveBeenCalledTimes(1);

@@ -2902,6 +2902,7 @@
     "loadingGame": "Loading game…",
     "gameNumber": "Game #{id}",
     "fromMyDecks": "From My Decks",
+    "showArt": "Show art from Scryfall",
     "loadingDecks": "Loading your decks…",
     "noDecks": "No decks yet — create one from the My Decks page, or upload a .cod below.",
     "watching": {

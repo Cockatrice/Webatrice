@@ -6033,6 +6033,10 @@
     "english": "From My Decks",
     "text": "Aus „Meine Decks“"
   },
+  "GameLobby.showArt": {
+    "english": "Show art from Scryfall",
+    "text": "Kartenbilder von Scryfall anzeigen"
+  },
   "GameLobby.loadingDecks": {
     "english": "Loading your decks…",
     "text": "Ihre Decks werden geladen…"

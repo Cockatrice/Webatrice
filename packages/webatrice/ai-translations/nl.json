@@ -7117,6 +7117,10 @@
     "english": "From My Decks",
     "text": "Uit “Mijn decks”"
   },
+  "GameLobby.showArt": {
+    "english": "Show art from Scryfall",
+    "text": "Afbeeldingen van Scryfall tonen"
+  },
   "GameLobby.loadingDecks": {
     "english": "Loading your decks…",
     "text": "Je decks laden…"

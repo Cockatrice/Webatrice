@@ -6347,6 +6347,10 @@
     "english": "From My Decks",
     "text": "De “Mis mazos”"
   },
+  "GameLobby.showArt": {
+    "english": "Show art from Scryfall",
+    "text": "Mostrar imágenes de Scryfall"
+  },
   "GameLobby.loadingDecks": {
     "english": "Loading your decks…",
     "text": "Cargando tus mazos…"
