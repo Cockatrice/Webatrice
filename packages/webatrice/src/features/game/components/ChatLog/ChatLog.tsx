@@ -140,19 +140,21 @@ function ChatLogView({ onReveal, visible }: ChatLogProps) {
         aria-relevant="additions"
         aria-labelledby={headingId}
         onScroll={handleMessagesScroll}
-        className="scrollable flex-1 min-h-0 overflow-y-auto py-1 text-xs"
+        className="scrollable flex-1 min-h-0 overflow-y-auto py-1 text-xs [overflow-anchor:none]"
       >
-        {messages.length === 0 && (
-          <div className="italic text-text-muted px-3 py-1">{t('ChatLog.empty')}</div>
-        )}
-        <GameLogRows
-          messages={messages}
-          players={players}
-          stampGameTime={stampGameTime}
-          onCardHover={setHoveredCard}
-          onCardBigPreview={handleCardBigPreview}
-          renderSender={renderSender}
-        />
+        <div>
+          {messages.length === 0 && (
+            <div className="italic text-text-muted px-3 py-1">{t('ChatLog.empty')}</div>
+          )}
+          <GameLogRows
+            messages={messages}
+            players={players}
+            stampGameTime={stampGameTime}
+            onCardHover={setHoveredCard}
+            onCardBigPreview={handleCardBigPreview}
+            renderSender={renderSender}
+          />
+        </div>
       </div>
 
       <form
