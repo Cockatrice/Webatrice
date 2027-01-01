@@ -47,30 +47,34 @@ export default function TrayActions() {
   const actions = buildTrayActions({ canAct: !readOnly, canRoll, deckCount });
 
   return (
-    <div className="grid w-[clamp(176px,16vw,236px)] shrink-0 grid-cols-2 gap-1" role="group" aria-label={t('BoardTray.actions')}>
+    <div
+      className="tray-actions grid w-[clamp(176px,16vw,236px)] shrink-0 grid-cols-2 grid-rows-3 gap-1"
+      role="group"
+      aria-label={t('BoardTray.actions')}
+    >
       {actions.map(({ id, shortcut, disabled }) => {
         const Icon = ICON[id];
         const keys = menuShortcut(shortcut);
+        const label = t(`BoardTray.action.${id}`);
         return (
           <button
             key={id}
             type="button"
             data-tray-action
+            title={keys.shortcut ? `${label} (${keys.shortcut})` : label}
             disabled={disabled}
             onClick={run[id]}
             aria-keyshortcuts={keys.keyShortcuts || undefined}
             className={cx(
-              'flex min-h-0 flex-col items-start justify-center gap-0.5 rounded-ui-sm border border-border-subtle bg-bg-elevated/60 px-2',
+              'tray-action grid min-h-0 min-w-0 content-center rounded-ui-sm border border-border-subtle bg-bg-elevated/60 text-left',
               'text-[12px] font-medium text-text-primary hover:border-accent/60 disabled:cursor-not-allowed disabled:opacity-45',
               'board-motion transition-colors',
               GAME_FOCUS_RING,
             )}
           >
-            <span className="flex items-center gap-1.5 text-left leading-[1.1]">
-              <Icon size={14} className="shrink-0 text-text-secondary" aria-hidden />
-              {t(`BoardTray.action.${id}`)}
-            </span>
-            {keys.shortcut && <span className="font-mono text-[10px] leading-[1.2] text-text-muted">{keys.shortcut}</span>}
+            <Icon size={14} className="text-text-secondary" aria-hidden />
+            <span className="line-clamp-2 [overflow-wrap:anywhere]">{label}</span>{' '}
+            {keys.shortcut && <span className="truncate text-[10.5px] font-normal leading-none text-text-muted">{keys.shortcut}</span>}
           </button>
         );
       })}

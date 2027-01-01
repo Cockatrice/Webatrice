@@ -1,0 +1,99 @@
+.tray-hand {
+  container: tray-hand / inline-size;
+  font-size: var(--fs-ui);
+}
+
+/* A desktop scrollbar can take part of the hand strip. Limit the face
+   to the remaining height while keeping its width and insertion points. */
+.tray-hand [data-zone='hand'] {
+  height: min(100%, var(--card-height));
+}
+
+.tray-hand .seat-card {
+  max-height: 100%;
+}
+
+/* Cover the title printed on the image so it cannot run into the overlay.
+   Long names get a third line without changing card or drop geometry. */
+.tray-hand .seat-card-title {
+  inset: 1px 0 auto;
+  padding: 2px 3px;
+  background: rgb(var(--over-art-backdrop));
+  font-size: min(1em, var(--card-width) * 0.16);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+}
+
+.tray-hand-icon,
+.tray-hand-count {
+  display: none;
+}
+
+/* Chat windows and a wide sidebar can squeeze the hand independently of
+   the viewport. Keep the count on its menu when the heading won't fit. */
+@container tray-hand (max-width: 21.5em) {
+  .tray-hand-heading {
+    display: none;
+  }
+
+  .tray-hand-count {
+    display: inline;
+  }
+}
+
+@container tray-hand (max-width: 16.5em) {
+  .tray-hand-label,
+  .tray-hand-chevron {
+    display: none;
+  }
+
+  .tray-hand-icon {
+    display: block;
+  }
+}
+
+.tray-piles {
+  container: tray-piles / inline-size;
+}
+
+@container tray-piles (max-width: 8em) {
+  .tray-piles svg {
+    display: none;
+  }
+}
+
+.tray-actions {
+  container: tray-actions / size;
+  font-size: var(--fs-ui);
+}
+
+.tray-action {
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: 2px 4px;
+  padding-inline: 5px;
+  line-height: 1.1;
+}
+
+.tray-action span {
+  grid-column: -2;
+}
+
+@container tray-actions (max-width: 14.5em) {
+  .tray-action {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tray-action svg {
+    display: none;
+  }
+}
+
+/* Two lines of translated text plus a binding in the shortest tray. */
+@container tray-actions (max-height: 136px) {
+  .tray-action {
+    font-size: min(12px, var(--fs-ui-sm));
+    line-height: 1;
+  }
+}

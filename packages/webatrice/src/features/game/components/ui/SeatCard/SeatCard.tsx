@@ -176,7 +176,7 @@ function Card({
           <div
             className={battlefield
               ? sideName ? 'seat-card-spine' : 'seat-card-name'
-              : 'absolute top-1 left-1 right-1 leading-tight line-clamp-2'}
+              : 'seat-card-title absolute top-1 left-1 right-1 leading-tight line-clamp-2'}
             data-attachment-edge={attachmentEdge}
           >
             <span className="bg-over-art-backdrop text-over-art-text rounded-sm box-decoration-clone">
