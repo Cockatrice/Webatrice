@@ -30,11 +30,12 @@ test('the end of a long phase name fits inside the turn bar at larger text sizes
           text.selectNodeContents(el);
           // Firefox includes font leading in scrollHeight even for two unclipped lines.
           const lines = Array.from(text.getClientRects());
+          const fits = lines.every((line) =>
+            line.left >= rect.left && line.right <= rect.right + 1 && line.top + line.height / 2 <= rect.bottom);
           return row.height === 44 && owner.getBoundingClientRect().top >= row.top
             && owner.scrollWidth <= owner.clientWidth && rect.top >= row.top && rect.bottom <= row.bottom
             && rect.left >= cell.left && rect.right <= cell.right + 1
-            && lines.length > 0 && lines.length <= 2 && lines.every((line) =>
-              line.left >= rect.left && line.right <= rect.right + 1 && line.top + line.height / 2 <= rect.bottom);
+            && lines.length > 0 && lines.length <= 2 && fits;
         }), `${word} at ${width}px, scale ${scale}`).toBe(true);
         expect(await track.boundingBox()).toEqual(bounds);
       }
