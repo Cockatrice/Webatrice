@@ -18,9 +18,12 @@
 
 @container turn (width >= 600px) {
   .turn-info,
-  .turn-stack,
   .turn-pass {
     margin-inline: 4px;
+  }
+
+  .turn-stack {
+    margin-inline-end: 4px;
   }
 }
 
@@ -97,9 +100,22 @@
   padding: 3px;
 }
 
+/* Keep the whole phase row where possible. A long stack scrolls a spell at
+   a time, leaving space for both the owner and the card on each button. */
 .turn-stack:has(button) {
-  min-width: min(16cqi, 164px);
+  flex-shrink: 3;
+  min-width: 102px;
   max-width: 25cqi;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 3px;
+}
+
+.turn-stack > * {
+  scroll-snap-align: start;
+}
+
+.turn-stack button {
+  min-width: min(142px, 100%);
 }
 
 .game__turnbar .turn-pass {
