@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useBattlefieldLayout } from '../../src/features/game/components/battlefield/Battlefield/useBattlefieldLayout';
-import { CARD_SCALE_MIN, cardScaleVars, SeatCardScaleProvider } from '../../src/features/game/components/ui/CardScaleContext';
+import { CARD_SCALE_MIN, SeatCardScaleProvider, useCardScaleStyle } from '../../src/features/game/components/ui/CardScaleContext';
 import type { BattlefieldCardViewModel } from '../../src/features/game/components/ui/PlayerBoard/playerBoard.types';
 import { attachmentLabelEdge } from '../../src/features/game/components/ui/SeatCard/cardLabel';
 import Card from '../../src/features/game/components/ui/SeatCard/SeatCard';
@@ -18,9 +18,10 @@ const initialCards: BattlefieldCardViewModel[] = [
 // Use the board's fan positions and scale. Paint the farthest child first.
 function DenseSeatCard() {
   const [cards, setCards] = useState(initialCards);
+  const style = useCardScaleStyle();
   const { battlefieldPositions } = useBattlefieldLayout({ cards, playerId: 1, mirrored: false });
   return (
-    <div style={{ ...cardScaleVars(CARD_SCALE_MIN), position: 'fixed', top: 90, left: 90, zIndex: 1000 }}>
+    <div style={{ ...style, position: 'fixed', top: 90, left: 90, zIndex: 1000 }}>
       {cards.slice().reverse().map((card) => {
         const { x, y } = battlefieldPositions.get(card.id)!;
         return (
@@ -38,5 +39,10 @@ function DenseSeatCard() {
   );
 }
 
-const host = document.body.appendChild(document.createElement('div'));
-createRoot(host).render(<SeatCardScaleProvider scale={CARD_SCALE_MIN}><DenseSeatCard /></SeatCardScaleProvider>);
+const root = createRoot(document.body.appendChild(document.createElement('div')));
+
+export function renderDenseSeatCard(scale = CARD_SCALE_MIN) {
+  root.render(<SeatCardScaleProvider scale={scale}><DenseSeatCard /></SeatCardScaleProvider>);
+}
+
+renderDenseSeatCard();

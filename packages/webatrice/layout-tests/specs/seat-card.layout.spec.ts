@@ -151,3 +151,34 @@ test('each attachment name stays on its own exposed edge as siblings tap', async
     }
   }
 });
+
+test('enlarging a mixed stack keeps Pacifism readable in the corner and on the spine', async ({ page }) => {
+  await openHarness(page, { players: 4 });
+  await page.addScriptTag({ type: 'module', url: '/layout-tests/fixtures/dense-seat-card.tsx' });
+  await page.getByTestId('dense-1').dispatchEvent('dblclick');
+  await page.getByTestId('dense-2').dispatchEvent('dblclick');
+  const far = page.getByTestId('dense-3');
+
+  // The old rules dropped the end of the name at 49px and 53px respectively.
+  for (const width of [48, 49, 52, 53, 72]) {
+    await page.evaluate(async (w) => {
+      const url = '/layout-tests/fixtures/dense-seat-card.tsx';
+      const fixture: typeof import('../fixtures/dense-seat-card') = await import(url);
+      fixture.renderDenseSeatCard(w / 72);
+    }, width);
+    await expect(far.locator('.seat-card')).toHaveCSS('width', `${width}px`);
+    const corner = far.locator('[data-attachment-edge="corner"]');
+    await expect(corner).toHaveText('Pacifism');
+    expect(await corner.evaluate((el) => el.scrollWidth <= el.clientWidth), `corner at ${width}px`).toBe(true);
+
+    await far.dispatchEvent('dblclick');
+    const spine = far.locator('.seat-card-spine');
+    await expect(spine).toHaveText('Pacifism');
+    const fits = await spine.locator('span').evaluate((el) => el.clientHeight > 0 && el.scrollHeight <= el.clientHeight);
+    expect(fits, `spine at ${width}px`).toBe(true);
+    const label = (await spine.boundingBox())!;
+    const arrow = (await far.locator('.seat-card-stats svg').boundingBox())!;
+    expect(label.y + label.height).toBeLessThanOrEqual(arrow.y);
+    await far.dispatchEvent('dblclick');
+  }
+});

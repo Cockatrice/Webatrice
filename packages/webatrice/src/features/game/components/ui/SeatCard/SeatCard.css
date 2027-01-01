@@ -65,21 +65,25 @@
   background: rgb(var(--over-art-backdrop));
 }
 
-/* Leave the tap arrow at the foot of the shorter spine. */
+/* Reserve the 1.2em tap arrow plus half a pixel for SVG rounding in WebKit. */
 .seat-card-info[data-tapped='true'] .seat-card-spine {
-  bottom: calc(1px + 1.2em);
+  bottom: calc(1.5px + 1.2em);
+  container-type: inline-size;
   letter-spacing: -0.025em;
 }
 
-@container (max-height: 50px) {
-  .seat-card-info[data-tapped='true'] .seat-card-spine span {
-    display: block;
-    height: 160%;
-    transform: scaleY(0.625);
-    transform-origin: top;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+/* Give short names up to 6em before ellipsizing. Ease off the compression
+   as the edge grows, so enlarging a card never drops a whole word at a
+   breakpoint. tan(atan2(a, b)) gives the unitless ratio of two lengths. */
+.seat-card-info[data-tapped='true'] .seat-card-spine span {
+  --space: 100cqh;
+  --length: clamp(var(--space), 6em, var(--space) * 1.6);
+  display: block;
+  height: var(--length);
+  transform: scaleY(tan(atan2(var(--space), var(--length))));
+  transform-origin: top;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .seat-card-stats {
@@ -163,7 +167,11 @@
 /* A sideways sibling leaves half the difference between the card's
    height and width above it (7.5px at minimum scale). */
 .seat-card-name:is([data-attachment-edge='above-sibling'], [data-attachment-edge='corner']) {
+  --space: 100cqw;
+  --length: clamp(var(--space), 6em, 120cqw);
   margin-top: -1px;
+  width: var(--length);
+  transform: scaleX(tan(atan2(var(--space), var(--length))));
   transform-origin: top left;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -171,18 +179,13 @@
 }
 
 .seat-card-name[data-attachment-edge='corner'] {
-  width: 66.6667%;
+  --space: calc(100cqw * 2 / 3);
+  --length: clamp(var(--space), 6em, 110cqw);
 }
 
 @container (max-width: 46px) {
   .seat-card-name:is([data-attachment-edge='above-sibling'], [data-attachment-edge='corner']) {
-    width: 120%;
-    transform: scale(0.8333, 0.75);
-  }
-
-  .seat-card-name[data-attachment-edge='corner'] {
-    width: 110%;
-    transform: scale(0.6, 0.75);
+    scale: 1 0.75;
   }
 }
 
