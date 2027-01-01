@@ -163,6 +163,46 @@ describe('useGameDnd', () => {
       }
     });
 
+    it.each([
+      ['lands on the front panel there', 2, [ZoneName.EXILE]],
+      ['sends nothing if the front panel there refuses the card', 3, []],
+    ])('a release that outran the last render %s', (_what, frontSeat, sent) => {
+      const { result, moveCard } = setupSeat();
+      const node = () => ({ current: document.createElement('div') });
+      const hand = { ...seatZone('hand', 30), node: node() };
+      const grave = { ...seatZone('grave', 100), node: node() };
+      const front = {
+        ...seatZone('front', 5, { seatPlayerId: frontSeat, resolve: () => ({ zone: 'exile' }) }),
+        node: node(),
+      };
+      const original = Object.getOwnPropertyDescriptor(document, 'elementsFromPoint');
+      Object.defineProperty(document, 'elementsFromPoint', {
+        configurable: true,
+        value: (x: number) => (x < 100 ? [hand.node.current] : [front.node.current, grave.node.current]),
+      });
+      try {
+        const pile = clientRect(100, 0, 100, 100);
+        const source = seatSource({ pointer: { x: 50, y: 50 } });
+        expect(result.current.collisionDetection({
+          active: { id: 'a', data: { current: source } },
+          collisionRect: pile,
+          droppableRects: new Map([['hand', clientRect(0, 0, 100, 100)], ['grave', pile], ['front', pile]]),
+          droppableContainers: [hand, grave, front],
+          pointerCoordinates: { x: 50, y: 50 },
+        } as any).map((c) => c.id)).toEqual(['hand']);
+
+        result.current.handleDragEnd(seatDrop({ ...source, pointer: { x: 150, y: 50 } }, hand));
+
+        expect(moveCard.mock.calls.map(([params]) => params.targetZone)).toEqual(sent);
+      } finally {
+        if (original) {
+          Object.defineProperty(document, 'elementsFromPoint', original);
+        } else {
+          Reflect.deleteProperty(document, 'elementsFromPoint');
+        }
+      }
+    });
+
     it('sends the planned move through the move path and ends the selection', () => {
       const { result, moveCard, clearSelection } = setupSeat();
 

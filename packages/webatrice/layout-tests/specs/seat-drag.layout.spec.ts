@@ -186,6 +186,28 @@ for (const [zone, index] of [['hand', 4], ['stack', 1]] as const) {
   });
 }
 
+test('a hand card goes to the graveyard it is released on, even before the board has redrawn @smoke', async ({ page }) => {
+  const hand = page.locator('[data-card][data-zone="hand"]');
+  const grave = (await page.getByTestId('board-tray').getByRole('button', { name: /^Graveyard,/ }).boundingBox())!;
+  const pointerId = page.evaluate(() => new Promise<number>((resolve) => {
+    window.addEventListener('pointerdown', (event) => resolve(event.pointerId), { capture: true, once: true });
+  }));
+  const grab = await press(page, hand.first());
+  const other = (await hand.nth(2).boundingBox())!;
+  await carry(page, grab, other);
+  await expect(ghost(page)).toHaveCount(1);
+
+  // Both events in one task, so React can't render between them.
+  await page.evaluate(({ id, x, y }) => {
+    for (const type of ['pointermove', 'pointerup']) {
+      window.dispatchEvent(new PointerEvent(type, {
+        pointerId: id, pointerType: 'mouse', isPrimary: true, clientX: x, clientY: y, cancelable: true,
+      }));
+    }
+  }, { id: await pointerId, x: grave.x + grave.width / 2, y: grave.y + grave.height / 2 });
+  expect(await release(page)).toEqual([{ targetPlayerId: ALEX, targetZone: 'grave', x: 0, y: 0 }]);
+});
+
 test('Escape or a drop outside every zone sends nothing from a scrolled board', async ({ page }) => {
   const area = board(page, ALEX);
   await scrollTo(page, area, 1);

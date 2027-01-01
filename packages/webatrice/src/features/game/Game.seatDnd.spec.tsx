@@ -157,6 +157,34 @@ describe('seat drags on the game DnD coordinator', () => {
     expect(document.body.style.cursor).toBe('');
   });
 
+  const OVER_HAND = { x: 200, y: 550 };
+  const OVER_GRAVE = { x: 1000, y: 250 };
+  it.each([
+    ['the graveyard, not the hand it left', OVER_HAND, OVER_GRAVE, [{ targetZone: ZoneName.GRAVE }]],
+    ['the stack, not the hand it left', OVER_HAND, { x: 1150, y: 390 }, [{ targetZone: ZoneName.STACK, x: 1 }]],
+    ['its new place in the hand, not the graveyard it left', OVER_GRAVE, OVER_HAND, [{ targetZone: ZoneName.HAND, x: 1 }]],
+    ['nowhere, when it left the hand for the space outside every zone', OVER_HAND, { x: 2000, y: 2000 }, []],
+  ])('a card released before the board redraws goes to %s', async (_where, left, released, sent) => {
+    const game = await renderLaidOut();
+    act(() => {
+      fireEvent.pointerDown(cardEl(SHOCK.id, 'hand'), { button: 0, clientX: 10, clientY: 510 });
+    });
+    act(() => {
+      fireEvent.pointerMove(window, { clientX: left.x, clientY: left.y });
+    });
+    // React holds its renders until the outer act ends, so none comes between the two events.
+    await act(async () => {
+      fireEvent.pointerMove(window, { clientX: released.x, clientY: released.y });
+      fireEvent.pointerUp(window, { button: 0, clientX: released.x, clientY: released.y });
+    });
+
+    expect(vi.mocked(game.moveCard).mock.calls.map(([, params]) => params)).toEqual(
+      sent.map((move) => expect.objectContaining({ startZone: ZoneName.HAND, cardsToMove: { card: [{ cardId: SHOCK.id }] }, ...move })),
+    );
+    expect(ghosts()).toHaveLength(0);
+    expect(document.body.style.cursor).toBe('');
+  });
+
   it('library pile → hand moves the hidden top card by position', async () => {
     const game = await renderLaidOut();
     const live = trackWindowListeners();
