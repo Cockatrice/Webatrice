@@ -1,0 +1,50 @@
+/* Give spare height to life and the commander. Leave the card-sized
+   drop targets intact even in the smallest seat. */
+.player-identity {
+  container: player-identity / size;
+  flex: 0 1 9.4em;
+}
+
+.player-name,
+.player-commander {
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.player-name {
+  line-height: 1;
+}
+
+.player-life {
+  container-type: size;
+}
+
+.player-portrait {
+  width: min(3.2em, 95cqh, 30cqw);
+  aspect-ratio: 1;
+}
+
+.player-portrait:has(img[hidden]) svg {
+  position: static;
+  width: 85%;
+  height: 85%;
+  fill: none;
+  background: none;
+}
+
+.player-commander {
+  font-size: 1.05em;
+  line-height: 1.15;
+  height: 2.3em;
+  padding-inline: 0.2em;
+}
+
+@container player-identity (height < 8em) {
+  .player-commander {
+    height: 1.15em;
+    -webkit-line-clamp: 1;
+  }
+}

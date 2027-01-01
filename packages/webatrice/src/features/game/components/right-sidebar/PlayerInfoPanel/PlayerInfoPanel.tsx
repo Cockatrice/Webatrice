@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Heart, MoreVertical } from 'lucide-react';
+import { Diamond, Droplet, Ellipsis, Flame, Heart, Skull, Sun, TreePine, Zap } from 'lucide-react';
 import { useAnimationPreference } from '@app/hooks';
 
-import { isContextMenuKey, ManaSymbols, type MenuAnchor } from '@app/components';
+import { isContextMenuKey, type MenuAnchor } from '@app/components';
 import { ContextMenuPopup } from '../../context-menus/ContextMenu/ContextMenu';
 import { usePendingTargetContext } from '../../ui/PendingTargetContext';
 import { makeCardKey, useCardRegistry } from '../../../utils/CardRegistry/CardRegistryContext';
@@ -29,7 +29,10 @@ import {
   MANA_PIP_EM,
 } from '../../ui/seatFit';
 import { GAME_FOCUS_RING } from '../../ui/focusRing';
-import { OVER_ART_ICON_SHADOW, OVER_ART_SHADOW_LIFE, OVER_ART_SHADOW_NAME, OVER_ART_SHADOW_PIP } from '../../ui/seatColors/seatColors';
+import './PlayerInfoPanel.css';
+
+// Local symbols also distinguish the pool when card art is unavailable.
+const MANA_ICONS = { W: Sun, U: Droplet, B: Skull, R: Flame, G: TreePine, C: Diamond, O: Zap };
 
 function counterStep(event: KeyboardEvent): 1 | -1 | 0 {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -48,7 +51,7 @@ function ManaPip({
   tabIndex,
   onFocus,
 }: {
-  symbol: string;
+  symbol: keyof typeof MANA_ICONS;
   label: string;
   count: number;
   tint: string;
@@ -61,22 +64,17 @@ function ManaPip({
   onFocus?: () => void;
 }) {
   const clickable = !!onIncrement || !!onDecrement;
-  // Standard MTG mana symbols Scryfall has SVGs for at
-  // https://svgs.scryfall.io/card-symbols/<X>.svg. The "Other" pool
-  // slot (O → Cockatrice's `storm` counter) isn't a real mana symbol
-  // and 404s from Scryfall; render a solid tinted circle for those
-  // instead so we don't ship a broken-image icon.
-  const hasScryfallSvg = /^[WUBRGCX]$/.test(symbol);
-  // Pip size dropped from fancy's 2.75em to 2em so the 3-wide grid
-  // fits inside the compact info column without widening it.
+  const Icon = MANA_ICONS[symbol];
   return (
     <div
-      className={['relative rounded-full', clickable ? GAME_FOCUS_RING : ''].join(' ')}
-      style={{
-        width: '100%',
-        aspectRatio: '1',
-        cursor: clickable ? 'pointer' : undefined,
-      }}
+      className={cx(
+        'flex items-center justify-center rounded-sm bg-bg-sunken tabular-nums leading-none',
+        count ? 'font-bold text-text-primary' : 'text-text-secondary',
+        count >= 10 && 'flex-col',
+        clickable && 'cursor-pointer hover:bg-bg-elevated',
+        clickable && GAME_FOCUS_RING,
+      )}
+      style={{ height: `${MANA_PIP_EM}em`, containerType: 'inline-size' }}
       title={label}
       role={clickable ? 'spinbutton' : undefined}
       tabIndex={clickable ? tabIndex : undefined}
@@ -101,35 +99,20 @@ function ManaPip({
           : undefined
       }
     >
-      {hasScryfallSvg ? (
-        <ManaSymbols cost={`{${symbol}}`} size="100%" className="absolute inset-0" />
-      ) : (
-        // Solid tinted disc for symbols without a Scryfall SVG (e.g.
-        // "O" = Cockatrice's Other/storm). Full-opacity fill with a
-        // subtle dark ring reads as "physical pip" without needing
-        // the ManaSymbols SVG underneath.
-        <div
-          className="absolute inset-0 rounded-full pointer-events-none border border-over-art-backdrop/50"
-          style={{ backgroundColor: tint }}
-        />
-      )}
-      {/* 50% color wash sitting on top of the pip. Skipped for pips
-          that already have a full-opacity disc (see above) so their
-          color isn't washed out to 50%. */}
-      {hasScryfallSvg && (
-        <div
-          className="absolute inset-0 rounded-full pointer-events-none"
-          style={{ backgroundColor: tint, opacity: 0.5 }}
-        />
-      )}
+      <Icon
+        size={count >= 10 ? '0.9em' : '1.1em'}
+        aria-hidden
+        strokeWidth={2.5}
+        style={{ color: `color-mix(in srgb, ${tint} 42%, rgb(var(--text-primary)))` }}
+      />
       {!clickable && <span className="sr-only">{label}</span>}
       <span
-        className={
-          'absolute inset-0 flex items-center justify-center text-over-art-text font-bold text-[0.75em] '
-          + 'tabular-nums pointer-events-none'
-        }
-        style={{ textShadow: OVER_ART_SHADOW_PIP }}
         aria-hidden={clickable || undefined}
+        style={{
+          // At roughly 0.54em per digit, four digits can still use almost the full line height.
+          fontSize: count >= 10 ? `min(1em, ${184 / String(count).length}cqw)` : '1.2em',
+          letterSpacing: count >= 1000 ? '-0.06em' : undefined,
+        }}
       >
         {count}
       </span>
@@ -139,12 +122,14 @@ function ManaPip({
 
 const INFO_COLUMN_STYLE = {
   fontSize: `clamp(${INFO_FONT_MIN_PX}px, calc(${CARD_WIDTH} * ${INFO_FONT_MAX_PX} / 72), ${INFO_FONT_MAX_PX}px)`,
-  padding: `${INFO_PADDING_EM}em`,
+  // Leave the seat fit budget alone. Tighter vertical padding keeps the
+  // last row in view at the minimum card scale on a 720px display.
+  padding: `${INFO_GAP_EM}em ${INFO_PADDING_EM}em`,
   gap: `${INFO_GAP_EM}em`,
 };
 const MANA_GRID_STYLE = { gap: `${MANA_GRID_GAP_PX}px` };
 const MANA_PIP_SLOT_STYLE = {
-  width: `min(${MANA_PIP_EM}em, calc((100% - ${(MANA_GRID_COLUMNS - 1) * MANA_GRID_GAP_PX}px) / ${MANA_GRID_COLUMNS}))`,
+  width: `calc((100% - ${(MANA_GRID_COLUMNS - 1) * MANA_GRID_GAP_PX}px) / ${MANA_GRID_COLUMNS})`,
 };
 const INFO_STACK_STYLE = { gap: `${INFO_GAP_EM}em` };
 
@@ -176,12 +161,11 @@ function PlayerMenuButton() {
           }
         }}
         className={[
-          'absolute top-[0.25em] right-[0.25em] z-20 rounded-sm p-[0.15em] text-over-art-text',
-          'hover:bg-over-art-backdrop/40',
+          'absolute top-0 right-0 z-20 grid size-6 place-items-center rounded-sm text-text-secondary hover:bg-bg-elevated',
           GAME_FOCUS_RING,
         ].join(' ')}
       >
-        <MoreVertical size="1em" aria-hidden />
+        <Ellipsis size={18} strokeWidth={3} aria-hidden />
       </button>
       {anchor && (
         <ContextMenuPopup
@@ -215,7 +199,7 @@ export default function PlayerInfoPanel() {
   const { t } = useTranslation();
   const { setHoveredCard } = useCardPreviewActions();
   const commander = deck.find((c) => c.commander);
-  const backdrop = seat.avatarUrl
+  const portrait = seat.avatarUrl
     ?? (commander ? getScryfallUrlByIdOrExactName(commander, ScryfallImageSize.ArtCrop) : null);
   const { pending, pickArrowAt } = usePendingTargetContext();
   const arrowPicking = pending?.kind === 'arrow';
@@ -260,13 +244,11 @@ export default function PlayerInfoPanel() {
 
   return (
     <div
-      className={cx(
-        'relative isolate flex min-h-0 flex-col overflow-y-auto border-r border-border-subtle bg-bg-surface/70',
-      )}
+      className="relative isolate flex min-h-0 flex-col overflow-y-auto border-r border-border-subtle bg-bg-surface/70"
       style={{ ...seatGrid.info, ...INFO_COLUMN_STYLE }}
     >
       <ZoneBackground zone="playerInfo" />
-      <div className="relative" ref={blockRef}>
+      <div className="player-identity relative" ref={blockRef} style={{ minHeight: `${LIFE_TILE_EM}em` }}>
         <div
           ref={lifeRef}
           onFocus={() => {
@@ -316,80 +298,58 @@ export default function PlayerInfoPanel() {
               }
               : undefined
           }
-          className={[
-            'relative flex flex-col rounded-md overflow-hidden',
-            isSelf ? GAME_FOCUS_RING : '',
-            isSelf ? 'cursor-pointer select-none' : '',
-          ].join(' ')}
-          onMouseEnter={commander && !seat.avatarUrl ? () => setHoveredCard(commander) : undefined}
-          style={{
-            backgroundImage: backdrop ? `url(${backdrop})` : undefined,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            minHeight: `${LIFE_TILE_EM}em`,
-          }}
-        >
-          {!backdrop && (
-            <>
-              <div
-                className="absolute inset-0 bg-linear-to-br/srgb from-accent-secondary to-accent pointer-events-none"
-                aria-hidden
-              />
-              {/* Wash only over the purple fallback — keeps no-avatar
-              pills at a consistent darker tone. Avatars stay
-              unfiltered so the user's picture reads clearly. */}
-              <div
-                className="absolute inset-0 bg-over-art-backdrop/50 pointer-events-none"
-                aria-hidden
-              />
-            </>
+          className={cx(
+            'relative flex h-full flex-col rounded-md overflow-hidden text-text-primary',
+            isActive ? 'bg-accent-soft' : 'bg-bg-surface',
+            (isSelf || arrowPicking) && GAME_FOCUS_RING,
+            isSelf && 'cursor-pointer select-none',
           )}
-          {/* Name row — pinned to the top. Stacked text-shadows (soft
-          halo + tight outline) give the name a dark drop shadow
-          that stays readable against any avatar color without
-          needing a wash over the image. */}
-          <div className={cx(
-            'relative z-10 flex items-center gap-[0.35em] pl-[0.5em] pr-[1.6em] pt-[0.35em] pointer-events-none',
-            isActive && 'bg-over-art-backdrop/70',
-          )}>
+          onMouseEnter={commander && !seat.avatarUrl ? () => setHoveredCard(commander) : undefined}
+        >
+          <div className={cx('flex min-h-6 shrink-0 items-center gap-1 pl-1 pr-6', isActive && 'text-accent')}>
             {isActive && (
-              <span
-                aria-hidden
-                className="shrink-0 border-y-[0.5em] border-y-transparent border-l-[0.75em] border-l-over-art-text"
-                style={{ filter: OVER_ART_ICON_SHADOW }}
-              />
+              <span aria-hidden className="shrink-0 border-y-[0.6em] border-y-transparent border-l-[0.8em] border-l-current" />
             )}
-            <span
-              className="block text-[0.875em] font-semibold text-over-art-text truncate"
-              style={{ textShadow: OVER_ART_SHADOW_NAME }}
-            >
+            <span className={cx('player-name font-bold', name.length > 7 ? 'text-[1.2em]' : 'text-[1.5em]')} title={name}>
               {name}
             </span>
           </div>
-          {/* Life row — centered in the remaining space. The Heart is
-          an SVG so we use `filter: drop-shadow(...)` for its
-          shadow (text-shadow only affects glyphs). */}
-          <div className="relative z-10 flex-1 flex items-center justify-start gap-[0.75em] px-[0.5em] pb-[0.25em] pointer-events-none">
-            <Heart
-              size="2.5em"
-              className="text-over-art-life"
-              style={{ filter: OVER_ART_ICON_SHADOW }}
-              aria-hidden
-            />
+          <div className="player-life flex min-h-0 flex-1 items-center justify-center gap-1 pointer-events-none">
+            <span className="player-portrait relative grid shrink-0 place-items-center">
+              {portrait && (
+                <img
+                  key={portrait}
+                  src={portrait}
+                  alt=""
+                  draggable={false}
+                  className="absolute inset-0 size-full rounded-full object-cover"
+                  onError={(event) => {
+                    event.currentTarget.hidden = true;
+                  }}
+                />
+              )}
+              <Heart
+                className={cx(
+                  'text-danger',
+                  portrait ? 'absolute -bottom-px -right-px size-1/2 rounded-full bg-bg-surface fill-current p-px' : 'size-full p-0.5',
+                )}
+                aria-hidden
+              />
+            </span>
             <span
-              className="text-[3em] font-modern font-bold tabular-nums text-over-art-text leading-none"
-              style={{ textShadow: OVER_ART_SHADOW_LIFE }}
+              className="font-modern font-bold tabular-nums leading-none"
+              style={{ fontSize: `min(3.8em, 100cqh, ${100 / String(life).length}cqw)` }}
             >
               {life}
             </span>
           </div>
           {commander && (
             <span
-              className="relative z-10 block truncate px-[0.5em] pb-[0.3em] text-[0.7em] font-medium text-over-art-text"
-              style={{ textShadow: OVER_ART_SHADOW_NAME }}
+              className="player-commander shrink-0 text-center text-text-secondary"
               title={t('PlayerInfoPanel.commander', { name: commander.name })}
             >
-              {t('PlayerInfoPanel.commander', { name: commander.name })}
+              <span className="sr-only">{t('PlayerInfoPanel.commander', { name: commander.name })}</span>
+              <span aria-hidden>{commander.name}</span>
             </span>
           )}
           <ValueFlashOverlay flash={lifeFlash} kind="change" />
@@ -397,8 +357,7 @@ export default function PlayerInfoPanel() {
         <PlayerMenuButton />
       </div>
 
-
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col" style={INFO_STACK_STYLE}>
+      <div className="flex min-w-0 grow shrink-0 flex-col" style={INFO_STACK_STYLE}>
         <div
           role="group"
           aria-label={t('PlayerInfoPanel.manaPool')}
@@ -416,8 +375,7 @@ export default function PlayerInfoPanel() {
         >
           {MANA_COLORS.map((m, i) => {
             const counter = manaCounters?.[m.symbol];
-            const canModify =
-            isSelf && counter != null;
+            const canModify = isSelf && counter != null;
             const pip = (
               <ManaPip
                 symbol={m.symbol}
