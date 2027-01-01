@@ -84,7 +84,7 @@ test('short trays keep the full action text and binding inside their own spans',
   }
 });
 
-test('the Spanish graveyard label and a two-digit count share one line', async ({ page }) => {
+test('the Spanish graveyard label and a two-digit count share one line', { tag: '@smoke' }, async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('i18nextLng', 'es'));
   await page.setViewportSize({ width: 1024, height: 720 });
   await openHarness(page, { players: 2 });
@@ -93,4 +93,29 @@ test('the Spanish graveyard label and a two-digit count share one line', async (
   await expect(grave.getByText('10', { exact: true })).toBeVisible();
   const name = grave.getByText('Cementerio', { exact: true });
   expect(await name.evaluate((el) => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1)).toBe(true);
+});
+
+test('enlarged hand cards keep the first line of the name below the scroll edge', { tag: '@smoke' }, async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await openHarness(page);
+  const hand = page.getByTestId('board-tray').getByRole('listbox');
+  for (const name of ['Cultivate', 'Swords to Plowshares']) {
+    const card = hand.getByRole('option').filter({ hasText: name });
+    const face = card.locator('.seat-card');
+    const resting = (await face.boundingBox())!;
+    await card.hover();
+    await settle(page);
+    expect((await face.boundingBox())!.width).toBeGreaterThan(resting.width);
+    // A text range includes space above the letters. Measure the font's
+    // capital height on the first baseline instead of assuming a font.
+    const top = await card.getByText(name, { exact: true }).evaluate((title) => {
+      const cap = document.createElement('span');
+      cap.style.cssText = 'display:inline-block;width:0;height:1cap';
+      title.prepend(cap);
+      const y = cap.getBoundingClientRect().top;
+      cap.remove();
+      return y;
+    });
+    expect(top, name).toBeGreaterThanOrEqual((await hand.boundingBox())!.y);
+  }
 });

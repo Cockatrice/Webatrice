@@ -17,7 +17,8 @@
    Long names get a third line without changing card or drop geometry. */
 .tray-hand .seat-card-title {
   inset: 1px 0 auto;
-  padding: 2px 3px;
+  /* Hover enlargement lifts the first line toward the hand's scroll edge. */
+  padding: 4px 3px 2px;
   background: rgb(var(--over-art-backdrop));
   font-size: min(1em, var(--card-width) * 0.16);
   line-height: 1.12;
