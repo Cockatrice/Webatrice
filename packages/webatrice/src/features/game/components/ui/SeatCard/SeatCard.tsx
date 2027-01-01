@@ -42,13 +42,15 @@ interface Props {
   /** Only battlefield cards and their drag ghosts have an orientation.
    *  The parent rotates the art, hit target and selection together. */
   tapped?: boolean;
-  attached?: boolean;
+  /** Undefined for a card without a visible parent. Turning the parent
+   *  swaps which edge of the attachment is left exposed. */
+  attachmentParentTapped?: boolean;
   counters?: readonly { id: number; value: number }[];
   imageUri?: string;
 }
 
 function Card({
-  name, scryfallId, pt, basePT, annotation, id, faceDown, tapped, attached, counters, imageUri,
+  name, scryfallId, pt, basePT, annotation, id, faceDown, tapped, attachmentParentTapped, counters, imageUri,
 }: Props) {
   // Cockatrice's rule (card_item.cpp): PT is orange when face-down or
   // when the current PT differs from the printed base; otherwise white.
@@ -62,11 +64,20 @@ function Card({
   // `AbstractCardItem::paintPicture`). We use the same "# " prefix so
   // players who bounce between the clients see a familiar tag.
   const displayName = faceDown ? `# ${id ?? '?'}` : name;
-  const battlefield = tapped != null || !!counters?.length || !!attached;
-  const sideName = attached && !tapped && !faceDown && !counters?.length && !annotation;
+  const battlefield = tapped != null || !!counters?.length || attachmentParentTapped != null;
+  const sideName = attachmentParentTapped === false && !tapped && !faceDown && !counters?.length && !annotation;
   // Keep counters clear even if a note runs to several lines. The
   // tooltip and the option's accessible label retain the full text.
   const noteInFooter = !!(annotation && counters?.length);
+  const arrowByName = tapped && noteInFooter && !!pt;
+  const tapArrow = tapped && (
+    <CornerDownRight
+      aria-hidden="true"
+      className={`${arrowByName ? 'seat-card-top-arrow' : 'shrink-0'} bg-over-art-backdrop text-over-art-text rounded-sm`}
+      size={arrowByName ? '1em' : '1.2em'}
+      strokeWidth={3}
+    />
+  );
   const displayCardNames = usePreference('displayCardNames');
   const [loadedImageUrl, setLoadedImageUrl] = useState<string | null>(null);
   const showName = displayCardNames || !!faceDown || !imageUrl || loadedImageUrl !== imageUrl;
@@ -158,11 +169,13 @@ function Card({
         className="seat-card-info absolute inset-0 pointer-events-none font-semibold"
         data-tapped={battlefield ? !!tapped : undefined}
       >
+        {arrowByName && tapArrow}
         {showName && displayName && (
           <div
             className={battlefield
               ? sideName ? 'seat-card-spine' : 'seat-card-name'
               : 'absolute top-1 left-1 right-1 leading-tight line-clamp-2'}
+            data-above-parent={attachmentParentTapped && !tapped ? true : undefined}
           >
             <span className="bg-over-art-backdrop text-over-art-text rounded-sm box-decoration-clone">
               {displayName}
@@ -179,6 +192,7 @@ function Card({
                   // whole value to the width of this counter's cell.
                   style={{
                     backgroundColor: counterColorForId(c.id),
+                    color: `contrast-color(${counterColorForId(c.id)})`,
                     fontSize: `min(var(--count-size), ${150 / String(c.value).length}cqw)`,
                   }}
                 >
@@ -190,14 +204,7 @@ function Card({
         )}
         {(tapped || pt || noteInFooter) && (
           <div className={battlefield ? 'seat-card-stats' : 'absolute bottom-1 right-1 flex justify-end'}>
-            {tapped && (
-              <CornerDownRight
-                aria-hidden="true"
-                className="shrink-0 bg-over-art-backdrop text-over-art-text rounded-sm"
-                size="1.2em"
-                strokeWidth={3}
-              />
-            )}
+            {!arrowByName && tapArrow}
             {noteInFooter && (
               <span className="truncate mx-auto bg-over-art-backdrop text-over-art-text rounded-sm">{annotation}</span>
             )}

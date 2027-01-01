@@ -6,12 +6,16 @@ import { PlayerSeatProvider } from './PlayerSeatContext';
 import SeatDragGhostCards, { type SeatDragGhostCardsProps } from './SeatDragGhostCards';
 
 vi.mock('../SeatCard/SeatCard', () => ({
-  default: ({ name, pt, tapped, attached }: { name: string; pt?: string; tapped?: boolean; attached?: boolean }) => (
-    <span data-testid="face" data-tapped={tapped} data-attached={attached}>{`${name} ${pt ?? ''}`.trim()}</span>
+  default: ({ name, pt, tapped, attachmentParentTapped }: {
+    name: string; pt?: string; tapped?: boolean; attachmentParentTapped?: boolean;
+  }) => (
+    <span data-testid="face" data-tapped={tapped} data-parent-tapped={attachmentParentTapped}>{`${name} ${pt ?? ''}`.trim()}</span>
   ),
 }));
 
 const seat = {
+  playerId: 1,
+  battlefieldDisplayList: [{ id: '0', tapped: false }],
   cardMetaByName: new Map([['Bear', { typeLine: 'Creature', pt: '2/2' }]]),
   resolveFaceImageUri: () => undefined,
 } as unknown as PlayerSeat;
@@ -50,13 +54,13 @@ describe('SeatDragGhostCards', () => {
   });
 
   it('turns a tapped battlefield card the way it rests', () => {
-    const card = { id: '1', name: 'Bear', scryfallId: '', tapped: true, attachTargetCardId: 0 };
+    const card = { id: '1', name: 'Bear', scryfallId: '', tapped: true, attachTargetCardId: 0, attachTargetPlayerId: 1 };
     const { container, getByTestId } = renderGhost({
       zone: 'battlefield',
       cards: [card],
     });
     expect(container.querySelector<HTMLElement>('[data-drag-ghost]')!.style.transform).toBe('rotate(92deg)');
     expect(getByTestId('face')).toHaveAttribute('data-tapped', 'true');
-    expect(getByTestId('face')).toHaveAttribute('data-attached', 'true');
+    expect(getByTestId('face')).toHaveAttribute('data-parent-tapped', 'false');
   });
 });

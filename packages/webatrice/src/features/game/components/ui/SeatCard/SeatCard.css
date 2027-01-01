@@ -76,6 +76,10 @@
   font-size: min(var(--card-info-font-size, 0.7rem), max(10px, 1em));
 }
 
+.seat-card-stats .truncate + .seat-card-pt {
+  padding-inline: 0.05em;
+}
+
 /* Keep the badge inside its share of the middle row, even with all
    six types present. Two digits can widen the circle into a pill. */
 .seat-card-counters {
@@ -133,4 +137,20 @@
   .seat-card-info:has(.seat-card-counters > :nth-child(4)) svg {
     height: 1em;
   }
+}
+
+/* The top strip is the exposed edge under a sideways parent. */
+.seat-card-name[data-above-parent] {
+  -webkit-line-clamp: 1;
+}
+
+/* With both a note and P/T in the footer, share the title row instead. */
+.seat-card-top-arrow {
+  grid-area: 1 / 1;
+  z-index: 1;
+}
+
+.seat-card-top-arrow + .seat-card-name {
+  grid-column: 1;
+  padding-left: 1em;
 }

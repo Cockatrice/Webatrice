@@ -64,7 +64,7 @@ describe('SeatCard', () => {
     const preview = createCardPreviewStore();
     const { container } = render(
       <CardPreviewProvider store={preview}>
-        <Card name="Secret" imageUri="secret.jpg" tapped attached faceDown pt="2/2" counters={[{ id: 0, value: 3 }]} />
+        <Card name="Secret" imageUri="secret.jpg" tapped attachmentParentTapped faceDown pt="2/2" counters={[{ id: 0, value: 3 }]} />
       </CardPreviewProvider>,
     );
     const card = container.querySelector('.seat-card')!;
@@ -131,11 +131,11 @@ describe('SeatCard', () => {
 
     it('keeps names off when a pictured attachment taps and untaps', async () => {
       await namesOff();
-      const view = render(<Card name="Rancor" attached tapped={false} />);
+      const view = render(<Card name="Rancor" attachmentParentTapped={false} tapped={false} />);
       await waitFor(() => expect(imgSrc(view.container)).toContain('cards.scryfall.io'));
       fireEvent.load(view.container.querySelector('img')!);
       for (const tapped of [true, false]) {
-        view.rerender(<Card name="Rancor" attached tapped={tapped} />);
+        view.rerender(<Card name="Rancor" attachmentParentTapped={false} tapped={tapped} />);
         expect(screen.queryByText('Rancor')).not.toBeInTheDocument();
       }
     });
