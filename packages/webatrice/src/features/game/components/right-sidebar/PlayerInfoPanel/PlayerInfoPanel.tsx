@@ -180,6 +180,17 @@ function PlayerMenuButton() {
   );
 }
 
+// Prefer two balanced lines to a lone final letter. A soft break keeps the
+// name on one line when it fits and leaves existing word boundaries alone.
+function breakableName(name: string) {
+  if (!/^[\p{L}\p{N}]{8,14}$/u.test(name)) {
+    return name;
+  }
+  const letters = Array.from(name);
+  const middle = Math.ceil(letters.length / 2);
+  return <>{letters.slice(0, middle).join('')}<wbr />{letters.slice(middle).join('')}</>;
+}
+
 export default function PlayerInfoPanel() {
   const {
     counterCommands,
@@ -310,8 +321,8 @@ export default function PlayerInfoPanel() {
             {isActive && (
               <span aria-hidden className="shrink-0 border-y-[0.6em] border-y-transparent border-l-[0.8em] border-l-current" />
             )}
-            <span className={cx('player-name font-bold', name.length > 7 ? 'text-[1.2em]' : 'text-[1.5em]')} title={name}>
-              {name}
+            <span className={cx('player-name font-bold', name.length > 7 ? 'text-[min(1.2em,13cqw)]' : 'text-[1.5em]')} title={name}>
+              {breakableName(name)}
             </span>
           </div>
           <div className="player-life flex min-h-0 flex-1 items-center justify-center gap-1 pointer-events-none">

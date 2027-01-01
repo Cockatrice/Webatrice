@@ -244,9 +244,23 @@ function ServerEvents() {
     const changeState = (data: Parameters<typeof create<typeof Event_GameStateChangedSchema>>[1]) =>
       dispatch(games.Actions.gameStateChanged({ gameId: 1, data: create(Event_GameStateChangedSchema, data) }));
     layoutHarness.startGame = () => changeState({ gameStarted: true, activePlayerId: 1, activePhase: 0 });
-    layoutHarness.resync = () => dispatch(games.Actions.gamePlayersReplaced({
-      gameId: 1, players: buildLayoutGame({ players, spectator }).players, order: game.seatOrder,
-    }));
+    layoutHarness.resync = (densePanels) => {
+      const next = buildLayoutGame({ players, spectator });
+      if (densePanels) {
+        next.players[1].properties.userInfo!.name = 'Alexandria';
+        next.players[2].properties.userInfo!.name = 'DragonKnight';
+        const zones = next.players[2].zones;
+        zones[ZoneName.GRAVE].cardCount = 123;
+        zones[ZoneName.EXILE].cardCount = 999;
+        const library = zones[ZoneName.DECK];
+        library.revealedCards = [makeCard({ id: 1, name: 'Previously seen' })];
+        if (densePanels === 'revealed') {
+          library.alwaysRevealTopCard = true;
+          library.topRevealedCard = makeCard({ id: 0, name: 'Opt', providerId: 'abcd1111-aaaa-bbbb-cccc-111111111111' });
+        }
+      }
+      dispatch(games.Actions.gamePlayersReplaced({ gameId: 1, players: next.players, order: game.seatOrder }));
+    };
     layoutHarness.setTurn = (activePlayerId, activePhase) =>
       changeState({ gameStarted: true, activePlayerId, activePhase });
     layoutHarness.say = (message) => dispatch(rooms.Actions.roomSayReceived({

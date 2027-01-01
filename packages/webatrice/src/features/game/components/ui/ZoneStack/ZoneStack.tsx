@@ -1,16 +1,18 @@
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Hand, Layers, Skull, Sparkles, type LucideIcon } from 'lucide-react';
 
 import { CardImage } from '@app/components';
 import { cx } from '@app/utils';
 import { useGameCardImage } from '../../../hooks/useGameCardImage';
-import { useCardPreviewActions } from '../CardPreviewContext';
+import { anchorOf, useCardPreviewActions } from '../CardPreviewContext';
 import { GAME_FOCUS_RING } from '../focusRing';
 import { usePlayerSeatContext } from '../PlayerBoard/PlayerSeatContext';
 import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from '../SeatCard/cardSize';
 import Card from '../SeatCard/SeatCard';
 import { INFO_GAP_EM } from '../seatFit';
 import { useSeatPiles, type SeatPile } from './useSeatPiles';
+import './ZoneStack.css';
 
 const ICON = { library: Layers, graveyard: Skull, exile: Sparkles };
 
@@ -24,10 +26,11 @@ function ZoneReadout({ icon: Icon, label, count, placement = 'row' }: {
     <span
       aria-hidden
       className={cx(
-        'absolute flex items-center justify-center bg-bg-sunken text-text-secondary pointer-events-none gap-0.5 leading-none',
-        placement === 'row' && 'inset-0 px-1',
-        placement === 'below' && 'inset-x-0 bottom-0 py-0.5',
-        placement === 'beside' && 'inset-y-0 right-0 w-[3.2em] flex-col',
+        'flex items-center justify-center bg-bg-sunken text-text-secondary pointer-events-none gap-0.5 leading-none',
+        placement === 'row' && 'absolute inset-0 px-1',
+        placement === 'below' && 'absolute inset-x-0 bottom-0 py-0.5',
+        placement === 'below' && count >= 10 && 'text-[min(1em,24cqw)]',
+        placement === 'beside' && 'flex-col',
       )}
     >
       <Icon size="1.35em" className="shrink-0" />
@@ -39,7 +42,36 @@ function ZoneReadout({ icon: Icon, label, count, placement = 'row' }: {
   );
 }
 
-function PileFace({ card }: { card: NonNullable<SeatPile['topCard']> }) {
+type FaceProps = { card: NonNullable<SeatPile['topCard']> };
+
+const libraryAnchor = (face: Element) => anchorOf(face.closest('[data-pile-count]') ?? face);
+
+function RevealedLibraryFace({ card }: FaceProps) {
+  const { endHover } = useCardPreviewActions();
+  const hovered = useRef(false);
+  // A reveal can end under a stationary pointer. The unmounted Card
+  // never gets mouseleave, so dismiss its floating zoom here.
+  useLayoutEffect(() => () => {
+    if (hovered.current) {
+      endHover();
+    }
+  }, [endHover]);
+  return (
+    <div
+      className="revealed-library-face"
+      onMouseEnter={() => {
+        hovered.current = true;
+      }}
+      onMouseLeave={() => {
+        hovered.current = false;
+      }}
+    >
+      <Card name={card.name} scryfallId={card.scryfallId} previewAnchor={libraryAnchor} />
+    </div>
+  );
+}
+
+function PileFace({ card }: FaceProps) {
   const image = useGameCardImage(card);
   return (
     <CardImage
@@ -69,26 +101,16 @@ function Pile({ pile, playerId }: { pile: SeatPile; playerId: number }) {
         onMouseEnter={topCard && !library ? () => setHoveredCard(topCard) : undefined}
         className={cx(
           'relative min-w-0 shrink-0 rounded-md overflow-hidden border border-border-subtle bg-bg-sunken select-none',
+          library && topCard && 'grid grid-cols-[minmax(0,1fr)_3.2em]',
           onPointerDown && 'cursor-grab touch-none',
           pile.pileProps.role === 'button' && 'hover:border-accent',
           GAME_FOCUS_RING,
         )}
-        style={{ minHeight: CARD_WIDTH }}
+        style={{ minHeight: CARD_WIDTH, containerType: 'inline-size' }}
         title={pile.label}
       >
         {topCard && (library ? (
-          // Only use the face supplied for this viewer. Keep Card under the
-          // pointer for hover and middle-button zoom of a revealed library.
-          <div
-            className="absolute top-1/2 left-[calc(50%-1.6em)]"
-            style={{
-              width: CARD_WIDTH,
-              height: CARD_HEIGHT,
-              transform: 'translate(-50%, -50%) rotate(-90deg)',
-            }}
-          >
-            <Card name={topCard.name} scryfallId={topCard.scryfallId} />
-          </div>
+          <RevealedLibraryFace key={topCard.name} card={topCard} />
         ) : <PileFace card={topCard} />)}
         <ZoneReadout
           icon={ICON[pile.name]}

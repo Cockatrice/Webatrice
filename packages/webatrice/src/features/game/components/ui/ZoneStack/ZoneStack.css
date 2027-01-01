@@ -1,0 +1,19 @@
+.revealed-library-face {
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The card turns sideways in the space left by the count. Reserve enough
+   room for its hover enlargement on both axes, including in a tall duel. */
+.revealed-library-face .seat-card {
+  --card-height: calc(min(100cqw, 100cqh * 102 / 72) / var(--card-hover-scale, 1.1));
+  --card-width: calc(var(--card-height) * 72 / 102);
+  rotate: -90deg;
+}
+
+.revealed-library-face .seat-card-info {
+  font-size: min(var(--card-info-font-size, 0.7rem), max(9px, var(--card-width) * 0.25));
+  overflow-wrap: anywhere;
+}

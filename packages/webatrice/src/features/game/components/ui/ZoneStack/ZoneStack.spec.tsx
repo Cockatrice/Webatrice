@@ -73,6 +73,7 @@ describe('ZoneStack', () => {
     const card = library.querySelector('.seat-card')!;
     fireEvent.mouseEnter(card);
     expect(previewStore.getPreviewCard()?.name).toBe('Lightning Bolt');
+    expect(previewStore.getHoverZoom()?.card.name).toBe('Lightning Bolt');
     fireEvent.mouseDown(card, { button: 1 });
     expect(previewStore.getBigPreviewCard()?.name).toBe('Lightning Bolt');
     fireEvent.mouseUp(window, { button: 1 });
@@ -82,6 +83,7 @@ describe('ZoneStack', () => {
       store.dispatch(games.Actions.topRevealedCardCleared({ gameId: 1, playerId: 2, zoneName: ZoneName.DECK }));
     });
     const hidden = screen.getByRole('img', { name: 'Library, 33 cards' });
+    expect(previewStore.getHoverZoom()).toBeNull();
     expect(hidden).toHaveTextContent(/^Library33$/);
     expect(hidden.querySelector('img, .seat-card')).toBeNull();
     // The preview pane retains the last card inspected. A hidden pile must not replace it.

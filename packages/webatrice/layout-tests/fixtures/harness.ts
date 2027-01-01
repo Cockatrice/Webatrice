@@ -15,7 +15,7 @@ export type LayoutWindow = typeof window & {
     /** Answers a registration by asking for the token from the activation email. */
     awaitActivation: () => void;
     startGame: () => void;
-    resync: () => void;
+    resync: (densePanels?: 'revealed' | 'hidden') => void;
     setTurn: (playerId: number, phase: number) => void;
     gameCommands: string[];
     /** The same commands with what they carried. */
