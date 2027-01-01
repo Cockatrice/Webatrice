@@ -177,14 +177,25 @@
   .turn-phase {
     font-size: calc(15px * var(--fs-scale, 1));
   }
+
+  .turn-stack:not(:has(button)) {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .game__turnbar .turn-pass {
+    font-size: calc(12px * var(--fs-scale, 1));
+    padding-inline: 6px;
+  }
 }
 
 /* Some short names differ only in the last word. Leave room for it
    on a second line while the clock still sits beside the phase. */
 @container turn (710px <= width < 840px) {
   .turn-info {
-    flex-basis: 254px;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    flex-basis: 262px;
+    grid-template-columns: 94px minmax(0, 1fr);
+    font-size: min(16px, 14px * var(--fs-scale, 1));
   }
 
   .turn-phase {
@@ -221,16 +232,6 @@
   .turn-clock,
   .phase-lock {
     display: none;
-  }
-
-  .turn-stack:not(:has(button)) {
-    flex-direction: column;
-    gap: 0;
-  }
-
-  .game__turnbar .turn-pass {
-    font-size: calc(12px * var(--fs-scale, 1));
-    padding-inline: 6px;
   }
 }
 
