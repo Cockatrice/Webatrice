@@ -60,6 +60,11 @@ export function ActiveSeatDragProvider({ value, children }: ProviderProps<SeatDr
       if (options.disabled || event.button !== 0 || cards.length === 0 || !listeners) {
         return;
       }
+      // Every source shares this data, so a second finger would swap the card the first one holds.
+      if (data.held) {
+        event.preventDefault();
+        return;
+      }
       const canDrag = !options.canMoveFor || cards.every((card) =>
         options.canMoveFor!(card.ownerPlayerId ?? options.seatPlayerId));
       const corner = uprightCornerOf(event.currentTarget);

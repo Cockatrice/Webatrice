@@ -116,6 +116,10 @@ describe('SeatDragContext', () => {
       fireEvent.pointerMove(window, { clientX: 540, clientY: 75 });
     });
     expect(resolve).toHaveBeenLastCalledWith({ pointer: { x: 540, y: 75 }, cardOrigin: { x: 528, y: 55 } });
+    await act(async () => {
+      fireEvent.pointerUp(window, { clientX: 540, clientY: 75 });
+    });
+    expect(document.querySelector('output')).toBeNull();
   });
 
   it('holds the card where it was grabbed on a scrolled board and follows the board when it scrolls', async () => {

@@ -18,6 +18,8 @@ export interface PointerGestureData {
   onRelease?: (event: PointerEvent) => void;
   /** Where the pointer is in the viewport. The sensor keeps this up to date. */
   pointer?: Coordinates;
+  /** True while a pointer holds the source, before and during a drag. The sensor sets it. */
+  held?: boolean;
 }
 
 function gestureData(props: SensorProps<GamePointerSensorOptions>): PointerGestureData | undefined {
@@ -48,6 +50,8 @@ export class GamePointerSensor implements SensorInstance {
   private readonly initial: Coordinates;
   private readonly distance: number;
   private readonly dragDisabled: boolean;
+  private readonly pointerId: number;
+  private readonly pointerType: string;
   private readonly window: Window;
 
   constructor(private readonly props: SensorProps<GamePointerSensorOptions>) {
@@ -55,14 +59,19 @@ export class GamePointerSensor implements SensorInstance {
     const event = props.event as PointerEvent;
     const data = gestureData(props);
     this.initial = coordinatesOf(event);
+    this.pointerId = event.pointerId;
+    this.pointerType = event.pointerType;
     this.trackPointer(this.initial);
+    this.setHeld(true);
     this.distance = data?.activationDistance ?? props.options.activationDistance;
     this.dragDisabled = !!data?.dragDisabled;
     this.autoScrollEnabled = data?.activationDistance == null;
     this.window = (event.target as Node | null)?.ownerDocument?.defaultView ?? window;
     this.window.addEventListener('pointermove', this.handleMove);
     this.window.addEventListener('pointerup', this.handleEnd);
-    this.window.addEventListener('pointercancel', this.handleCancel);
+    this.window.addEventListener('pointercancel', this.handlePointerCancel);
+    // Before the card under the new press, so that press can start its own drag.
+    this.window.addEventListener('pointerdown', this.handleLostPointer, true);
     // Before the window the card came from, which would close on the same press and leave the drag running.
     this.window.addEventListener('keydown', this.handleKeydown, true);
     this.window.addEventListener('resize', this.handleCancel);
@@ -74,13 +83,22 @@ export class GamePointerSensor implements SensorInstance {
   }
 
   private detach() {
+    this.setHeld(false);
     this.props.options.instances?.delete(this);
     this.window.removeEventListener('pointermove', this.handleMove);
     this.window.removeEventListener('pointerup', this.handleEnd);
-    this.window.removeEventListener('pointercancel', this.handleCancel);
+    this.window.removeEventListener('pointercancel', this.handlePointerCancel);
+    this.window.removeEventListener('pointerdown', this.handleLostPointer, true);
     this.window.removeEventListener('keydown', this.handleKeydown, true);
     this.window.removeEventListener('resize', this.handleCancel);
     this.window.removeEventListener('dragstart', preventDefault);
+  }
+
+  private setHeld(held: boolean) {
+    const data = gestureData(this.props);
+    if (data) {
+      data.held = held;
+    }
   }
 
   private trackPointer(coordinates: Coordinates) {
@@ -91,6 +109,9 @@ export class GamePointerSensor implements SensorInstance {
   }
 
   private handleMove = (event: PointerEvent) => {
+    if (event.pointerId !== this.pointerId) {
+      return;
+    }
     const coordinates = coordinatesOf(event);
     if (!this.activated) {
       const dx = Math.abs(coordinates.x - this.initial.x);
@@ -115,12 +136,33 @@ export class GamePointerSensor implements SensorInstance {
   };
 
   private handleEnd = (event: PointerEvent) => {
+    if (event.pointerId !== this.pointerId) {
+      return;
+    }
     this.detach();
     if (!this.activated) {
       this.props.onAbort(this.props.active);
       gestureData(this.props)?.onRelease?.(event);
     }
     this.props.onEnd();
+  };
+
+  private handlePointerCancel = (event: PointerEvent) => {
+    if (event.pointerId === this.pointerId) {
+      this.handleCancel();
+    }
+  };
+
+  // Some presses prove our pointer was lifted and its release never arrived.
+  // A pointer that is down can't go down again: a second mouse button only
+  // moves it. A touch or pen press is primary only if no other of its type was
+  // down. That says nothing of a mouse, which is always primary.
+  private handleLostPointer = (event: PointerEvent) => {
+    const again = event.pointerId === this.pointerId;
+    const onlyOne = event.isPrimary && event.pointerType !== 'mouse' && event.pointerType === this.pointerType;
+    if (again || onlyOne) {
+      this.handleCancel();
+    }
   };
 
   private handleCancel = () => {
