@@ -20,14 +20,15 @@ export function counterLetter(id: number): string {
   return COUNTER_TYPE_LABELS[id] ?? String(id);
 }
 
-// battlefieldSlots fans children in display-list order. Only the first
-// sits directly below a tapped parent. Each further card is covered by
-// the previous child at the same height, leaving its left edge exposed.
+export type AttachmentLabelEdge = 'left' | 'top' | 'above-sibling' | 'corner';
+
+// battlefieldSlots fans children in display-list order, nearest first.
+// Compare seat keys because a drag ghost can have a copy of the card.
 export function attachmentLabelEdge(
   card: BattlefieldCardViewModel,
   cards: readonly BattlefieldCardViewModel[],
   playerId: number,
-): 'top' | 'left' | undefined {
+): AttachmentLabelEdge | undefined {
   const id = card.attachTargetCardId;
   if (id == null || id < 0 || card.attachTargetPlayerId !== playerId) {
     return undefined;
@@ -36,8 +37,21 @@ export function attachmentLabelEdge(
   if (!parent) {
     return undefined;
   }
-  const first = cards.find((c) => c.attachTargetPlayerId === playerId && c.attachTargetCardId === id);
-  return parent.tapped && first && seatCardKey(first) === seatCardKey(card) ? 'top' : 'left';
+  const siblings = cards.filter((c) => c.attachTargetPlayerId === playerId && c.attachTargetCardId === id);
+  const index = siblings.findIndex((c) => seatCardKey(c) === seatCardKey(card));
+  if (index < 0) {
+    return undefined;
+  }
+  const covering = siblings[index - 1] ?? parent;
+  if (card.tapped || !covering.tapped) {
+    return 'left';
+  }
+  if (index === 0) {
+    return 'top';
+  }
+  // A sideways sibling extends into the spine, leaving a shallow strip
+  // above it. An upright card two steps in covers the last third of it.
+  return (siblings[index - 2] ?? parent).tapped ? 'above-sibling' : 'corner';
 }
 
 export function cardLabel(t: TFunction, card: CardLabelState): string {

@@ -6,7 +6,7 @@ import { CardImage } from '@app/components';
 import { useGameCardImage } from '../../../hooks/useGameCardImage';
 import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './cardSize';
 import { anchorOf, useCardPreviewActions } from '../CardPreviewContext';
-import { counterLetter } from './cardLabel';
+import { type AttachmentLabelEdge, counterLetter } from './cardLabel';
 import { counterColorForId, counterTextColorForId } from './counterColors';
 
 import './SeatCard.css';
@@ -43,7 +43,7 @@ interface Props {
    *  The parent rotates the art, hit target and selection together. */
   tapped?: boolean;
   /** The exposed edge of an attachment with a visible parent. */
-  attachmentEdge?: 'left' | 'top';
+  attachmentEdge?: AttachmentLabelEdge;
   counters?: readonly { id: number; value: number }[];
   imageUri?: string;
 }
@@ -64,7 +64,7 @@ function Card({
   // players who bounce between the clients see a familiar tag.
   const displayName = faceDown ? `# ${id ?? '?'}` : name;
   const battlefield = tapped != null || !!counters?.length || attachmentEdge != null;
-  const sideName = attachmentEdge === 'left' && !tapped && !faceDown && !counters?.length && !annotation;
+  const sideName = attachmentEdge === 'left' && !faceDown && !counters?.length && !annotation;
   // Keep counters clear even if a note runs to several lines. The
   // tooltip and the option's accessible label retain the full text.
   const noteInFooter = !!(annotation && counters?.length);
@@ -174,7 +174,7 @@ function Card({
             className={battlefield
               ? sideName ? 'seat-card-spine' : 'seat-card-name'
               : 'absolute top-1 left-1 right-1 leading-tight line-clamp-2'}
-            data-above-parent={attachmentEdge === 'top' && !tapped ? true : undefined}
+            data-attachment-edge={attachmentEdge}
           >
             <span className="bg-over-art-backdrop text-over-art-text rounded-sm box-decoration-clone">
               {displayName}

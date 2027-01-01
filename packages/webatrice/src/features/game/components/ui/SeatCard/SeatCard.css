@@ -51,7 +51,7 @@
   }
 }
 
-/* The parent covers all but the left third of an untapped attachment. */
+/* A sideways attachment also has a clear left edge. */
 .seat-card-spine {
   position: absolute;
   inset: 1px auto 1px 1px;
@@ -63,6 +63,27 @@
   text-overflow: ellipsis;
   color: rgb(var(--over-art-text));
   background: rgb(var(--over-art-backdrop));
+}
+
+/* Reserve the 1.2em tap arrow plus half a pixel for SVG rounding in WebKit. */
+.seat-card-info[data-tapped='true'] .seat-card-spine {
+  bottom: calc(1.5px + 1.2em);
+  container-type: inline-size;
+  letter-spacing: -0.025em;
+}
+
+/* Give short names up to 6em before ellipsizing. Ease off the compression
+   as the edge grows, so enlarging a card never drops a whole word at a
+   breakpoint. tan(atan2(a, b)) gives the unitless ratio of two lengths. */
+.seat-card-info[data-tapped='true'] .seat-card-spine span {
+  --space: 100cqh;
+  --length: clamp(var(--space), 6em, var(--space) * 1.6);
+  display: block;
+  height: var(--length);
+  transform: scaleY(tan(atan2(var(--space), var(--length))));
+  transform-origin: top;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .seat-card-stats {
@@ -139,9 +160,33 @@
   }
 }
 
-/* The top strip is the exposed edge under a sideways parent. */
-.seat-card-name[data-above-parent] {
+.seat-card-name[data-attachment-edge='top'] {
   -webkit-line-clamp: 1;
+}
+
+/* A sideways sibling leaves half the difference between the card's
+   height and width above it (7.5px at minimum scale). */
+.seat-card-name:is([data-attachment-edge='above-sibling'], [data-attachment-edge='corner']) {
+  --space: 100cqw;
+  --length: clamp(var(--space), 6em, 120cqw);
+  margin-top: -1px;
+  width: var(--length);
+  transform: scaleX(tan(atan2(var(--space), var(--length))));
+  transform-origin: top left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+.seat-card-name[data-attachment-edge='corner'] {
+  --space: calc(100cqw * 2 / 3);
+  --length: clamp(var(--space), 6em, 110cqw);
+}
+
+@container (max-width: 46px) {
+  .seat-card-name:is([data-attachment-edge='above-sibling'], [data-attachment-edge='corner']) {
+    scale: 1 0.75;
+  }
 }
 
 /* With both a note and P/T in the footer, share the title row instead. */
