@@ -28,13 +28,6 @@ test('battlefield labels fit the visible card in a four-player game', async ({ p
   expect(counter.y).toBeGreaterThanOrEqual(name.y + name.height);
   expect(counter.y + counter.height).toBeLessThanOrEqual(stats.y);
 
-  const badge = mage.getByText('3', { exact: true });
-  await mage.evaluate((el) => el.style.setProperty('--card-counter-2', '#081020'));
-  await expect(badge).toHaveCSS('background-color', 'rgb(8, 16, 32)');
-  await expect(badge).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await mage.evaluate((el) => el.style.setProperty('--card-counter-2', '#ffffff'));
-  await expect(badge).toHaveCSS('color', 'rgb(0, 0, 0)');
-
   const attachment = (await card(/^Rancor,/).locator('.seat-card-spine').boundingBox())!;
   const birds = card(/^Birds of Paradise,/);
   const parent = (await birds.boundingBox())!;
@@ -46,4 +39,68 @@ test('battlefield labels fit the visible card in a four-player game', async ({ p
   const above = (await card(/^Rancor,/).locator('.seat-card-name').boundingBox())!;
   expect(above.width).toBeGreaterThan(above.height);
   expect(above.y + above.height).toBeLessThanOrEqual((await birds.boundingBox())!.y);
+});
+
+test('counter text follows Appearance changes in both themes', async ({ page }) => {
+  await openHarness(page, { players: 4 });
+  const badge = page.getByRole('option', { name: /^Fathom Mage,/ }).getByText('3', { exact: true });
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    for (const [color, background, text] of [
+      ['081020', 'rgb(8, 16, 32)', 'rgb(255, 255, 255)'],
+      ['ffffff', 'rgb(255, 255, 255)', 'rgb(0, 0, 0)'],
+    ]) {
+      await page.evaluate(async (cardCounterColorC) => {
+        const url = '/src/hooks/useSettings.ts';
+        const settings: typeof import('../../src/hooks/useSettings') = await import(url);
+        await settings.updateSettings({ cardCounterColorC });
+      }, color);
+      await expect(badge).toHaveCSS('background-color', background);
+      await expect(badge).toHaveCSS('color', text);
+    }
+  }
+});
+
+test('a tapped card at minimum scale fits six counters and exposes both attachment labels', async ({ page }) => {
+  await openHarness(page, { players: 4 });
+  await page.addScriptTag({ type: 'module', url: '/layout-tests/fixtures/dense-seat-card.tsx' });
+  const card = page.getByTestId('dense-1');
+  const badges = card.locator('.seat-card-counters span');
+  await expect(badges).toHaveText(['12', '22', '33', '44', '55', '66']);
+  const frame = (await card.boundingBox())!;
+  expect(frame.width).toBeCloseTo(51);
+  expect(frame.height).toBeCloseTo(36);
+  // Only the nearest attachment has an exposed title strip. The next
+  // attachment lies at the same height, one stack offset farther left.
+  const near = page.getByTestId('dense-2');
+  const top = (await near.locator('.seat-card-name').boundingBox())!;
+  const spine = (await page.getByTestId('dense-3').locator('.seat-card-spine').boundingBox())!;
+  expect(top.y + top.height).toBeLessThanOrEqual(frame.y);
+  expect(spine.x + spine.width).toBeLessThanOrEqual((await near.boundingBox())!.x);
+
+  const arrow = (await card.locator('.seat-card-top-arrow').boundingBox())!;
+  const title = (await card.locator('.seat-card-name').boundingBox())!;
+  const name = (await card.getByText('Bear', { exact: true }).boundingBox())!;
+  const note = (await card.getByText('A', { exact: true }).boundingBox())!;
+  const stats = (await card.getByText('12/12', { exact: true }).boundingBox())!;
+  expect(arrow.x + arrow.width).toBeLessThanOrEqual(name.x);
+  expect(note.width).toBeGreaterThan(0);
+  expect(note.x + note.width).toBeLessThanOrEqual(stats.x);
+  expect(stats.x + stats.width).toBeLessThanOrEqual(frame.x + frame.width);
+  expect(stats.y + stats.height).toBeLessThanOrEqual(frame.y + frame.height);
+  const boxes = await badges.evaluateAll((els) => els.map((el) => {
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+    return { left, right, top, bottom, size: parseFloat(getComputedStyle(el).fontSize) };
+  }));
+  boxes.forEach((box, i) => {
+    expect(box.size).toBeGreaterThanOrEqual(8);
+    expect(box.top).toBeGreaterThanOrEqual(Math.max(arrow.y + arrow.height, title.y + title.height));
+    expect(box.bottom).toBeLessThanOrEqual(Math.min(note.y, stats.y));
+    expect(box.left).toBeGreaterThanOrEqual(i % 3 ? boxes[i - 1].right : frame.x);
+    expect(box.right).toBeLessThanOrEqual(frame.x + frame.width);
+    if (i >= 3) {
+      expect(box.top).toBeGreaterThanOrEqual(boxes[i - 3].bottom);
+    }
+  });
 });

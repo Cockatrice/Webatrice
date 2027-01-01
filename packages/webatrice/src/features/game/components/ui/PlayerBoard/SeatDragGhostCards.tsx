@@ -1,5 +1,5 @@
 import type { SeatZone } from '../../../hooks/seatDropPlan';
-import { seatCardKey } from '../../../utils/selection';
+import { attachmentLabelEdge } from '../SeatCard/cardLabel';
 import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from '../SeatCard/cardSize';
 import Card from '../SeatCard/SeatCard';
 import type { BattlefieldCardViewModel, PlayerCardViewModel } from './playerBoard.types';
@@ -70,9 +70,7 @@ export default function SeatDragGhostCards({ cards, zone, lent, origin }: SeatDr
                 counters={bc.counters}
                 faceDown={bc.faceDown}
                 tapped={bc.tapped}
-                attachmentParentTapped={bc.attachTargetCardId != null && bc.attachTargetCardId >= 0 && bc.attachTargetPlayerId === playerId
-                  ? battlefieldDisplayList.find((parent) => seatCardKey(parent) === String(bc.attachTargetCardId))?.tapped
-                  : undefined}
+                attachmentEdge={attachmentLabelEdge(bc, battlefieldDisplayList, playerId)}
                 imageUri={resolveFaceImageUri(c.name)}
               />
             )}
