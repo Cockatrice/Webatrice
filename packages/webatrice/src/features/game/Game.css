@@ -83,7 +83,7 @@
 
 .phase-pointer {
   position: absolute;
-  top: calc(100% - 1px);
+  top: calc(100% - 2px);
   left: 50%;
   transform: translateX(-50%);
   border: 6px solid transparent;
@@ -91,11 +91,17 @@
   border-top-color: rgb(var(--text-primary));
 }
 
-.phase-track[data-compact] .phase-pointer {
-  top: calc(100% + 7px);
+.phase-track[data-compact] .phase-icon {
+  display: flex;
+  align-items: center;
+  height: 100%;
 }
 
 .phase-track[data-compact] [data-phase] {
+  /* Leave room for the pointer even when a scrollbar consumes part of
+     the row. Vertical overflow here also disables horizontal wheel input. */
+  max-height: calc(100% - 8px);
+  min-height: 24px;
   width: 36px;
   min-width: 24px;
   flex-shrink: 1;
@@ -174,8 +180,11 @@
     display: none;
   }
 
-  .turn-phase {
-    font-size: calc(15px * var(--fs-scale, 1));
+  .turn-phase-short {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
 
   .turn-stack:not(:has(button)) {
@@ -201,32 +210,25 @@
   .turn-phase {
     font-size: min(17px, 15px * var(--fs-scale, 1));
   }
-
-  .turn-phase-short {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-  }
 }
 
 @container turn (width < 710px) {
+  /* One line for the player and up to two for translated step names. */
   .turn-info {
     grid-template-columns: minmax(0, 1fr);
-    flex-basis: clamp(96px, 18cqi, 126px);
-    font-size: calc(12px * var(--fs-scale, 1));
+    flex-basis: clamp(96px, max(18cqi, var(--phase-label-width, 0px)), 144px);
+    font-size: min(13px, 12px * var(--fs-scale, 1));
+  }
+
+  .turn-owner {
+    line-height: 1;
   }
 
   .turn-phase {
     border: none;
     padding: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .turn-phase-short {
-    display: inline;
+    font-size: min(14px, 13px * var(--fs-scale, 1));
+    line-height: 1.05;
   }
 
   .turn-clock,
@@ -236,10 +238,6 @@
 }
 
 @container turn (width < 600px) {
-  .turn-phase {
-    font-size: calc(12px * var(--fs-scale, 1));
-  }
-
   .phase-group-start {
     margin-inline-start: 4px;
   }

@@ -59,7 +59,12 @@ function usePhaseTrackFit(language: string) {
     // Measure with labels restored so the row can expand again, too.
     const fit = () => {
       track.removeAttribute('data-compact');
+      // Size the narrow heading for this locale, not just the current step.
+      // The buttons must stay under the pointer when the phase changes.
+      const labels = track.querySelectorAll<HTMLElement>('.phase-label');
+      const widest = Math.max(0, ...Array.from(labels, (label) => label.offsetWidth));
       track.toggleAttribute('data-compact', track.scrollWidth > track.clientWidth);
+      row.style.setProperty('--phase-label-width', `${widest}px`);
     };
     fit();
     let frame = 0;
@@ -74,6 +79,7 @@ function usePhaseTrackFit(language: string) {
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
+      row.style.removeProperty('--phase-label-width');
     };
   }, [language]);
   return trackRef;

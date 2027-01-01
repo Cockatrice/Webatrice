@@ -40,7 +40,7 @@ export default function TurnBar() {
       )}
     >
       <div className="turn-info">
-        <div className="min-w-0 leading-tight">
+        <div className="turn-owner min-w-0 leading-tight">
           <div className="truncate font-bold text-accent" data-testid="turn-bar-active" title={turn}>
             {turn}
           </div>
