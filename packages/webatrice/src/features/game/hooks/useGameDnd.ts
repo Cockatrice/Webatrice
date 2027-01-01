@@ -149,6 +149,7 @@ export function useGameDnd({
       // `event.over` comes from the last finished render, so after a quick release
       // it can still name the zone the pointer has left. Test where it is now.
       const last = lastHitTest.current;
+      lastHitTest.current = null;
       const over = last ? zoneUnder(last, source) : event.over;
       const zone = over?.data.current;
       const target = isSeatDropZone(zone) ? zone.resolve(seatDropPointOf(source), source) : null;
@@ -161,7 +162,10 @@ export function useGameDnd({
     [moveSeatCards, clearSelection],
   );
 
-  const handleDragCancel = useCallback(() => setActiveSeatDrag(null), []);
+  const handleDragCancel = useCallback(() => {
+    lastHitTest.current = null;
+    setActiveSeatDrag(null);
+  }, []);
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {

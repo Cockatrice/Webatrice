@@ -273,6 +273,31 @@ describe('useGameDnd', () => {
       );
     });
 
+    it.each(['end', 'cancel'] as const)('forgets where a drag was once it %ss', (how) => {
+      const { result, moveCard } = setupSeat();
+      const pointer = { x: 50, y: 50 };
+      const source = seatSource({ pointer });
+      const pile = seatZone('pile', 10);
+      const rect = clientRect(0, 0, 100, 100);
+      result.current.collisionDetection({
+        active: { id: 'a', data: { current: source } },
+        collisionRect: rect,
+        droppableRects: new Map([['pile', rect]]),
+        droppableContainers: [pile],
+        pointerCoordinates: pointer,
+      } as any);
+      if (how === 'end') {
+        result.current.handleDragEnd(seatDrop(source, pile));
+      } else {
+        result.current.handleDragCancel();
+      }
+      moveCard.mockClear();
+
+      result.current.handleDragEnd(seatDrop(source, null));
+
+      expect(moveCard).not.toHaveBeenCalled();
+    });
+
     it('sends nothing for a drop outside every seat zone', () => {
       const { result, moveCard } = setupSeat();
 
