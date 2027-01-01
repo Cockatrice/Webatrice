@@ -120,14 +120,24 @@ describe('GamePointerSensor', () => {
     expect(onRelease).toHaveBeenCalledTimes(settled === 'onRelease' ? 1 : 0);
   });
 
-  it('gives up a touch whose release was lost when a first finger comes down again', () => {
-    const { props } = start({ activationDistance: 4 }, undefined, undefined, { pointerId: 2, pointerType: 'touch' });
-    window.dispatchEvent(pointer('pointerdown', 0, 0, { pointerId: 3, pointerType: 'touch', isPrimary: false }));
-    window.dispatchEvent(pointer('pointerdown', 0, 0, { pointerId: 1, pointerType: 'mouse', isPrimary: true }));
-    expect(props.onCancel).not.toHaveBeenCalled();
-
-    window.dispatchEvent(pointer('pointerdown', 0, 0, { pointerId: 4, pointerType: 'touch', isPrimary: true }));
-    expect(props.onCancel).toHaveBeenCalledTimes(1);
+  const TOUCH = { pointerId: 2, pointerType: 'touch', isPrimary: false };
+  const MOUSE = { pointerId: 1, pointerType: 'mouse', isPrimary: true };
+  it.each([
+    ['gives up', 'a mouse', 'the same mouse', MOUSE, MOUSE],
+    ['gives up', 'a touch', 'a later finger with its id', TOUCH, TOUCH],
+    ['gives up', 'a touch', 'a pen with its id', TOUCH, { ...TOUCH, pointerType: 'pen' }],
+    ['gives up', 'a touch', 'a first finger', TOUCH, { ...TOUCH, pointerId: 3, isPrimary: true }],
+    ['keeps', 'a touch', 'another finger', TOUCH, { ...TOUCH, pointerId: 3 }],
+    ['keeps', 'a touch', 'a mouse', TOUCH, MOUSE],
+    ['keeps', 'a mouse', 'a second mouse', MOUSE, { ...MOUSE, pointerId: 3 }],
+  ])('%s %s when the next press is %s', (outcome, _held, _next, first, next) => {
+    const { props } = start({ activationDistance: 4 }, undefined, undefined, first);
+    window.dispatchEvent(pointer('pointermove', 120, 100, first));
+    window.dispatchEvent(pointer('pointerdown', 0, 0, next));
+    expect(props.onCancel).toHaveBeenCalledTimes(outcome === 'gives up' ? 1 : 0);
+    expect(props.onEnd).not.toHaveBeenCalled();
+    window.dispatchEvent(pointer('pointerup', 120, 100, first));
+    expect(props.onEnd).toHaveBeenCalledTimes(outcome === 'gives up' ? 0 : 1);
   });
 
   it('starts a structured drag on any motion', () => {

@@ -267,18 +267,20 @@ describe('seat drags on the game DnD coordinator', () => {
   });
 
   it.each([
-    ['press', { x: 11, y: 511 }],
-    ['drag', { x: 1150, y: 390 }],
-  ])('a %s whose release was lost is dropped for the next touch, which drags its own card', async (_stage, held) => {
+    ['press', 'a new id', { x: 11, y: 511 }, 2],
+    ['drag', 'a new id', { x: 1150, y: 390 }, 2],
+    ['press', 'the same id', { x: 11, y: 511 }, 1],
+    ['drag', 'the same id', { x: 1150, y: 390 }, 1],
+  ])('a %s whose release was lost is dropped for the next, with %s, which drags its own card', async (_stage, _id, held, next) => {
     const game = await renderLaidOut();
     await finger('pointerDown', 1, { x: 10, y: 510 }, cardEl(SHOCK.id, 'hand'), true);
     await finger('pointerMove', 1, held, window, true);
 
-    await finger('pointerDown', 2, { x: 50, y: 50 }, cardEl(BOLT.id, 'battlefield'), true);
+    await finger('pointerDown', next, { x: 50, y: 50 }, cardEl(BOLT.id, 'battlefield'), true);
     expect(ghosts()).toHaveLength(0);
-    await finger('pointerMove', 2, { x: 1000, y: 250 }, window, true);
+    await finger('pointerMove', next, { x: 1000, y: 250 }, window, true);
     expect(ghosts()).toHaveLength(1);
-    await finger('pointerUp', 2, { x: 1000, y: 250 }, window, true);
+    await finger('pointerUp', next, { x: 1000, y: 250 }, window, true);
 
     expect(game.moveCard).toHaveBeenCalledTimes(1);
     expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({

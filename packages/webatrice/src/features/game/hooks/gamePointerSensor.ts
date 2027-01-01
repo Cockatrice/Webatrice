@@ -153,10 +153,14 @@ export class GamePointerSensor implements SensorInstance {
     }
   };
 
-  // A primary pointer is the only one of its type that is down. If it isn't
-  // ours, our release never arrived and no other event would end the gesture.
+  // Some presses prove our pointer was lifted and its release never arrived.
+  // A pointer that is down can't go down again: a second mouse button only
+  // moves it. A touch or pen press is primary only if no other of its type was
+  // down. That says nothing of a mouse, which is always primary.
   private handleLostPointer = (event: PointerEvent) => {
-    if (event.isPrimary && event.pointerType === this.pointerType && event.pointerId !== this.pointerId) {
+    const again = event.pointerId === this.pointerId;
+    const onlyOne = event.isPrimary && event.pointerType !== 'mouse' && event.pointerType === this.pointerType;
+    if (again || onlyOne) {
       this.handleCancel();
     }
   };
