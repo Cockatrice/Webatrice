@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { pointerWithin } from '@dnd-kit/core';
 import type { Collision, CollisionDetection, DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 
@@ -35,7 +35,9 @@ export interface UseGameDndArgs {
   moveCard?: (params: MoveCardParams) => void;
 }
 
-function seatCollision(args: Parameters<CollisionDetection>[0], source: SeatDragSource): Collision[] {
+type HitTest = Parameters<CollisionDetection>[0];
+
+function seatCollision(args: HitTest, source: SeatDragSource): Collision[] {
   const pointer = args.pointerCoordinates;
   const doc = args.droppableContainers.find((c) => c.node.current)?.node.current?.ownerDocument;
   if (pointer && doc?.elementsFromPoint) {
@@ -67,10 +69,11 @@ function seatCollision(args: Parameters<CollisionDetection>[0], source: SeatDrag
     .sort((a, b) => priorityOf(b.id) - priorityOf(a.id));
 }
 
-const collisionDetection: CollisionDetection = (args) => {
-  const source = args.active.data?.current;
-  return isSeatDragSource(source) ? seatCollision(args, source) : [];
-};
+/** The zone under the pointer now, among the zones the last hit test knew. */
+function zoneUnder(last: HitTest, source: SeatDragSource) {
+  const [hit] = seatCollision({ ...last, pointerCoordinates: source.pointer ?? last.pointerCoordinates }, source);
+  return hit && last.droppableContainers.find((container) => container.id === hit.id);
+}
 
 function useGrabbingCursor(active: boolean) {
   useEffect(() => {
@@ -100,9 +103,20 @@ export function useGameDnd({
   const webClient = useWebClient();
   const [activeSeatDrag, setActiveSeatDrag] = useState<SeatDragSource | null>(null);
   useGrabbingCursor(activeSeatDrag !== null);
+  const lastHitTest = useRef<HitTest | null>(null);
+
+  const collisionDetection = useCallback<CollisionDetection>((args) => {
+    const source = args.active.data?.current;
+    if (!isSeatDragSource(source)) {
+      return [];
+    }
+    lastHitTest.current = args;
+    return seatCollision(args, source);
+  }, []);
 
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
+      lastHitTest.current = null;
       cancelPendingArrow();
       const data = event.active.data.current;
       if (isSeatDragSource(data)) {
@@ -132,7 +146,12 @@ export function useGameDnd({
   const handleSeatDragEnd = useCallback(
     (event: DragEndEvent, source: SeatDragSource) => {
       setActiveSeatDrag(null);
-      const zone = event.over?.data.current;
+      // `event.over` comes from the last finished render, so after a quick release
+      // it can still name the zone the pointer has left. Test where it is now.
+      const last = lastHitTest.current;
+      lastHitTest.current = null;
+      const over = last ? zoneUnder(last, source) : event.over;
+      const zone = over?.data.current;
       const target = isSeatDropZone(zone) ? zone.resolve(seatDropPointOf(source), source) : null;
       if (target) {
         moveSeatCards(source, target);
@@ -143,7 +162,10 @@ export function useGameDnd({
     [moveSeatCards, clearSelection],
   );
 
-  const handleDragCancel = useCallback(() => setActiveSeatDrag(null), []);
+  const handleDragCancel = useCallback(() => {
+    lastHitTest.current = null;
+    setActiveSeatDrag(null);
+  }, []);
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
