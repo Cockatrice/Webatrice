@@ -25,6 +25,8 @@ export interface SeatDragSource extends PointerGestureData {
   zone: SeatZone;
   cards: readonly SeatDragCard[];
   lenderPlayerId?: number;
+  /** How far into the card it was pressed. */
+  grab?: Coordinates;
 }
 
 export type SeatDropTarget =

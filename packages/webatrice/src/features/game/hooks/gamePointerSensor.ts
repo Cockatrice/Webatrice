@@ -16,6 +16,8 @@ export interface PointerGestureData {
   activationDistance?: number;
   dragDisabled?: boolean;
   onRelease?: (event: PointerEvent) => void;
+  /** Where the pointer is in the viewport. The sensor keeps this up to date. */
+  pointer?: Coordinates;
 }
 
 function gestureData(props: SensorProps<GamePointerSensorOptions>): PointerGestureData | undefined {
@@ -53,6 +55,7 @@ export class GamePointerSensor implements SensorInstance {
     const event = props.event as PointerEvent;
     const data = gestureData(props);
     this.initial = coordinatesOf(event);
+    this.trackPointer(this.initial);
     this.distance = data?.activationDistance ?? props.options.activationDistance;
     this.dragDisabled = !!data?.dragDisabled;
     this.autoScrollEnabled = data?.activationDistance == null;
@@ -80,6 +83,13 @@ export class GamePointerSensor implements SensorInstance {
     this.window.removeEventListener('dragstart', preventDefault);
   }
 
+  private trackPointer(coordinates: Coordinates) {
+    const data = gestureData(this.props);
+    if (data) {
+      data.pointer = coordinates;
+    }
+  }
+
   private handleMove = (event: PointerEvent) => {
     const coordinates = coordinatesOf(event);
     if (!this.activated) {
@@ -97,6 +107,7 @@ export class GamePointerSensor implements SensorInstance {
       this.activated = true;
       this.props.onStart(this.initial);
     }
+    this.trackPointer(coordinates);
     if (event.cancelable) {
       event.preventDefault();
     }

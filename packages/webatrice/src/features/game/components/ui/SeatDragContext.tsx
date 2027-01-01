@@ -2,13 +2,14 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
   type ProviderProps,
   type ReactNode,
 } from 'react';
-import { useDndContext, useDndMonitor, useDraggable, useDroppable, type DragMoveEvent } from '@dnd-kit/core';
+import { getClientRect, useDndMonitor, useDraggable, useDroppable, type DragMoveEvent } from '@dnd-kit/core';
 
 import type { Coordinates } from '../../hooks/gamePointerSensor';
 import {
@@ -49,11 +50,13 @@ export function ActiveSeatDragProvider({ value, children }: ProviderProps<SeatDr
       }
       const canDrag = !options.canMoveFor || cards.every((card) =>
         options.canMoveFor!(card.ownerPlayerId ?? options.seatPlayerId));
+      const rect = getClientRect(event.currentTarget, { ignoreTransform: true });
       Object.assign(data, {
         seatPlayerId: options.seatPlayerId,
         zone: options.zone,
         lenderPlayerId: options.lenderPlayerId,
         cards,
+        grab: { x: event.clientX - rect.left, y: event.clientY - rect.top },
         onRelease,
         // A non-draggable battlefield card still selects on release. A
         // zone view can play on release, so it must cancel on movement.
@@ -118,28 +121,27 @@ export function useSeatDropZone(
 }
 
 export function SeatDragGhost({ children }: { children: (origin: Coordinates) => ReactNode }) {
-  const { active } = useDndContext();
-  const [delta, setDelta] = useState<Coordinates>({ x: 0, y: 0 });
+  const [origin, setOrigin] = useState<Coordinates | null>(null);
+  const follow = ({ active }: DragMoveEvent) => {
+    const source = active.data.current;
+    setOrigin(isSeatDragSource(source) ? seatDropPointOf(source).cardOrigin : null);
+  };
   useDndMonitor({
-    onDragMove: (event) => setDelta(event.delta),
-    onDragEnd: () => setDelta({ x: 0, y: 0 }),
-    onDragCancel: () => setDelta({ x: 0, y: 0 }),
+    onDragMove: follow,
+    onDragOver: follow,
+    onDragEnd: () => setOrigin(null),
+    onDragCancel: () => setOrigin(null),
   });
-  const initial = active?.rect.current.initial;
-  if (!initial) {
-    return null;
-  }
-  return <>{children({ x: initial.left + delta.x, y: initial.top + delta.y })}</>;
+  return origin && <>{children(origin)}</>;
 }
 
-export function seatDropPointOf(event: Pick<DragMoveEvent, 'activatorEvent' | 'active' | 'delta'>): SeatDropPoint {
-  const activator = event.activatorEvent as PointerEvent | null;
-  const start = { x: activator?.clientX ?? 0, y: activator?.clientY ?? 0 };
-  const origin = event.active.rect.current.initial ?? { left: start.x, top: start.y };
-  return {
-    pointer: { x: start.x + event.delta.x, y: start.y + event.delta.y },
-    cardOrigin: { x: origin.left + event.delta.x, y: origin.top + event.delta.y },
-  };
+/**
+ * Both points are in the viewport, like the boxes drops are resolved against.
+ * dnd-kit's `delta` is not: it adds how far the panels around the target have
+ * scrolled, which jumps when the card moves over a zone with other panels.
+ */
+export function seatDropPointOf({ pointer = { x: 0, y: 0 }, grab = { x: 0, y: 0 } }: SeatDragSource): SeatDropPoint {
+  return { pointer, cardOrigin: { x: pointer.x - grab.x, y: pointer.y - grab.y } };
 }
 
 export function SeatDropPreview({
@@ -150,20 +152,41 @@ export function SeatDropPreview({
   children: (target: SeatDropTarget | null) => ReactNode;
 }) {
   const [target, setTarget] = useState<SeatDropTarget | null>(null);
-  const follow = (event: DragMoveEvent) => {
+  const lastMove = useRef<DragMoveEvent | null>(null);
+  const follow = useCallback((event: DragMoveEvent) => {
+    lastMove.current = event;
     const zone = event.over?.data.current;
     const source = event.active.data.current;
     setTarget(
       event.over?.id === dropId && isSeatDropZone(zone) && isSeatDragSource(source)
-        ? zone.resolve(seatDropPointOf(event), source)
+        ? zone.resolve(seatDropPointOf(source), source)
         : null,
     );
+  }, [dropId]);
+  const clear = () => {
+    lastMove.current = null;
+    setTarget(null);
   };
   useDndMonitor({
     onDragMove: follow,
     onDragOver: follow,
-    onDragEnd: () => setTarget(null),
-    onDragCancel: () => setTarget(null),
+    onDragEnd: clear,
+    onDragCancel: clear,
   });
+  // Scrolling the zone under a still pointer changes the slot, but dnd-kit
+  // doesn't report it: a zone isn't one of the panels around itself.
+  const hovered = target !== null;
+  useEffect(() => {
+    if (!hovered) {
+      return;
+    }
+    const handleScroll = () => {
+      if (lastMove.current) {
+        follow(lastMove.current);
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { capture: true, passive: true });
+    return () => window.removeEventListener('scroll', handleScroll, { capture: true });
+  }, [hovered, follow]);
   return <>{children(target)}</>;
 }

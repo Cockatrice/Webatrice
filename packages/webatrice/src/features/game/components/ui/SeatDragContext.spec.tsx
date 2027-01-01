@@ -1,9 +1,10 @@
-import { DndContext, useDroppable } from '@dnd-kit/core';
-import { fireEvent, render } from '@testing-library/react';
+import { DndContext, pointerWithin, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
+import { act, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 
-import { isSeatDragSource, type SeatDragSource } from '../../hooks/seatDropPlan';
-import { ActiveSeatDragProvider, useSeatDragSource } from './SeatDragContext';
+import { GamePointerSensor } from '../../hooks/gamePointerSensor';
+import { isSeatDragSource, type SeatDragSource, type SeatDropPoint } from '../../hooks/seatDropPlan';
+import { ActiveSeatDragProvider, SeatDragGhost, SeatDropPreview, useSeatDragSource, useSeatDropZone } from './SeatDragContext';
 
 function DragSource({ onRender }: { onRender: () => void }) {
   onRender();
@@ -58,7 +59,76 @@ function Harness({
   );
 }
 
+/** A board that scrolls and is its own drop zone, as a battlefield is. */
+function ScrolledBoard({ resolve }: { resolve: (drop: SeatDropPoint) => void }) {
+  const start = useSeatDragSource('seat-1-battlefield', { seatPlayerId: 1, zone: 'battlefield' });
+  const dropRef = useSeatDropZone('board', {
+    seatPlayerId: 1,
+    priority: 1,
+    resolve: (drop) => {
+      resolve(drop);
+      return { zone: 'graveyard' };
+    },
+  });
+  return (
+    <div data-testid="board" ref={dropRef} style={{ overflow: 'auto' }}>
+      <button onPointerDown={(event) => start(event, [{ id: 'card-1' }])}>Card</button>
+      <SeatDropPreview dropId="board">{(target) => target && <i data-testid="preview" />}</SeatDropPreview>
+    </div>
+  );
+}
+
+function ScrolledHarness({ resolve }: { resolve: (drop: SeatDropPoint) => void }) {
+  const sensors = useSensors(useSensor(GamePointerSensor, { activationDistance: 0 }));
+  return (
+    <DndContext sensors={sensors} collisionDetection={pointerWithin}>
+      <ActiveSeatDragProvider value={null}>
+        <ScrolledBoard resolve={resolve} />
+        <SeatDragGhost>{({ x, y }) => <output>{`${x},${y}`}</output>}</SeatDragGhost>
+      </ActiveSeatDragProvider>
+    </DndContext>
+  );
+}
+
 describe('SeatDragContext', () => {
+  it('holds the card where it was grabbed on a scrolled board and follows the board when it scrolls', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function getTestRect() {
+      return this.tagName === 'BUTTON' ? new DOMRect(500, 50, 36, 51) : new DOMRect(0, 0, 600, 300);
+    });
+    const resolve = vi.fn();
+    const { getByRole, getByTestId, queryByTestId } = render(<ScrolledHarness resolve={resolve} />);
+    const board = getByTestId('board');
+    board.scrollLeft = 118;
+
+    await act(async () => {
+      fireEvent.pointerDown(getByRole('button'), { button: 0, clientX: 512, clientY: 70 });
+    });
+    for (const clientX of [540, 566]) {
+      await act(async () => {
+        fireEvent.pointerMove(window, { clientX, clientY: 70 });
+      });
+    }
+    const drop = { pointer: { x: 566, y: 70 }, cardOrigin: { x: 554, y: 50 } };
+    expect(document.querySelector('output')).toHaveTextContent('554,50');
+    expect(getByTestId('preview')).toBeInTheDocument();
+    expect(resolve).toHaveBeenLastCalledWith(drop);
+
+    resolve.mockClear();
+    board.scrollLeft = 60;
+    fireEvent.scroll(board);
+    expect(resolve).toHaveBeenCalledExactlyOnceWith(drop);
+    expect(document.querySelector('output')).toHaveTextContent('554,50');
+
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Escape' });
+    });
+    expect(document.querySelector('output')).toBeNull();
+    expect(queryByTestId('preview')).toBeNull();
+    resolve.mockClear();
+    fireEvent.scroll(board);
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
   it('keeps pointer-move updates inside the drag layer instead of re-rendering the source seat', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function getTestRect() {
       const target = this.dataset.dropTarget;

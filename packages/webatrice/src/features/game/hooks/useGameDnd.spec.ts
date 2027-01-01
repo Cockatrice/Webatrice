@@ -101,9 +101,7 @@ describe('useGameDnd', () => {
 
     function seatDrop(source: object, over: ReturnType<typeof seatZone> | null) {
       return {
-        active: { id: 'seat-2-battlefield', data: { current: source }, rect: { current: { initial: null } } },
-        activatorEvent: { clientX: 10, clientY: 10 },
-        delta: { x: 5, y: 5 },
+        active: { id: 'seat-2-battlefield', data: { current: source } },
         over: over && { id: over.id, data: over.data },
       } as unknown as DragEndEvent;
     }
@@ -216,6 +214,22 @@ describe('useGameDnd', () => {
       judge.result.current.handleDragEnd(seatDrop(lent, lenderBoard));
       expect(judge.moveCard).toHaveBeenCalledWith(
         expect.objectContaining({ startPlayerId: 2, startZone: ZoneName.DECK, targetPlayerId: 2, targetZone: ZoneName.TABLE }),
+      );
+    });
+
+    it('resolves the drop from the pointer and the grabbed spot, not from how far dnd-kit says it moved', () => {
+      const { result } = setupSeat();
+      const resolve = vi.fn(() => null);
+      const drop = seatDrop(
+        seatSource({ pointer: { x: 578, y: 571 }, grab: { x: 12, y: 20 } }),
+        seatZone('board', 50, { resolve }),
+      );
+
+      result.current.handleDragEnd({ ...drop, delta: { x: -64, y: 0 } });
+
+      expect(resolve).toHaveBeenCalledExactlyOnceWith(
+        { pointer: { x: 578, y: 571 }, cardOrigin: { x: 566, y: 551 } },
+        expect.objectContaining({ cards: [{ id: '20' }] }),
       );
     });
 
