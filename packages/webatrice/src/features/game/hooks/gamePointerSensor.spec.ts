@@ -69,6 +69,19 @@ describe('GamePointerSensor', () => {
     expect(props.onAbort).not.toHaveBeenCalled();
   });
 
+  it('keeps the drag data on the pointer from the press, ahead of each move', () => {
+    const data: PointerGestureData = { activationDistance: 4, pointer: { x: 1, y: 1 } };
+    const { props } = start(data);
+    expect(data.pointer).toEqual({ x: 100, y: 100 });
+
+    const seen: unknown[] = [];
+    props.onMove.mockImplementation(() => seen.push(data.pointer));
+    window.dispatchEvent(pointer('pointermove', 120, 90));
+    window.dispatchEvent(pointer('pointermove', 130, 80));
+    window.dispatchEvent(pointer('pointerup', 130, 80));
+    expect(seen).toEqual([{ x: 120, y: 90 }, { x: 130, y: 80 }]);
+  });
+
   it('cancels a click-only source on movement without activating a drag', () => {
     const onRelease = vi.fn();
     const { props } = start({ activationDistance: 4, dragDisabled: true, onRelease });

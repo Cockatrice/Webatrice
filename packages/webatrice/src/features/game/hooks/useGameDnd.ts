@@ -133,7 +133,7 @@ export function useGameDnd({
     (event: DragEndEvent, source: SeatDragSource) => {
       setActiveSeatDrag(null);
       const zone = event.over?.data.current;
-      const target = isSeatDropZone(zone) ? zone.resolve(seatDropPointOf(event), source) : null;
+      const target = isSeatDropZone(zone) ? zone.resolve(seatDropPointOf(source), source) : null;
       if (target) {
         moveSeatCards(source, target);
       } else {
