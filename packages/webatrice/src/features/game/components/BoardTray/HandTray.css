@@ -33,7 +33,7 @@
 
 /* Chat windows and a wide sidebar can squeeze the hand independently of
    the viewport. Keep the count on its menu when the heading won't fit. */
-@container tray-hand (max-width: 21.5em) {
+@container tray-hand (max-width: 22.5em) {
   .tray-hand-heading {
     display: none;
   }
@@ -59,10 +59,14 @@
 }
 
 /* Keep a two-digit count beside the whole pile name on narrow trays. */
-@container tray-piles (max-width: 9em) {
+@container tray-piles (max-width: 9.5em) {
   .tray-pile {
     gap: 2px;
-    padding-inline: 3px;
+    padding-inline: 2px;
+  }
+
+  .tray-pile span:first-of-type {
+    letter-spacing: -0.04em;
   }
 }
 
@@ -74,11 +78,14 @@
 
 .tray-actions {
   container: tray-actions / size;
+  /* Keep three 40px rows when possible, taking space from the gaps first. */
+  row-gap: clamp(2px, (100% - 120px) / 2, 4px);
   font-size: var(--fs-ui);
 }
 
 .tray-action {
   grid-template-columns: 14px minmax(0, 1fr);
+  grid-auto-rows: max-content;
   gap: 2px 4px;
   padding-inline: 5px;
   line-height: 1.1;
@@ -86,6 +93,10 @@
 
 .tray-action span {
   grid-column: -2;
+  /* Leave room for accents and descenders inside the clamp and ellipsis
+     without changing the distance between the two baselines. */
+  padding-block: 2px;
+  margin-block: -2px;
 }
 
 @container tray-actions (max-width: 14.5em) {
@@ -99,9 +110,12 @@
 }
 
 /* Two lines of translated text plus a binding in the shortest tray. */
-@container tray-actions (max-height: 136px) {
+@container tray-actions (max-height: 144px) {
   .tray-action {
     font-size: min(12px, var(--fs-ui-sm));
     line-height: 1;
+    row-gap: 0;
+    align-content: space-evenly;
+    padding-block: 1px;
   }
 }

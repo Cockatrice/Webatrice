@@ -14,7 +14,7 @@ import { createRoot } from 'react-dom/client';
 
 import { DatatriceProvider, WebClientProvider, useWebClient } from '@cockatrice/datatrice/react';
 import {
-  makeCard, makeDeckList, makeDeckTreeItem, makeReplayMatch, makeReport, makeUser, makeWarnHistoryItem, makeWarnListItem,
+  makeCard, makeDeckList, makeDeckTreeItem, makeReplayMatch, makeReport, makeUser, makeWarnHistoryItem, makeWarnListItem, makeZoneEntry,
 } from '@cockatrice/datatrice/testing';
 import { extensions, useAppDispatch } from '@app/store';
 import { AppTheme } from '@app/components';
@@ -244,9 +244,14 @@ function ServerEvents() {
     const changeState = (data: Parameters<typeof create<typeof Event_GameStateChangedSchema>>[1]) =>
       dispatch(games.Actions.gameStateChanged({ gameId: 1, data: create(Event_GameStateChangedSchema, data) }));
     layoutHarness.startGame = () => changeState({ gameStarted: true, activePlayerId: 1, activePhase: 0 });
-    layoutHarness.resync = (densePanels) => {
+    layoutHarness.resync = (variant) => {
       const next = buildLayoutGame({ players, spectator });
-      if (densePanels) {
+      if (variant === 'largeHand') {
+        const cards = Array.from({ length: 25 }, (_, i) => makeCard({ id: 2000 + i, name: 'Forest' }));
+        const zones = next.players[1].zones;
+        zones[ZoneName.HAND] = makeZoneEntry({ name: ZoneName.HAND, type: 2, cards, cardCount: cards.length });
+        zones[ZoneName.GRAVE].cardCount = 10;
+      } else if (variant) {
         next.players[1].properties.userInfo!.name = 'Alexandria';
         next.players[2].properties.userInfo!.name = 'DragonKnight';
         const zones = next.players[2].zones;
@@ -254,7 +259,7 @@ function ServerEvents() {
         zones[ZoneName.EXILE].cardCount = 999;
         const library = zones[ZoneName.DECK];
         library.revealedCards = [makeCard({ id: 1, name: 'Previously seen' })];
-        if (densePanels === 'revealed') {
+        if (variant === 'revealed') {
           library.alwaysRevealTopCard = true;
           library.topRevealedCard = makeCard({ id: 0, name: 'Opt', providerId: 'abcd1111-aaaa-bbbb-cccc-111111111111' });
         }

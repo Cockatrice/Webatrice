@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openHarness, settle } from '../fixtures/harness';
+import { openHarness, settle, type LayoutWindow } from '../fixtures/harness';
 
 // Keep Chromium's non-overlay scrollbar so it takes space from the hand.
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
@@ -30,9 +30,67 @@ test('the narrow hand tray keeps menus, translated labels and shortcuts inside t
       const box = (await action.boundingBox())!;
       expect(label.left).toBeCloseTo(keys.left, 0);
       expect(label.right).toBeLessThanOrEqual(box.x + box.width);
+      expect(keys.right).toBeLessThanOrEqual(box.x + box.width);
       expect(keys.bottom).toBeLessThanOrEqual(box.y + box.height + 1);
     }
     const sideboard = tray.getByText('Sideboard', { exact: true });
     expect(await sideboard.evaluate((el) => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1)).toBe(true);
   }
+});
+
+test('the German hand count stays visible as it moves from the menu to the heading', { tag: '@smoke' }, async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('i18nextLng', 'de'));
+  await openHarness(page, { players: 2 });
+  await page.evaluate(() => (window as LayoutWindow).layoutHarness.resync('largeHand'));
+  const tray = page.getByTestId('board-tray');
+  await expect(tray.getByRole('option')).toHaveCount(25);
+  const count = tray.locator('header').getByText(/25$/).filter({ visible: true });
+  for (const width of [1006, 1007, 1020, 1021, 1022]) {
+    await page.setViewportSize({ width, height: 768 });
+    await settle(page);
+    await expect(count).toHaveCount(1);
+    // At a 336px hand the text can lose both digits to an ellipsis even when
+    // scrollWidth equals clientWidth. Compare the fractional range to its clip.
+    const fits = await count.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().right <= el.getBoundingClientRect().right;
+    });
+    expect(fits, 'hand count at viewport width ' + width).toBe(true);
+  }
+});
+
+test('short trays keep the full action text and binding inside their own spans', { tag: '@smoke' }, async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('i18nextLng', 'fr'));
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openHarness(page, { players: 2 });
+  const tray = page.getByTestId('board-tray');
+  await expect(tray.getByText('Créer un jeton', { exact: true })).toBeVisible();
+  const textSpans = tray.locator('[data-tray-action] span');
+  await expect(textSpans).toHaveCount(12);
+  for (const width of [1280, 1024]) {
+    await page.setViewportSize({ width, height: 720 });
+    await settle(page);
+    const clipped = await textSpans.evaluateAll((spans) => spans.filter((span) => {
+      const range = document.createRange();
+      range.selectNodeContents(span);
+      const text = range.getBoundingClientRect();
+      const clip = span.getBoundingClientRect();
+      const button = span.parentElement!.getBoundingClientRect();
+      return span.scrollHeight > span.clientHeight || text.top < clip.top || text.bottom > clip.bottom
+        || text.left < clip.left || text.right > clip.right || text.top < button.top || text.bottom > button.bottom;
+    }).map((span) => span.textContent));
+    expect(clipped, 'clipped text at viewport width ' + width).toEqual([]);
+  }
+});
+
+test('the Spanish graveyard label and a two-digit count share one line', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('i18nextLng', 'es'));
+  await page.setViewportSize({ width: 1024, height: 720 });
+  await openHarness(page, { players: 2 });
+  await page.evaluate(() => (window as LayoutWindow).layoutHarness.resync('largeHand'));
+  const grave = page.getByTestId('board-tray').locator('[data-pile-count="10"]');
+  await expect(grave.getByText('10', { exact: true })).toBeVisible();
+  const name = grave.getByText('Cementerio', { exact: true });
+  expect(await name.evaluate((el) => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1)).toBe(true);
 });
