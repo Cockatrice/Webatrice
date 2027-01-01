@@ -13,6 +13,8 @@ import './SeatCard.css';
 
 interface Props {
   name: string;
+  /** Keep floating previews clear of a containing control, such as the library count. */
+  previewAnchor?: typeof anchorOf;
   scryfallId?: string;
   /** Power/toughness pill rendered in the bottom-right — e.g. `"2/2"`
    *  for creatures/vehicles, or a modified value like `"3/4"` when
@@ -50,6 +52,7 @@ interface Props {
 
 function Card({
   name, scryfallId, pt, basePT, annotation, id, faceDown, tapped, attachmentEdge, counters, imageUri,
+  previewAnchor = anchorOf,
 }: Props) {
   // Cockatrice's rule (card_item.cpp): PT is orange when face-down or
   // when the current PT differs from the printed base; otherwise white.
@@ -111,7 +114,7 @@ function Card({
         if (faceDown) {
           return;
         }
-        setHoveredCard({ name, scryfallId, imageUri, pt, annotation }, anchorOf(e.currentTarget));
+        setHoveredCard({ name, scryfallId, imageUri, pt, annotation }, previewAnchor(e.currentTarget));
       }}
       onMouseLeave={endHover}
       // Press-and-hold middle mouse to zoom the card (image + full
@@ -128,7 +131,7 @@ function Card({
           return;
         }
         e.preventDefault();
-        openBigPreview({ name, scryfallId, imageUri }, anchorOf(e.currentTarget));
+        openBigPreview({ name, scryfallId, imageUri }, previewAnchor(e.currentTarget));
         const handleUp = (ev: MouseEvent) => {
           if (ev.button !== 1) {
             return;

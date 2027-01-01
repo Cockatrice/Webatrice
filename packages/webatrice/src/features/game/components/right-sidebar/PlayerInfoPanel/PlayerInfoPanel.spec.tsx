@@ -7,6 +7,7 @@ import { Event_SetCounterSchema } from '@cockatrice/sockatrice/generated';
 import { cardDataPreferencesStore } from '@app/hooks';
 import { getSettings, settingsStore } from '../../../../../hooks/useSettings';
 import { LIFE_COUNTER_ID, MANA_COUNTER_IDS, renderSeatCell, type SeatGameSpec } from '../../../__test-utils__/seatFixtures';
+import { createCardPreviewStore } from '../../ui/CardPreviewContext';
 
 vi.mock('../../../../../services/cards/catalog/lookup', async () =>
   (await import('../../../__test-utils__/unknownCardCatalog')).unknownCardCatalog());
@@ -32,6 +33,24 @@ describe('PlayerInfoPanel', () => {
     expect(['White', 'Blue', 'Black', 'Red', 'Green', 'Colorless', 'Other'].map((label) => screen.getByTitle(label).textContent))
       .toEqual(['0', '0', '0', '0', '0', '0', '0']);
     expect(lifePill('Alice')).toHaveAttribute('data-arrow-target-player-id', '1');
+  });
+
+  it('keeps the commander preview and life control available if the portrait fails', async () => {
+    const deckList = '<cockatrice_deck version="1"><deckname>Elves</deckname>'
+      + '<zone name="commander"><card number="1" name="Ezuri, Renegade Leader"/></zone>'
+      + '<zone name="main"><card number="99" name="Forest"/></zone></cockatrice_deck>';
+    const previewStore = createCardPreviewStore();
+    const { game } = renderSeatCell({ ...SPEC, seats: [{ ...SPEC.seats[0], deckList }, SPEC.seats[1]] }, 1, { previewStore });
+    const life = lifePill('Alice');
+    await within(life).findByText('Ezuri, Renegade Leader');
+    const portrait = life.querySelector('img')!;
+    fireEvent.error(portrait);
+    expect(portrait).not.toBeVisible();
+    expect(life).toHaveAttribute('aria-valuenow', '18');
+    fireEvent.mouseEnter(life);
+    expect(previewStore.getPreviewCard()?.name).toBe('Ezuri, Renegade Leader');
+    fireEvent.click(life);
+    expect(vi.mocked(game.incCounter).mock.calls[0][1]).toEqual({ counterId: LIFE_COUNTER_ID, delta: 1 });
   });
 
   it('lets the owner click the life total up and right-click it down', () => {

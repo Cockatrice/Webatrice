@@ -531,6 +531,31 @@ describe('PlayerBoard characterization — drag and drop destinations', () => {
 
   const lastMove = (game: Awaited<ReturnType<typeof renderSeats>>['game']) => vi.mocked(game.moveCard).mock.calls.at(-1)?.[1];
 
+  it('moves the top card between the paired seat piles only for the player who controls them', async () => {
+    // Multiple visible hands put the local piles in the seat instead of the tray.
+    const { game } = await renderSeats(twoSeatGame({ omniscient: true }));
+    const own = within(screen.getByRole('region', { name: 'P1\'s seat' }));
+    const grave = own.getByRole('button', { name: /Graveyard, 1 card, top: Duress/ });
+    const exile = own.getByRole('button', { name: 'Exile, 0 cards' });
+    const otherGrave = screen.getByRole('button', { name: /Graveyard, 1 card, top: Thoughtseize/ });
+    layoutBoxes([
+      [(el) => el === otherGrave, { left: 0, top: 0, width: 45, height: 60 }],
+      [(el) => el === grave, { left: 0, top: 200, width: 45, height: 60 }],
+      [(el) => el === exile, { left: 50, top: 200, width: 45, height: 60 }],
+    ]);
+    await pointerDrag(otherGrave, { x: 20, y: 50 }, { x: 70, y: 240 });
+    expect(game.moveCard).not.toHaveBeenCalled();
+    await pointerDrag(grave, { x: 20, y: 240 }, { x: 70, y: 240 });
+    expect(game.moveCard).toHaveBeenCalledTimes(1);
+    expect(lastMove(game)).toMatchObject({
+      startPlayerId: 1,
+      startZone: ZoneName.GRAVE,
+      cardsToMove: { card: [{ cardId: GRAVE_CARD.id }] },
+      targetPlayerId: 1,
+      targetZone: ZoneName.EXILE,
+    });
+  });
+
   it('battlefield → own graveyard sends one TABLE→GRAVE move for the dragged card', async () => {
     const { game } = await renderLaidOut();
 

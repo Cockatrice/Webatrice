@@ -31,7 +31,7 @@ const gap = (page: Page) => page.evaluate(() => {
 
 test('text sizes and their line heights follow the font scale @smoke', async ({ page }) => {
   await show(page, '<p class="text-sm">a</p><p class="text-[12px]">b</p><p class="text-sm leading-tight">c</p>'
-    + '<div style="font-size: 20px"><p class="text-[0.75em]">d</p></div>');
+    + '<div style="font-size: 20px"><p class="text-[0.7em]">d</p></div>');
   for (const scale of [SCALE, 2]) {
     await page.evaluate((value) => document.documentElement.style.setProperty('--fs-scale', String(value)), scale);
     const [size, lineHeight] = await pixels(page, 'p:nth-child(1)', ['font-size', 'line-height']);
@@ -40,8 +40,8 @@ test('text sizes and their line heights follow the font scale @smoke', async ({ 
     expect((await pixels(page, 'p:nth-child(2)', ['font-size']))[0]).toBeCloseTo(12 * scale, 1);
     const [tightSize, tightLine] = await pixels(page, 'p:nth-child(3)', ['font-size', 'line-height']);
     expect(tightLine / tightSize).toBeCloseTo(1.25, 1);
-    // An em size already follows its parent.
-    expect((await pixels(page, 'div > p', ['font-size']))[0]).toBeCloseTo(15, 1);
+    // Use the em utility from LanguageDropdown. It follows the parent without a second font scale.
+    expect((await pixels(page, 'div > p', ['font-size']))[0]).toBeCloseTo(20 * 0.7, 1);
   }
 });
 

@@ -1,9 +1,15 @@
 import { dexieService, lookupCard, lookupCards } from '@app/services';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { games } from '@cockatrice/datatrice';
 import { makeCard } from '@cockatrice/datatrice/testing';
-import { testI18n } from '../../../../../__test-utils__/renderWithProviders';
+import { ZoneName } from '@cockatrice/sockatrice';
+import { renderWithProviders, testI18n } from '../../../../../__test-utils__/renderWithProviders';
+import { createCardPreviewStore } from '../CardPreviewContext';
+import GameBoardCell from '../GameBoardCell/GameBoardCell';
+import { GameReadOnlyProvider } from '../GameReadOnlyContext';
 
 import {
+  buildSeatGameState,
   chooseMenuPath,
   cardEl,
   menuLabels,
@@ -26,6 +32,8 @@ const SPEC: SeatGameSpec = {
   ],
 };
 
+const opponent = { playerId: 2, isLocal: false, mirrored: true, canAct: false, showHand: false, row: 0, col: 0 };
+
 describe('ZoneStack', () => {
   it('updates the pile name and count when the UI language changes, and says the library name in full', async () => {
     renderSeatCell(SPEC);
@@ -41,6 +49,7 @@ describe('ZoneStack', () => {
         await testI18n.changeLanguage('fr');
       });
       const library = screen.getByRole('button', { name: 'Bibliothèque, 40 cartes' });
+      expect(library).toHaveTextContent('Biblio40');
       expect(library).toHaveAttribute('title', 'Bibliothèque, 40 cartes');
       expect(openContextMenu(library)).toHaveAccessibleName('Bibliothèque');
     } finally {
@@ -50,6 +59,75 @@ describe('ZoneStack', () => {
       testI18n.removeResourceBundle('fr', 'translation');
     }
     expect(screen.getByRole('button', { name: 'Library, 40 cards' })).toHaveAttribute('title', 'Library, 40 cards');
+  });
+
+  it('only previews and zooms the revealed library top, even when the viewer knows other cards', async () => {
+    const preloadedState = buildSeatGameState(SPEC);
+    const deck = preloadedState.games!.games![1]!.players![2]!.zones![ZoneName.DECK]!;
+    deck.alwaysRevealTopCard = true;
+    deck.revealedCards = [makeCard({ id: 1, name: 'Previously seen' })];
+    deck.topRevealedCard = makeCard({ id: 0, name: 'Lightning Bolt' });
+    const previewStore = createCardPreviewStore();
+    const { store } = renderWithProviders(<GameBoardCell cell={opponent} totalPlayers={2} />, { preloadedState, previewStore });
+    const library = screen.getByRole('img', { name: 'Library, 33 cards, top: Lightning Bolt' });
+    const card = library.querySelector('.seat-card')!;
+    fireEvent.mouseEnter(card);
+    expect(previewStore.getPreviewCard()?.name).toBe('Lightning Bolt');
+    expect(previewStore.getHoverZoom()?.card.name).toBe('Lightning Bolt');
+    fireEvent.mouseDown(card, { button: 1 });
+    expect(previewStore.getBigPreviewCard()?.name).toBe('Lightning Bolt');
+    fireEvent.mouseUp(window, { button: 1 });
+    expect(previewStore.getBigPreviewCard()).toBeNull();
+
+    await act(async () => {
+      store.dispatch(games.Actions.topRevealedCardCleared({ gameId: 1, playerId: 2, zoneName: ZoneName.DECK }));
+    });
+    const hidden = screen.getByRole('img', { name: 'Library, 33 cards' });
+    expect(previewStore.getHoverZoom()).toBeNull();
+    expect(hidden).toHaveTextContent(/^Library33$/);
+    expect(hidden.querySelector('img, .seat-card')).toBeNull();
+    // The preview pane retains the last card inspected. A hidden pile must not replace it.
+    previewStore.setHoveredCard({ name: 'Island' });
+    fireEvent.mouseEnter(hidden);
+    fireEvent.mouseDown(hidden, { button: 1 });
+    expect(previewStore.getPreviewCard()?.name).toBe('Island');
+    expect(previewStore.getBigPreviewCard()).toBeNull();
+  });
+
+  it('keeps the paired piles tied to their own zone, player and preview when art fails in a replay', async () => {
+    const preloadedState = buildSeatGameState({
+      ...SPEC,
+      seats: [SPEC.seats[0], {
+        playerId: 2,
+        grave: [makeCard({ id: 41, name: 'Opt', providerId: '0f1a2b3c-4d5e-4f60-8a7b-9c0d1e2f3a4b' })],
+        exile: [makeCard({ id: 42, name: 'Duress', providerId: 'abcd1111-aaaa-bbbb-cccc-111111111111' })],
+      }],
+    });
+    const previewStore = createCardPreviewStore();
+    const openZoneView = vi.fn();
+    await act(async () => {
+      renderWithProviders(
+        <GameReadOnlyProvider value><GameBoardCell cell={opponent} totalPlayers={2} /></GameReadOnlyProvider>,
+        { preloadedState, previewStore, gameDialogs: { openZoneView } },
+      );
+    });
+    for (const [label, zone, name] of [['Graveyard', ZoneName.GRAVE, 'Opt'], ['Exile', ZoneName.EXILE, 'Duress']] as const) {
+      const pile = pileEl(label);
+      expect(pile).toHaveAttribute('data-arrow-anchor-owner', '2');
+      expect(pile).toHaveAttribute('data-arrow-anchor-zone', zone);
+      expect(pile.querySelector('[title]')).toBeNull();
+      fireEvent.error(pile.querySelector('img')!);
+      expect(pile.querySelector('[title]')).toHaveAttribute('title', name);
+      expect(pile).toHaveTextContent('1');
+      fireEvent.mouseEnter(pile);
+      expect(previewStore.getPreviewCard()?.name).toBe(name);
+      fireEvent.contextMenu(pile);
+      expect(openMenus()).toEqual([]);
+      fireEvent.click(pile);
+      fireEvent.keyDown(pile, { key: 'Enter' });
+      expect(openZoneView.mock.calls).toEqual([[{ playerId: 2, zoneName: zone }], [{ playerId: 2, zoneName: zone }]]);
+      openZoneView.mockClear();
+    }
   });
 
   it('draws the library, graveyard and exile piles with their counts and top card', async () => {
