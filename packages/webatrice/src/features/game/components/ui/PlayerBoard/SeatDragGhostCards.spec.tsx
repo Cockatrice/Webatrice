@@ -15,9 +15,11 @@ vi.mock('../SeatCard/SeatCard', () => ({
 
 const near = { id: '2', name: 'Rancor', scryfallId: '', tapped: false, attachTargetCardId: 0, attachTargetPlayerId: 1 };
 const far = { ...near, id: '3', name: 'Pacifism' };
+const greaves = { ...near, id: '4', name: 'Lightning Greaves', tapped: true };
+const last = { ...near, id: '5', name: 'Curiosity' };
 const seat = {
   playerId: 1,
-  battlefieldDisplayList: [{ id: '0', tapped: true }, near, far],
+  battlefieldDisplayList: [{ id: '0', tapped: true }, near, far, greaves, last],
   cardMetaByName: new Map([['Bear', { typeLine: 'Creature', pt: '2/2' }]]),
   resolveFaceImageUri: () => undefined,
 } as unknown as PlayerSeat;
@@ -71,5 +73,15 @@ describe('SeatDragGhostCards', () => {
     const [outer, inner] = getAllByTestId('face');
     expect(outer).toHaveAttribute('data-edge', 'left');
     expect(inner).toHaveAttribute('data-edge', 'top');
+  });
+
+  it('accounts for an unselected sibling covering part of the strip above a tapped card', () => {
+    const { getAllByTestId } = renderGhost({ zone: 'battlefield', cards: [{ ...last }, { ...greaves }] });
+    const [outer, inner] = getAllByTestId('face');
+    expect(outer).toHaveTextContent('Curiosity');
+    expect(outer).toHaveAttribute('data-edge', 'corner');
+    expect(inner).toHaveTextContent('Lightning Greaves');
+    expect(inner).toHaveAttribute('data-tapped', 'true');
+    expect(inner).toHaveAttribute('data-edge', 'left');
   });
 });

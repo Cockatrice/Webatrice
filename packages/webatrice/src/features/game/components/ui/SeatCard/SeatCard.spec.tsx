@@ -60,6 +60,39 @@ describe('SeatCard', () => {
     }
   });
 
+  it('puts a tapped attachment name on its exposed spine and keeps the tap arrow', async () => {
+    const { container } = await act(async () => render(<Card name="Rancor" attachmentEdge="left" tapped />));
+    const spine = container.querySelector('.seat-card-spine');
+    expect(spine).toHaveTextContent('Rancor');
+    expect(spine).toHaveAttribute('data-attachment-edge', 'left');
+    expect(container.querySelector('.seat-card-stats svg')).toBeInTheDocument();
+  });
+
+  it.each(['top', 'above-sibling', 'corner'] as const)('marks the horizontal name for the %s edge', async (edge) => {
+    const { container } = await act(async () => render(
+      <Card name="Pacifism" attachmentEdge={edge} tapped={false} />,
+    ));
+    const title = container.querySelector('.seat-card-name');
+    expect(title).toHaveTextContent('Pacifism');
+    expect(title).toHaveAttribute('data-attachment-edge', edge);
+  });
+
+  it('keeps names horizontal for a counter, a note or a face-down id on the left edge', async () => {
+    const { container } = await act(async () => render(
+      <>
+        <Card name="Rancor" tapped attachmentEdge="left" counters={[{ id: 0, value: 3 }]} />
+        <Card name="Pacifism" tapped attachmentEdge="left" annotation="token" />
+        <Card name="Secret" tapped attachmentEdge="left" faceDown id="12" />
+      </>,
+    ));
+    for (const name of ['Rancor', 'Pacifism', '# 12']) {
+      expect(screen.getByText(name).parentElement).toHaveClass('seat-card-name');
+    }
+    expect(container.querySelector('.seat-card-counters')).toHaveTextContent('3');
+    expect(container.querySelector('.seat-card-note')).toHaveTextContent('token');
+    expect(container.outerHTML).not.toMatch(/secret/i);
+  });
+
   it('keeps a tapped, face-down attachment private even without an id', () => {
     const preview = createCardPreviewStore();
     const { container } = render(

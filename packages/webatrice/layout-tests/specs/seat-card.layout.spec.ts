@@ -128,6 +128,11 @@ test('each attachment name stays on its own exposed edge as siblings tap', async
     await expect(info).toHaveAttribute('data-tapped', String(tapped !== 'true'));
     for (const card of [near, far]) {
       const label = card.locator('.seat-card-name, .seat-card-spine');
+      if (await card.locator('.seat-card-info').getAttribute('data-tapped') === 'true') {
+        const spine = (await label.boundingBox())!;
+        const arrow = (await card.locator('.seat-card-stats svg').boundingBox())!;
+        expect(spine.y + spine.height).toBeLessThanOrEqual(arrow.y);
+      }
       const exposed = await label.evaluate((el) => {
         const { left, right, top, bottom } = el.getBoundingClientRect();
         const owner = el.closest('[data-testid]');
