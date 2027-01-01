@@ -201,6 +201,7 @@ export default function PlayerInfoPanel() {
     counterCommands,
     deck,
     isSelf,
+    isActive,
     life,
     lifeControl,
     manaCounters,
@@ -347,7 +348,17 @@ export default function PlayerInfoPanel() {
           halo + tight outline) give the name a dark drop shadow
           that stays readable against any avatar color without
           needing a wash over the image. */}
-          <div className="relative z-10 px-[0.5em] pt-[0.35em] pointer-events-none">
+          <div className={cx(
+            'relative z-10 flex items-center gap-[0.35em] pl-[0.5em] pr-[1.6em] pt-[0.35em] pointer-events-none',
+            isActive && 'bg-over-art-backdrop/70',
+          )}>
+            {isActive && (
+              <span
+                aria-hidden
+                className="shrink-0 border-y-[0.5em] border-y-transparent border-l-[0.75em] border-l-over-art-text"
+                style={{ filter: OVER_ART_ICON_SHADOW }}
+              />
+            )}
             <span
               className="block text-[0.875em] font-semibold text-over-art-text truncate"
               style={{ textShadow: OVER_ART_SHADOW_NAME }}

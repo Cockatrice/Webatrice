@@ -13,26 +13,74 @@
   position: relative;
   grid-column: 1;
   grid-row: 1;
+  container: turn / inline-size;
 }
 
-.game__turnbar [data-compact] {
-  gap: 0;
+@container turn (width >= 600px) {
+  .turn-info,
+  .turn-stack,
+  .turn-pass {
+    margin-inline: 4px;
+  }
 }
 
-.game__turnbar [data-compact] [data-phase] {
-  width: 29px;
-  min-width: 22px;
+.turn-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: center;
+  flex: 0 0 clamp(230px, 28cqi, 310px);
+  font-size: calc(15px * var(--fs-scale, 1));
+}
+
+.turn-phase {
+  border-inline-start: 1px solid rgb(var(--border-strong));
+  padding-inline-start: 10px;
+  font-size: calc(17px * var(--fs-scale, 1));
+  line-height: 1.1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.turn-phase-short {
+  display: none;
+}
+
+.phase-track {
+  height: 100%;
+  padding-inline: 3px;
+}
+
+.phase-group-start {
+  margin-inline-start: clamp(4px, 1cqi, 12px);
+}
+
+.phase-lock {
+  margin-inline-start: 10px;
+}
+
+.phase-pointer {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: rgb(var(--text-primary));
+}
+
+.phase-track[data-compact] [data-phase] {
+  width: 36px;
+  min-width: 24px;
   flex-shrink: 1;
-  justify-content: center;
   padding-inline: 0;
 }
 
-.game__turnbar [data-compact] .phase-label {
+.phase-track[data-compact] .phase-label {
   display: none;
 }
 
 /* Keep the icons still when tabbing through the compact row. */
-.game__turnbar [data-compact] :focus-visible .phase-label {
+.phase-track[data-compact] :focus-visible .phase-label {
   display: block;
   position: absolute;
   top: 100%;
@@ -42,6 +90,103 @@
   color: rgb(var(--text-primary));
   padding: 2px 6px;
   border-radius: var(--radius-sm);
+}
+
+.turn-stack {
+  min-width: min-content;
+  padding: 3px;
+}
+
+.turn-stack:has(button) {
+  min-width: min(16cqi, 164px);
+  max-width: 25cqi;
+}
+
+.game__turnbar .turn-pass {
+  --pass-color: color-mix(in srgb, rgb(var(--status-warning)) 55%, rgb(var(--status-danger)));
+  height: 34px;
+  font-size: calc(14px * var(--fs-scale, 1));
+  font-weight: 700;
+}
+
+.turn-pass-keys {
+  max-width: 12ch;
+  font-weight: 500;
+}
+
+.game__turnbar .turn-pass:enabled {
+  border-color: var(--pass-color);
+  color: var(--pass-color);
+}
+
+.game__turnbar .turn-pass--local:enabled,
+.game__turnbar .turn-pass:enabled:hover {
+  background: var(--pass-color);
+  color: rgb(var(--text-on-accent));
+}
+
+.game__turnbar .turn-pass--local:enabled:hover {
+  background: color-mix(in srgb, var(--pass-color) 80%, rgb(var(--text-primary)));
+}
+
+@container turn (width < 840px) {
+  .turn-pass-keys,
+  .turn-phase .turn-phase-full {
+    display: none;
+  }
+
+  .turn-phase-short {
+    display: block;
+  }
+
+  .turn-phase {
+    font-size: calc(15px * var(--fs-scale, 1));
+  }
+}
+
+@container turn (width < 710px) {
+  .turn-info {
+    grid-template-columns: minmax(0, 1fr);
+    flex-basis: clamp(96px, 18cqi, 126px);
+    font-size: calc(12px * var(--fs-scale, 1));
+  }
+
+  .turn-phase {
+    border: none;
+    padding: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .turn-phase-short {
+    display: inline;
+  }
+
+  .turn-clock,
+  .phase-lock {
+    display: none;
+  }
+
+  .turn-stack:not(:has(button)) {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .game__turnbar .turn-pass {
+    font-size: calc(12px * var(--fs-scale, 1));
+    padding-inline: 6px;
+  }
+}
+
+@container turn (width < 600px) {
+  .turn-phase {
+    font-size: calc(12px * var(--fs-scale, 1));
+  }
+
+  .phase-group-start {
+    margin-inline-start: 4px;
+  }
 }
 
 .game__board {
@@ -54,6 +199,14 @@
   min-width: 0;
   overflow: auto;
   background: rgb(var(--bg-base) / 0.3);
+}
+
+.game__active-mat {
+  --scales: radial-gradient(ellipse 22px 26px at 50% 0%, transparent 94%, rgb(var(--accent-primary) / 0.12) 96%, transparent 100%);
+  background-color: rgb(var(--accent-primary) / 0.09);
+  background-image: var(--scales), var(--scales);
+  background-position: 0 0, 22px 13px;
+  background-size: 44px 26px;
 }
 
 .game__tray {

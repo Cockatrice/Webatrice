@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { games } from '@cockatrice/datatrice';
+import { games, type Phase } from '@cockatrice/datatrice';
 import { useAppSelector } from '@app/store';
 
 import { useGameClock } from '../ChatLog/useGameClock';
@@ -10,6 +10,8 @@ import { summarizeStack, type StackSummaryItem } from './stackSummary';
 
 export interface TurnBarModel {
   activePlayerName: string | undefined;
+  isLocalTurn: boolean;
+  activePhase: Phase | undefined;
   elapsedSeconds: number;
   stack: StackSummaryItem[];
   canPassTurn: boolean;
@@ -24,8 +26,11 @@ export function useTurnBar(gameId: number | undefined): TurnBarModel {
   const activePlayerId = useAppSelector((state) =>
     gameId != null ? games.Selectors.getActivePlayerId(state, gameId) : undefined,
   );
+  const localPlayerId = useAppSelector((state) =>
+    gameId != null ? games.Selectors.getLocalPlayerId(state, gameId) : undefined,
+  );
   const elapsedSeconds = useGameClock(gameId);
-  const { canPassTurn, handlePass } = usePhaseBar(gameId);
+  const { activePhase, canPassTurn, handlePass } = usePhaseBar(gameId);
 
   const active = seated?.find((p) => p.properties.playerId === activePlayerId);
   const activePlayerName = active
@@ -33,5 +38,6 @@ export function useTurnBar(gameId: number | undefined): TurnBarModel {
     : undefined;
   const stack = useMemo(() => summarizeStack(seated ?? []), [seated]);
 
-  return { activePlayerName, elapsedSeconds, stack, canPassTurn, handlePass };
+  const isLocalTurn = active != null && activePlayerId === localPlayerId;
+  return { activePlayerName, isLocalTurn, activePhase, elapsedSeconds, stack, canPassTurn, handlePass };
 }

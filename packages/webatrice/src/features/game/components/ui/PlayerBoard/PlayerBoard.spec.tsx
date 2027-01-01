@@ -72,17 +72,19 @@ describe('PlayerBoard', () => {
     expect(screen.getByRole('img', { name: 'Hand, 2 cards' })).toBeInTheDocument();
   });
 
-  it('puts the hand row below the play area on the local seat, and glows on its turn', async () => {
+  it('puts the hand row below the play area on the local seat, and marks its turn', async () => {
     await renderReadySeatCell(SPEC);
     expect(seatRoot().style.gridTemplateRows).toMatch(/^1fr /);
-    expect(seatRoot()).toHaveClass('border-accent');
+    expect(seatRoot()).toHaveAttribute('aria-current', 'true');
+    expect(seatRoot().querySelector('.game__active-mat')).toBeInTheDocument();
   });
 
   it('gives a mirrored opponent seat a single row with no hand strip', async () => {
     await renderReadySeatCell(SPEC, 2);
     const root = battlefieldEl(2).closest<HTMLElement>('.rounded-lg')!;
     expect(root.style.gridTemplateRows).toBe('1fr');
-    expect(root).toHaveClass('border-border-subtle');
+    expect(root).not.toHaveAttribute('aria-current');
+    expect(root.querySelector('.game__active-mat')).toBeNull();
   });
 
   it('draws each zone\'s background in its own region, under its content', async () => {

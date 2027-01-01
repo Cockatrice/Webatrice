@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { boardReport, dockReport, dockViolations, previewReport, previewViolations } from '../fixtures/geometry';
-import { closeChats, openChats, openHarness, settle, showCardInPreview } from '../fixtures/harness';
+import { closeChats, openChats, openHarness, settle, showCardInPreview, type LayoutWindow } from '../fixtures/harness';
 
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -95,13 +95,31 @@ for (const as of SEATS) {
 test('the phase row fits, keeps keyboard labels and expands again without losing focus', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openHarness(page);
-  const phases = page.getByRole('navigation', { name: 'Turn phases' });
+  const bar = page.getByTestId('turn-bar');
+  const phases = bar.getByRole('navigation', { name: 'Turn phases' });
+  await expect(bar.getByText('First main phase', { exact: true })).toBeVisible();
+  const currentSeat = page.locator('[role="region"][aria-current="true"]');
+  await expect(currentSeat).toHaveAccessibleName('Alex\'s seat');
+  const board = page.locator('[data-game-board]');
+  const bounds = await board.boundingBox();
+  await page.evaluate(() => (window as LayoutWindow).layoutHarness.setTurn(3, 5));
+  await expect(currentSeat).toHaveAccessibleName('Tomo\'s seat');
+  await expect(bar.getByText('Declare attackers', { exact: true })).toBeVisible();
+  await expect(phases.getByRole('button', { name: 'Attack' })).toHaveAttribute('aria-current', 'step');
+  await expect(bar.getByRole('button', { name: /^Pass turn/ })).toBeEnabled();
+  expect(await board.boundingBox()).toEqual(bounds);
   const end = phases.getByRole('button', { name: 'End', exact: true });
   await expect(end).toBeInViewport({ ratio: 1 });
   await phases.getByRole('button', { name: 'Main 2' }).focus();
   await page.keyboard.press('Tab');
   await expect(end).toBeFocused();
   await expect(end.getByText('End')).toBeInViewport();
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await settle(page);
+  await expect(end).toBeInViewport({ ratio: 1 });
+  await expect(phases.getByRole('button', { name: 'Untap' })).toBeInViewport({ ratio: 1 });
+  await expect(bar.getByRole('button', { name: /^Pass turn/ })).toBeInViewport({ ratio: 1 });
 
   await page.setViewportSize({ width: 1280, height: 720 });
   await settle(page);

@@ -151,12 +151,14 @@ describe('Battlefield', () => {
       await renderReadySeatCell({ ...SPEC, server31: true });
       expect(screen.getByTestId('zone-background-table')).toBeInTheDocument();
       expect(screen.queryByTestId('player-playmat')).not.toBeInTheDocument();
+      expect(document.querySelector('.game__active-mat')).toBeNull();
     });
 
     it('draws only the playmat where there is one, as desktop does', async () => {
       await renderReadySeatCell({ ...SPEC, server31: true, seats: [{ ...SPEC.seats[0], playmat }, SPEC.seats[1]] });
       expect(screen.getByTestId('player-playmat')).toBeInTheDocument();
       expect(screen.queryByTestId('zone-background-table')).not.toBeInTheDocument();
+      expect(document.querySelector('.game__active-mat')).toBeNull();
     });
   });
 });

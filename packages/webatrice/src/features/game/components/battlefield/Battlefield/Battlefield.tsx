@@ -137,6 +137,7 @@ export default function Battlefield() {
     cardMetaByName,
     handOnTop,
     isDragging,
+    isActive,
     isSelf,
     lifeControl,
     menuOwnerId,
@@ -247,7 +248,11 @@ export default function Battlefield() {
       wrapperClassName="min-h-0 relative isolate"
       wrapperStyle={seatGrid.battlefield}
     >
-      {playmat ? <PlaymatArt art={playmat} testId="player-playmat" /> : <ZoneBackground zone="table" />}
+      {playmat ? <PlaymatArt art={playmat} testId="player-playmat" /> : (
+        <ZoneBackground zone="table">
+          {isActive && <div aria-hidden className="game__active-mat absolute inset-0 pointer-events-none" />}
+        </ZoneBackground>
+      )}
       <ValueFlashOverlay flash={damageFlash} kind="damage" />
       {/* Lands divider — spans the full width of the play area,
         ignoring the padding around the scrollable battlefield content
