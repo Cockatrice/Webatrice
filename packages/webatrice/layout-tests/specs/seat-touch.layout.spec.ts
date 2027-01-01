@@ -258,3 +258,63 @@ test('a touch during a mouse drag of several cards leaves them all in hand', asy
   await settle(page);
   expect((await moves(page)).flatMap(([, , ...sent]) => sent).sort()).toEqual([...ids].sort());
 });
+
+test('the right button during a left-button drag leaves the card in hand', async ({ page }) => {
+  const card = handCard(page, 0);
+  const id = await idOf(card);
+  const from = await grip(card);
+  const to = await middleOfBoard(page);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await settle(page);
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(to.x + 20, to.y, { steps: 3 });
+  await page.mouse.up({ button: 'right' });
+  await settle(page);
+  await expect(ghosts(page)).toHaveCount(1);
+  expect(await moves(page)).toEqual([]);
+
+  await page.mouse.move(to.x, to.y, { steps: 3 });
+  await page.mouse.up();
+  await settle(page);
+  await expect(ghosts(page)).toHaveCount(0);
+  expect(await moves(page)).toEqual([['hand', 'table', id]]);
+});
+
+/** Keeps the next release from the app, as if the browser never sent it. */
+const loseNextRelease = (page: Page) => page.evaluate(() => {
+  document.documentElement.addEventListener('pointerup', (e) => e.stopPropagation(), { capture: true, once: true });
+});
+
+for (const [stage, distance] of [['press', 2], ['drag', 60]] as const) {
+  for (const pointer of ['mouse', 'touch'] as const) {
+    test(`after a ${stage} loses its release, the next ${pointer} drag takes its own card`, async ({ page }) => {
+      const hand = pointer === 'touch' ? fingers : {
+        down: async (_id: number, at: Point) => {
+          await page.mouse.move(at.x, at.y);
+          await page.mouse.down();
+        },
+        move: (_id: number, to: Point) => page.mouse.move(to.x, to.y, { steps: 4 }),
+        up: () => page.mouse.up(),
+      };
+      const from = await grip(handCard(page, 0));
+      await hand.down(1, from);
+      await hand.move(1, away(from, distance));
+      await loseNextRelease(page);
+      await hand.up(1);
+      await settle(page);
+      await expect(ghosts(page)).toHaveCount(stage === 'drag' ? 1 : 0);
+
+      const next = handCard(page, 1);
+      const id = await idOf(next);
+      await hand.down(2, await grip(next));
+      await hand.move(2, await middleOfBoard(page));
+      await settle(page);
+      await hand.up(2);
+      await settle(page);
+      await expect(ghosts(page)).toHaveCount(0);
+      expect(await moves(page)).toEqual([['hand', 'table', id]]);
+    });
+  }
+}
