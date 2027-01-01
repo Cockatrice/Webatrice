@@ -112,6 +112,18 @@ async function dragThrough(
   });
 }
 
+const finger = (
+  type: 'pointerDown' | 'pointerMove' | 'pointerUp',
+  pointerId: number,
+  { x, y }: { x: number; y: number },
+  on: Element | Window = window,
+  isPrimary = false,
+) => act(async () => {
+  fireEvent[type](on, {
+    button: type === 'pointerMove' ? -1 : 0, pointerId, pointerType: 'touch', isPrimary, clientX: x, clientY: y,
+  });
+});
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -227,6 +239,51 @@ describe('seat drags on the game DnD coordinator', () => {
       [ZoneName.TABLE, ZoneName.TABLE, [BOLT.id]],
       [ZoneName.TABLE, ZoneName.TABLE, [OGRE.id]],
     ]);
+  });
+
+  it.each([
+    ['press', { x: 11, y: 511 }],
+    ['drag', { x: 300, y: 300 }],
+  ])('a second finger on another card during a %s changes nothing, and the next drag is its own', async (_stage, held) => {
+    const game = await renderLaidOut();
+    const sent = () => vi.mocked(game.moveCard).mock.calls.map(([, move]) =>
+      [move.startZone, move.targetZone, move.cardsToMove?.card?.map((c) => c.cardId)]);
+
+    await finger('pointerDown', 1, { x: 10, y: 510 }, cardEl(SHOCK.id, 'hand'));
+    await finger('pointerMove', 1, held);
+    await finger('pointerDown', 2, { x: 50, y: 50 }, cardEl(BOLT.id, 'battlefield'));
+    await finger('pointerMove', 2, { x: 1000, y: 250 });
+    await finger('pointerUp', 2, { x: 1000, y: 250 });
+    expect(sent()).toEqual([]);
+
+    await finger('pointerMove', 1, { x: 1150, y: 390 });
+    await finger('pointerUp', 1, { x: 1150, y: 390 });
+    expect(sent()).toEqual([[ZoneName.HAND, ZoneName.STACK, [SHOCK.id]]]);
+
+    await finger('pointerDown', 3, { x: 50, y: 50 }, cardEl(BOLT.id, 'battlefield'));
+    await finger('pointerMove', 3, { x: 1000, y: 250 });
+    await finger('pointerUp', 3, { x: 1000, y: 250 });
+    expect(sent().slice(1)).toEqual([[ZoneName.TABLE, ZoneName.GRAVE, [BOLT.id]]]);
+  });
+
+  it.each([
+    ['press', { x: 11, y: 511 }],
+    ['drag', { x: 1150, y: 390 }],
+  ])('a %s whose release was lost is dropped for the next touch, which drags its own card', async (_stage, held) => {
+    const game = await renderLaidOut();
+    await finger('pointerDown', 1, { x: 10, y: 510 }, cardEl(SHOCK.id, 'hand'), true);
+    await finger('pointerMove', 1, held, window, true);
+
+    await finger('pointerDown', 2, { x: 50, y: 50 }, cardEl(BOLT.id, 'battlefield'), true);
+    expect(ghosts()).toHaveLength(0);
+    await finger('pointerMove', 2, { x: 1000, y: 250 }, window, true);
+    expect(ghosts()).toHaveLength(1);
+    await finger('pointerUp', 2, { x: 1000, y: 250 }, window, true);
+
+    expect(game.moveCard).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(game.moveCard).mock.calls[0][1]).toMatchObject({
+      startZone: ZoneName.TABLE, targetZone: ZoneName.GRAVE, cardsToMove: { card: [{ cardId: BOLT.id }] },
+    });
   });
 
   it('previews the landing slot on the board under the drag, and clears it on drop', async () => {

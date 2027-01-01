@@ -10,10 +10,11 @@ function start(
   data: PointerGestureData | undefined,
   at = { x: 100, y: 100 },
   instances?: Set<GamePointerSensor>,
+  init?: PointerEventInit,
 ) {
   const target = document.createElement('div');
   document.body.appendChild(target);
-  const event = pointer('pointerdown', at.x, at.y);
+  const event = pointer('pointerdown', at.x, at.y, init);
   Object.defineProperty(event, 'target', { value: target });
   const props = {
     active: 'card',
@@ -92,6 +93,41 @@ describe('GamePointerSensor', () => {
     expect(props.onMove).not.toHaveBeenCalled();
     expect(props.onCancel).toHaveBeenCalledTimes(1);
     expect(onRelease).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['press', 101, 'onRelease'],
+    ['drag', 150, 'onEnd'],
+  ] as const)('follows only the pointer that pressed during a %s', (_stage, x, settled) => {
+    const onRelease = vi.fn();
+    const data: PointerGestureData = { activationDistance: 4, onRelease };
+    const { props } = start(data);
+    window.dispatchEvent(pointer('pointermove', x, 100));
+    const moves = props.onMove.mock.calls.length;
+
+    for (const type of ['pointermove', 'pointerup', 'pointercancel']) {
+      window.dispatchEvent(pointer(type, 300, 300, { pointerId: 7 }));
+    }
+    expect(props.onMove).toHaveBeenCalledTimes(moves);
+    expect(props.onEnd).not.toHaveBeenCalled();
+    expect(props.onCancel).not.toHaveBeenCalled();
+    expect(onRelease).not.toHaveBeenCalled();
+    expect(data.pointer).not.toEqual({ x: 300, y: 300 });
+
+    window.dispatchEvent(pointer('pointerup', x, 100));
+    expect(props.onEnd).toHaveBeenCalledTimes(1);
+    expect({ onRelease, onEnd: props.onEnd }[settled]).toHaveBeenCalledTimes(1);
+    expect(onRelease).toHaveBeenCalledTimes(settled === 'onRelease' ? 1 : 0);
+  });
+
+  it('gives up a touch whose release was lost when a first finger comes down again', () => {
+    const { props } = start({ activationDistance: 4 }, undefined, undefined, { pointerId: 2, pointerType: 'touch' });
+    window.dispatchEvent(pointer('pointerdown', 0, 0, { pointerId: 3, pointerType: 'touch', isPrimary: false }));
+    window.dispatchEvent(pointer('pointerdown', 0, 0, { pointerId: 1, pointerType: 'mouse', isPrimary: true }));
+    expect(props.onCancel).not.toHaveBeenCalled();
+
+    window.dispatchEvent(pointer('pointerdown', 0, 0, { pointerId: 4, pointerType: 'touch', isPrimary: true }));
+    expect(props.onCancel).toHaveBeenCalledTimes(1);
   });
 
   it('starts a structured drag on any motion', () => {
