@@ -11,6 +11,8 @@
 
 .game__turnbar {
   position: relative;
+  /* Compact keyboard labels extend over the first row of seats. */
+  z-index: 1;
   grid-column: 1;
   grid-row: 1;
   container: turn / inline-size;
@@ -38,7 +40,7 @@
 .turn-phase {
   border-inline-start: 1px solid rgb(var(--border-strong));
   padding-inline-start: 10px;
-  font-size: calc(17px * var(--fs-scale, 1));
+  font-size: min(19px, 17px * var(--fs-scale, 1));
   line-height: 1.1;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -53,6 +55,18 @@
   padding-inline: 3px;
 }
 
+/* The local layers cover the edge cues at either end of the scroll range. */
+.phase-track,
+.turn-stack {
+  --cover: linear-gradient(rgb(var(--bg-surface)) 0 0);
+  --cue: rgb(var(--accent-primary) / 0.65);
+  background:
+    var(--cover) left bottom / 20px 3px local no-repeat,
+    var(--cover) right bottom / 20px 3px local no-repeat,
+    linear-gradient(to right, var(--cue), transparent) left bottom / 20px 3px scroll no-repeat,
+    linear-gradient(to left, var(--cue), transparent) right bottom / 20px 3px scroll no-repeat;
+}
+
 .phase-group-start {
   margin-inline-start: clamp(4px, 1cqi, 12px);
 }
@@ -61,14 +75,24 @@
   margin-inline-start: 10px;
 }
 
+/* Only the compact label needs to escape the button and its scroller. */
+.phase-track:not([data-compact]) [data-phase],
+.phase-track[data-compact] .phase-icon {
+  position: relative;
+}
+
 .phase-pointer {
   position: absolute;
-  top: calc(100% + 7px);
+  top: calc(100% - 1px);
   left: 50%;
   transform: translateX(-50%);
   border: 6px solid transparent;
   border-bottom: 0;
   border-top-color: rgb(var(--text-primary));
+}
+
+.phase-track[data-compact] .phase-pointer {
+  top: calc(100% + 7px);
 }
 
 .phase-track[data-compact] [data-phase] {
@@ -135,8 +159,7 @@
   color: var(--pass-color);
 }
 
-.game__turnbar .turn-pass--local:enabled,
-.game__turnbar .turn-pass:enabled:hover {
+.game__turnbar .turn-pass--local:enabled {
   background: var(--pass-color);
   color: rgb(var(--text-on-accent));
 }
@@ -151,12 +174,28 @@
     display: none;
   }
 
-  .turn-phase-short {
-    display: block;
+  .turn-phase {
+    font-size: calc(15px * var(--fs-scale, 1));
+  }
+}
+
+/* Some short names differ only in the last word. Leave room for it
+   on a second line while the clock still sits beside the phase. */
+@container turn (710px <= width < 840px) {
+  .turn-info {
+    flex-basis: 254px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
 
   .turn-phase {
-    font-size: calc(15px * var(--fs-scale, 1));
+    font-size: min(17px, 15px * var(--fs-scale, 1));
+  }
+
+  .turn-phase-short {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
 }
 
@@ -215,6 +254,32 @@
   min-width: 0;
   overflow: auto;
   background: rgb(var(--bg-base) / 0.3);
+}
+
+/* Paint over the opaque seat contents without resizing any drop targets.
+   The inner keyline separates the accent from similarly coloured art. */
+.game__seat[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  border: 2px solid rgb(var(--accent-primary));
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(var(--bg-surface));
+}
+
+/* Keep keyboard focus on the visible battlefield when its cards scroll.
+   Dashes distinguish focus from the solid turn border even in monochrome. */
+.game__battlefield:has(> [data-battlefield-owner]:focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  z-index: 1;
+  pointer-events: none;
+  border: 4px solid rgb(var(--bg-surface));
+  outline: 2px dashed rgb(var(--text-primary));
+  outline-offset: -3px;
 }
 
 .game__active-mat {

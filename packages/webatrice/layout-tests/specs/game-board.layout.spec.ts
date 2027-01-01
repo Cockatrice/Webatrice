@@ -102,18 +102,42 @@ test('the phase row fits, keeps keyboard labels and expands again without losing
   await expect(currentSeat).toHaveAccessibleName('Alex\'s seat');
   const board = page.locator('[data-game-board]');
   const bounds = await board.boundingBox();
+  const pass = bar.getByRole('button', { name: /^Pass turn/ });
+  await pass.hover();
+  await settle(page);
+  const colors = () => pass.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { background: style.backgroundColor, text: style.color, border: style.borderTopColor };
+  });
+  const local = await colors();
   await page.evaluate(() => (window as LayoutWindow).layoutHarness.setTurn(3, 5));
   await expect(currentSeat).toHaveAccessibleName('Tomo\'s seat');
   await expect(bar.getByText('Declare attackers', { exact: true })).toBeVisible();
   await expect(phases.getByRole('button', { name: 'Attack' })).toHaveAttribute('aria-current', 'step');
-  await expect(bar.getByRole('button', { name: /^Pass turn/ })).toBeEnabled();
+  await expect(pass).toBeEnabled();
+  await settle(page);
+  expect(await pass.evaluate((el) => el.matches(':hover'))).toBe(true);
+  const opponent = await colors();
+  expect(opponent.text).toEqual(opponent.border);
+  expect(opponent.background).not.toEqual(opponent.border);
+  expect(opponent.text).not.toEqual(local.text);
   expect(await board.boundingBox()).toEqual(bounds);
   const end = phases.getByRole('button', { name: 'End', exact: true });
   await expect(end).toBeInViewport({ ratio: 1 });
   await phases.getByRole('button', { name: 'Main 2' }).focus();
   await page.keyboard.press('Tab');
   await expect(end).toBeFocused();
-  await expect(end.getByText('End')).toBeInViewport();
+  const label = end.getByText('End');
+  await expect(label).toBeInViewport();
+  // Enable hit testing just for the probe. A label behind the board is
+  // still in the viewport and passes Playwright's visibility checks.
+  expect(await label.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    el.style.pointerEvents = 'auto';
+    const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    el.style.removeProperty('pointer-events');
+    return top === el;
+  })).toBe(true);
 
   await page.setViewportSize({ width: 1024, height: 768 });
   await settle(page);
@@ -133,4 +157,53 @@ test('the phase row fits, keeps keyboard labels and expands again without losing
   await expect(phases.getByText('Start Combat')).toBeVisible();
   await expect(end).toBeFocused();
   await expect(end).toBeInViewport({ ratio: 1 });
+  const current = phases.locator('[aria-current="step"]');
+  const distance = await current.evaluate((el) => {
+    const center = (rect: DOMRect) => rect.x + rect.width / 2;
+    return center(el.getBoundingClientRect()) - center(el.querySelector('.phase-pointer')!.getBoundingClientRect());
+  });
+  expect(Math.abs(distance)).toBeLessThan(1);
+});
+
+test('the end of a long phase name fits inside the turn bar at larger text sizes', async ({ page }) => {
+  await page.setViewportSize({ width: 1152, height: 768 });
+  await page.addInitScript(() => localStorage.setItem('i18nextLng', 'ru'));
+  await openHarness(page);
+  const bar = page.getByTestId('turn-bar');
+  for (const scale of ['1.0715', '1.3']) {
+    await page.evaluate((value) => document.documentElement.style.setProperty('--fs-scale', value), scale);
+    for (const [phase, word] of [[5, 'атакующих'], [6, 'блокирующих']] as const) {
+      await page.evaluate((step) => (window as LayoutWindow).layoutHarness.setTurn(1, step), phase);
+      const label = bar.locator('.turn-phase-short');
+      await expect(label).toContainText(word);
+      await expect(label).toBeVisible();
+      expect(await label.evaluate((el) => {
+        const row = el.closest('[data-testid="turn-bar"]')!.getBoundingClientRect();
+        const rect = el.getBoundingClientRect();
+        return rect.top >= row.top && rect.bottom <= row.bottom
+          && el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
+      }), `${word} at ${scale}`).toBe(true);
+    }
+  }
+});
+
+test('a narrow turn bar lets the keyboard reach every spell and pass once', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 720 });
+  await openHarness(page, { busyStack: true });
+  await page.evaluate(() => (window as LayoutWindow).layoutHarness.setTurn(3, 4));
+  const bar = page.getByTestId('turn-bar');
+  const spells = bar.getByRole('group', { name: 'Stack' }).getByRole('button');
+  await expect(spells).toHaveCount(3);
+  await bar.getByRole('button', { name: 'End', exact: true }).focus();
+  for (const spell of await spells.all()) {
+    await page.keyboard.press('Tab');
+    await expect(spell).toBeFocused();
+    await expect(spell).toBeInViewport({ ratio: 0.95 });
+  }
+  await page.keyboard.press('Tab');
+  const pass = bar.getByRole('button', { name: /^Pass turn/ });
+  await expect(pass).toBeFocused();
+  await expect(pass).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => (window as LayoutWindow).layoutHarness.gameCommands)).toEqual(['nextTurn']);
 });

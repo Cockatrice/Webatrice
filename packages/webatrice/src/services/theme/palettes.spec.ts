@@ -95,6 +95,12 @@ function auditPairs(p: Palette): Pair[] {
   add('white', WHITE, 'accent-secondary (secondary actions)', p['accent-secondary'], 4.5);
   add('text-on-accent', p['text-on-accent'], 'status-danger (danger buttons)', p['status-danger'], 4.5);
   add('text-on-accent', p['text-on-accent'], 'status-success', p['status-success'], 4.5);
+  // Game.css mixes the warning and danger tokens for both versions of Pass turn.
+  const pass = composite(p['status-warning'], 0.55, p['status-danger']);
+  add('text-on-accent', p['text-on-accent'], 'Pass turn', pass, 4.5);
+  add('text-on-accent', p['text-on-accent'], 'Pass turn hover', composite(pass, 0.8, p['text-primary']), 4.5);
+  add('Pass turn', pass, 'bg-surface', p['bg-surface'], 4.5);
+  add('Pass turn', pass, 'bg-elevated (hover)', p['bg-elevated'], 4.5);
   add('over-art-text', p['over-art-text'], 'over-art-backdrop (card pills)', p['over-art-backdrop'], 4.5);
   for (const surface of SURFACES) {
     add('text-disabled', p['text-disabled'], surface, p[surface], 3);
@@ -150,7 +156,7 @@ describe.each(PALETTE_CASES)('the %s %s palette', (name, scheme) => {
   });
 
   test('audits every pair the UI uses', () => {
-    expect(auditPairs(palette)).toHaveLength(104);
+    expect(auditPairs(palette)).toHaveLength(108);
   });
 
   test('keeps text on accent fills at AA when it is dimmed to 80% (counts and shortcut hints)', () => {

@@ -19,6 +19,7 @@ import {
 import { Phase } from '@cockatrice/datatrice';
 import { cx, phaseLabel } from '@app/utils';
 
+import { useHorizontalWheelScroll } from '../../hooks/useHorizontalWheelScroll';
 import { useGameId } from '../ui/GameIdContext';
 
 import { GAME_FOCUS_RING } from '../ui/focusRing';
@@ -81,6 +82,7 @@ function usePhaseTrackFit(language: string) {
 export default function PhaseTrack() {
   const { t, i18n } = useTranslation();
   const trackRef = usePhaseTrackFit(i18n.language);
+  useHorizontalWheelScroll(trackRef);
   const gameId = useGameId();
   const {
     activePhase,
@@ -159,7 +161,7 @@ export default function PhaseTrack() {
               isEndStep && endStepFlashSeq > 0 && 'phase-endstep-flash',
             )}
           >
-            <span className="relative">
+            <span className="phase-icon">
               <Icon size={16} aria-hidden />
               {isActive && <span className="phase-pointer" aria-hidden />}
             </span>

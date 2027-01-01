@@ -26,13 +26,32 @@ test('a keyboard player lands on their battlefield when the game starts, and F6 
   const battlefield = ownBattlefield(page);
   await expect(battlefield).toBeFocused();
   await expect(battlefield).toHaveAccessibleDescription(/F6 moves on to the next control/);
-  await expect(battlefield).toHaveCSS('outline-width', '2px');
-  await expect(battlefield).toHaveCSS('outline-offset', '-2px');
+  const focusEdge = () => battlefield.evaluate((el) => {
+    const style = getComputedStyle(el.parentElement!, '::after');
+    return [style.outlineStyle, style.outlineWidth, style.pointerEvents];
+  });
+  expect(await focusEdge()).toEqual(['dashed', '2px', 'none']);
+  const seat = page.getByRole('region', { name: 'Alex\'s seat' });
+  await expect(seat).toHaveAttribute('aria-current', 'true');
+  expect(await seat.evaluate((el) => {
+    const edge = getComputedStyle(el, '::after');
+    return [edge.borderTopStyle, edge.borderTopWidth, edge.pointerEvents];
+  })).toEqual(['solid', '2px', 'none']);
+  expect(await battlefield.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(rect.right - 1, rect.top + rect.height / 2));
+  })).toBe(true);
+  await harness(page, 'nextTurn');
+  await expect(seat).not.toHaveAttribute('aria-current');
+  await expect(battlefield).toBeFocused();
+  expect(await focusEdge()).toEqual(['dashed', '2px', 'none']);
+  await page.evaluate(() => (window as LayoutWindow).layoutHarness.setTurn(1, 0));
   expect(await gameCommands(page)).toEqual([]);
   await expect(page.locator('[data-card][aria-selected="true"]')).toHaveCount(0);
 
   await page.keyboard.press('ArrowRight');
   await expect(battlefield.locator('[role="option"]:focus')).toHaveCount(1);
+  expect((await focusEdge())[0]).toBe('none');
   await expect(page.locator('[data-card][aria-selected="true"]')).toHaveCount(0);
   await battlefield.focus();
 

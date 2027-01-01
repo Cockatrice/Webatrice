@@ -45,7 +45,7 @@ Port of `table_zone.cpp:153-185`.
 - **`canAdvancePhase`** (drives `cmdSetActivePhase`): local player must be the active player **or** a judge. Different gate from `canPassTurn` — easy to conflate.
 - **Next phase with action** ([phaseActions.ts](../../packages/webatrice/src/features/game/components/PhaseTrack/phaseActions.ts), desktop `actNextPhaseAction`): advance one phase (wrapping past End sends `cmdNextTurn`, not phase 0), then run the new phase's double-click action. The whole action is gated on `canAdvancePhase`, plus `canPassTurn` on the wrap — stricter than desktop, which lets the server reject the phase change while the draw or untap still lands.
 
-The turn bar sits above the scrolling board. The filled Pass turn button marks the local player's turn. Its outline on another player's turn still means it is available. Keep the fill tied to player identity and the actions tied to their separate permissions, including for judges. The active seat outline must leave the grid and drop targets in place. Show the pattern only when neither a player playmat nor a table background is in use.
+The turn bar sits above the scrolling board. Fill Pass turn only when the local player is active and can pass. On another player's turn, keep the available button outlined even under the pointer. Keep the actions tied to their separate permissions, including for judges. Draw the solid turn edge above the seat contents and dashed keyboard focus inside the battlefield. Neither may move the grid or intercept drops. Show the pattern only when neither a player playmat nor a table background is in use.
 
 ## Lifecycle
 

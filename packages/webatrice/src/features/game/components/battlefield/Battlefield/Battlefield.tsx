@@ -10,7 +10,7 @@ import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import type { BattlefieldCardViewModel } from '../../ui/PlayerBoard/playerBoard.types';
 import { useSeatCardFocus } from '../../ui/PlayerBoard/useSeatCardFocus';
 import { cardLabel } from '../../ui/SeatCard/cardLabel';
-import { BATTLEFIELD_FOCUS_RING, GAME_FOCUS_RING } from '../../ui/focusRing';
+import { GAME_FOCUS_RING } from '../../ui/focusRing';
 import { CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from '../../ui/SeatCard/cardSize';
 import Card from '../../ui/SeatCard/SeatCard';
 import { SEAT_DROP_PRIORITY } from '../../../hooks/seatDropPlan';
@@ -245,7 +245,7 @@ export default function Battlefield() {
     <ContextMenu
       items={isSelf ? battlefieldMenuItems : opponentBattlefieldMenuItems}
       label={t('PlayerBoard.playerMenu', { name })}
-      wrapperClassName="min-h-0 relative isolate"
+      wrapperClassName="game__battlefield min-h-0 relative isolate"
       wrapperStyle={seatGrid.battlefield}
     >
       {playmat ? <PlaymatArt art={playmat} testId="player-playmat" /> : (
@@ -299,7 +299,7 @@ export default function Battlefield() {
         // never leave. A click still focuses it, so "click the table,
         // press Tab" keeps desktop's binding.
         tabIndex={-1}
-        className={`absolute inset-0 overflow-auto box-border ${BATTLEFIELD_FOCUS_RING}`}
+        className="absolute inset-0 overflow-auto box-border focus-visible:outline-hidden"
       >
         <div
           ref={battlefieldRef}

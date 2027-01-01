@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Phase } from '@cockatrice/datatrice';
@@ -5,6 +6,7 @@ import { Button } from '@app/components';
 import { useMenuShortcut } from '@app/feature-widgets/shortcuts';
 import { cx, phaseLabel } from '@app/utils';
 
+import { useHorizontalWheelScroll } from '../../hooks/useHorizontalWheelScroll';
 import { formatElapsed } from '../ChatLog/useGameLog';
 import PhaseTrack from '../PhaseTrack/PhaseTrack';
 import { useCardPreviewActions } from '../ui/CardPreviewContext';
@@ -20,6 +22,8 @@ export default function TurnBar() {
   const { activePlayerName, isLocalTurn, activePhase, elapsedSeconds, stack, canPassTurn, handlePass } = useTurnBar(gameId);
   const { setHoveredCard, showCardInfo } = useCardPreviewActions();
   const passKeys = useMenuShortcut()('game.endTurn');
+  const stackRef = useRef<HTMLDivElement>(null);
+  useHorizontalWheelScroll(stackRef);
 
   const turn = activePlayerName ? t('TurnBar.whoseTurn', { name: activePlayerName }) : t('TurnBar.noTurn');
   // The Untap and Draw titles also explain the click action.
@@ -53,6 +57,7 @@ export default function TurnBar() {
       </div>
       <PhaseTrack />
       <div
+        ref={stackRef}
         className="turn-stack ml-auto flex items-center gap-1.5 overflow-x-auto leading-tight"
         role="group"
         aria-label={t('TurnBar.stack')}
@@ -69,7 +74,13 @@ export default function TurnBar() {
             type="button"
             onMouseEnter={() => setHoveredCard(item.card)}
             onMouseLeave={() => setHoveredCard(null)}
-            onFocus={() => setHoveredCard(item.card)}
+            onFocus={({ currentTarget }) => {
+              // A partially exposed first spell can otherwise snap back to the stack heading.
+              if (currentTarget.matches(':focus-visible')) {
+                currentTarget.scrollIntoView({ block: 'nearest', inline: 'start' });
+              }
+              setHoveredCard(item.card);
+            }}
             onClick={() => showCardInfo(item.card)}
             title={t('TurnBar.stackItem', {
               card: item.card.name,
@@ -94,7 +105,7 @@ export default function TurnBar() {
           disabled={!canPassTurn}
           title={canPassTurn ? t('PhaseTrack.passTitle') : t('TurnBar.passDisabled')}
           aria-keyshortcuts={passKeys.keyShortcuts || undefined}
-          className={cx('turn-pass shrink-0 board-motion', isLocalTurn && 'turn-pass--local')}
+          className={cx('turn-pass shrink-0 board-motion', canPassTurn && isLocalTurn && 'turn-pass--local')}
         >
           {t('TurnBar.pass')}
           {passKeys.shortcut && <span className="turn-pass-keys truncate text-[11px]">{passKeys.shortcut}</span>}

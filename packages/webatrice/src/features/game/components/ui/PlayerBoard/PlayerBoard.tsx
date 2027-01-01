@@ -50,8 +50,8 @@ function PlayerBoard(props: PlayerSeatProps) {
         aria-current={isActive || undefined}
         onPointerDown={onPointerDownBox}
         className={[
-          'h-full min-h-0 rounded-lg border overflow-hidden bg-table-felt select-none',
-          isActive ? 'border-accent outline-solid outline-2 -outline-offset-2 outline-accent' : 'border-border-subtle',
+          'game__seat relative isolate h-full min-h-0 rounded-lg border overflow-hidden bg-table-felt select-none',
+          isActive ? 'border-accent' : 'border-border-subtle',
         ].join(' ')}
         style={{
           display: 'grid',

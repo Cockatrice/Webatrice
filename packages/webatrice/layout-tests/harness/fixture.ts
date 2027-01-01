@@ -217,15 +217,20 @@ export interface LayoutGameOptions {
   players: number;
   spectator: boolean;
   started?: boolean;
+  busyStack?: boolean;
 }
 
-export function buildLayoutGame({ players: n, spectator, started = true }: LayoutGameOptions): GameEntry {
+export function buildLayoutGame({ players: n, spectator, started = true, busyStack }: LayoutGameOptions): GameEntry {
   nextCardId = 1000;
   const seated = SEATS.slice(0, n);
   const localId = spectator ? -1 : 1;
   const players: Record<number, PlayerEntry> = {};
   for (const s of seated) {
     players[s.id] = buildPlayer(s, localId);
+  }
+  if (busyStack) {
+    const cards = listCards(['Counterspell', 'Lightning Bolt', 'Opt']);
+    players[1].zones[ZoneName.STACK] = makeZoneEntry({ name: ZoneName.STACK, type: 0, cards, cardCount: cards.length });
   }
   return makeGameEntry({
     info: makeGameInfo({

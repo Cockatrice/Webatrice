@@ -58,7 +58,7 @@ if (deckSave) {
   setCachedDeck(5, { deck, savedSignature: deckSaveSignature(deck) });
 }
 
-const game = buildLayoutGame({ players, spectator, started: !query.has('lobby') });
+const game = buildLayoutGame({ players, spectator, started: !query.has('lobby'), busyStack: query.has('busyStack') });
 const account = query.get('user');
 const answering = account === 'registered' || account === 'admin';
 const self = makeUser({
