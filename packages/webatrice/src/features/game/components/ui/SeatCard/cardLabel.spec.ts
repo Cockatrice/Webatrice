@@ -35,6 +35,10 @@ describe('cardLabel', () => {
     expect(cardLabel(t, { name: '', id: '12', faceDown: true, pt: '2/2' })).toBe('Face-down card #12, power and toughness 2/2');
   });
 
+  it('does not read the hidden name when a face-down card has no id', () => {
+    expect(cardLabel(t, { name: 'Secret', faceDown: true, tapped: true })).toBe('Face-down card #?, tapped');
+  });
+
   it('letters counters as the card menu does', () => {
     expect([0, 1, 5].map(counterLetter)).toEqual(['A', 'B', 'F']);
   });

@@ -1,0 +1,136 @@
+.seat-card-info {
+  font-size: var(--card-info-font-size, 0.7rem);
+}
+
+/* The hand and piles have no tap state. Give battlefield cards three
+   separate rows so a second line of the name cannot cover a counter. */
+.seat-card-info[data-tapped] {
+  container-type: size;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  padding: 1px;
+  font-size: min(var(--card-info-font-size, 0.7rem), max(9px, var(--card-width, 72px) * 0.2));
+  line-height: 1.1;
+}
+
+.seat-card-info[data-tapped='true'] {
+  inset: 50% auto auto 50%;
+  width: var(--card-height, 102px);
+  height: var(--card-width, 72px);
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.seat-card-name {
+  grid-row: 1;
+  font-size: min(1em, max(9px, 18cqw));
+  letter-spacing: -0.025em;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: rgb(var(--over-art-text));
+  background: rgb(var(--over-art-backdrop) / 0.9);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Leave room for counters in landscape and for multiple rows in portrait. */
+@container (max-height: 56px) {
+  .seat-card-info .seat-card-note,
+  .seat-card-info[data-tapped='true']:has(.seat-card-counters, .seat-card-note) .seat-card-name,
+  .seat-card-info:has(.seat-card-counters > :nth-child(3)) .seat-card-name {
+    -webkit-line-clamp: 1;
+  }
+}
+
+@container (max-width: 42px) {
+  .seat-card-name {
+    width: 120%;
+    transform: scaleX(0.8333);
+    transform-origin: left;
+  }
+}
+
+/* The parent covers all but the left third of an untapped attachment. */
+.seat-card-spine {
+  position: absolute;
+  inset: 1px auto 1px 1px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgb(var(--over-art-text));
+  background: rgb(var(--over-art-backdrop));
+}
+
+.seat-card-stats {
+  grid-row: 3;
+  display: flex;
+  align-items: end;
+}
+
+.seat-card-pt {
+  padding: 1px 0.2em;
+  font-size: min(var(--card-info-font-size, 0.7rem), max(10px, 1em));
+}
+
+/* Keep the badge inside its share of the middle row, even with all
+   six types present. Two digits can widen the circle into a pill. */
+.seat-card-counters {
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+.seat-card-info[data-tapped='true'] .seat-card-counters:has(> :nth-child(3)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.seat-card-counters > div {
+  container-type: size;
+  display: flex;
+  align-items: center;
+}
+
+.seat-card-counters > div:only-child {
+  grid-column: 1 / -1;
+}
+
+.seat-card-counters > div:nth-child(even) {
+  justify-content: end;
+}
+
+.seat-card-info[data-tapped='true'] .seat-card-counters:has(> :nth-child(3)) > div {
+  justify-content: center;
+}
+
+.seat-card-counters span {
+  --badge-height: min(100cqh, 100cqw, max(14px, var(--card-width, 72px) * 0.28));
+  min-width: var(--badge-height);
+  height: var(--badge-height);
+  padding-inline: 0.05em;
+  --count-size: max(8px, var(--badge-height) * 0.75);
+  line-height: 1;
+  box-shadow: 0 0 0 1px rgb(var(--over-art-backdrop));
+}
+
+/* At the minimum scale a sideways card has 34px inside its frame.
+   Keep two 8px rows of counters between the name and stats. */
+@container (max-height: 40px) {
+  .seat-card-info:has(.seat-card-counters > :nth-child(4)) .seat-card-name,
+  .seat-card-info:has(.seat-card-counters > :nth-child(4)) .seat-card-stats {
+    line-height: 1;
+  }
+
+  .seat-card-info:has(.seat-card-counters > :nth-child(4)) .seat-card-pt {
+    font-size: 1em;
+    padding-block: 0;
+  }
+
+  .seat-card-info:has(.seat-card-counters > :nth-child(4)) svg {
+    height: 1em;
+  }
+}

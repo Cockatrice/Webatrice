@@ -490,6 +490,8 @@ export default function Battlefield() {
                     scryfallId={c.scryfallId}
                     id={c.id}
                     faceDown={c.faceDown}
+                    tapped={c.tapped}
+                    attached={isAttached(c)}
                     // Prefer the server's `pt` (initial value from
                     // `playCard` or an `AttrPT` change); fall back to
                     // the prefetched base P/T from the Scryfall

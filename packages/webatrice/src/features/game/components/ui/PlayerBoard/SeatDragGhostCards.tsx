@@ -68,6 +68,8 @@ export default function SeatDragGhostCards({ cards, zone, lent, origin }: SeatDr
                 annotation={bc.annotation}
                 counters={bc.counters}
                 faceDown={bc.faceDown}
+                tapped={bc.tapped}
+                attached={bc.attachTargetCardId != null && bc.attachTargetCardId >= 0}
                 imageUri={resolveFaceImageUri(c.name)}
               />
             )}

@@ -19,7 +19,7 @@ export function counterLetter(id: number): string {
 }
 
 export function cardLabel(t: TFunction, card: CardLabelState): string {
-  const parts = [card.faceDown && card.id != null ? t('SeatCard.faceDown', { id: `#${card.id}` }) : card.name];
+  const parts = [card.faceDown ? t('SeatCard.faceDown', { id: `#${card.id ?? '?'}` }) : card.name];
   if (card.tapped) {
     parts.push(t('SeatCard.tapped'));
   }

@@ -1,9 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Images } from '@app/images';
 
-import { deferCardImageLookup } from '../../../__test-utils__/cardImageLookup';
+import { deferCardImageLookup, lookupGameCard } from '../../../__test-utils__/cardImageLookup';
 import { getSettings, settingsStore } from '../../../../../hooks/useSettings';
 
+import { CardPreviewProvider, createCardPreviewStore } from '../CardPreviewContext';
+import { CARD_BACK_URL } from './cardSize';
 import Card from './SeatCard';
 
 const cardFaceRender = vi.hoisted(() => vi.fn());
@@ -58,11 +60,45 @@ describe('SeatCard', () => {
     }
   });
 
+  it('keeps a tapped, face-down attachment private even without an id', () => {
+    const preview = createCardPreviewStore();
+    const { container } = render(
+      <CardPreviewProvider store={preview}>
+        <Card name="Secret" imageUri="secret.jpg" tapped attached faceDown pt="2/2" counters={[{ id: 0, value: 3 }]} />
+      </CardPreviewProvider>,
+    );
+    const card = container.querySelector('.seat-card')!;
+    expect(imgSrc(container)).toBe(CARD_BACK_URL);
+    expect(lookupGameCard).not.toHaveBeenCalled();
+    expect(card).toHaveTextContent('# ?');
+    expect(card).toHaveTextContent('2/2');
+    expect(card).toHaveTextContent('3');
+    expect(card.outerHTML).not.toMatch(/secret/i);
+    fireEvent.mouseEnter(card);
+    fireEvent.mouseDown(card, { button: 1 });
+    expect(preview.getPreviewCard()).toBeNull();
+    expect(preview.getBigPreviewCard()).toBeNull();
+  });
+
   it('names each counter in its tooltip, where the badge shows its type only as a colour', async () => {
     const { container } = await act(async () => render(
       <Card name="Grizzly Bears" counters={[{ id: 0, value: 2 }, { id: 3, value: 1 }]} />,
     ));
     expect(container.querySelector('.seat-card')?.getAttribute('title')?.split('\n')).toHaveLength(3);
+  });
+
+  it('keeps all six counter values and the full note on a tapped card', async () => {
+    const annotation = 'Returning to hand at end of turn';
+    const counters = [12, 24, 36, 48, 60, 72].map((value, id) => ({ id, value }));
+    const { container } = await act(async () => render(
+      <Card name="Grizzly Bears" tapped counters={counters} annotation={annotation} pt="3/3" />,
+    ));
+    for (const { value } of counters) {
+      expect(screen.getByText(String(value))).toBeInTheDocument();
+    }
+    expect(screen.getByText(annotation)).toBeInTheDocument();
+    expect(container.querySelector('.seat-card')?.getAttribute('title')).toContain(annotation);
+    expect(screen.getByText('3/3')).toBeInTheDocument();
   });
 
   it('draws a modified P/T in desktop\'s orange, from its token', async () => {
@@ -91,6 +127,17 @@ describe('SeatCard', () => {
       expect(screen.getByText('Grizzly Bears')).toBeInTheDocument();
       await namesOff();
       expect(screen.queryByText('Grizzly Bears')).not.toBeInTheDocument();
+    });
+
+    it('keeps names off when a pictured attachment taps and untaps', async () => {
+      await namesOff();
+      const view = render(<Card name="Rancor" attached tapped={false} />);
+      await waitFor(() => expect(imgSrc(view.container)).toContain('cards.scryfall.io'));
+      fireEvent.load(view.container.querySelector('img')!);
+      for (const tapped of [true, false]) {
+        view.rerender(<Card name="Rancor" attached tapped={tapped} />);
+        expect(screen.queryByText('Rancor')).not.toBeInTheDocument();
+      }
     });
 
     it('always names a face-down card, and a card whose picture is loading or failed to load', async () => {
