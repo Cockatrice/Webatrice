@@ -1,6 +1,7 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { makeCard } from '@cockatrice/datatrice/testing';
 
+import { shortcuts } from '@app/store';
 import { PREFERENCE_DEFAULTS } from '@app/types';
 import { createMockWebClient } from '../../__test-utils__';
 import { testI18n } from '../../__test-utils__/renderWithProviders';
@@ -76,6 +77,25 @@ describe('Game board arrangement', () => {
     expect(game.setCardAttr).toHaveBeenCalledTimes(1);
     fireEvent.click(within(tray).getByRole('button', { name: /^Shuffle/ }));
     expect(game.shuffle).toHaveBeenCalled();
+  });
+
+  it('names the compact hand menus and exposes a long custom binding in full', async () => {
+    const { store } = await renderBoard();
+    const tray = within(screen.getByTestId('board-tray'));
+    for (const name of ['Sort', 'Reveal', 'Hand — 2 cards']) {
+      const menu = tray.getByRole('button', { name });
+      expect(menu).toHaveAttribute('aria-haspopup', 'menu');
+      expect(menu).toHaveAttribute('title', name);
+    }
+
+    act(() => {
+      store.dispatch(shortcuts.Actions.setOverride({
+        actionId: 'game.drawCard', sequences: ['Ctrl+Alt+Shift+KeyY', 'Alt+KeyZ'],
+      }));
+    });
+    const draw = tray.getByRole('button', { name: 'Draw Ctrl+Alt+Shift+Y' });
+    expect(draw).toHaveAttribute('aria-keyshortcuts', 'Control+Alt+Shift+Y Alt+Z');
+    expect(draw).toHaveAttribute('title', 'Draw (Ctrl+Alt+Shift+Y)');
   });
 
   it('keeps the selection through a press on any tray action, and clears it on the empty hand', async () => {

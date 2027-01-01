@@ -13,12 +13,12 @@ import { GAME_FOCUS_RING } from '../ui/focusRing';
 const ICON: Record<PileName, LucideIcon> = { library: Layers, graveyard: Skull, exile: Sparkles };
 
 const ROW_CLASS = cx(
-  'flex h-[40px] min-h-0 w-full items-center gap-1 rounded-ui-sm border border-border-subtle bg-bg-sunken px-1.5',
-  'text-[12px] text-text-secondary hover:border-accent/60 board-motion transition-colors select-none',
+  'tray-pile flex h-[40px] min-h-0 w-full items-center gap-1 rounded-ui-sm border border-border-subtle bg-bg-sunken px-1',
+  'text-text-secondary hover:border-accent/60 board-motion transition-colors select-none',
   GAME_FOCUS_RING,
 );
 
-const LABEL_CLASS = 'min-w-0 flex-1 break-words text-left leading-none';
+const LABEL_CLASS = 'min-w-0 flex-1 break-words text-left leading-none tracking-[-0.015em]';
 
 function PileRow({ pile, playerId }: { pile: SeatPile; playerId: number }) {
   const { setHoveredCard } = useCardPreviewActions();
@@ -41,9 +41,9 @@ function PileRow({ pile, playerId }: { pile: SeatPile; playerId: number }) {
           touchAction: pile.onPointerDown ? 'none' : undefined,
         }}
       >
-        <Icon size={13} className="text-text-muted" aria-hidden />
+        <Icon size={13} className="shrink-0 text-text-muted" aria-hidden />
         <span className={LABEL_CLASS}>{pile.zoneLabel}</span>
-        <span className="font-semibold tabular-nums text-text-primary">{pile.count}</span>
+        <span className="text-[13px] font-semibold tabular-nums text-text-primary">{pile.count}</span>
       </div>
       {pile.popup}
     </>
@@ -61,7 +61,7 @@ export default function TrayPiles() {
   const sideboardLabel = t('ZoneStack.pile', { zone: t('BoardTray.sideboard'), count: sideboardCount });
 
   return (
-    <div className="flex w-[clamp(104px,9vw,124px)] shrink-0 flex-col gap-1">
+    <div className="tray-piles flex w-[clamp(104px,9vw,124px)] shrink-0 flex-col gap-1 text-[11.5px]">
       <PileRow pile={library} playerId={playerId} />
       <PileRow pile={graveyard} playerId={playerId} />
       <PileRow pile={exile} playerId={playerId} />
@@ -74,9 +74,9 @@ export default function TrayPiles() {
         aria-keyshortcuts={sideboardKeys.keyShortcuts || undefined}
         className={cx(ROW_CLASS, 'disabled:cursor-not-allowed disabled:opacity-45')}
       >
-        <Copy size={13} className="text-text-muted" aria-hidden />
+        <Copy size={13} className="shrink-0 text-text-muted" aria-hidden />
         <span className={LABEL_CLASS}>{t('BoardTray.sideboard')}</span>
-        <span className="font-semibold tabular-nums text-text-primary">{sideboardCount}</span>
+        <span className="text-[13px] font-semibold tabular-nums text-text-primary">{sideboardCount}</span>
       </button>
     </div>
   );

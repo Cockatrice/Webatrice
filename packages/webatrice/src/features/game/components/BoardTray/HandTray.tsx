@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Hand } from 'lucide-react';
+import { ArrowDownAZ, ChevronDown, Eye, Hand } from 'lucide-react';
 
 import { isContextMenuKey, type MenuAnchor } from '@app/components';
 import { cx } from '@app/utils';
@@ -17,8 +17,10 @@ import type { PlayerCardViewModel } from '../ui/PlayerBoard/playerBoard.types';
 import TrayActions from './TrayActions';
 import TrayPiles from './TrayPiles';
 
+import './HandTray.css';
+
 const HEADER_BUTTON_CLASS = cx(
-  'inline-flex h-6 items-center gap-1 rounded-ui-sm px-2 text-[11.5px] font-medium text-text-secondary',
+  'inline-flex h-6 min-w-0 items-center justify-center gap-1 rounded-ui-sm px-1.5 text-[11.5px] font-medium text-text-secondary',
   'hover:bg-bg-elevated hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-45',
   'board-motion transition-colors',
   GAME_FOCUS_RING,
@@ -109,6 +111,8 @@ export default function HandTray() {
     labelOf: (c) => cardLabel(t, { name: c.name }),
     previewOf: (c) => ({ name: c.name, scryfallId: c.scryfallId }),
   });
+  const sortLabel = t('BoardTray.sort');
+  const revealLabel = t('BoardTray.reveal');
   const handButtonLabel = t('HandZone.button', { count: handSize });
 
   const renderCard = (c: PlayerCardViewModel) => (
@@ -135,26 +139,29 @@ export default function HandTray() {
     <div className="flex min-h-0 min-w-0 flex-1 gap-2" onPointerDown={onPointerDownBox}>
       <section
         aria-label={t('BoardTray.yourHand')}
-        className="relative isolate flex min-h-0 min-w-0 flex-1 flex-col rounded-ui"
+        className="tray-hand relative isolate flex min-h-0 min-w-0 flex-1 flex-col rounded-ui"
         data-tray-flex
       >
         <ZoneBackground zone="hand" />
         <header className="flex h-6 shrink-0 items-center gap-2 px-1">
-          <span className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">
+          <span className="tray-hand-heading truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">
             {t('BoardTray.handHeading', { count: handSize })}
           </span>
-          <span className="ml-auto flex items-center gap-1">
-            <HeaderMenuButton items={sortHandItems} menuLabel={t('HandMenu.sort')}>
-              {t('BoardTray.sort')}
-              <ChevronDown size={12} aria-hidden />
+          <span className="ml-auto flex shrink-0 items-center gap-1">
+            <HeaderMenuButton items={sortHandItems} label={sortLabel} menuLabel={t('HandMenu.sort')}>
+              <ArrowDownAZ size={14} className="tray-hand-icon" aria-hidden />
+              <span className="tray-hand-label">{sortLabel}</span>
+              <ChevronDown size={12} className="tray-hand-chevron" aria-hidden />
             </HeaderMenuButton>
-            <HeaderMenuButton items={revealHandItems} menuLabel={t('HandMenu.reveal')}>
-              {t('BoardTray.reveal')}
-              <ChevronDown size={12} aria-hidden />
+            <HeaderMenuButton items={revealHandItems} label={revealLabel} menuLabel={t('HandMenu.reveal')}>
+              <Eye size={14} className="tray-hand-icon" aria-hidden />
+              <span className="tray-hand-label">{revealLabel}</span>
+              <ChevronDown size={12} className="tray-hand-chevron" aria-hidden />
             </HeaderMenuButton>
             <HeaderMenuButton items={handMenuItems} label={handButtonLabel} menuLabel={t('HandZone.menu')}>
               <Hand size={13} aria-hidden />
-              <span className="tabular-nums">{handSize}</span>
+              <span className="tray-hand-count tabular-nums">{handSize}</span>
+              <ChevronDown size={12} className="tray-hand-chevron" aria-hidden />
             </HeaderMenuButton>
           </span>
         </header>
@@ -168,7 +175,7 @@ export default function HandTray() {
           aria-label={t('PlayerBoard.hand', { name, count: handSize })}
           aria-describedby={keysHintId}
           tabIndex={-1}
-          className="flex min-h-0 flex-1 items-end gap-1.5 overflow-x-auto overflow-y-hidden px-1 pb-1"
+          className="flex min-h-0 flex-1 items-start gap-1.5 overflow-x-auto overflow-y-hidden px-1 pt-px"
         >
           {handDisplayList.map(renderCard)}
         </div>

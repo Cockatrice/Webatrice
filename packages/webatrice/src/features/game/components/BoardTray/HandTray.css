@@ -1,0 +1,122 @@
+.tray-hand {
+  container: tray-hand / inline-size;
+  font-size: var(--fs-ui);
+}
+
+/* A desktop scrollbar can take part of the hand strip. Limit the face
+   to the remaining height while keeping its width and insertion points. */
+.tray-hand [data-zone='hand'] {
+  height: min(100%, var(--card-height));
+}
+
+.tray-hand .seat-card {
+  max-height: 100%;
+}
+
+/* Cover the title printed on the image so it cannot run into the overlay.
+   Long names get a third line without changing card or drop geometry. */
+.tray-hand .seat-card-title {
+  inset: 1px 0 auto;
+  /* Hover enlargement lifts the first line toward the hand's scroll edge. */
+  padding: 4px 3px 2px;
+  background: rgb(var(--over-art-backdrop));
+  font-size: min(1em, var(--card-width) * 0.16);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+}
+
+.tray-hand-icon,
+.tray-hand-count {
+  display: none;
+}
+
+/* Chat windows and a wide sidebar can squeeze the hand independently of
+   the viewport. Keep the count on its menu when the heading won't fit. */
+@container tray-hand (max-width: 22.5em) {
+  .tray-hand-heading {
+    display: none;
+  }
+
+  .tray-hand-count {
+    display: inline;
+  }
+}
+
+@container tray-hand (max-width: 16.5em) {
+  .tray-hand-label,
+  .tray-hand-chevron {
+    display: none;
+  }
+
+  .tray-hand-icon {
+    display: block;
+  }
+}
+
+.tray-piles {
+  container: tray-piles / inline-size;
+}
+
+/* Keep a two-digit count beside the whole pile name on narrow trays. */
+@container tray-piles (max-width: 9.5em) {
+  .tray-pile {
+    gap: 2px;
+    padding-inline: 2px;
+  }
+
+  .tray-pile span:first-of-type {
+    letter-spacing: -0.04em;
+  }
+}
+
+@container tray-piles (max-width: 8em) {
+  .tray-piles svg {
+    display: none;
+  }
+}
+
+.tray-actions {
+  container: tray-actions / size;
+  /* Keep three 40px rows when possible, taking space from the gaps first. */
+  row-gap: clamp(2px, (100% - 120px) / 2, 4px);
+  font-size: var(--fs-ui);
+}
+
+.tray-action {
+  grid-template-columns: 14px minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  gap: 2px 4px;
+  padding-inline: 5px;
+  line-height: 1.1;
+}
+
+.tray-action span {
+  grid-column: -2;
+  /* Leave room for accents and descenders inside the clamp and ellipsis
+     without changing the distance between the two baselines. */
+  padding-block: 2px;
+  margin-block: -2px;
+}
+
+@container tray-actions (max-width: 14.5em) {
+  .tray-action {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tray-action svg {
+    display: none;
+  }
+}
+
+/* Two lines of translated text plus a binding in the shortest tray. */
+@container tray-actions (max-height: 144px) {
+  .tray-action {
+    font-size: min(12px, var(--fs-ui-sm));
+    line-height: 1;
+    row-gap: 0;
+    align-content: space-evenly;
+    padding-block: 1px;
+  }
+}
