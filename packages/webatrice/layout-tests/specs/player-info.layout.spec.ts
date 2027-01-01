@@ -59,7 +59,8 @@ async function expectLibraryFaceToFit(library: Locator) {
   // The printed top edge is on the left after the card turns sideways.
   expect(title.x).toBeGreaterThanOrEqual(card.x);
   expect(title.x + title.width).toBeLessThan(card.x + card.width / 2);
-  await expect(face.getByText('Opt', { exact: true })).toBeInViewport({ ratio: 1 });
+  expect(title.y).toBeGreaterThanOrEqual(card.y);
+  expect(title.y + title.height).toBeLessThanOrEqual(card.y + card.height);
 }
 
 test('a duel keeps the revealed library face and three-digit zone counts inside their piles', { tag: '@smoke' }, async ({ page }) => {
