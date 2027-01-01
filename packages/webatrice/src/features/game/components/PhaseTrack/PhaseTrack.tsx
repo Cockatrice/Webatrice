@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   RotateCcw,
-  Settings,
+  Sun,
+  LockKeyhole,
   BookOpen,
   Circle,
   CircleDot,
@@ -18,40 +19,32 @@ import {
 import { Phase } from '@cockatrice/datatrice';
 import { cx, phaseLabel } from '@app/utils';
 
+import { useHorizontalWheelScroll } from '../../hooks/useHorizontalWheelScroll';
 import { useGameId } from '../ui/GameIdContext';
 
 import { GAME_FOCUS_RING } from '../ui/focusRing';
 import { usePhaseBar } from './usePhaseBar';
 
-type PhaseTone = 'success' | 'info' | 'danger';
-
 interface PhaseEntry {
   phase: Phase;
   icon: LucideIcon;
-  tone: PhaseTone;
   groupStart?: boolean;
   builtIn?: 'untapAll' | 'drawCard';
 }
 
 const PHASE_ENTRIES: ReadonlyArray<PhaseEntry> = [
-  { phase: Phase.Untap, icon: RotateCcw, tone: 'success', builtIn: 'untapAll' },
-  { phase: Phase.Upkeep, icon: Settings, tone: 'success' },
-  { phase: Phase.Draw, icon: BookOpen, tone: 'success', builtIn: 'drawCard' },
-  { phase: Phase.FirstMain, icon: Circle, tone: 'info', groupStart: true },
-  { phase: Phase.BeginCombat, icon: Swords, tone: 'danger', groupStart: true },
-  { phase: Phase.DeclareAttackers, icon: Sword, tone: 'danger' },
-  { phase: Phase.DeclareBlockers, icon: Shield, tone: 'danger' },
-  { phase: Phase.CombatDamage, icon: Zap, tone: 'danger' },
-  { phase: Phase.EndCombat, icon: Flag, tone: 'danger' },
-  { phase: Phase.SecondMain, icon: CircleDot, tone: 'info', groupStart: true },
-  { phase: Phase.EndCleanup, icon: Moon, tone: 'success', groupStart: true },
+  { phase: Phase.Untap, icon: RotateCcw, builtIn: 'untapAll' },
+  { phase: Phase.Upkeep, icon: Sun },
+  { phase: Phase.Draw, icon: BookOpen, builtIn: 'drawCard' },
+  { phase: Phase.FirstMain, icon: Circle, groupStart: true },
+  { phase: Phase.BeginCombat, icon: Swords, groupStart: true },
+  { phase: Phase.DeclareAttackers, icon: Sword },
+  { phase: Phase.DeclareBlockers, icon: Shield },
+  { phase: Phase.CombatDamage, icon: Zap },
+  { phase: Phase.EndCombat, icon: Flag },
+  { phase: Phase.SecondMain, icon: CircleDot, groupStart: true },
+  { phase: Phase.EndCleanup, icon: Moon, groupStart: true },
 ];
-
-const ACTIVE_TONE: Record<PhaseTone, string> = {
-  success: 'bg-success text-bg-base',
-  info: 'bg-info text-bg-base',
-  danger: 'bg-danger text-bg-base',
-};
 
 function usePhaseTrackFit(language: string) {
   const trackRef = useRef<HTMLElement>(null);
@@ -66,7 +59,12 @@ function usePhaseTrackFit(language: string) {
     // Measure with labels restored so the row can expand again, too.
     const fit = () => {
       track.removeAttribute('data-compact');
+      // Size the narrow heading for this locale, not just the current step.
+      // The buttons must stay under the pointer when the phase changes.
+      const labels = track.querySelectorAll<HTMLElement>('.phase-label');
+      const widest = Math.max(0, ...Array.from(labels, (label) => label.offsetWidth));
       track.toggleAttribute('data-compact', track.scrollWidth > track.clientWidth);
+      row.style.setProperty('--phase-label-width', `${widest}px`);
     };
     fit();
     let frame = 0;
@@ -81,6 +79,7 @@ function usePhaseTrackFit(language: string) {
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
+      row.style.removeProperty('--phase-label-width');
     };
   }, [language]);
   return trackRef;
@@ -89,6 +88,7 @@ function usePhaseTrackFit(language: string) {
 export default function PhaseTrack() {
   const { t, i18n } = useTranslation();
   const trackRef = usePhaseTrackFit(i18n.language);
+  useHorizontalWheelScroll(trackRef);
   const gameId = useGameId();
   const {
     activePhase,
@@ -122,11 +122,11 @@ export default function PhaseTrack() {
       data-testid="phase-bar"
       aria-label={t('PhaseTrack.label')}
       className={cx(
-        'flex min-w-0 shrink items-center gap-[2px] overflow-x-auto rounded-ui border border-border-subtle bg-bg-sunken p-[3px]',
+        'phase-track flex min-w-0 items-center overflow-x-auto',
         'board-motion transition-colors',
       )}
     >
-      {entries.map(({ phase, icon: Icon, tone, groupStart, builtIn, label, title }) => {
+      {entries.map(({ phase, icon: Icon, groupStart, builtIn, label, title }, index) => {
         const isActive = phase === activePhase;
         const isPast = activePhase !== undefined && phase < activePhase;
         const isEndStep = phase === Phase.EndCleanup;
@@ -154,20 +154,30 @@ export default function PhaseTrack() {
             onDoubleClick={canAdvancePhase && builtIn === 'untapAll' ? handleUntapAll : undefined}
             title={canAdvancePhase ? title : [label, t('PhaseTrack.activePlayerOnly')].join('\n')}
             className={cx(
-              'flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-ui-sm px-[7px] text-[11.5px] font-medium',
+              'flex h-8 focus-visible:z-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap px-1.5 text-[11.5px] font-medium',
               'board-motion transition-colors',
               GAME_FOCUS_RING,
-              groupStart && 'ml-1',
-              isActive ? ACTIVE_TONE[tone] : isPast ? 'text-text-muted' : 'text-text-secondary',
-              !isActive && (canAdvancePhase ? 'hover:bg-bg-elevated cursor-pointer' : 'cursor-not-allowed'),
+              groupStart && 'phase-group-start',
+              (groupStart || index === 0) && 'rounded-l-md',
+              (entries[index + 1]?.groupStart || isEndStep) && 'rounded-r-md',
+              isActive ? 'bg-text-primary text-bg-surface rounded-ui-sm' : 'bg-bg-sunken',
+              !isActive && (isPast || !canAdvancePhase ? 'text-text-muted' : 'text-text-secondary'),
+              canAdvancePhase ? 'cursor-pointer' : 'cursor-not-allowed',
+              !isActive && canAdvancePhase && 'hover:bg-bg-elevated',
               isEndStep && endStepFlashSeq > 0 && 'phase-endstep-flash',
             )}
           >
-            <Icon size={13} aria-hidden />
+            <span className="phase-icon">
+              <Icon size={16} aria-hidden />
+              {isActive && <span className="phase-pointer" aria-hidden />}
+            </span>
             <span className="phase-label">{label}</span>
           </button>
         );
       })}
+      <span className={cx('phase-lock text-text-muted', canAdvancePhase && 'invisible')} title={t('PhaseTrack.activePlayerOnly')}>
+        <LockKeyhole size={15} aria-hidden />
+      </span>
     </nav>
   );
 }

@@ -47,18 +47,15 @@ function PlayerBoard(props: PlayerSeatProps) {
         ref={boxRef}
         role="region"
         aria-label={t('PlayerBoard.seat', { name })}
+        aria-current={isActive || undefined}
         onPointerDown={onPointerDownBox}
         className={[
-          'h-full min-h-0 rounded-lg border overflow-hidden bg-bg-surface/60 backdrop-blur-xs board-motion transition-shadow select-none',
+          'game__seat relative isolate h-full min-h-0 rounded-lg border overflow-hidden bg-table-felt select-none',
           isActive ? 'border-accent' : 'border-border-subtle',
         ].join(' ')}
         style={{
           display: 'grid',
           ...seatGrid.template,
-          // Stronger accent glow than shadow-glow when it's this player's turn.
-          boxShadow: isActive
-            ? '0 0 28px 0 rgb(var(--accent-primary) / 0.5), 0 0 10px 0 rgb(var(--accent-primary) / 0.35)'
-            : undefined,
         }}
       >
         <PlayerInfoPanel />

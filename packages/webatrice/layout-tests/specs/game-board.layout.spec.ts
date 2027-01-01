@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { boardReport, dockReport, dockViolations, previewReport, previewViolations } from '../fixtures/geometry';
-import { closeChats, openChats, openHarness, settle, showCardInPreview } from '../fixtures/harness';
+import { closeChats, openChats, openHarness, settle, showCardInPreview, type LayoutWindow } from '../fixtures/harness';
 
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -95,13 +95,55 @@ for (const as of SEATS) {
 test('the phase row fits, keeps keyboard labels and expands again without losing focus', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openHarness(page);
-  const phases = page.getByRole('navigation', { name: 'Turn phases' });
+  const bar = page.getByTestId('turn-bar');
+  const phases = bar.getByRole('navigation', { name: 'Turn phases' });
+  await expect(bar.getByText('First main phase', { exact: true })).toBeVisible();
+  const currentSeat = page.locator('[role="region"][aria-current="true"]');
+  await expect(currentSeat).toHaveAccessibleName('Alex\'s seat');
+  const board = page.locator('[data-game-board]');
+  const bounds = await board.boundingBox();
+  const pass = bar.getByRole('button', { name: /^Pass turn/ });
+  await pass.hover();
+  await settle(page);
+  const colors = () => pass.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { background: style.backgroundColor, text: style.color, border: style.borderTopColor };
+  });
+  const local = await colors();
+  await page.evaluate(() => (window as LayoutWindow).layoutHarness.setTurn(3, 5));
+  await expect(currentSeat).toHaveAccessibleName('Tomo\'s seat');
+  await expect(bar.getByText('Declare attackers', { exact: true })).toBeVisible();
+  await expect(phases.getByRole('button', { name: 'Attack' })).toHaveAttribute('aria-current', 'step');
+  await expect(pass).toBeEnabled();
+  await settle(page);
+  expect(await pass.evaluate((el) => el.matches(':hover'))).toBe(true);
+  const opponent = await colors();
+  expect(opponent.text).toEqual(opponent.border);
+  expect(opponent.background).not.toEqual(opponent.border);
+  expect(opponent.text).not.toEqual(local.text);
+  expect(await board.boundingBox()).toEqual(bounds);
   const end = phases.getByRole('button', { name: 'End', exact: true });
   await expect(end).toBeInViewport({ ratio: 1 });
   await phases.getByRole('button', { name: 'Main 2' }).focus();
   await page.keyboard.press('Tab');
   await expect(end).toBeFocused();
-  await expect(end.getByText('End')).toBeInViewport();
+  const label = end.getByText('End');
+  await expect(label).toBeInViewport();
+  // Enable hit testing just for the probe. A label behind the board is
+  // still in the viewport and passes Playwright's visibility checks.
+  expect(await label.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    el.style.pointerEvents = 'auto';
+    const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    el.style.removeProperty('pointer-events');
+    return top === el;
+  })).toBe(true);
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await settle(page);
+  await expect(end).toBeInViewport({ ratio: 1 });
+  await expect(phases.getByRole('button', { name: 'Untap' })).toBeInViewport({ ratio: 1 });
+  await expect(bar.getByRole('button', { name: /^Pass turn/ })).toBeInViewport({ ratio: 1 });
 
   await page.setViewportSize({ width: 1280, height: 720 });
   await settle(page);
@@ -115,4 +157,10 @@ test('the phase row fits, keeps keyboard labels and expands again without losing
   await expect(phases.getByText('Start Combat')).toBeVisible();
   await expect(end).toBeFocused();
   await expect(end).toBeInViewport({ ratio: 1 });
+  const current = phases.locator('[aria-current="step"]');
+  const distance = await current.evaluate((el) => {
+    const center = (rect: DOMRect) => rect.x + rect.width / 2;
+    return center(el.getBoundingClientRect()) - center(el.querySelector('.phase-pointer')!.getBoundingClientRect());
+  });
+  expect(Math.abs(distance)).toBeLessThan(1);
 });

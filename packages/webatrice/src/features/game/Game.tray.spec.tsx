@@ -108,13 +108,19 @@ describe('Game board arrangement', () => {
   });
 
   it('puts the active player, the phases, a shared stack and Pass turn in the turn bar', async () => {
-    await renderBoard();
+    const { game } = await renderBoard();
     const bar = screen.getByTestId('turn-bar');
     expect(within(bar).getByTestId('turn-bar-active')).toHaveTextContent('Bob\'s turn');
     expect(within(bar).getByRole('navigation', { name: 'PhaseTrack.label' })).toBeInTheDocument();
     const stack = within(bar).getByRole('group', { name: 'Stack' });
     expect(within(stack).getAllByRole('button').map((b) => b.textContent)).toEqual(['AliceCounterspell', 'BobLightning Bolt']);
-    expect(within(bar).getByRole('button', { name: /^Pass turn/ })).toBeEnabled();
+    const pass = within(bar).getByRole('button', { name: /^Pass turn/ });
+    expect(pass).toBeEnabled();
+    fireEvent.click(within(bar).getByRole('button', { name: 'Draw' }));
+    expect(game.setActivePhase).not.toHaveBeenCalled();
+    expect(game.drawCards).not.toHaveBeenCalled();
+    fireEvent.click(pass);
+    expect(game.nextTurn).toHaveBeenCalledExactlyOnceWith(1);
   });
 
   it('drops into the tray hand by pointer x even when the vertical-hand preference is on', async () => {

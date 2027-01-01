@@ -54,6 +54,7 @@ async function stubExternal(route: Route): Promise<void> {
 
 export interface HarnessOptions {
   players?: number;
+  busyStack?: boolean;
   as?: 'player' | 'spectator';
   route?: 'game' | 'home' | 'dashboard' | 'room' | 'deck' | 'people' | 'replays' | 'decks';
   lobby?: boolean;
@@ -80,6 +81,7 @@ export async function openHarness(page: Page, options: HarnessOptions = {}): Pro
   }, previewMode);
   const query = new URLSearchParams({
     players: String(players), as, route,
+    ...(options.busyStack && { busyStack: '1' }),
     ...(lobby && { lobby: '1' }), ...(path && { path }), ...(user && { user }),
     ...(storedDecks && { storedDecks: '1' }), ...(deckSave && { deckSave }),
   });
