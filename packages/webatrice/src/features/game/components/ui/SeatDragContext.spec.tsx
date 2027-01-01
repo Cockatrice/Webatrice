@@ -72,7 +72,9 @@ function ScrolledBoard({ resolve }: { resolve: (drop: SeatDropPoint) => void }) 
   });
   return (
     <div data-testid="board" ref={dropRef} style={{ overflow: 'auto' }}>
-      <button onPointerDown={(event) => start(event, [{ id: 'card-1' }])}>Card</button>
+      <button style={{ width: 36, height: 51 }} onPointerDown={(event) => start(event, [{ id: 'card-1' }])}>
+        Card
+      </button>
       <SeatDropPreview dropId="board">{(target) => target && <i data-testid="preview" />}</SeatDropPreview>
     </div>
   );
@@ -90,11 +92,34 @@ function ScrolledHarness({ resolve }: { resolve: (drop: SeatDropPoint) => void }
   );
 }
 
+/** jsdom has no layout: gives the card its box on screen. */
+function placeCard(box: DOMRect) {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function getTestRect() {
+    return this.tagName === 'BUTTON' ? box : new DOMRect(0, 0, 600, 300);
+  });
+}
+
 describe('SeatDragContext', () => {
-  it('holds the card where it was grabbed on a scrolled board and follows the board when it scrolls', async () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function getTestRect() {
-      return this.tagName === 'BUTTON' ? new DOMRect(500, 50, 36, 51) : new DOMRect(0, 0, 600, 300);
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('places a tapped card by the corner it has upright', async () => {
+    // Upright it is at 500,50. Turned about its middle it covers this box.
+    placeCard(new DOMRect(492.5, 57.5, 51, 36));
+    const resolve = vi.fn();
+    const { getByRole } = render(<ScrolledHarness resolve={resolve} />);
+    await act(async () => {
+      fireEvent.pointerDown(getByRole('button'), { button: 0, clientX: 512, clientY: 70 });
     });
+    await act(async () => {
+      fireEvent.pointerMove(window, { clientX: 540, clientY: 75 });
+    });
+    expect(resolve).toHaveBeenLastCalledWith({ pointer: { x: 540, y: 75 }, cardOrigin: { x: 528, y: 55 } });
+  });
+
+  it('holds the card where it was grabbed on a scrolled board and follows the board when it scrolls', async () => {
+    placeCard(new DOMRect(500, 50, 36, 51));
     const resolve = vi.fn();
     const { getByRole, getByTestId, queryByTestId } = render(<ScrolledHarness resolve={resolve} />);
     const board = getByTestId('board');

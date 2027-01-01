@@ -9,7 +9,7 @@ import {
   type ProviderProps,
   type ReactNode,
 } from 'react';
-import { getClientRect, useDndMonitor, useDraggable, useDroppable, type DragMoveEvent } from '@dnd-kit/core';
+import { useDndMonitor, useDraggable, useDroppable, type DragMoveEvent } from '@dnd-kit/core';
 
 import type { Coordinates } from '../../hooks/gamePointerSensor';
 import {
@@ -34,6 +34,18 @@ type SeatDragActivator = (
 ) => void;
 const SeatDragActivatorContext = createContext<SeatDragActivator | null>(null);
 
+/**
+ * The corner a card is placed by. A tapped card turns about its middle, so its
+ * box on screen has another corner. dnd-kit's measure can't undo a turn.
+ */
+function uprightCornerOf(card: HTMLElement): Coordinates {
+  const box = card.getBoundingClientRect();
+  const upright = getComputedStyle(card);
+  const width = parseFloat(upright.width) || box.width;
+  const height = parseFloat(upright.height) || box.height;
+  return { x: box.left + (box.width - width) / 2, y: box.top + (box.height - height) / 2 };
+}
+
 export function ActiveSeatDragProvider({ value, children }: ProviderProps<SeatDragSource | null>) {
   const data = useRef<SeatDragSource>({
     kind: 'seat',
@@ -50,13 +62,13 @@ export function ActiveSeatDragProvider({ value, children }: ProviderProps<SeatDr
       }
       const canDrag = !options.canMoveFor || cards.every((card) =>
         options.canMoveFor!(card.ownerPlayerId ?? options.seatPlayerId));
-      const rect = getClientRect(event.currentTarget, { ignoreTransform: true });
+      const corner = uprightCornerOf(event.currentTarget);
       Object.assign(data, {
         seatPlayerId: options.seatPlayerId,
         zone: options.zone,
         lenderPlayerId: options.lenderPlayerId,
         cards,
-        grab: { x: event.clientX - rect.left, y: event.clientY - rect.top },
+        grab: { x: event.clientX - corner.x, y: event.clientY - corner.y },
         onRelease,
         // A non-draggable battlefield card still selects on release. A
         // zone view can play on release, so it must cancel on movement.

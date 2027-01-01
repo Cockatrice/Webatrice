@@ -108,6 +108,24 @@ for (const [name, part, row, col] of [
   });
 }
 
+for (const part of [0, 1]) {
+  test(`a tapped card lands where its upright card would, with the board scrolled ${part * 100}%`, async ({ page }) => {
+    const area = board(page, ALEX);
+    await scrollTo(page, area, part);
+    const card = cardOn(area, 'Command Tower, tapped');
+    const turned = (await card.boundingBox())!;
+    expect(turned.width).toBeGreaterThan(turned.height);
+    const held = await press(page, card);
+    // It turned about its middle, so upright its sides swap.
+    const inset = (turned.width - turned.height) / 2;
+    const grab = { x: held.x - inset, y: held.y + inset };
+    const pointer = await carry(page, grab, await slotAt(area, 1, 4));
+    await expectGhostHeld(page, pointer, grab);
+    await expectPreview(page, area, 1, 4);
+    expect(await release(page)).toEqual([{ targetPlayerId: ALEX, targetZone: 'table', x: 12, y: 1 }]);
+  });
+}
+
 test('wheeling the board under a held card moves the preview, not the card', async ({ page }) => {
   const area = board(page, ALEX);
   await scrollTo(page, area, 0);
