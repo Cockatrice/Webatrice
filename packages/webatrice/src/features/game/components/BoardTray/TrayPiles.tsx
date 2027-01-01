@@ -13,7 +13,7 @@ import { GAME_FOCUS_RING } from '../ui/focusRing';
 const ICON: Record<PileName, LucideIcon> = { library: Layers, graveyard: Skull, exile: Sparkles };
 
 const ROW_CLASS = cx(
-  'flex h-[40px] min-h-0 w-full items-center gap-1 rounded-ui-sm border border-border-subtle bg-bg-sunken px-1',
+  'tray-pile flex h-[40px] min-h-0 w-full items-center gap-1 rounded-ui-sm border border-border-subtle bg-bg-sunken px-1',
   'text-text-secondary hover:border-accent/60 board-motion transition-colors select-none',
   GAME_FOCUS_RING,
 );

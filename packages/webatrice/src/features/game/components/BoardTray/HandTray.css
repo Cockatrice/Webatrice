@@ -58,6 +58,14 @@
   container: tray-piles / inline-size;
 }
 
+/* Keep a two-digit count beside the whole pile name on narrow trays. */
+@container tray-piles (max-width: 9em) {
+  .tray-pile {
+    gap: 2px;
+    padding-inline: 3px;
+  }
+}
+
 @container tray-piles (max-width: 8em) {
   .tray-piles svg {
     display: none;

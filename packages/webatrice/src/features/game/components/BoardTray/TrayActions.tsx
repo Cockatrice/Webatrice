@@ -74,7 +74,14 @@ export default function TrayActions() {
           >
             <Icon size={14} className="text-text-secondary" aria-hidden />
             <span className="line-clamp-2 [overflow-wrap:anywhere]">{label}</span>{' '}
-            {keys.shortcut && <span className="truncate text-[10.5px] font-normal leading-none text-text-muted">{keys.shortcut}</span>}
+            {keys.shortcut && (
+              <span className={cx(
+                'truncate font-normal leading-none text-text-muted',
+                keys.shortcut.length > 12 ? 'text-[9.5px] tracking-[-0.04em]' : 'text-[10.5px]',
+              )}>
+                {keys.shortcut}
+              </span>
+            )}
           </button>
         );
       })}
