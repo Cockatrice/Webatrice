@@ -6,10 +6,18 @@ import { PlayerSeatProvider } from './PlayerSeatContext';
 import SeatDragGhostCards, { type SeatDragGhostCardsProps } from './SeatDragGhostCards';
 
 vi.mock('../SeatCard/SeatCard', () => ({
-  default: ({ name, pt }: { name: string; pt?: string }) => <span data-testid="face">{`${name} ${pt ?? ''}`.trim()}</span>,
+  default: ({ name, pt, tapped, attachmentEdge }: {
+    name: string; pt?: string; tapped?: boolean; attachmentEdge?: string;
+  }) => (
+    <span data-testid="face" data-tapped={tapped} data-edge={attachmentEdge}>{`${name} ${pt ?? ''}`.trim()}</span>
+  ),
 }));
 
+const near = { id: '2', name: 'Rancor', scryfallId: '', tapped: false, attachTargetCardId: 0, attachTargetPlayerId: 1 };
+const far = { ...near, id: '3', name: 'Pacifism' };
 const seat = {
+  playerId: 1,
+  battlefieldDisplayList: [{ id: '0', tapped: true }, near, far],
   cardMetaByName: new Map([['Bear', { typeLine: 'Creature', pt: '2/2' }]]),
   resolveFaceImageUri: () => undefined,
 } as unknown as PlayerSeat;
@@ -48,10 +56,20 @@ describe('SeatDragGhostCards', () => {
   });
 
   it('turns a tapped battlefield card the way it rests', () => {
-    const { container } = renderGhost({
+    const card = { id: '0', name: 'Bear', scryfallId: '', tapped: true };
+    const { container, getByTestId } = renderGhost({
       zone: 'battlefield',
-      cards: [{ id: '1', name: 'Bear', scryfallId: '', tapped: true } as SeatDragGhostCardsProps['cards'][number]],
+      cards: [card],
     });
     expect(container.querySelector<HTMLElement>('[data-drag-ghost]')!.style.transform).toBe('rotate(92deg)');
+    expect(getByTestId('face')).toHaveAttribute('data-tapped', 'true');
+    expect(getByTestId('face')).not.toHaveAttribute('data-edge');
+  });
+
+  it('uses the full fan order for attachments even if the drag selection is reversed', () => {
+    const { getAllByTestId } = renderGhost({ zone: 'battlefield', cards: [{ ...far }, { ...near }] });
+    const [outer, inner] = getAllByTestId('face');
+    expect(outer).toHaveAttribute('data-edge', 'left');
+    expect(inner).toHaveAttribute('data-edge', 'top');
   });
 });

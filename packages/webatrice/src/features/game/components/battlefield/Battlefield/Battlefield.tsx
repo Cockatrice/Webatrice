@@ -9,7 +9,7 @@ import { PlaymatArt, usePlayerPlaymat } from '../../PlayerPlaymat';
 import { usePlayerSeatContext } from '../../ui/PlayerBoard/PlayerSeatContext';
 import type { BattlefieldCardViewModel } from '../../ui/PlayerBoard/playerBoard.types';
 import { useSeatCardFocus } from '../../ui/PlayerBoard/useSeatCardFocus';
-import { cardLabel } from '../../ui/SeatCard/cardLabel';
+import { attachmentLabelEdge, cardLabel } from '../../ui/SeatCard/cardLabel';
 import { GAME_FOCUS_RING } from '../../ui/focusRing';
 import { CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from '../../ui/SeatCard/cardSize';
 import Card from '../../ui/SeatCard/SeatCard';
@@ -490,6 +490,8 @@ export default function Battlefield() {
                     scryfallId={c.scryfallId}
                     id={c.id}
                     faceDown={c.faceDown}
+                    tapped={c.tapped}
+                    attachmentEdge={attachmentLabelEdge(c, battlefieldDisplayList, playerId)}
                     // Prefer the server's `pt` (initial value from
                     // `playCard` or an `AttrPT` change); fall back to
                     // the prefetched base P/T from the Scryfall

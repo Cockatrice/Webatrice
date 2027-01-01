@@ -1,4 +1,5 @@
 import { memo, useState } from 'react';
+import { CornerDownRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePreference } from '@app/hooks';
 import { CardImage } from '@app/components';
@@ -6,9 +7,9 @@ import { useGameCardImage } from '../../../hooks/useGameCardImage';
 import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './cardSize';
 import { anchorOf, useCardPreviewActions } from '../CardPreviewContext';
 import { counterLetter } from './cardLabel';
-import { counterColorForId } from './counterColors';
+import { counterColorForId, counterTextColorForId } from './counterColors';
 
-const CARD_INFO_FONT_SIZE = 'var(--card-info-font-size, 0.7rem)';
+import './SeatCard.css';
 
 interface Props {
   name: string;
@@ -38,11 +39,18 @@ interface Props {
    *  pills still render (Cockatrice keeps them visible) so a
    *  manifested creature's P/T remains readable. */
   faceDown?: boolean;
+  /** Only battlefield cards and their drag ghosts have an orientation.
+   *  The parent rotates the art, hit target and selection together. */
+  tapped?: boolean;
+  /** The exposed edge of an attachment with a visible parent. */
+  attachmentEdge?: 'left' | 'top';
   counters?: readonly { id: number; value: number }[];
   imageUri?: string;
 }
 
-function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters, imageUri }: Props) {
+function Card({
+  name, scryfallId, pt, basePT, annotation, id, faceDown, tapped, attachmentEdge, counters, imageUri,
+}: Props) {
   // Cockatrice's rule (card_item.cpp): PT is orange when face-down or
   // when the current PT differs from the printed base; otherwise white.
   // A missing basePT (non-creature with no printed PT) can't be
@@ -54,7 +62,21 @@ function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters
   // Cockatrice paints a face-down card's label as `"# {id}"` (see
   // `AbstractCardItem::paintPicture`). We use the same "# " prefix so
   // players who bounce between the clients see a familiar tag.
-  const displayName = faceDown && id != null ? `# ${id}` : name;
+  const displayName = faceDown ? `# ${id ?? '?'}` : name;
+  const battlefield = tapped != null || !!counters?.length || attachmentEdge != null;
+  const sideName = attachmentEdge === 'left' && !tapped && !faceDown && !counters?.length && !annotation;
+  // Keep counters clear even if a note runs to several lines. The
+  // tooltip and the option's accessible label retain the full text.
+  const noteInFooter = !!(annotation && counters?.length);
+  const arrowByName = tapped && noteInFooter && !!pt;
+  const tapArrow = tapped && (
+    <CornerDownRight
+      aria-hidden="true"
+      className={`${arrowByName ? 'seat-card-top-arrow' : 'shrink-0'} bg-over-art-backdrop text-over-art-text rounded-sm`}
+      size={arrowByName ? '1em' : '1.2em'}
+      strokeWidth={3}
+    />
+  );
   const displayCardNames = usePreference('displayCardNames');
   const [loadedImageUrl, setLoadedImageUrl] = useState<string | null>(null);
   const showName = displayCardNames || !!faceDown || !imageUrl || loadedImageUrl !== imageUrl;
@@ -73,8 +95,11 @@ function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters
         height: CARD_HEIGHT,
         borderRadius: CARD_CORNER_RADIUS,
       }}
-      title={[displayName, ...(counters ?? []).map((c) => t('SeatCard.counterBadge', { letter: counterLetter(c.id), count: c.value }))]
-        .join('\n')}
+      title={[
+        displayName,
+        ...(counters ?? []).map((c) => t('SeatCard.counterBadge', { letter: counterLetter(c.id), count: c.value })),
+        annotation,
+      ].filter(Boolean).join('\n')}
       onMouseEnter={(e) => {
         // Face-down cards don't publish to the hover preview — the true
         // face isn't shown while the card is flipped down (matches
@@ -127,7 +152,7 @@ function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters
         src={imageUrl}
         onError={image.onError}
         // Don't pass `name` — this card already renders its name
-        // (or "# {id}" for face-down) in the top-left pill overlay
+        // (or "# {id}" for face-down) in the name overlay
         // below. A duplicate name inside the fallback would read as
         // redundant. Surfaces without their own name overlay
         // (sidebar preview, popped-out window, pile top-card) still
@@ -137,104 +162,77 @@ function Card({ name, scryfallId, pt, basePT, annotation, id, faceDown, counters
         style={{ imageRendering: '-webkit-optimize-contrast' }}
         onLoad={() => setLoadedImageUrl(imageUrl ?? null)}
       />
-      {/* Card name — small pill overlay anchored to the top-left.
-          Mirrors the P/T pill's bottom-right anchoring so the two
-          corners bookend the card art. `line-clamp-2` lets long names
-          wrap to a second line before ellipsizing, and the inner
-          `box-decoration-clone` span redraws the background around
-          each line individually so the black pill hugs the text
-          instead of stretching to the container width. */}
-      {showName && (
-        <div
-          className="absolute top-1 left-1 right-1 font-semibold leading-tight line-clamp-2"
-          style={{ fontSize: CARD_INFO_FONT_SIZE }}
-        >
-          <span className="bg-over-art-backdrop text-over-art-text rounded-sm box-decoration-clone">
-            {displayName}
-          </span>
-        </div>
-      )}
-      {/* P/T pill — same style as the name pill but anchored to the
-          bottom-right. Only rendered when we have a value (creatures,
-          vehicles, or any card whose in-game PT has been modified). */}
-      {pt && (
-        <div className="absolute bottom-1 right-1 flex justify-end">
-          <span
-            className={[
-              'bg-over-art-backdrop font-semibold leading-none px-1.5 py-0.5 rounded-sm tabular-nums',
-              ptModified ? 'text-pt-modified' : 'text-over-art-text',
-            ].join(' ')}
-            style={{ fontSize: `calc(${CARD_INFO_FONT_SIZE} * 0.85)` }}
+      {/* Keep the art in the rotating frame. Only the readouts turn back,
+          around the same centre, including on the slightly tilted drag ghost. */}
+      <div
+        className="seat-card-info absolute inset-0 pointer-events-none font-semibold"
+        data-tapped={battlefield ? !!tapped : undefined}
+      >
+        {arrowByName && tapArrow}
+        {showName && displayName && (
+          <div
+            className={battlefield
+              ? sideName ? 'seat-card-spine' : 'seat-card-name'
+              : 'absolute top-1 left-1 right-1 leading-tight line-clamp-2'}
+            data-above-parent={attachmentEdge === 'top' && !tapped ? true : undefined}
           >
-            {pt}
-          </span>
-        </div>
-      )}
-      {/* Card counters — colored circular badges arranged in up to 3
-          rows down the card sides. Cockatrice paints them BEFORE the
-          annotation (card_item.cpp:85-93 vs :117-129), so the DOM
-          order here puts them ahead of the annotation pill and the
-          annotation renders on top. Positions match `paintNumberEllipse`'s
-          formula: xOffset ≈ 14% (10px on a 72px card), yOffset ≈ 20%
-          (20px on a 102px card), row spacing ≈ (h+2)/height. Only
-          non-zero counters are in the list (Servatrice strips zeros). */}
-      {counters && counters.length > 0 && (
-        <div className="absolute inset-0 pointer-events-none">
-          {counters.map((c, i) => {
-            // Layout position — 6 slots, 3 rows × 2 cols (left/right).
-            // Even index → left side, odd → right; row = floor(i/2).
-            const row = Math.floor(i / 2);
-            const isLeft = i % 2 === 0;
-            const rowTop = `${20 + row * 24}%`;
-            // Center a lone counter horizontally, and center the 3rd
-            // (index 2) if it's the only one on its row. Matches
-            // Cockatrice's `count == 1` and `count == 3` special-cases.
-            const centered =
-              (counters.length === 1) || (counters.length === 3 && i === 2);
-            const color = counterColorForId(c.id);
-            return (
-              <div
-                key={i}
-                className="absolute flex items-center justify-center font-serif font-bold text-black tabular-nums"
-                style={{
-                  // Circle size proportional to card so it scales with
-                  // the whole board. ~28% of card width matches
-                  // Cockatrice's fontSize-14-on-72-wide-card ratio.
-                  width: 'calc(var(--card-width, 72px) * 0.28)',
-                  height: 'calc(var(--card-width, 72px) * 0.28)',
-                  fontSize: 'calc(var(--card-width, 72px) * 0.18)',
-                  lineHeight: 1,
-                  borderRadius: '50%',
-                  backgroundColor: color,
-                  top: rowTop,
-                  ...(centered
-                    ? { left: '50%', transform: 'translateX(-50%)' }
-                    : isLeft
-                      ? { left: '8%' }
-                      : { right: '8%' }),
-                }}
-              >
-                {c.value}
+            <span className="bg-over-art-backdrop text-over-art-text rounded-sm box-decoration-clone">
+              {displayName}
+            </span>
+          </div>
+        )}
+        {counters && counters.length > 0 && (
+          <div className="seat-card-counters">
+            {counters.map((c) => (
+              <div key={c.id}>
+                <span
+                  className="flex items-center justify-center font-bold tabular-nums rounded-full"
+                  // Each tabular digit needs about 2/3 em. Fit the
+                  // whole value to the width of this counter's cell.
+                  style={{
+                    backgroundColor: counterColorForId(c.id),
+                    color: counterTextColorForId(c.id),
+                    fontSize: `min(var(--count-size), ${150 / String(c.value).length}cqw)`,
+                  }}
+                >
+                  {c.value}
+                </span>
               </div>
-            );
-          })}
-        </div>
-      )}
-      {/* Annotation pill — free-form label overlaid at the card's
-          center. Same box-decoration-clone trick as the name pill so
-          the black pill hugs each line of text instead of stretching
-          to the container width. Used for both user-set annotations
-          and the "token" label auto-applied to Clone-created copies. */}
-      {annotation && (
-        <div
-          className="absolute inset-x-1 top-1/2 -translate-y-1/2 text-center font-semibold leading-tight line-clamp-3"
-          style={{ fontSize: CARD_INFO_FONT_SIZE }}
-        >
-          <span className="bg-over-art-backdrop text-over-art-text rounded-sm box-decoration-clone">
-            {annotation}
-          </span>
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+        {(tapped || pt || noteInFooter) && (
+          <div className={battlefield ? 'seat-card-stats' : 'absolute bottom-1 right-1 flex justify-end'}>
+            {!arrowByName && tapArrow}
+            {noteInFooter && (
+              <span className="truncate mx-auto bg-over-art-backdrop text-over-art-text rounded-sm">{annotation}</span>
+            )}
+            {pt && (
+              <span
+                className={[
+                  'bg-over-art-backdrop leading-none rounded-sm tabular-nums',
+                  battlefield ? 'seat-card-pt ml-auto shrink-0' : 'px-1.5 py-0.5',
+                  ptModified ? 'text-pt-modified' : 'text-over-art-text',
+                ].join(' ')}
+                style={battlefield ? undefined : { fontSize: '0.85em' }}
+              >
+                {pt}
+              </span>
+            )}
+          </div>
+        )}
+        {annotation && !noteInFooter && (
+          <div
+            className={battlefield
+              ? 'seat-card-note row-start-2 self-center text-center line-clamp-2'
+              : 'absolute inset-x-1 top-1/2 -translate-y-1/2 text-center leading-tight line-clamp-3'}
+          >
+            <span className="bg-over-art-backdrop text-over-art-text rounded-sm box-decoration-clone">
+              {annotation}
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

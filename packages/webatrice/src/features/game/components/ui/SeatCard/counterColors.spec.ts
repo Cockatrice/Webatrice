@@ -1,4 +1,4 @@
-import { COUNTER_TYPE_COUNT, COUNTER_TYPE_LABELS, counterColorForId } from './counterColors';
+import { COUNTER_TYPE_COUNT, COUNTER_TYPE_LABELS, counterColorForId, counterTextColorForId } from './counterColors';
 
 describe('counterColors', () => {
   it('exposes 6 type labels (Cockatrice parity)', () => {
@@ -23,5 +23,7 @@ describe('counterColors', () => {
   it('wraps past id 6 so out-of-range ids stay valid CSS', () => {
     expect(counterColorForId(6)).toBe('var(--card-counter-0, #FF6969)');
     expect(counterColorForId(7)).toBe('var(--card-counter-1, #FFFF69)');
+    expect(counterTextColorForId(7)).toBe('var(--card-counter-text-1, #000000)');
+    expect(counterTextColorForId(-1)).toBe('var(--card-counter-text-5, #000000)');
   });
 });
