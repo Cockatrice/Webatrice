@@ -116,7 +116,7 @@ describe('Game board arrangement', () => {
     expect(within(stack).getAllByRole('button').map((b) => b.textContent)).toEqual(['AliceCounterspell', 'BobLightning Bolt']);
     const pass = within(bar).getByRole('button', { name: /^Pass turn/ });
     expect(pass).toBeEnabled();
-    fireEvent.click(within(bar).getByRole('button', { name: 'Draw', exact: true }));
+    fireEvent.click(within(bar).getByRole('button', { name: 'Draw' }));
     expect(game.setActivePhase).not.toHaveBeenCalled();
     expect(game.drawCards).not.toHaveBeenCalled();
     fireEvent.click(pass);
