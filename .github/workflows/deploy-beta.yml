@@ -99,7 +99,8 @@ jobs:
       - name: Generate runtime GA config
         env:
           RR_GA_KEY: ${{ vars.RR_GA_KEY }}
-        run: jq -anc --arg id "$RR_GA_KEY" '{RR_GA_KEY: $id}' > build/env.json
+        run: |
+          jq -anc --arg id "$RR_GA_KEY" '{RR_GA_KEY: $id}' > build/env.json
 
       - name: Deploy and verify the public site
         env:

@@ -401,6 +401,6 @@ if __name__ == "__main__":
         elif sys.argv[1] == "sync-beta":
             sync_beta(os.environ)
         else:
-            raise DeployError("Expected prepare, sync, prepare-beta or sync-beta")
+            raise DeployError("Expected prepare, sync, prepare-beta, or sync-beta")
     except DeployError as error:
         sys.exit(str(error))
