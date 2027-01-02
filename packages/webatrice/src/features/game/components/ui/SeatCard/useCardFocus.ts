@@ -89,7 +89,7 @@ export function useCardFocus<C extends { id: string }>({
   onOpenMenu,
   onKeyboardFocus,
 }: CardFocusOptions<C>) {
-  const { setFocusedCard, openBigPreview, closeBigPreview } = useCardPreviewActions();
+  const { setFocusedCard, keepFocusedCard, openBigPreview, closeBigPreview } = useCardPreviewActions();
   const registry = useCardRegistry();
   const moveSequences = useResolvedBinding('game.moveCardDialog');
   const keys = lines ? lines.flat() : cards.map(seatCardKey);
@@ -233,7 +233,12 @@ export function useCardFocus<C extends { id: string }>({
           return;
         }
         endZoom();
-        setFocusedCard(null);
+        // Another window taking focus leaves the card active. Clicking a link in the pop-out does that.
+        if (document.activeElement === event.currentTarget) {
+          keepFocusedCard();
+        } else {
+          setFocusedCard(null);
+        }
         onKeyboardFocus?.(false);
       },
       onPointerDownCapture: () => {

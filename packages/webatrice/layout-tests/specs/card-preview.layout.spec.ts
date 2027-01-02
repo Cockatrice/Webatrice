@@ -231,7 +231,8 @@ for (const older of [false, true]) {
   });
 }
 
-test('a link or Back pressed late in the pop-out never acts on what is shown by then', async ({ page }) => {
+/** Previews one Soldier Token by focus, over another that is hovered, with the pop-out open. */
+async function openPopOut(page: Page) {
   await page.setViewportSize({ width: 1280, height: 720 });
   await openHarness(page, { lobby: true, players: 2, busyStack: true, previewMode: 'text' });
   const all_parts = [{ id: 'Sapling', name: 'Sapling', component: 'token' }];
@@ -241,64 +242,123 @@ test('a link or Back pressed late in the pop-out never acts on what is shown by 
   await page.getByTestId('card-preview-pane').getByRole('button', { name: 'Open preview in a separate window' }).click();
   const popup = await opening;
   await expect(popup.getByText(EMPTY)).toBeVisible({ timeout: 60_000 });
-  // Holds what the pop-out sends until it is let go.
-  await popup.evaluate(() => {
-    const send = BroadcastChannel.prototype.postMessage;
-    const gate = { closed: false, held: [] as unknown[], open: () => {
-      gate.closed = false;
-      const channel = new BroadcastChannel('webatrice-card-preview');
-      gate.held.splice(0).forEach((message) => send.call(channel, message));
-      channel.close();
-    } };
-    Object.assign(window, { gate });
-    BroadcastChannel.prototype.postMessage = function hold(message: { kind: string }) {
-      if (gate.closed && message.kind !== 'close') {
-        gate.held.push(message);
-      } else {
-        send.call(this, message);
-      }
-    };
-  });
-  const hold = () => popup.evaluate(() => {
-    (window as unknown as { gate: { closed: boolean } }).gate.closed = true;
-  });
-  const release = async () => {
-    expect(await popup.evaluate(() => {
-      const { gate } = window as unknown as { gate: { held: unknown[]; open: () => void } };
-      const count = gate.held.length;
-      gate.open();
-      return count;
-    })).toBe(1);
-    await settle(page);
+  return {
+    popup,
+    link: popup.getByRole('button', { name: 'Sapling' }),
+    back: popup.getByRole('button', { name: /^Back to/ }),
+    // Scryfall's name for a token leaves out "Token".
+    soldier: popup.getByText('Soldier', { exact: true }),
+    copies: page.locator('[data-battlefield-owner="1"]').getByRole('option', { name: /^Soldier Token/ }),
   };
-  const link = popup.getByRole('button', { name: 'Sapling' });
-  const back = popup.getByRole('button', { name: /^Back to/ });
-  const copies = page.locator('[data-battlefield-owner="1"]').getByRole('option', { name: /^Soldier Token/ });
+}
 
-  await copies.last().hover();
+/**
+ * The game loses focus to the pop-out, as when a player clicks it. Only Playwright's Firefox does this by itself, and
+ * not always before the click it belongs to, so every engine gets the event here, in this order.
+ */
+async function leaveForPopOut(page: Page, popup: Page) {
+  await popup.bringToFront();
+  await page.evaluate(() => {
+    const active = document.activeElement!;
+    active.dispatchEvent(new FocusEvent('blur'));
+    active.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+  });
+  await settle(page);
+}
+
+test('a card previewed by focus stays in the pop-out while the player clicks there', { tag: '@smoke' }, async ({ page }) => {
+  const { popup, link, back, soldier, copies } = await openPopOut(page);
+  await page.getByTestId('board-tray').getByRole('option', { name: 'Farseek' }).hover();
   await copies.first().focus();
   await expect(link).toBeVisible();
-  await hold();
-  await link.click();
-  await flip(page, await idOf(copies.first()), true);
-  await release();
-  // Scryfall's name for a token leaves out "Token".
-  const soldier = popup.getByText('Soldier', { exact: true });
+  await link.hover();
+  await popup.mouse.down();
+  await leaveForPopOut(page, popup);
+  await popup.mouse.up();
+  await expect(back).toHaveText('Back to Soldier Token');
+  await back.click();
   await expect(soldier).toBeVisible();
   await expect(back).toHaveCount(0);
-
-  await link.click();
-  await expect(back).toHaveText('Back to Soldier Token');
-  await hold();
-  await back.click();
-  await page.locator('.turn-stack').getByRole('button', { name: 'Opt' }).click();
-  await release();
-  await expect(popup.getByText('Opt', { exact: true }).first()).toBeVisible();
-  await expect(soldier).toHaveCount(0);
-  await back.click();
-  await expect(back).toHaveCount(0);
-  await expect(popup.getByText('Opt', { exact: true }).first()).toBeVisible();
 });
+
+test('hovering a card in the game while the player is in the pop-out previews it', async ({ page, browserName }) => {
+  test.skip(browserName === 'firefox', 'Playwright focuses the game window in Firefox before moving the pointer there');
+  const { popup, soldier, copies } = await openPopOut(page);
+  const farseek = page.getByTestId('board-tray').getByRole('option', { name: 'Farseek' });
+  await farseek.hover();
+  await copies.first().focus();
+  await expect(soldier).toBeVisible();
+  await leaveForPopOut(page, popup);
+  await page.mouse.move(2, 2);
+  await expect(soldier).toBeVisible();
+  await farseek.hover();
+  await expect(popup.getByText('Farseek', { exact: true }).first()).toBeVisible();
+  await expect(soldier).toHaveCount(0);
+  await ownCard(page).hover();
+  await expect(popup.getByText(NAME)).toBeVisible();
+});
+
+for (const left of [false, true]) {
+  const when = left ? ', with the game in the background' : '';
+  test(`a link or Back pressed late in the pop-out never acts on what is shown by then${when}`, async ({ page }) => {
+    const { popup, link, back, soldier, copies } = await openPopOut(page);
+    // Holds what the pop-out sends until it is let go.
+    await popup.evaluate(() => {
+      const send = BroadcastChannel.prototype.postMessage;
+      const gate = { closed: false, held: [] as unknown[], open: () => {
+        gate.closed = false;
+        const channel = new BroadcastChannel('webatrice-card-preview');
+        gate.held.splice(0).forEach((message) => send.call(channel, message));
+        channel.close();
+      } };
+      Object.assign(window, { gate });
+      BroadcastChannel.prototype.postMessage = function hold(message: { kind: string }) {
+        if (gate.closed && message.kind !== 'close') {
+          gate.held.push(message);
+        } else {
+          send.call(this, message);
+        }
+      };
+    });
+    const hold = () => popup.evaluate(() => {
+      (window as unknown as { gate: { closed: boolean } }).gate.closed = true;
+    });
+    const release = async () => {
+      expect(await popup.evaluate(() => {
+        const { gate } = window as unknown as { gate: { held: unknown[]; open: () => void } };
+        const count = gate.held.length;
+        gate.open();
+        return count;
+      })).toBe(1);
+      await settle(page);
+    };
+
+    await copies.last().hover();
+    await copies.first().focus();
+    await expect(link).toBeVisible();
+    if (left) {
+      await leaveForPopOut(page, popup);
+    }
+    await hold();
+    await link.click();
+    await flip(page, await idOf(copies.first()), true);
+    await release();
+    await expect(soldier).toBeVisible();
+    await expect(back).toHaveCount(0);
+
+    await link.click();
+    await expect(back).toHaveText('Back to Soldier Token');
+    await hold();
+    await back.click();
+    await page.locator('.turn-stack').getByRole('button', { name: 'Opt' }).click();
+    await release();
+    await expect(popup.getByText('Opt', { exact: true }).first()).toBeVisible();
+    await expect(soldier).toHaveCount(0);
+    await back.click();
+    await expect(back).toHaveCount(0);
+    await expect(popup.getByText('Opt', { exact: true }).first()).toBeVisible();
+  });
+}
 
 for (const where of ['main', 'body'] as const) {
   test(`F6 after a click on nothing (${where}) previews the card it reaches`, { tag: '@smoke' }, async ({ page }) => {
