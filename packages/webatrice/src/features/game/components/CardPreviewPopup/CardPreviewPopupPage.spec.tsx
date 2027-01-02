@@ -1,7 +1,7 @@
-import { act, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { deferCardImageLookup } from '../../__test-utils__/cardImageLookup';
-import type { CardPreviewMessage } from './cardPreviewChannel';
+import { postCardPreviewMessage, type CardPreviewMessage } from './cardPreviewChannel';
 import CardPreviewPopupPage from './CardPreviewPopupPage';
 
 const channel = vi.hoisted(() => ({ handler: null as ((msg: CardPreviewMessage) => void) | null }));
@@ -60,5 +60,22 @@ describe('CardPreviewPopupPage text', () => {
     expect(container).not.toHaveTextContent('Ogre');
     send({ kind: 'card', card: null });
     expect(container).not.toHaveTextContent('Bears');
+  });
+
+  it('drops Back and Loading with the last card, and names the card a link was pressed on', () => {
+    const { container } = render(<CardPreviewPopupPage />);
+    const all_parts = [{ id: 'token', name: 'Token', component: 'token' }];
+    send({ kind: 'card', card: { name: 'Ogre', scryfallId: 'ogre' } });
+    send({ kind: 'mode', mode: 'text', detail: { name: 'Ogre', all_parts }, fetchState: 'loading', previousName: 'Secret' });
+    expect(container).toHaveTextContent('CardPreviewPane.backTo');
+    expect(container).toHaveTextContent('CardPreviewPane.loading');
+    fireEvent.click(screen.getByRole('button', { name: 'Token' }));
+    expect(postCardPreviewMessage).toHaveBeenLastCalledWith({
+      kind: 'navigate', target: expect.objectContaining({ name: 'Token' }), from: 'ogre',
+    });
+    send({ kind: 'card', card: { name: 'Night Ogre', scryfallId: 'ogre' } });
+    expect(container).not.toHaveTextContent('CardPreviewPane.backTo');
+    expect(container).not.toHaveTextContent('CardPreviewPane.loading');
+    expect(container).toHaveTextContent('Night Ogre');
   });
 });

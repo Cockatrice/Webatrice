@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEv
 
 import { detailTargetKey, fetchScryfallDetail, type ScryfallDetail } from '@app/services';
 
-import { useCardInfoRequest, useCardPreview, usePreviewPick, type PreviewCard } from '../ui/CardPreviewContext';
+import { previewOrigin, useCardInfoRequest, useCardPreview, usePreviewPick, type PreviewCard } from '../ui/CardPreviewContext';
 import { useCardPreviewPopup } from '../CardPreviewPopup/useCardPreviewPopup';
 
 export type PreviewMode = 'image' | 'text' | 'both';
@@ -137,11 +137,11 @@ export function useCardPreviewPane() {
   }, []);
 
   const pick = usePreviewPick();
-  const hoveredKey = hoveredCard ? detailTargetKey(hoveredCard) : null;
+  const origin = hoveredCard ? previewOrigin(hoveredCard) : null;
   const currentOverrides = useCallback((stack: Override[]) => {
-    const isCurrent = (entry: Override) => entry.pick === pick && (entry.from === null || entry.from === hoveredKey);
+    const isCurrent = (entry: Override) => entry.pick === pick && (entry.from === null || entry.from === origin);
     return stack.every(isCurrent) ? stack : stack.filter(isCurrent);
-  }, [pick, hoveredKey]);
+  }, [pick, origin]);
   const [allOverrides, setOverrides] = useState<Override[]>([]);
   // Filtered while drawing too, so a card reached from one that was just hidden is never shown, even once.
   const overrideStack = currentOverrides(allOverrides).map((entry) => entry.card);
@@ -162,11 +162,10 @@ export function useCardPreviewPane() {
   const navigate = useCallback((card: NamedCard) => {
     setOverrides((all) => {
       const stack = currentOverrides(all);
-      const from = stack.length > 0 ? stack[stack.length - 1].from : hoveredKey;
-      // The popup can send a link pressed just as its card was hidden.
-      return stack.length > 0 || hoveredKey !== null ? [...stack, { card, pick, from }] : stack;
+      const from = stack.length > 0 ? stack[stack.length - 1].from : origin;
+      return [...stack, { card, pick, from }];
     });
-  }, [currentOverrides, pick, hoveredKey]);
+  }, [currentOverrides, pick, origin]);
   const back = useCallback(() => {
     setOverrides((all) => currentOverrides(all).slice(0, -1));
   }, [currentOverrides]);
@@ -197,7 +196,12 @@ export function useCardPreviewPane() {
     mode,
     detail,
     detailFetchState,
-    navigate,
+    // The popup can send a link pressed just as its card was hidden or replaced.
+    (target, from) => {
+      if (from === activeKey) {
+        navigate(target);
+      }
+    },
     previousInStack?.name,
     back,
   );

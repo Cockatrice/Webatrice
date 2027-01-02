@@ -17,8 +17,8 @@ export type LayoutWindow = typeof window & {
     startGame: () => void;
     resync: (variant?: 'revealed' | 'hidden' | 'largeHand') => void;
     setTurn: (playerId: number, phase: number) => void;
-    /** Turns one of our battlefield cards over. The name stays in the store, as it does from a server. */
-    flipCard: (cardId: number, faceDown: boolean) => void;
+    /** Turns one of our cards over. The name stays in the store, as it does from a server. */
+    flipCard: (cardId: number, faceDown: boolean, zone?: string) => void;
     /** Puts one of our cards in our graveyard. */
     discard: (zone: string, cardId: number) => void;
     gameCommands: string[];
@@ -142,4 +142,27 @@ export async function showCardInPreview(page: Page): Promise<void> {
   await page.mouse.move(2, 2);
   await page.waitForTimeout(600);
   await settle(page);
+}
+
+/** Answers card lookups after the harness's own stub, so call it once the harness is open. */
+export async function answerCards(page: Page, details: (name: string) => object) {
+  const card = (name: string) => ({ id: name, name, type_line: 'Sorcery', ...details(name) });
+  const headers = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'GET, POST',
+    'access-control-allow-headers': 'content-type',
+  };
+  await page.route('https://api.scryfall.com/cards/**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get('format') === 'image') {
+      return route.fallback();
+    }
+    if (route.request().method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers });
+    }
+    const json = url.pathname.endsWith('/collection')
+      ? { data: route.request().postDataJSON().identifiers.map(({ name }: { name: string }) => card(name)) }
+      : card(url.searchParams.get('exact') ?? url.pathname.split('/').at(-1)!);
+    return route.fulfill({ json, headers });
+  });
 }

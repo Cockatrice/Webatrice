@@ -2,11 +2,12 @@ import { act, fireEvent, render, screen, within, waitFor } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 
 import { deferCardImageLookup } from '../../__test-utils__/cardImageLookup';
-import { CardPreviewProvider, createCardPreviewStore } from '../ui/CardPreviewContext';
+import { CardPreviewProvider, createCardPreviewStore, type BoardCardFace } from '../ui/CardPreviewContext';
+import { useCardPreviewPopup } from '../CardPreviewPopup/useCardPreviewPopup';
 import CardPreviewPane from './CardPreviewPane';
 
 vi.mock('../CardPreviewPopup/useCardPreviewPopup', () => ({
-  useCardPreviewPopup: () => ({ isOpen: false, toggle: vi.fn() }),
+  useCardPreviewPopup: vi.fn(() => ({ isOpen: false, toggle: vi.fn() })),
 }));
 
 vi.mock('../../services/cardImages', async (importOriginal) => ({
@@ -199,9 +200,15 @@ describe('CardPreviewPane', () => {
         answers.set(new URL(url).pathname.split('/').at(-1)!, (detail) => resolve(new Response(JSON.stringify(detail))));
       })));
       window.localStorage.setItem('webatrice.cardPreviewMode', 'text');
-      const store = createCardPreviewStore();
+      let face: BoardCardFace = { name: 'Ogre', scryfallId: 'ogre' };
+      const store = createCardPreviewStore(() => face);
       render(<CardPreviewProvider store={store}><CardPreviewPane /></CardPreviewProvider>);
-      return store;
+      return Object.assign(store, {
+        become: (next: BoardCardFace) => {
+          face = next;
+          store.refreshBoardCards();
+        },
+      });
     }
     const pane = () => screen.getByTestId('card-preview-pane');
     const answer = async (id: string, name: string) => {
@@ -215,10 +222,10 @@ describe('CardPreviewPane', () => {
       const store = open();
       act(() => store.setHoveredCard({ name: 'Ogre', scryfallId: 'ogre', source: SOURCE }));
       await waitFor(() => expect(answers.has('ogre')).toBe(true));
-      act(() => store.updateBoardCard(SOURCE, null));
+      act(() => store.become(null));
       await answer('ogre', 'Ogre');
       expect(pane()).toHaveTextContent('CardPreviewPane.hoverToPreview');
-      act(() => store.updateBoardCard(SOURCE, { name: 'Bears', scryfallId: 'bears' }));
+      act(() => store.become({ name: 'Bears', scryfallId: 'bears' }));
       await answer('bears', 'Bears');
       await waitFor(() => expect(pane()).toHaveTextContent('Text of Bears'));
       expect(pane()).not.toHaveTextContent('Ogre');
@@ -232,11 +239,46 @@ describe('CardPreviewPane', () => {
       const seen: string[] = [];
       const watch = new MutationObserver(() => seen.push(pane().textContent!));
       watch.observe(pane(), { childList: true, subtree: true, characterData: true });
-      act(() => store.updateBoardCard(SOURCE, { name: 'Bears', scryfallId: 'bears' }));
+      act(() => store.become({ name: 'Bears', scryfallId: 'bears' }));
       await answer('bears', 'Bears');
       await waitFor(() => expect(pane()).toHaveTextContent('Text of Bears'));
       watch.disconnect();
       expect(seen.filter((text) => text.includes('Ogre'))).toEqual([]);
+    });
+
+    it('takes a link from the pop-out only for the card it still shows', async () => {
+      const store = open();
+      const follow = (from: string) => act(() => vi.mocked(useCardPreviewPopup).mock.lastCall![4]!({ name: 'Token' }, from));
+      act(() => store.setHoveredCard({ name: 'Opt', scryfallId: 'opt' }));
+      act(() => store.setFocusedCard({ name: 'Ogre', scryfallId: 'ogre', source: SOURCE }));
+      act(() => store.become(null));
+      follow('ogre');
+      expect(pane()).toHaveTextContent('Opt');
+      expect(pane()).not.toHaveTextContent('Token');
+      follow('opt');
+      expect(pane()).toHaveTextContent('Token');
+    });
+
+    it('keeps a card opened by itself when previews end or focus comes back, and replaces it with a new one', async () => {
+      const store = open();
+      const ogre = { name: 'Ogre', scryfallId: 'ogre', source: SOURCE };
+      act(() => store.setHoveredCard({ name: 'Opt', scryfallId: 'opt' }));
+      act(() => store.setFocusedCard(ogre));
+      act(() => store.showCardInfo({ name: 'Elf' }));
+      for (const change of [
+        () => store.setFocusedCard(null),
+        () => store.setFocusedCard({ ...ogre }, true),
+        () => store.become(null),
+        () => store.become(undefined),
+        () => store.setHoveredCard(null),
+      ]) {
+        act(change);
+        expect(pane()).toHaveTextContent('Elf');
+      }
+      expect(pane()).not.toHaveTextContent('CardPreviewPane.backTo');
+      act(() => store.setHoveredCard({ name: 'Opt', scryfallId: 'opt' }));
+      expect(pane()).toHaveTextContent('Opt');
+      expect(pane()).not.toHaveTextContent('Elf');
     });
 
     it('moves focus from its related link to the chosen view', async () => {
@@ -244,7 +286,7 @@ describe('CardPreviewPane', () => {
       act(() => store.setHoveredCard({ name: 'Ogre', scryfallId: 'ogre', source: SOURCE }));
       await answer('ogre', 'Ogre');
       (await screen.findByRole('button', { name: 'Token' })).focus();
-      act(() => store.updateBoardCard(SOURCE, null));
+      act(() => store.become(null));
       expect(screen.getByRole('radio', { name: 'CardPreviewPane.modeDescription' })).toHaveFocus();
     });
   });

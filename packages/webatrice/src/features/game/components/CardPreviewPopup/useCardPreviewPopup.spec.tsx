@@ -22,4 +22,18 @@ describe('useCardPreviewPopup', () => {
     unmount();
     expect(postCardPreviewMessage).toHaveBeenLastCalledWith({ kind: 'card', card: null });
   });
+
+  it('sends the text and Back again after every new card, which clears them in the popup', () => {
+    vi.spyOn(window, 'open').mockReturnValue({ closed: false } as Window);
+    const { result, rerender } = renderHook(
+      ({ name }) => useCardPreviewPopup({ name }, 'text', null, 'loading', undefined, 'Secret'), { initialProps: { name: 'Ogre' } },
+    );
+    act(() => result.current.toggle());
+    vi.mocked(postCardPreviewMessage).mockClear();
+    rerender({ name: 'Bears' });
+    expect(vi.mocked(postCardPreviewMessage).mock.calls.map(([message]) => message)).toEqual([
+      { kind: 'card', card: { name: 'Bears' } },
+      { kind: 'mode', mode: 'text', detail: null, fetchState: 'loading', previousName: 'Secret' },
+    ]);
+  });
 });

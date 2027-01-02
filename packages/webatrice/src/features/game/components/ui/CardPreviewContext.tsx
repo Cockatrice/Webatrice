@@ -1,7 +1,5 @@
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react';
 
-import { detailTargetKey } from '@app/services';
-
 import type { CardKey } from '../../utils/CardRegistry/CardRegistryContext';
 
 export interface PreviewCard {
@@ -11,14 +9,24 @@ export interface PreviewCard {
   pt?: string;
   annotation?: string;
   /**
-   * The hand, battlefield or stack card this was taken from. `BoardPreviewSync` then hides, updates or drops the preview
-   * with that card. Leave it out for the log, piles, reveals and card views, whose previews stay as they were shown.
+   * The hand, battlefield or stack card this was taken from. What is shown then comes from that card as it is now.
+   * Leave it out for the log, piles, reveals and card views, whose previews stay as they were shown.
    */
   source?: CardKey;
 }
 
-/** What a board card shows now: null while it is face down, undefined once it has left. */
+/** What a board card shows now: null while it is hidden, undefined once it has left. */
 export type BoardCardFace = Omit<PreviewCard, 'source' | 'imageUri'> | null | undefined;
+
+/** A previewed card. A hidden one keeps only its key, so there is no name left to show by mistake. */
+interface Slot {
+  card: PreviewCard | null;
+  source?: CardKey;
+  face?: BoardCardFace;
+}
+
+/** Tells apart identical copies, and one card before and after it changes name. */
+export const previewOrigin = (card: PreviewCard): string => JSON.stringify([card.source, card.scryfallId || null, card.name]);
 
 export interface PreviewAnchor {
   left: number;
@@ -40,7 +48,8 @@ export function anchorOf(element: Element): PreviewAnchor {
 export interface CardPreviewActions {
   setHoveredCard: (card: PreviewCard | null, anchor?: PreviewAnchor) => void;
   endHover: () => void;
-  setFocusedCard: (card: PreviewCard | null) => void;
+  /** `returned` when focus came back to the card without the player moving it there. */
+  setFocusedCard: (card: PreviewCard | null, returned?: boolean) => void;
   openBigPreview: (card: PreviewCard, anchor?: PreviewAnchor) => void;
   closeBigPreview: () => void;
   showCardInfo: (card: PreviewCard) => void;
@@ -53,61 +62,93 @@ export interface CardInfoRequest {
 export interface CardPreviewStore extends CardPreviewActions {
   subscribe: (listener: () => void) => () => void;
   getPreviewCard: () => PreviewCard | null;
-  /** Changes when the player moves the preview to another card, never when the board changes the card being shown. */
+  /** Changes when the player previews another card, never when a preview only ends or the board changes it. */
   getPreviewPick: () => number;
   getBoardSources: () => readonly CardKey[];
-  updateBoardCard: (source: CardKey, face: BoardCardFace) => void;
+  /** Takes every previewed board card from the game again. */
+  refreshBoardCards: () => void;
   getBigPreviewCard: () => PreviewCard | null;
   getBigPreviewAnchor: () => PreviewAnchor | null;
   getHoverZoom: () => HoverZoom | null;
   getCardInfoRequest: () => CardInfoRequest | null;
-  consumeCardInfoRequest: (request: CardInfoRequest) => void;
+  /** Gives the card as it is now: a request can wait for the sidebar to open. */
+  consumeCardInfoRequest: (request: CardInfoRequest) => PreviewCard | null;
 }
 
 const NO_SOURCES: readonly CardKey[] = [];
 
-const showsFace = (card: PreviewCard, face: NonNullable<BoardCardFace>) =>
-  card.name === face.name && (card.scryfallId || '') === (face.scryfallId || '');
-
-export function createCardPreviewStore(): CardPreviewStore {
-  let hovered: PreviewCard | null = null;
-  let focused: PreviewCard | null = null;
-  let big: PreviewCard | null = null;
+/** `faceOf` reads a board card from the game. Without it, previews stay as they were given. */
+export function createCardPreviewStore(faceOf?: (source: CardKey) => BoardCardFace): CardPreviewStore {
+  let hovered: Slot | null = null;
+  let focused: Slot | null = null;
+  let big: Slot | null = null;
   let bigAnchor: PreviewAnchor | null = null;
+  let zoomAnchor: PreviewAnchor | null = null;
   let hoverZoom: HoverZoom | null = null;
+  let pointing = false;
   let infoRequest: CardInfoRequest | null = null;
   let pick = 0;
+  let picked: string | null = null;
   let sources = NO_SOURCES;
-  const faceDown = new Set<CardKey>();
   const listeners = new Set<() => void>();
+
+  const getPreviewCard = () => focused?.card ?? hovered?.card ?? null;
+  const getBigPreviewCard = () => big?.card ?? null;
+  const getHoverZoom = () => {
+    const card = hovered?.card;
+    if (!card || !zoomAnchor) {
+      hoverZoom = null;
+    } else if (hoverZoom?.card !== card || hoverZoom.anchor !== zoomAnchor) {
+      hoverZoom = { card, anchor: zoomAnchor };
+    }
+    return hoverZoom;
+  };
+  const shown = () => [
+    getPreviewCard(), getBigPreviewCard(), getHoverZoom(), hovered?.source, focused?.source, big?.source,
+  ];
+
   const emit = () => {
-    const next = [...new Set([hovered, focused, big].flatMap((card) => card?.source ?? []))];
+    const next = [...new Set([hovered, focused, big].flatMap((slot) => slot?.source ?? []))];
     if (next.length !== sources.length || next.some((source, i) => source !== sources[i])) {
       sources = next;
     }
     listeners.forEach((l) => l());
   };
 
-  const visible = (card: PreviewCard | null) => (card?.source != null && faceDown.has(card.source) ? null : card);
-  const getPreviewCard = () => visible(focused) ?? visible(hovered);
-  const getBigPreviewCard = () => visible(big);
-  const getHoverZoom = () => (hoverZoom && visible(hoverZoom.card) ? hoverZoom : null);
-
-  // A card the player can point at or focus is face up, whatever it was when last previewed.
-  const markFaceUp = (card: PreviewCard | null) => {
-    if (card?.source != null) {
-      faceDown.delete(card.source);
+  const fill = (card: PreviewCard | null): Slot | null => {
+    if (card?.source == null || !faceOf) {
+      return card?.name ? { card } : null;
     }
+    const { source } = card;
+    const face = faceOf(source);
+    if (face === undefined) {
+      return null;
+    }
+    const same = face && card.name === face.name && (card.scryfallId || '') === (face.scryfallId || '');
+    return { source, face, card: same ? card : face && { ...face, source } };
   };
-  const previewKey = () => {
-    const card = getPreviewCard();
-    return card && detailTargetKey(card);
+  const refill = (slot: Slot | null): Slot | null => {
+    if (slot?.source == null || !faceOf) {
+      return slot;
+    }
+    const was = slot.face;
+    const face = faceOf(slot.source);
+    if (!slot.card || !was || !face || was.name !== face.name || was.scryfallId !== face.scryfallId) {
+      return fill({ name: '', source: slot.source });
+    }
+    const { pt, annotation } = face;
+    return was.pt === pt && was.annotation === annotation ? slot : { ...slot, face, card: { ...slot.card, pt, annotation } };
   };
-  const choose = (change: () => void) => {
-    const before = previewKey();
-    change();
-    if (previewKey() !== before) {
+
+  const change = (update: () => Slot | null, picks = true) => {
+    const before = getPreviewCard();
+    const card = update()?.card;
+    // Not while the focused card covers a hovered one.
+    const origin = card && card === getPreviewCard() ? previewOrigin(card) : null;
+    // `picked` also differs when this card only showed because the focused one went away.
+    if (picks && origin && (origin !== picked || origin !== (before && previewOrigin(before)))) {
       pick += 1;
+      picked = origin;
     }
     emit();
   };
@@ -126,57 +167,48 @@ export function createCardPreviewStore(): CardPreviewStore {
     getHoverZoom,
     getCardInfoRequest: () => infoRequest,
     getBoardSources: () => sources,
-    updateBoardCard: (source, face) => {
-      const before = [getPreviewCard(), getBigPreviewCard(), getHoverZoom()];
-      const update = (card: PreviewCard | null) => {
-        if (card?.source !== source || face === null) {
-          return card;
-        }
-        return face === undefined ? null : showsFace(card, face) ? card : { ...face, source };
-      };
-      if (face === null) {
-        faceDown.add(source);
-      } else {
-        faceDown.delete(source);
+    refreshBoardCards: () => {
+      const before = shown();
+      hovered = refill(hovered);
+      // Turned up later, it would come back with the pointer long gone.
+      if (hovered && !hovered.card && !pointing) {
+        hovered = null;
       }
-      if (hoverZoom?.card.source === source) {
-        const card = update(hoverZoom.card);
-        hoverZoom = card === hoverZoom.card ? hoverZoom : card && { ...hoverZoom, card };
-      }
-      hovered = update(hovered);
-      focused = update(focused);
-      big = update(big);
-      if (face === undefined || [getPreviewCard(), getBigPreviewCard(), getHoverZoom()].some((shown, i) => shown !== before[i])) {
+      focused = refill(focused);
+      big = refill(big);
+      if (shown().some((value, i) => value !== before[i])) {
         emit();
       }
     },
     setHoveredCard: (card, anchor) => {
-      const zoom = card && anchor ? { card, anchor } : null;
-      if (card !== hovered || zoom != null || hoverZoom != null) {
-        choose(() => {
-          markFaceUp(card);
-          hovered = card;
-          hoverZoom = zoom;
+      if (card !== (hovered?.card ?? null) || (card && anchor) || zoomAnchor || (hovered && !hovered.card)) {
+        change(() => {
+          hovered = fill(card);
+          pointing = card != null;
+          zoomAnchor = (card && anchor) || null;
+          return hovered;
         });
       }
     },
     endHover: () => {
-      if (hoverZoom) {
-        hoverZoom = null;
+      pointing = false;
+      const hidden = hovered != null && !hovered.card;
+      if (zoomAnchor || hidden) {
+        zoomAnchor = null;
+        hovered = hidden ? null : hovered;
         emit();
       }
     },
-    setFocusedCard: (card) => {
-      if (card !== focused) {
-        choose(() => {
-          markFaceUp(card);
-          focused = card;
-        });
+    setFocusedCard: (card, returned = false) => {
+      if (card || focused) {
+        change(() => {
+          focused = fill(card);
+          return focused;
+        }, !returned);
       }
     },
     openBigPreview: (card, anchor) => {
-      markFaceUp(card);
-      big = card;
+      big = fill(card);
       bigAnchor = anchor ?? null;
       emit();
     },
@@ -188,14 +220,19 @@ export function createCardPreviewStore(): CardPreviewStore {
       }
     },
     showCardInfo: (card) => {
-      infoRequest = { card };
-      emit();
-    },
-    consumeCardInfoRequest: (request) => {
-      if (infoRequest === request) {
-        infoRequest = null;
+      const now = fill(card)?.card;
+      if (now) {
+        infoRequest = { card: now };
         emit();
       }
+    },
+    consumeCardInfoRequest: (request) => {
+      if (infoRequest !== request) {
+        return null;
+      }
+      infoRequest = null;
+      emit();
+      return fill(request.card)?.card ?? null;
     },
   };
 }
@@ -253,8 +290,10 @@ export function useCardInfoRequest(onRequest: (card: PreviewCard) => void): void
   const request = useSyncExternalStore(store?.subscribe ?? noSubscription, store?.getCardInfoRequest ?? noCard);
   useEffect(() => {
     if (request && store) {
-      store.consumeCardInfoRequest(request);
-      onRequest(request.card);
+      const card = store.consumeCardInfoRequest(request);
+      if (card) {
+        onRequest(card);
+      }
     }
   }, [request, store, onRequest]);
 }

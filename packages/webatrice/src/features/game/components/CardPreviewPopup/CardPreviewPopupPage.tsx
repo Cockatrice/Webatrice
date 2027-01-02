@@ -44,7 +44,7 @@ export default function CardPreviewPopupPage() {
   const [card, setCard] = useState<PreviewCard | null>(null);
   const [mode, setMode] = useState<PreviewMode>('image');
   const [detail, setDetail] = useState<CardPreviewDetail | null>(null);
-  const detailKey = useRef<string | null>(null);
+  const shownCard = useRef<PreviewCard | null>(null);
   const [fetchState, setFetchState] = useState<CardPreviewFetchState>('idle');
   const [previousName, setPreviousName] = useState<string | undefined>(undefined);
   const [connected, setConnected] = useState<boolean>(false);
@@ -56,12 +56,13 @@ export default function CardPreviewPopupPage() {
       setConnected(true);
       if (msg.kind === 'card') {
         setCard(msg.card);
-        // The new card's text comes in a later message. Don't show the last card's meanwhile.
-        const key = msg.card && detailTargetKey(msg.card);
-        if (key !== detailKey.current) {
-          detailKey.current = key;
+        // The new card's text and Back come in the next message. Don't show the last card's meanwhile.
+        if (msg.card?.name !== shownCard.current?.name || msg.card?.scryfallId !== shownCard.current?.scryfallId) {
           setDetail(null);
+          setFetchState('idle');
+          setPreviousName(undefined);
         }
+        shownCard.current = msg.card;
       } else if (msg.kind === 'mode') {
         setMode(msg.mode);
         setDetail(msg.detail);
@@ -303,6 +304,7 @@ export default function CardPreviewPopupPage() {
                     postCardPreviewMessage({
                       kind: 'navigate',
                       target: { name: next.name, scryfallId: next.scryfallId },
+                      from: detailTargetKey(card),
                     })
                   }
                 />

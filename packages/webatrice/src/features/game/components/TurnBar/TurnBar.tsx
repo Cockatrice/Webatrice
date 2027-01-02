@@ -20,7 +20,7 @@ export default function TurnBar() {
   const gameId = useGameId();
   const readOnly = useGameReadOnly();
   const { activePlayerName, isLocalTurn, activePhase, elapsedSeconds, stack, canPassTurn, handlePass } = useTurnBar(gameId);
-  const { setHoveredCard, showCardInfo } = useCardPreviewActions();
+  const { setHoveredCard, endHover, showCardInfo } = useCardPreviewActions();
   const passKeys = useMenuShortcut()('game.endTurn');
   const stackRef = useRef<HTMLDivElement>(null);
   useHorizontalWheelScroll(stackRef);
@@ -81,6 +81,7 @@ export default function TurnBar() {
               }
               setHoveredCard(item.card);
             }}
+            onBlur={endHover}
             onClick={() => showCardInfo(item.card)}
             title={t('TurnBar.stackItem', {
               card: item.card.name,

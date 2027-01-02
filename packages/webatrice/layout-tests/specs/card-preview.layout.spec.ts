@@ -1,14 +1,15 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { gameCommands, openHarness, settle, type LayoutWindow } from '../fixtures/harness';
+import { answerCards, gameCommands, openHarness, settle, startGame, type LayoutWindow } from '../fixtures/harness';
 
 const NAME = 'Eternal Witness';
 const EMPTY = 'Hover a card to preview it here';
 
 const ownCard = (page: Page) => page.locator('[data-battlefield-owner="1"]').getByRole('option', { name: NAME });
 const idOf = async (card: Locator) => Number(await card.getAttribute('data-card-id'));
-const flip = (page: Page, id: number, faceDown: boolean) =>
-  page.evaluate(([card, down]) => (window as LayoutWindow).layoutHarness.flipCard(card, down), [id, faceDown] as const);
+const flip = (page: Page, id: number, faceDown: boolean, zone = 'table') => page.evaluate(
+  ([card, down, from]) => (window as LayoutWindow).layoutHarness.flipCard(card, down, from), [id, faceDown, zone] as const,
+);
 const discard = (page: Page, zone: string, id: number) =>
   page.evaluate(([from, card]) => (window as LayoutWindow).layoutHarness.discard(from, card), [zone, id] as const);
 
@@ -111,3 +112,115 @@ test('the pop-out clears with the card, and when the sidebar that feeds it close
   await page.getByRole('button', { name: 'Collapse the dock' }).click();
   await expect(popup.getByText(NAME)).toHaveCount(0);
 });
+
+test('a hidden spell or hand card stays hidden however it is pointed at or focused', { tag: '@smoke' }, async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openHarness(page, { lobby: true, players: 2, busyStack: true, previewMode: 'both' });
+  await answerCards(page, () => ({ oracle_text: 'Draw a card.' }));
+  await startGame(page);
+  const pane = page.getByTestId('card-preview-pane');
+  const zooms = page.getByTestId('hover-card-zoom').or(page.getByTestId('big-card-preview'));
+  const spell = page.locator('[data-zone="stack"][data-card-id]').filter({ has: page.locator('[title="Opt"]') });
+  const held = page.getByTestId('board-tray').getByRole('option', { name: 'Cultivate' });
+  for (const [card, zone, name] of [[spell, 'stack', 'Opt'], [held, 'hand', 'Cultivate']] as const) {
+    const id = await idOf(card);
+    await card.hover();
+    await expect(pane.getByText(name).first()).toBeVisible();
+    // The board loads the same art for the card itself. Let it finish, so any later request is for a preview.
+    for (const art of [card.locator('img'), pane.locator('img')]) {
+      await expect.poll(() => art.evaluate((img: HTMLImageElement) => img.src.includes('scryfall') && img.complete)).toBe(true);
+    }
+    await flip(page, id, true, zone);
+    await expect(pane.getByText(EMPTY)).toBeVisible();
+    const asked: string[] = [];
+    page.on('request', (request) => asked.push(decodeURIComponent(request.url())));
+    const hidden = async (how: string) => {
+      // Longer than the pause before a hover zoom.
+      await page.waitForTimeout(600);
+      await expect.soft(pane.getByText(name), how).toHaveCount(0);
+      await expect.soft(zooms, how).toHaveCount(0);
+      expect.soft(asked.filter((url) => url.includes(name)), how).toEqual([]);
+    };
+    await page.getByTestId('game-log').hover();
+    await card.hover();
+    await hidden(`${zone} hover`);
+    await page.mouse.down({ button: 'middle' });
+    await hidden(`${zone} middle button`);
+    await page.mouse.up({ button: 'middle' });
+    await card.focus();
+    await hidden(`${zone} focus`);
+    await page.keyboard.down('z');
+    await hidden(`${zone} Z`);
+    await page.keyboard.up('z');
+    if (zone === 'stack') {
+      const chip = page.locator('.turn-stack').getByRole('button', { name });
+      await chip.click();
+      await hidden('turn bar click');
+      await page.getByTestId('game-log').hover();
+    }
+    page.removeAllListeners('request');
+    await flip(page, id, false, zone);
+    await card.hover();
+    await expect(pane.getByText(name).first()).toBeVisible();
+  }
+});
+
+test('a spell opened from the turn bar outlives the pointer and the spell', { tag: '@smoke' }, async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openHarness(page, { players: 2, busyStack: true, previewMode: 'text' });
+  const description = page.getByTestId('card-preview-pane').getByRole('group', { name: 'Description' });
+  const chip = page.locator('.turn-stack').getByRole('button', { name: 'Opt' });
+  const id = await idOf(page.locator('[data-zone="stack"][data-card-id]').filter({ has: page.locator('[title="Opt"]') }));
+  await chip.hover();
+  await chip.click();
+  await expect(description).toContainText('Opt');
+  await page.getByTestId('game-log').hover();
+  await settle(page);
+  await expect(description).toContainText('Opt');
+  await discard(page, 'stack', id);
+  await expect(chip).toHaveCount(0);
+  await expect(description).toContainText('Opt');
+  await ownCard(page).hover();
+  await expect(description).toContainText(NAME);
+  await expect(description).not.toContainText('Opt');
+});
+
+for (const older of [false, true]) {
+  const what = older ? ', with an older card still hovered' : '';
+  test(`a related card opened from the menu by keyboard can be read${what}`, { tag: '@smoke' }, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openHarness(page, { lobby: true, players: 2, previewMode: 'text' });
+    await answerCards(page, (name) => (name === NAME ? { all_parts: [{ id: 'Sapling', name: 'Sapling', component: 'token' }] } : {}));
+    await startGame(page);
+    const description = page.getByTestId('card-preview-pane').getByRole('group', { name: 'Description' });
+    if (older) {
+      await page.getByTestId('board-tray').getByRole('option', { name: 'Farseek' }).hover();
+      await page.mouse.move(2, 2);
+    }
+    const card = ownCard(page);
+    await card.focus();
+    await page.keyboard.press('Shift+F10');
+    const view = page.getByRole('menuitem', { name: 'View related cards' });
+    for (let i = 0; i < 30 && !await view.evaluate((el) => el === document.activeElement); i++) {
+      await page.keyboard.press('ArrowDown');
+    }
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('menuitem', { name: 'Sapling', exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(card).toBeFocused();
+    await expect(description).toContainText('Sapling');
+    // Through the chat. F6 passes the hand, where focusing a card previews that one instead.
+    await page.keyboard.press('Shift+Enter');
+    for (let i = 0; i < 15 && !await description.evaluate((el) => el === document.activeElement, null, { timeout: 5_000 }); i++) {
+      await page.keyboard.press('Shift+Tab');
+    }
+    await expect(description).toBeFocused();
+    await expect(description).toContainText('Sapling');
+    await page.keyboard.press('Shift+Tab');
+    expect(await gameCommands(page)).toEqual([]);
+    await card.focus();
+    await expect(description).toContainText(NAME);
+    await expect(description).not.toContainText('Back to');
+  });
+}

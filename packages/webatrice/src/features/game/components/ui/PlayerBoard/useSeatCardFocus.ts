@@ -24,10 +24,10 @@ export function useSeatCardFocus<C extends PlayerCardViewModel>(
   return useCardFocus<C>({
     zone: SEAT_WIRE_ZONE[zone],
     ownerOf: ownerIdOf,
-    previewOf: (card) => {
-      const preview = previewOf(card);
-      return preview && { ...preview, source: makeCardKey(ownerIdOf(card), SEAT_WIRE_ZONE[zone], Number(card.id)) };
-    },
+    // A face-down card gives only its key, so it is shown if it is turned up while it has focus.
+    previewOf: (card) => ({
+      ...(previewOf(card) ?? { name: '' }), source: makeCardKey(ownerIdOf(card), SEAT_WIRE_ZONE[zone], Number(card.id)),
+    }),
     selectedIds,
     onSelectIds,
     onActivate: (card, element) => activateCard(zone, card, element),

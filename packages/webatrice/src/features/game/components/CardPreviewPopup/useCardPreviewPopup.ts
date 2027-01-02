@@ -39,7 +39,7 @@ export function useCardPreviewPopup(
   // related-card link there). The main window forwards it into its
   // sidebar override so the fetch + broadcast cycle keeps both
   // surfaces synced.
-  onNavigate?: (target: { name: string; scryfallId?: string }) => void,
+  onNavigate?: (target: { name: string; scryfallId?: string }, from: string | null) => void,
   // Name of the card one step back on the navigation stack, or
   // undefined when there's nowhere to go back. Mirrored into the
   // popup so it can render its own "← Back to {name}" button.
@@ -67,13 +67,14 @@ export function useCardPreviewPopup(
   // renders the same view (image / text / both) with the same fetched
   // Scryfall record. Fires on any of these changing so the popup
   // reflects user toggles immediately and text-mode transitions
-  // (loading → loaded → not-found) update in real time.
+  // (loading → loaded → not-found) update in real time. Also follows
+  // every change of card, which clears this state in the popup.
   useEffect(() => {
     if (!isOpen) {
       return;
     }
     postCardPreviewMessage({ kind: 'mode', mode, detail, fetchState, previousName });
-  }, [mode, detail, fetchState, previousName, isOpen]);
+  }, [mode, detail, fetchState, previousName, isOpen, card?.name, card?.scryfallId]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -112,7 +113,7 @@ export function useCardPreviewPopup(
         popupRef.current = null;
         setIsOpen(false);
       } else if (msg.kind === 'navigate') {
-        onNavigateRef.current?.(msg.target);
+        onNavigateRef.current?.(msg.target, msg.from);
       } else if (msg.kind === 'back') {
         onBackRef.current?.();
       }

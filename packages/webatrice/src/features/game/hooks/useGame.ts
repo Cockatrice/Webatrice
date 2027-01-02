@@ -1,8 +1,11 @@
 import { RefObject, useEffect, useMemo, useRef } from 'react';
+import { useStore } from 'react-redux';
 import { useParams } from 'react-router-dom';
 import { useSensor, useSensors } from '@dnd-kit/core';
 
 import { usePreference } from '@app/hooks';
+import type { RootState } from '@app/store';
+import { boardCardFace, selectBoardCard } from '../components/ui/BoardPreviewSync';
 import { createCardPreviewStore, type CardPreviewStore } from '../components/ui/CardPreviewContext';
 import { createSeatShortcutRegistry, type SeatShortcutRegistry } from '../components/ui/SeatShortcutsContext';
 import { useMoveCard } from '../components/ui/GameBoardCell/useMoveCard';
@@ -67,7 +70,11 @@ export function useGame({ gameId: boardGameId, readOnly = false }: UseGameOption
   // keyboard sensor never activated. The keyboard moves cards through the
   // card menu's "Move to" and the zone shortcuts instead.
   const sensors = useSensors(useSensor(GamePointerSensor, { activationDistance: 0, instances: pointerSensors }));
-  const previewStore = useMemo(() => createCardPreviewStore(), []);
+  const redux = useStore<RootState>();
+  const previewStore = useMemo(
+    () => createCardPreviewStore((source) => boardCardFace(selectBoardCard(redux.getState(), gameId, source))),
+    [redux, gameId],
+  );
   const seatShortcuts = useMemo(() => createSeatShortcutRegistry(), []);
   const selection = useGameSelection();
 

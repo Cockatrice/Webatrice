@@ -107,7 +107,6 @@ describe('Card info follows the card it was taken from', () => {
     it(`hides a ${how} card while it is face down and shows what it is when it is turned up`, async () => {
       const { flip } = await openGame();
       await act(async () => show('battlefield', OGRE.id));
-      await act(async () => fireEvent.mouseLeave(face('battlefield', OGRE.id)));
       expect(pane()).toHaveTextContent('Gray Ogre');
       await flip({ cardId: OGRE.id, faceDown: true });
       expect(pane()).not.toHaveTextContent('Ogre');

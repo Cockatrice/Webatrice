@@ -97,11 +97,13 @@ Press-and-hold-without-motion as an alternative activation path was attempted vi
 
 Card info, its pop-out and both zooms read one small store ([CardPreviewContext.tsx](../../packages/webatrice/src/features/game/components/ui/CardPreviewContext.tsx)), so hovering or focusing a card never redraws the board.
 
-- **A card on the board gives its `source`.** Hand, battlefield and stack cards, and the stack in the turn bar, pass their card key. [BoardPreviewSync](../../packages/webatrice/src/features/game/components/ui/BoardPreviewSync.tsx) watches just those cards. It hides the preview while the card is face down, updates it when the card becomes another card or printing, and forgets it once the card leaves its zone, its seat or the game. A forgotten card doesn't come back with the next resync. The key names the card's owner, which for an attached card may not be the seat showing it.
+- **A card on the board gives its `source`.** Hand, battlefield and stack cards, and the stack in the turn bar, pass their card key. The key names the card's owner, which for an attached card may not be the seat showing it.
+- **The game decides what is shown, not the caller.** The store reads the card through `boardCardFace` every time a preview starts, and [BoardPreviewSync](../../packages/webatrice/src/features/game/components/ui/BoardPreviewSync.tsx) has it read again when the card changes. The view models drop `faceDown` outside the battlefield, so a name passed in can belong to a hidden card. A hidden card, or one sent without a name, keeps only its key. Turned up, it shows again only if it still has the pointer or focus.
+- **A card that has left is forgotten**, and doesn't come back with the next resync. It has left when its zone no longer lists it, or when its owner, or the player it is attached to, has no seat.
 - **Everything else has no `source` and stays as it was shown**: names in the log, piles, card views and reveals.
 - **Desktop differs.** Its card info keeps the last card, even after that card is turned face down. We clear it so a hidden card's name doesn't stay on screen. Peek still only writes to the log.
-- **Related cards and Back go with the card they came from.** A card opened by itself, from a menu, the stack or a reveal, stays until the player previews another (`getPreviewPick`).
-- **Card text belongs to the card it was requested for.** Key it to the card, as Card info and the zoom do, because an answer can arrive after the card has changed.
+- **Related cards and Back go with the card they came from** (`previewOrigin`: that copy, under that name). A card opened by itself, from a menu, the turn bar or a reveal, stays until the player previews another one. A preview that only ends, and focus that only comes back, don't count (`getPreviewPick`).
+- **Card text belongs to the card it was requested for.** Key it to the card, as Card info and the zoom do, because an answer can arrive after the card has changed. The pop-out clears its text and Back with every new card, and a link pressed in it counts only if the main window still shows that card.
 
 ## Message log
 

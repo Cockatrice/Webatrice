@@ -271,8 +271,8 @@ function ServerEvents() {
     };
     layoutHarness.setTurn = (activePlayerId, activePhase) =>
       changeState({ gameStarted: true, activePlayerId, activePhase });
-    layoutHarness.flipCard = (cardId, faceDown) => dispatch(games.Actions.cardFlipped({
-      gameId: 1, playerId: 1, data: create(Event_FlipCardSchema, { zoneName: ZoneName.TABLE, cardId, faceDown }),
+    layoutHarness.flipCard = (cardId, faceDown, zoneName = ZoneName.TABLE) => dispatch(games.Actions.cardFlipped({
+      gameId: 1, playerId: 1, data: create(Event_FlipCardSchema, { zoneName, cardId, faceDown }),
     }));
     layoutHarness.discard = (fromZone, fromCardId) => dispatch(games.Actions.cardMovedBetweenZones({
       gameId: 1, fromPlayerId: 1, fromZone, fromCardId, toPlayerId: 1, toZone: ZoneName.GRAVE,

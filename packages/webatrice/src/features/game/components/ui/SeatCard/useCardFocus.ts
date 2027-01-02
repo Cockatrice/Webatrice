@@ -216,7 +216,8 @@ export function useCardFocus<C extends { id: string }>({
           pointerFocus.current = false;
           return;
         }
-        setFocusedCard(previewOf(card));
+        // Focus comes from nowhere when a dialog that has closed, or another window, gives it back.
+        setFocusedCard(previewOf(card), event.relatedTarget == null);
         onKeyboardFocus?.(true);
       },
       onBlur: (event) => {

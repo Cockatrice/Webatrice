@@ -39,8 +39,9 @@ export type CardPreviewMessage =
   | { kind: 'close' }
   // Popup → main: user clicked a related-card link in the popup's
   // text pane. Main window applies it as the sidebar override so the
-  // fetch + broadcast cycle updates both surfaces.
-  | { kind: 'navigate'; target: { name: string; scryfallId?: string } }
+  // fetch + broadcast cycle updates both surfaces. `from` is the key of the
+  // card the popup was showing: the main window may have moved on since.
+  | { kind: 'navigate'; target: { name: string; scryfallId?: string }; from: string | null }
   // Popup → main: user clicked the back affordance in the popup.
   // Main window pops its override stack, which triggers the usual
   // fetch + broadcast so both surfaces revert together.
