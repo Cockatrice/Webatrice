@@ -1,6 +1,5 @@
 import { useDispatch, useSelector } from 'react-redux';
-import type { ThunkDispatch, UnknownAction } from '@reduxjs/toolkit';
-import type { Dispatch } from 'redux';
+import type { Dispatch, ThunkDispatch, UnknownAction } from '@reduxjs/toolkit';
 
 import type { RootState } from '../store/rootReducer';
 import type { createStore } from '../store/createStore';

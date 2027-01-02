@@ -80,4 +80,6 @@ A newer server keeps every capability, because the gates compare versions. Event
 | `npm run typecheck` | Checks the library in isolation, then checks source, unit tests and integration tests together. The root typecheck builds Sockatrice first. |
 | `npm run build` | `tsup` ESM bundle, then `.d.ts` files from TypeScript 7. |
 
+`redux` is a required peer only so that npm puts it where `react-redux`'s types can find it, including in nested installs. Listing it in `dependencies` as well cancels that, because npm then treats it as a private dependency. Import Redux types from `@reduxjs/toolkit`. The declaration build rewrites inferred `redux` and `redux-thunk` imports to it, so core-only projects can keep Redux 3 or 4. React projects can't, because React Redux 9 requires Redux 5. Don't add `redux-thunk` back: its own peer range makes npm reject the older majors. The packed library test rejects direct or bundled copies of either package.
+
 ESM-only (`"type": "module"`, `sideEffects: false`), Node ≥20.19.0, GPL-2.0-or-later.

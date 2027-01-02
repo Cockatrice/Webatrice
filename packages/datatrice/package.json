@@ -58,8 +58,6 @@
   },
   "dependencies": {
     "dequal": "^2.0.3",
-    "redux": "^5.0.1",
-    "redux-thunk": "^3.1.0",
     "reselect": "^5.1.0"
   },
   "peerDependencies": {
@@ -67,7 +65,8 @@
     "@reduxjs/toolkit": "^2.11.2",
     "@cockatrice/sockatrice": "^5.0.0",
     "react": "^18.2.0 || ^19.0.0",
-    "react-redux": "^9.1.0"
+    "react-redux": "^9.1.0",
+    "redux": "^3.0.0 || ^4.0.0 || ^5.0.0"
   },
   "peerDependenciesMeta": {
     "react": {
@@ -96,6 +95,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-redux": "^9.3.3",
+    "redux": "^5.0.1",
     "tsup": "^9.0.0",
     "typescript": "~6.0",
     "typescript-eslint": "^8.79.0",

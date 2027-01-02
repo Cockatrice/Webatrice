@@ -1,15 +1,42 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
-  copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync,
+  copyFileSync, cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 import { checkPackedLibraries, libraryIdentity } from './release-checks.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+
+// Redux is a peer only for React Redux's types, and a core project may hold an older
+// major. Our own code and types must reach Redux through Toolkit, never directly.
+const VIA_TOOLKIT = ['redux', 'redux-thunk'];
+
+function checkImports(dir, pkg) {
+  const declared = new Set(Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies }));
+  const files = globSync('dist/**/*.{js,d.ts}', { cwd: dir });
+  for (const suffix of ['.js', '.d.ts']) assert.ok(files.some(file => file.endsWith(suffix)), `${pkg.name} has no ${suffix} files`);
+  for (const file of files) {
+    // The compiler's scanner sees every import form and ignores comments and strings.
+    for (const { fileName } of ts.preProcessFile(readFileSync(join(dir, file), 'utf8'), true, true).importedFiles) {
+      if (fileName.startsWith('.')) continue;
+      const dep = fileName.split('/').slice(0, fileName.startsWith('@') ? 2 : 1).join('/');
+      assert.ok(!VIA_TOOLKIT.includes(dep), `${pkg.name}/${file} imports ${fileName} directly`);
+      assert.ok(declared.has(dep), `${pkg.name}/${file} imports undeclared ${fileName}`);
+    }
+  }
+  // tsup bundles undeclared packages, which would hide the import. The source maps still name them.
+  const maps = globSync('dist/**/*.js.map', { cwd: dir });
+  assert.ok(maps.length, `${pkg.name} has no source maps`);
+  for (const map of maps) {
+    const bundled = JSON.parse(readFileSync(join(dir, map), 'utf8')).sources.filter(source => source.includes('node_modules/'));
+    assert.deepEqual(bundled, [], `${pkg.name}/${map} bundles a package`);
+  }
+}
 
 test('the packed libraries work as ESM and expose valid declarations', (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'webatrice-consumer-'));
@@ -26,28 +53,50 @@ test('the packed libraries work as ESM and expose valid declarations', (t) => {
   }));
   checkPackedLibraries(packed, libraries);
 
-  // Keep the workspace links and undeclared, hoisted packages out of the consumer.
-  // React DOM and the three @types packages are dev tools for the fixtures.
-  const deps = new Set(['react-dom', '@types/node', '@types/react', '@types/react-dom']);
+  const manifest = dir => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+  const link = (dep, to) => {
+    const dest = join(to, dep);
+    mkdirSync(dirname(dest), { recursive: true });
+    symlinkSync(join(root, 'node_modules', dep), dest, 'junction');
+  };
+
+  // Lay the consumer out like `npm install --install-strategy=nested`. The top level
+  // holds the packages a consumer asks for and the required peers npm adds. Each
+  // package keeps its own dependencies, so an undeclared or hoisted one is missing.
+  const deps = new Set([
+    'react', 'react-dom', 'react-redux', 'vitest', '@types/node', '@types/react', '@types/react-dom',
+  ]);
   const imports = [];
   for (const { name, version, file } of libraries) {
     const dir = join(modules, name);
     mkdirSync(dir, { recursive: true });
     execFileSync('tar', ['-xzf', join(cwd, file), '--strip-components=1', '-C', dir]);
-    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+    const pkg = manifest(dir);
     assert.equal(pkg.name, name);
     assert.equal(pkg.version, version);
-    for (const dep of Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies })) deps.add(dep);
+    for (const dep of Object.keys(pkg.peerDependencies)) {
+      if (pkg.peerDependenciesMeta?.[dep]?.optional) assert.ok(deps.has(dep), `${name} has an untested optional peer ${dep}`);
+      deps.add(dep);
+    }
+    for (const dep of Object.keys(pkg.dependencies)) {
+      // npm shares one protobuf copy because both libraries accept the same version.
+      if (dep !== '@bufbuild/protobuf') link(dep, join(dir, 'node_modules'));
+    }
+    checkImports(dir, pkg);
     for (const [key, target] of Object.entries(pkg.exports)) {
       for (const path of [target.types, target.import]) assert.ok(existsSync(join(dir, path)), `${name} missing ${path}`);
       imports.push(`import * as entry${imports.length} from '${name}${key.slice(1)}';`);
     }
   }
   for (const dep of deps) {
-    if (libraries.some(({ name }) => name === dep)) continue;
-    const dest = join(modules, dep);
-    mkdirSync(dirname(dest), { recursive: true });
-    symlinkSync(join(root, 'node_modules', dep), dest, 'junction');
+    if (dep !== 'react-redux' && !libraries.some(({ name }) => name === dep)) link(dep, modules);
+  }
+  // React Redux's types import its optional redux peer. Through a link they would find
+  // the workspace's copy, so use a real copy that only sees what the consumer has.
+  const reactRedux = join(modules, 'react-redux');
+  cpSync(join(root, 'node_modules/react-redux'), reactRedux, { recursive: true });
+  for (const dep of Object.keys(manifest(reactRedux).dependencies ?? {})) {
+    if (!existsSync(join(reactRedux, 'node_modules', dep))) link(dep, join(reactRedux, 'node_modules'));
   }
 
   const run = (...args) => execFileSync(process.execPath, args, { cwd, stdio: 'inherit' });
