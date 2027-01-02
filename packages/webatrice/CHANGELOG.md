@@ -1,5 +1,15 @@
 # @cockatrice/webatrice
 
+## 5.5.1
+
+### Patch Changes
+
+- 3a4702f: Card info, its pop-out and the card zoom stop showing a card from a hand, the battlefield or the stack once it is turned face down, moves to another zone or leaves the game, and hovering or focusing a hidden card doesn't bring it back. If the card changes, they show what it is now. Related cards and Back go away with the card they came from.
+
+  A card you open by itself is the exception. One opened from "View related cards", the stack in the turn bar or a reveal stays in Card info, even if the card it came from is hidden or leaves, until you preview another card.
+
+- 2898eb6: Clicking a related card or Back in the card info pop-out no longer fails when the card was previewed from the keyboard. The card now stays in Card info and its pop-out while you are in another window, until you preview another one.
+
 ## 5.5.0
 
 ### Minor Changes
