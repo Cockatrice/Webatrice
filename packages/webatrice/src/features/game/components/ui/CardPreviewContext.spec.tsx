@@ -233,6 +233,37 @@ describe('createCardPreviewStore', () => {
       expect(store.getPreviewCard()).toEqual({ ...ogre, annotation: undefined, pt: '5/5' });
     });
 
+    it('keeps the focused card while the window is away, until something else is previewed', () => {
+      const { store, become } = board();
+      store.setHoveredCard(BOLT);
+      store.setFocusedCard(ogre);
+      const pick = store.getPreviewPick();
+      store.keepFocusedCard();
+      expect(store.getPreviewCard()).toBe(ogre);
+      // The pointer leaving a card previews nothing new.
+      store.endHover();
+      expect(store.getPreviewCard()).toBe(ogre);
+      // The card that was covered, which a pile passes as the same object.
+      store.setHoveredCard(BOLT);
+      expect(store.getPreviewCard()).toBe(BOLT);
+      expect(store.getPreviewPick()).toBe(pick + 1);
+
+      store.setFocusedCard(ogre);
+      store.keepFocusedCard();
+      store.setHoveredCard(null);
+      expect(store.getPreviewCard()).toBe(ogre);
+      store.setHoveredCard(BOLT);
+      store.setFocusedCard(ogre);
+      store.keepFocusedCard();
+      become(null);
+      expect(store.getPreviewCard()).toBe(BOLT);
+      become(OGRE_FACE);
+      // Back in the window, the focused card covers a hovered one again.
+      store.setFocusedCard(ogre, true);
+      store.setHoveredCard({ ...BOLT });
+      expect(store.getPreviewCard()).toBe(ogre);
+    });
+
     it('counts a new pick only when the player previews another card, an identical copy included', () => {
       const { store, become, faces } = board();
       const COPY = '1-table-11';

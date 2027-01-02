@@ -50,6 +50,8 @@ export interface CardPreviewActions {
   endHover: () => void;
   /** `returned` when focus came back to the card without the player moving it there. */
   setFocusedCard: (card: PreviewCard | null, returned?: boolean) => void;
+  /** Another window took focus from the focused card, such as the pop-out. It stays until another card is previewed. */
+  keepFocusedCard: () => void;
   openBigPreview: (card: PreviewCard, anchor?: PreviewAnchor) => void;
   closeBigPreview: () => void;
   showCardInfo: (card: PreviewCard) => void;
@@ -86,6 +88,7 @@ export function createCardPreviewStore(faceOf?: (source: CardKey) => BoardCardFa
   let zoomAnchor: PreviewAnchor | null = null;
   let hoverZoom: HoverZoom | null = null;
   let pointing = false;
+  let windowLeft = false;
   let infoRequest: CardInfoRequest | null = null;
   let pick = 0;
   let picked: string | null = null;
@@ -186,9 +189,13 @@ export function createCardPreviewStore(faceOf?: (source: CardKey) => BoardCardFa
       }
     },
     setHoveredCard: (card, anchor) => {
-      if (card !== (hovered?.card ?? null) || (card && anchor) || zoomAnchor || (hovered && !hovered.card)) {
+      if (card !== (hovered?.card ?? null) || (card && (anchor || windowLeft)) || zoomAnchor || (hovered && !hovered.card)) {
         change(() => {
           hovered = fill(card);
+          // Focus covers a hovered card, but not from a window the player has left.
+          if (card && windowLeft) {
+            focused = null;
+          }
           pointing = card != null;
           zoomAnchor = (card && anchor) || null;
           return hovered;
@@ -205,12 +212,16 @@ export function createCardPreviewStore(faceOf?: (source: CardKey) => BoardCardFa
       }
     },
     setFocusedCard: (card, returned = false) => {
+      windowLeft = false;
       if (card || focused) {
         change(() => {
           focused = fill(card);
           return focused;
         }, !returned);
       }
+    },
+    keepFocusedCard: () => {
+      windowLeft = true;
     },
     openBigPreview: (card, anchor) => {
       big = fill(card);
@@ -252,6 +263,7 @@ const NOOP_ACTIONS: CardPreviewActions = {
   setHoveredCard: () => {},
   endHover: () => {},
   setFocusedCard: () => {},
+  keepFocusedCard: () => {},
   openBigPreview: () => {},
   closeBigPreview: () => {},
   showCardInfo: () => {},

@@ -163,6 +163,21 @@ describe('useCardFocus', () => {
     expect(preview.setFocusedCard).toHaveBeenLastCalledWith(null, false);
   });
 
+  it('keeps the preview but not the zoom when another window takes focus from the page', () => {
+    const { preview } = renderZone();
+    focus('2');
+    fireEvent.keyDown(card('2'), { key: 'z' });
+    vi.mocked(preview.setFocusedCard).mockClear();
+    // Unlike focus moving within the page, this leaves the card the active element.
+    fireEvent.blur(card('2'));
+    expect(card('2')).toHaveFocus();
+    expect(preview.setFocusedCard).not.toHaveBeenCalled();
+    expect(preview.getPreviewCard()).toEqual({ name: 'Bears' });
+    expect(preview.getBigPreviewCard()).toBeNull();
+    act(() => card('2').blur());
+    expect(preview.getPreviewCard()).toBeNull();
+  });
+
   it('zooms the focused card while Z is held', () => {
     const { preview } = renderZone();
     focus('2');
