@@ -62,6 +62,7 @@ export default function CardPreviewPane() {
           items={MODES.map(({ mode: m, key }) => ({ value: m, label: t(`CardPreviewPane.${key}`) }))}
           className={cx(
             'board-motion max-w-full shrink-0 self-start [&>button]:px-2 [&>button]:py-0.5 [&>button]:wrap-anywhere',
+            '@max-[16rem]:flex-wrap @max-[16rem]:[&>button]:px-1 @max-[16rem]:[&>button]:min-h-6',
             'forced-colors:[&>button[aria-checked=true]]:underline',
           )}
         />

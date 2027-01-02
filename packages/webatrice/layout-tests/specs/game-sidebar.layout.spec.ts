@@ -29,6 +29,31 @@ test('previewing and clearing a card leaves the log in place at 720p', { tag: '@
   }
 });
 
+test('Italian preview modes keep each word intact in a 240px dock', { tag: '@smoke' }, async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('i18nextLng', 'it');
+    localStorage.setItem('webatrice.gameSidebarWidth', '240');
+  });
+  await page.setViewportSize({ width: 1024, height: 720 });
+  await openHarness(page, { as: 'spectator' });
+  await expect(page.getByRole('separator')).toHaveAttribute('aria-valuenow', '240');
+  const modes = page.getByTestId('card-preview-pane').getByRole('radio');
+  await expect(modes).toHaveText(['Immagine', 'Descrizione', 'Entrambi']);
+  // A word can break across lines without increasing the button's scroll width.
+  const broken = await modes.evaluateAll((buttons) => buttons.filter((button) => {
+    const word = document.createRange();
+    word.selectNodeContents(button);
+    const text = word.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+    return word.getClientRects().length !== 1 || text.left < box.left || text.right > box.right;
+  }).map((button) => button.textContent));
+  expect(broken).toEqual([]);
+  for (const mode of await modes.all()) {
+    const target = (await mode.boundingBox())!;
+    expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(24);
+  }
+});
+
 test('a sideways card fits the narrowest dock and a new description starts at the top', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   // Answer the board's initial batch too, so the preview never queues behind individual retries.
@@ -39,15 +64,23 @@ test('a sideways card fits the narrowest dock and a new description starts at th
     type_line: name === 'Cultivate' ? 'Battle' : 'Sorcery',
     oracle_text: 'Draw a card. Then discard a card.\n'.repeat(15),
   });
+  const headers = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'GET, POST',
+    'access-control-allow-headers': 'content-type',
+  };
   await page.route('https://api.scryfall.com/cards/**', (route) => {
     const url = new URL(route.request().url());
     if (url.searchParams.get('format') === 'image') {
       return route.fallback();
     }
+    if (route.request().method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers });
+    }
     const json = url.pathname.endsWith('/collection')
       ? { data: route.request().postDataJSON().identifiers.map(({ name }: { name: string }) => card(name)) }
       : card(url.searchParams.get('exact') ?? '');
-    return route.fulfill({ json, headers: { 'Access-Control-Allow-Origin': '*' } });
+    return route.fulfill({ json, headers });
   });
 
   await startGame(page);
