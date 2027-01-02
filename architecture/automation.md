@@ -68,3 +68,5 @@ The [offline release tests](../scripts/release-checks.test.mjs) cover npm 11 and
 ## Deployment
 
 [Deploy](../.github/workflows/deploy.yml) runs only by manual dispatch on upstream `master`. It takes a published app tag and a target environment. The [deployment script](../scripts/deploy.py) verifies the archive and compares the public site with the SSH destination. A blank `current_sha` previews changes without uploading. Applying requires the target’s **current live SHA** from the preview. Production also requires the same release to be verified on staging. See [deployment and rollback](../.changeset/README.md#deploying-and-rolling-back).
+
+[Deploy beta](../.github/workflows/deploy-beta.yml) runs after CI passes for a push to `master` and publishes that commit to https://webatrice.beta.cockatrice.us. One job builds the app without access to the deployment secrets. A second job uploads the result without installing any packages. It always targets staging, requires the existing environment marker, and skips a commit older than the live one. Both workflows share one queue, so a merge can't interrupt or cancel a manual deployment.

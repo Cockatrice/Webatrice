@@ -1,0 +1,114 @@
+name: Deploy beta
+
+# Publishes each master commit that passes CI to the staging site. Releases,
+# rollbacks, and production stay in deploy.yml.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+
+permissions:
+  contents: read
+
+env:
+  TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  # Runs npm packages, so it has no environment and can't read deploy secrets.
+  build:
+    name: Build app
+    if: >-
+      github.repository == 'Cockatrice/Webatrice' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ env.TESTED_SHA }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      # `webatrice build` below triggers prebuild via its lifecycle hook.
+      - name: Install packages (skip prebuild)
+        uses: ./.github/actions/install-packages
+        with:
+          prebuild-webatrice: 'false'
+
+      # Build fresh, as a release does.
+      - name: Build libraries
+        uses: ./.github/actions/build-libraries
+        with:
+          cache: 'false'
+
+      - name: Build app
+        run: npm run -w @cockatrice/webatrice build
+
+      - name: Pack app
+        run: tar -czf webatrice-beta.tar.gz -C packages/webatrice build
+
+      - name: Hand over to the deploy job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: webatrice-beta
+          path: webatrice-beta.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  # Holds the deploy key, so it never installs or runs npm packages.
+  deploy:
+    name: Deploy to stage
+    needs: [build]
+    environment: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Shared with deploy.yml.
+    concurrency:
+      group: deploy
+      queue: max
+    steps:
+      - name: Checkout deployment scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ env.TESTED_SHA }}
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Download app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: webatrice-beta
+          path: ${{ runner.temp }}/app
+
+      - name: Check and extract the app
+        env:
+          ARCHIVE: ${{ runner.temp }}/app/webatrice-beta.tar.gz
+          EXPECTED_SHA: ${{ env.TESTED_SHA }}
+        run: python3 scripts/deploy.py prepare-beta
+
+      - name: Generate runtime GA config
+        env:
+          RR_GA_KEY: ${{ vars.RR_GA_KEY }}
+        run: |
+          jq -anc --arg id "$RR_GA_KEY" '{RR_GA_KEY: $id}' > build/env.json
+
+      - name: Deploy and verify the public site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          EXPECTED_SHA: ${{ env.TESTED_SHA }}
+          DEPLOY_USER: ${{ secrets.RR_DEPLOY_USER }}
+          DEPLOY_HOST: ${{ secrets.RR_DEPLOY_HOST }}
+          DEPLOY_KEY: ${{ secrets.RR_PRIVATE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.RR_KNOWN_HOSTS }}
+        run: python3 scripts/deploy.py sync-beta

@@ -44,7 +44,7 @@ Keep `master` clear of other merges until the release finishes. GitHub signs [a 
 
 The workflow builds fresh copies of both libraries. It packs each new library version once, attests that tarball, publishes it to **GitHub Packages** and checks the downloaded bytes. Sockatrice goes first when both change. If the same release already has an app archive, the workflow checks its attestation and embedded commit before publishing either library. Each library gets a tag at the tested commit and a GitHub Release with its changelog entry.
 
-The private app goes to **GitHub Releases** after any libraries in the same release have succeeded. App-only releases can proceed independently. Deployment remains a separate manual step in `deploy.yml`.
+The private app goes to **GitHub Releases** after any libraries in the same release have succeeded. App-only releases can proceed independently. Deploying a release remains a separate manual step in `deploy.yml`.
 
 ### Recovering a failed release
 
@@ -55,6 +55,8 @@ An interrupted app upload can leave a zero-byte `starter` asset. Wait until all 
 If the source commits differ, compare the CI head SHA with the Release run SHA. Re-running the same Release cannot change its source. Check which versions are already published and prepare a new version and changelog for the affected packages through the normal version PR. If a tag, archive, attestation or registry version conflicts, investigate the published bytes and commit before proceeding. Keep existing tags and assets intact.
 
 ### Deploying and rolling back
+
+[Deploy beta](../.github/workflows/deploy-beta.yml) publishes every `master` commit that passes CI to the staging site. Production needs staging to serve the same release, so run steps 1 to 3 without merging anything in between. If a merge replaces the release on staging, repeat steps 1 and 2.
 
 1. Run [Deploy](../.github/workflows/deploy.yml) on `master` with `stage` and the exact published app tag. Leave `current_sha` blank. This verifies the archive against the release workflow and tag, then compares the public site with the pinned SSH destination without uploading.
 2. Review the target and preview. To apply, repeat the same selection with the **current live commit** from that environment’s preview. If it changed, preview again. The upload leaves unrelated files in place and disables the unused analytics config format on upgrades and rollbacks.

@@ -20,9 +20,11 @@ on:
         required: false
         type: string
 
-# Keep staging stable while production checks it.
+# Keep staging stable while production checks it. deploy-beta.yml shares this
+# group. Without queue: max, a merge would cancel a deployment that is waiting.
 concurrency:
   group: deploy
+  queue: max
   cancel-in-progress: false
 
 permissions:
