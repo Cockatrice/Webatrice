@@ -1,5 +1,114 @@
 # @cockatrice/webatrice
 
+## 5.5.0
+
+### Minor Changes
+
+- 978a96b: You can now see deck art when choosing a deck in a game lobby. Tick "Show art from Scryfall" above your decks to switch from the list to pictures of each deck's banner card or commander. Your browser then asks Scryfall for those pictures. The choice is off by default and lasts until you sign out or disconnect. Long deck names now wrap in the list, so you can read all of them. A picture shows more of a long name when you point at it or reach it with the keyboard.
+- d772ae8: Report a bug from the user menu, the sign-in screen or an error screen. The GitHub form opens with your version, browser and page filled in for you to check before sending. The user menu also links to the forms for suggesting ideas.
+- 3634f21: Firefox 128 is now the oldest supported Firefox, up from 114. Chrome and Edge 111 and Safari 16.4 stay the same. The app's styles now use Tailwind CSS 4 and should look the same as before.
+
+### Patch Changes
+
+- d36f6ed: Pressing Tab quickly in Edit User no longer skips OK. When changing your avatar, Tab now moves on from Browse reliably. Failed sign-up, activation and password messages are now red and read out by screen readers. Buttons on the account, player and sign-in screens match the rest of Webatrice and have a clear outline when they have keyboard focus.
+- 1fc45b3: Webatrice is now fully in Brazilian Portuguese, Dutch, French, German, Italian and Spanish. Where nobody has translated a text yet, it can show an AI translation. The language picker and Settings mark those languages "Includes AI translations", and a human translation always replaces an AI one. Country names that were still in English in those languages are now translated. Keyboard shortcut names now appear in your language where desktop Cockatrice has them. Texts that are still in English now follow English plurals in every language, so a Russian player sees "21 cards" and not "21 card". The side bar now shows the German "Wiederholungen" and "Einstellungen", the Spanish "Repeticiones", the Italian "Impostazioni" and the Portuguese "Configurações" in full.
+- 193e928: Keyboard and screen reader players no longer lose their place when they concede, when a player whose battlefield they're on concedes or leaves, or when they close a message that was open as the game started. Focus moves to a battlefield, or to the lobby once the game ends.
+- 4b8620f: Keyboard players now start on their own battlefield when a game begins or is opened from its tab. F6 and Shift+F6 move from there to the other controls. If you're typing in lobby chat when the game starts, you carry on typing the same message in game chat.
+- 7c93578: The turn bar now names the current phase and groups the phase buttons. An outline and a pointer mark the active player. Pass turn is filled on your turn and outlined when you can pass on someone else's turn.
+- 2aca382: When Scryfall can't be reached during a game, the board now waits a little longer after each failed try before asking again. Before, every board update asked for the same cards again, which used more and more memory in a long game. Card details still load once Scryfall answers.
+- 64c2113: Notifications that arrive while the card database is open can now be read by a screen reader. After you answer the question about new sets, keyboard focus goes to a button you can use next. The last set in Manage sets no longer spills over the edge of the list. A card preview in chat no longer opens for a card name that has already scrolled out of view.
+- 0b27706: The game log now names the player whose zone a card enters or leaves. It only reports a change of control when a card moves between players’ battlefields.
+- a2771d4: The card database window now asks before unsaved changes to a custom token are lost. Removing a file from Loaded data asks first too, so a double-click can no longer remove a second one. Webatrice also starts in the right light or dark theme, without a dark flash while it loads.
+- d1be180: You can choose your country with the keyboard when registering or editing your profile. A saved country Webatrice doesn't recognize now shows its code. In a room, the game filter and password panels take keyboard focus when they open, and Escape closes them.
+- c9ed8c5: Removing a custom token no longer leaves Add token disabled if the unsaved changes prompt was open. If you choose another tab or token while Webatrice checks a name or saves a new token, it now respects that choice.
+
+  If Webatrice can't check or save a new token, it shows an error and keeps the name so you can try again.
+
+- b3b4418: Webatrice now uses desktop Cockatrice's translations wherever both apps say the same thing. Menus, settings and messages show much more French, German, Italian, Spanish, Dutch, Polish, Portuguese, Russian, Finnish and Cantonese. Longer words no longer spill out of the side bar or the game buttons.
+- 21cf6aa: Cards dragged on a scrolled battlefield or hand stay under the pointer and land where the preview shows. The preview also follows when you scroll the battlefield while holding a card. Tapped cards no longer jump away from the pointer when you drag them.
+- 627749e: The phase bar switches to icons when the names would overflow. Tab to a phase to see its name. Pile names and active room filters wrap instead of cutting off the text.
+- 7238890: Game card flags now show and announce the country name in English and Brazilian Portuguese instead of a two-letter code.
+- c4fc872: The game log says "1 counter" or "2 cards" in place of "counter(s)" and "card(s)". Looking at the bottom cards of a library is no longer logged as looking at the top, and the sideboard is named instead of "custom zone 'sb'". When a card leaves another player's hand, graveyard or sideboard, the log now says whose it was.
+- bbba2ca: Right-click a card in your graveyard or exile to play it, play it face down, move it or attach it, as on desktop. If the card is one of several you've selected in that view, the menu acts on all of them. Attaching a card from the stack now puts it on the battlefield first, so the attachment works. Judges moving several cards to another player's library no longer shuffle their own, and the moved cards are now really in random order. Choosing Play or Move to Table before a card's details have loaded no longer puts it in the wrong place. Moving several cards from an open library view to the table now moves the cards you picked. Switching to another game closes open card views and clears the selection, so a command can't reach the wrong game.
+- 05df949: In Firefox, the first game in a room stays in full view when several filters are on in a small or zoomed-in window. Before, the filters could cover the whole list.
+- 77fb770: Clicking Roll die or another quick action in the game tray no longer clears the selected cards. This matches the keyboard shortcuts.
+- bc12a82: The language picker and Settings now mark languages that aren't fully translated as "Partly in English".
+- 978a96b: The message about a deck file that can't be used in the game lobby is now marked as an alert, so screen readers can pick it up when it appears.
+- a6f1bdd: A long game log now slows the board down much less when new lines arrive. A full log keeps following the newest line, and resizing the sidebar no longer loses your place. Once the log is full, its oldest lines disappear in groups of 50.
+- 2feda41: Moderators can no longer ban someone for ever by choosing a temporary ban of 0 days, 0 hours and 0 minutes. The ban form now asks for at least 1 minute. When you look at the top or bottom cards of a library, the second card from the top is now numbered 2. The questions before you delete a replay now show "Cancel" in your language. If renaming a deck fails and you then choose "Edit tags", Webatrice asks you to retry or discard the new name first, so it is no longer lost. Discarding a failed change to a deck's name, tags or banner brings the saved value back. If someone changed the same detail or the deck's cards elsewhere in the meantime, a retry no longer overwrites that change. You see what is on the server instead.
+
+  When you select a replay, all of its buttons are now within reach in a narrow window. In several languages the last ones were off the screen. The lobby and the create game window no longer say that spectators need a password when the game has none.
+
+  About 40 texts now say what really happens. For example, deleting a match takes all its replays off your own list, and you need a share code to get them back. A note a moderator adds when closing a report says that the person who sent the report can read it. Before you turn on the Commander bracket estimate, Webatrice now lists everything it sends to Scryfall and Commander Spellbook: the names of all cards in the deck, and the main deck's quantities and commanders.
+
+- 05ca434: Before you restore default settings, Webatrice now says what will be deleted: your playmat collection and zone backgrounds in Appearance, and your message macros and alert words in Chat. Other texts now say what really happens, such as what a click on the untap or draw step does, that a deck edit was not saved, and that a deck in a public folder is visible to other users. The button that reveals cards to another player now says "Reveal".
+- cbc9458: When Webatrice asks whether to enable new sets and can't save your answer, the question now stays open and says why, so you can try again. The import dialog used to show nothing, and "View sets" opened the set list as if your answer had been saved.
+- db7c705: Moved development, CI and releases to Node.js 26. The core libraries still support Node.js 20.19.0 and later.
+- 5814296: - When a dialog covers the chat, room, game or notification list that shows a new private message, mention or full game, that news is now marked up for screen readers. We haven't tested this with a screen reader yet.
+  - The page behind a deck dialog can no longer take focus.
+  - When a deck can't be saved, dialogs you opened from the deck editor say so. If trying again can help, they offer Retry, or Save when they ask about your changes.
+  - The Export deck dialog scrolls in a low window instead of being cut off.
+  - A pop-up notification behind a deck dialog, or another of our standard dialogs, no longer shows buttons, and clicking the notification leaves the dialog open.
+- 9e5ebdc: Space now presses the focused button in the replay controls instead of always playing or pausing. Opening the connection details no longer dims the page. A card preview in chat stays inside a short window, shrinking the picture so the rules stay readable, and closes when its message scrolls out of view. When editing a deck's playmat, each slider shows its value, and Page Up and Page Down move it in larger steps instead of jumping to the end.
+- 36f6802: The browser tab now says People on the People page and Open shared decks on a shared deck link. Both used to say Lobby.
+- b77d506: Double-click a card in a zone view to play it, or hold Shift to play it face down. Zone views now follow your settings for single-click play, playing all selected cards and playing nonlands onto the stack.
+- f228888: A card let go of quickly now lands where you release it. Before, it could go to the zone it had just passed over, such as back into the hand instead of the graveyard.
+- 3da945c: Make card names easier to read in the hand tray and keep translated actions, shortcuts and pile counts aligned in narrow windows.
+- 9e664de: Player names and life totals are easier to read. The hand and library now have labels, and the graveyard and exile keep their icons and counts visible even when the piles contain cards. Mana symbols work offline.
+- c4f8396: Using “Reduce life by power” on an opponent’s card now shows your life dropping immediately. The shortcut also works with cards selected on another player’s battlefield. When a judge uses it on another player’s card, that player loses life.
+- 1396e24: Renaming a deck back to its old name after a change elsewhere now saves it on the server.
+- 41f2072: Focus no longer jumps from Card info to the battlefield when you open a related card, go back or move the pointer over another card. The next Tab or Shift+Tab moves to a nearby control instead of changing the phase, drawing a card or passing the turn.
+- 6e5cb59: When Scryfall can't be reached or is limiting requests, a deck import no longer calls the affected cards unknown. It lists them as not checked, says why and lets you retry just those cards or import anyway. An import also no longer drops the printing you chose because a lookup failed, and it says when that printing couldn't be checked. Importing from desktop Cockatrice does the same.
+
+  The printing picker now loads every printing of cards with more than 175, such as basic lands. If Scryfall fails partway, you can still use the printings that loaded. The picker says some may be missing and offers a retry. When you choose a playmat, a failed lookup no longer says the card doesn't exist.
+
+  If saving custom tokens, sets or download URLs fails, the message is now fully in your language, and it says so when the browser is out of storage space.
+
+- a79f872: - Viewing the top or bottom cards of a library now moves keyboard focus to that window. Focus returns when you close it, and Escape closes it from inside. Pressing Escape while you drag a card out of a game window cancels only the drag.
+  - Closing a revealed hand or library from inside its window returns focus to where you were before you moved into it.
+  - When several server notices, moderation results, log search results, or failures to create a game or upload a deck arrive together, focus moves into each one so screen readers have the new text to read. We haven't tested this with a screen reader yet.
+  - Closing a dialog you opened from a chat profile returns focus to that profile's button. Pressing Escape in a dialog no longer closes the chat profile behind it.
+  - Cancelling the removal of a share link returns focus to that link. The questions asked before removing a share link or a folder are now marked up for screen readers, and so is the code in the replay share code window.
+- e37270d: The account menu no longer offers "Auto-hide phase tracker". It stopped having any effect when the turn bar replaced the old phase column. The turn bar and "Snap grid" work as before.
+- d33591b: Keep the replay date, room, game number and duration together by moving the buttons below them when space is tight.
+- 1c74fd0: Roll Dice now uses the same dialog controls as other game actions. Invalid entries show an error linked to the field that needs correcting.
+- 6ebe985: In a very narrow window, game names in a room get more space and seats show as a number. The Spectate and Join buttons no longer run into the seats in languages with longer words, such as Russian. Games for seven or more players always show seats as a number, which no longer runs into the Watching column.
+- aa28d36: In a small or zoomed-in window, the details of each game in a room now have their own line. Before, they ran into the seats and the Spectate and Join buttons.
+- 9bec06c: Touching the screen with a second finger while you hold or drag a card no longer moves a different card or ends the drag.
+- ecade4d: Download identical sound effects only once during offline setup. If a sound fails to load, try again the next time an event needs it.
+- f9bb1c9: Notifications can be read out and reached while a message, question, prompt, share code or Create token window is open. These windows now have a close button and match the rest of Webatrice. On the board, using one of them no longer cancels an arrow you are still aiming, and pressing Escape on a notification keeps your selected cards. Holding Enter no longer confirms a question it has just opened, or repeats the answer. A very long server notice title now scrolls, so its message and buttons stay in view.
+- 5d3f675: Updated the `typescript-eslint` development dependency to 8.79.0 across all three packages.
+- bedd9a3: You can now edit keyboard shortcuts without a mouse. The editor records one key combination, then lets you move to Save, Remove or Add another combination. It also shows an action's default shortcuts, so saving no longer clears them.
+- 30c2d51: The game log stays in place when you preview a card. Sideways cards and preview controls fit narrow sidebars. Turn changes, card links and the selected tab are easier to spot.
+- b47fedd: When the printing picker can't load a card's printings, or an error stops a deck import from looking up its cards, the message is now in your language instead of in technical English. If Scryfall is limiting requests, the printing picker says so and asks you to wait a minute. The deck editor's card search and card details now also say when printings couldn't be loaded. When a token, spoiler or card version download is too large or can't be read, Webatrice now says that and that nothing was changed. A download that was too large used to be reported as a connection problem. The card update check no longer says you're up to date when the file it downloaded has no version.
+- 76bddef: Switched development typechecks, the library declaration script and the app’s translation checks to TypeScript 7.
+- e30460d: Manage sets now asks before unsaved changes are lost, and keeps a change you make while a save is still running. Save stays off when nothing has changed.
+- 0ff0438: Update form validation to `@hookform/resolvers` 7.1.0 and icons to `lucide-react` 1.97.0. The People and player list icons have a new design.
+- b52b2a3: Card names, counters, notes and power and toughness stay upright when you tap a card. An arrow marks the tapped card. Counter numbers switch between black and white to suit the colour you choose. Untapped attachments with no counters or notes show their names along the exposed edge.
+- 92c454a: Card previews and custom tokens now show text inside nested v4 XML tags and use the last value of a repeated property, as in desktop Cockatrice. Exporting a token keeps earlier entries and the markup in fields you leave unchanged.
+
+  For earlier imports, choose **Reload card database** to read the saved XML again. If Webatrice only has the old records, including custom tokens from TK.xml, import the original file again to recover missing text. Export any token edits first. Importing TK.xml replaces tokens with matching names.
+
+- bf39901: Attached cards are easier to identify when some cards in the stack are tapped. Their names follow the edge left visible by the cards above them.
+- 29e79e8: Export TK.xml now waits for custom tokens to finish saving so the download includes the latest saved edits.
+- e2a941f: Use TypeScript to check server selection in account forms and the game actions that trigger sounds. Sign-in requirements, alert sounds and card grouping stay the same.
+- 5d3f675: If two translation files use the same top-level key, the Webatrice build now fails even when the first value is empty. The build uses Node.js file operations in place of the `fs-extra` development dependency. Webatrice no longer lists `@dnd-kit/utilities` as a direct runtime dependency. It still comes with `@dnd-kit/core`.
+- f9eba2b: Fix crashes caused by nested XML in imported card details and database versions. Editing a custom token now preserves the imported fields you leave unchanged. If the token changes elsewhere, Webatrice blocks saves and removals from an outdated copy. When you export custom tokens from older files, Webatrice adds any missing token markers to TK.xml.
+- c3c9b52: The list of your own decks in the Decks side bar is now called "Your decks" and no longer "Private decks", because it can also hold public folders.
+- Updated dependencies [0b27706]
+- Updated dependencies [c4fc872]
+- Updated dependencies [5dc774a]
+- Updated dependencies [37e2c32]
+- Updated dependencies [db7c705]
+- Updated dependencies [5430eaf]
+- Updated dependencies [c80676f]
+- Updated dependencies [5d3f675]
+- Updated dependencies [dc03ea4]
+- Updated dependencies [2356e44]
+- Updated dependencies [76bddef]
+  - @cockatrice/datatrice@5.1.0
+  - @cockatrice/sockatrice@5.1.0
+
 ## 5.4.0
 
 ### Minor Changes
