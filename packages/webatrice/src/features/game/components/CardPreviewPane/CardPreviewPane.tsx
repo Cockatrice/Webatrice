@@ -24,6 +24,7 @@ export default function CardPreviewPane() {
 
   return (
     <section
+      ref={pane.paneRef}
       aria-label={t('CardPreviewPane.label')}
       data-testid="card-preview-pane"
       className={cx(
@@ -110,7 +111,11 @@ export default function CardPreviewPane() {
               )}
               {showText && (
                 <div
+                  // Its own element, never the empty message's, so losing the preview removes it.
+                  key="description"
                   ref={pane.descriptionRef}
+                  onFocus={pane.onDescriptionFocus}
+                  onBlur={pane.onDescriptionBlur}
                   role="group"
                   aria-label={t('CardPreviewPane.modeDescription')}
                   tabIndex={0}
@@ -165,6 +170,7 @@ export default function CardPreviewPane() {
                   )}
                   {detail && (
                     <CardRelatedLinks
+                      key={pane.activeKey}
                       faces={detail.card_faces}
                       allParts={detail.all_parts}
                       parentName={detail.name}

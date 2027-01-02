@@ -129,6 +129,42 @@ describe('CardPreviewPane', () => {
       expect(description()).toHaveFocus();
     });
 
+    it('moves focus from a link to the description when another card is previewed', async () => {
+      const { store, press } = open();
+      act(() => store.setHoveredCard({ name: 'Opt' }));
+      await press(await link('Sapling'));
+      (await link('Seedling')).focus();
+      act(() => store.setHoveredCard({ name: 'Seedling' }));
+      expect(description()).toHaveFocus();
+      await waitFor(() => expect(screen.queryByText('CardPreviewPane.loading')).not.toBeInTheDocument());
+      expect(description()).toHaveFocus();
+    });
+
+    it('moves focus from Back to the description when another card is previewed', async () => {
+      const { store, press } = open();
+      act(() => store.setHoveredCard({ name: 'Opt' }));
+      await press(await link('Sapling'));
+      await link('Seedling');
+      back()!.focus();
+      act(() => store.setHoveredCard({ name: 'Sapling' }));
+      expect(back()).not.toBeInTheDocument();
+      expect(description()).toHaveFocus();
+      // The new card's link loads later and leaves focus alone.
+      await link('Seedling');
+      expect(description()).toHaveFocus();
+    });
+
+    it('moves focus to the chosen view when the preview clears', async () => {
+      const { store } = open();
+      act(() => store.setHoveredCard({ name: 'Opt' }));
+      (await link('Sapling')).focus();
+      act(() => store.setHoveredCard(null));
+      expect(screen.getByRole('radio', { name: 'CardPreviewPane.modeDescription' })).toHaveFocus();
+      act(() => store.setHoveredCard({ name: 'Opt' }));
+      await link('Sapling');
+      expect(screen.getByRole('radio', { name: 'CardPreviewPane.modeDescription' })).toHaveFocus();
+    });
+
     it('leaves focus outside the description alone', async () => {
       const { store } = open();
       const outside = screen.getByRole('button', { name: 'Outside' });
@@ -141,6 +177,13 @@ describe('CardPreviewPane', () => {
       fireEvent.click(back()!);
       await link('Sapling');
       expect(back()).not.toBeInTheDocument();
+      expect(outside).toHaveFocus();
+
+      (await link('Sapling')).focus();
+      outside.focus();
+      act(() => store.setHoveredCard({ name: 'Seedling' }));
+      expect(outside).toHaveFocus();
+      act(() => store.setHoveredCard(null));
       expect(outside).toHaveFocus();
     });
   });

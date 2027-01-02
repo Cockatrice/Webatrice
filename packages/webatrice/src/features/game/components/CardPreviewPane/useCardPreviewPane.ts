@@ -1,5 +1,6 @@
+import { isFocusLost } from '../../hooks/useFocusHome';
 import { useGameCardImage } from '../../hooks/useGameCardImage';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
 
 import { detailTargetKey, fetchScryfallDetail, type ScryfallDetail } from '@app/services';
 
@@ -69,6 +70,41 @@ export function previewTextOf(detail: ScryfallDetail | null, activeName: string 
   };
 }
 
+/**
+ * Keeps focus in the pane when a new preview removes the focused link, Back or the whole description. It would otherwise
+ * fall back to the battlefield, where Tab is Next Phase.
+ */
+function useDescriptionFocus() {
+  const paneRef = useRef<HTMLElement>(null);
+  const descriptionRef = useRef<HTMLDivElement>(null);
+  const focusedRef = useRef<Element | null>(null);
+
+  useLayoutEffect(() => {
+    if (!focusedRef.current || focusedRef.current.isConnected) {
+      return;
+    }
+    focusedRef.current = null;
+    if (isFocusLost(document.activeElement)) {
+      const home = descriptionRef.current ?? paneRef.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
+      home?.focus({ preventScroll: true });
+    }
+  });
+
+  return {
+    paneRef,
+    descriptionRef,
+    onDescriptionFocus: (event: FocusEvent) => {
+      focusedRef.current = event.target;
+    },
+    // React doesn't report a blur for an element it removes. Switching windows blurs the element but leaves it active.
+    onDescriptionBlur: (event: FocusEvent) => {
+      if (document.activeElement !== event.target) {
+        focusedRef.current = null;
+      }
+    },
+  };
+}
+
 export function useCardPreviewPane() {
   const hoveredCard = useCardPreview();
   const [mode, setMode] = useState<PreviewMode>(readPersistedPreviewMode);
@@ -99,31 +135,21 @@ export function useCardPreviewPane() {
     setOverrideStack([]);
   }, [hoveredKey]);
 
-  // "View related cards" can open a card with nothing hovered, so the first one opened may have nothing behind it.
-  const trail: NamedCard[] = hoveredCard
-    ? [{ name: hoveredCard.name, scryfallId: hoveredCard.scryfallId }, ...overrideStack]
-    : overrideStack;
-  const activeCard = trail.at(-1) ?? null;
-  const previousInStack = trail.at(-2) ?? null;
+  const activeCard: NamedCard | null = override ?? (hoveredCard
+    ? { name: hoveredCard.name, scryfallId: hoveredCard.scryfallId }
+    : null);
+  const previousInStack: NamedCard | null = overrideStack.length > 1
+    ? overrideStack[overrideStack.length - 2]
+    : overrideStack.length === 1 && hoveredCard
+      ? { name: hoveredCard.name, scryfallId: hoveredCard.scryfallId }
+      : null;
 
-  const descriptionRef = useRef<HTMLDivElement>(null);
-  // For a pressed link or Back button that is about to go. Focus would fall back to the battlefield, where Tab is Next Phase.
-  const keepFocus = useCallback(() => {
-    if (descriptionRef.current?.contains(document.activeElement)) {
-      descriptionRef.current.focus({ preventScroll: true });
-    }
-  }, []);
   const navigate = useCallback((next: NamedCard) => {
-    keepFocus();
     setOverrideStack((stack) => [...stack, next]);
-  }, [keepFocus]);
-  const isLastBack = trail.length === 2;
+  }, []);
   const back = useCallback(() => {
-    if (isLastBack) {
-      keepFocus();
-    }
     setOverrideStack((stack) => stack.slice(0, -1));
-  }, [isLastBack, keepFocus]);
+  }, []);
   useCardInfoRequest(useCallback(
     (card: PreviewCard) => navigate({ name: card.name, scryfallId: card.scryfallId }),
     [navigate],
@@ -132,11 +158,12 @@ export function useCardPreviewPane() {
   const [detail, setDetail] = useState<ScryfallDetail | null>(null);
   const [detailFetchState, setDetailFetchState] = useState<DetailFetchState>('idle');
   const activeKey = activeCard ? detailTargetKey(activeCard) : null;
+  const { descriptionRef, ...descriptionFocus } = useDescriptionFocus();
   useLayoutEffect(() => {
     if (descriptionRef.current) {
       descriptionRef.current.scrollTop = 0;
     }
-  }, [activeKey]);
+  }, [activeKey, descriptionRef]);
 
   const popupPayload = activeCard
     ? { name: activeCard.name, scryfallId: activeCard.scryfallId, imageUri: !override ? hoveredCard?.imageUri : undefined }
@@ -191,7 +218,9 @@ export function useCardPreviewPane() {
     back,
     detail,
     detailFetchState,
+    activeKey,
     descriptionRef,
+    ...descriptionFocus,
     isPopupOpen,
     togglePopup,
     imageUrl: image.src,
