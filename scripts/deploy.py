@@ -1,4 +1,4 @@
-"""Deploy a verified Webatrice app release from the manual Deploy workflow."""
+"""Deploy a verified app release manually, or the latest tested master commit to the beta site."""
 
 import hashlib
 import json
@@ -144,6 +144,21 @@ def prepare(tag):
         print(f"sha={sha}", file=output)
 
 
+def prepare_beta(archive, sha):
+    """Extract the build of a tested master commit, passed between jobs of one workflow run."""
+    require(SHA.fullmatch(sha), "Expected a full commit SHA")
+    extract(archive, sha)
+    worker = Path("build/sw.js")
+    require(worker.is_file() and worker.stat().st_size, "Missing service worker in build")
+    report(f"Checked the build of {sha}")
+
+
+def serves_newer(live, sha):
+    status = json.loads(run("gh", "api", f"repos/{REPO}/compare/{sha}...{live}"))["status"]
+    require(status in ("ahead", "behind", "identical", "diverged"), "Cannot compare the live and tested commits")
+    return status == "ahead"
+
+
 def get(site, name, optional=False):
     reply = run("curl", "--disable", "--silent", "--max-time", "10", "--max-filesize", "1048576",
                 "--header", "Cache-Control: no-cache", "--write-out", "%{http_code}", f"{site}/{name}")
@@ -266,7 +281,12 @@ def prepare_upload():
     return {**config, "sw.js": Path("build/sw.js").read_bytes()}
 
 
-def sync(env):
+def sync_beta(env):
+    """Deploy to staging without a preview. It can't select production or set up a new site."""
+    sync({**env, "TARGET": "stage", "CURRENT_SHA": ""}, automatic=True)
+
+
+def sync(env, automatic=False):
     target = env["TARGET"]
     site = SITES.get(target)
     require(site and env["SITE_URL"] in (site, site + "/"), "Check SITE_URL for the selected environment")
@@ -277,6 +297,13 @@ def sync(env):
     files = public_files(site)
     live = files["version.txt"].decode().strip()
     require(not current or current == live, "The live commit changed. Preview again.")
+    if automatic:
+        require(MARKER in files, f"Missing {MARKER}. Set up staging with the manual Deploy workflow first.")
+        # CI runs can finish out of order. Equal commits upload again to repair a partial deployment.
+        if serves_newer(live, expected):
+            report(f"Skipped {expected}. {site} already serves a newer commit, {live}.")
+            return
+        current = live
     config = prepare_upload()
 
     user, host = env["DEPLOY_USER"], env["DEPLOY_HOST"]
@@ -369,7 +396,11 @@ if __name__ == "__main__":
             prepare(os.environ["RELEASE_TAG"])
         elif sys.argv[1] == "sync":
             sync(os.environ)
+        elif sys.argv[1] == "prepare-beta":
+            prepare_beta(os.environ["ARCHIVE"], os.environ["EXPECTED_SHA"])
+        elif sys.argv[1] == "sync-beta":
+            sync_beta(os.environ)
         else:
-            raise DeployError("Expected prepare or sync")
+            raise DeployError("Expected prepare, sync, prepare-beta or sync-beta")
     except DeployError as error:
         sys.exit(str(error))

@@ -47,6 +47,18 @@ class Deployment(unittest.TestCase):
         self.probes = self.writes = 0
         self.transient = {}
         self.actions = []
+        self.history = "behind"
+
+    def live(self):
+        return self.sites["stage"][0].decode().strip()
+
+    def archive(self, **files):
+        with tarfile.open("beta.tar.gz", "w:gz") as archive:
+            for name, data in (self.files | files).items():
+                entry = tarfile.TarInfo(name)
+                entry.size = len(data)
+                archive.addfile(entry, BytesIO(data))
+        return "beta.tar.gz"
 
     def file(self, target, name):
         if name == deploy.MARKER:
@@ -65,6 +77,9 @@ class Deployment(unittest.TestCase):
                 return json.dumps(self.ref)
             if "/git/tags/" in args[2]:
                 return json.dumps({"object": {"type": "commit", "sha": NEW}})
+            if "/compare/" in args[2]:
+                self.assertEqual(args[2], f"repos/{deploy.REPO}/compare/{NEW}...{self.live()}")
+                return json.dumps({"status": self.history})
         if args[:3] == ("gh", "release", "download"):
             name = self.release["assets"][0]["name"]
             self.assertEqual(args[3:-1], (self.release["tag_name"], "--repo", deploy.REPO, "--pattern", name, "--dir"))
@@ -458,6 +473,63 @@ class Deployment(unittest.TestCase):
         self.env["CURRENT_SHA"] = OLD
         self.run.side_effect = lambda *a: b"unavailable521" if self.writes else self.command(*a)
         self.assertRaisesRegex(deploy.DeployError, "public verification failed", deploy.sync, self.env)
+        self.assertEqual(self.writes, 1)
+
+    def test_beta_deploys_without_a_current_sha(self):
+        deploy.prepare_beta(self.archive(), NEW)
+        self.offline = {"prod"}
+        deploy.sync_beta(self.env)
+        self.assertEqual(self.actions, ["app"])
+        self.assertIn("Verified https://webatrice.beta", Path("summary").read_text())
+
+    def test_beta_never_targets_production(self):
+        deploy.prepare_beta(self.archive(), NEW)
+        deploy.sync_beta(self.env | {"TARGET": "prod"})
+        self.assertEqual((self.sites["stage"], self.sites["prod"]), (NEXT, LIVE))
+        self.assertRaisesRegex(deploy.DeployError, "SITE_URL", deploy.sync_beta,
+                               self.env | {"TARGET": "prod", "SITE_URL": deploy.SITES["prod"]})
+        self.assertEqual(self.writes, 1)
+
+    def test_beta_skips_an_older_commit_before_ssh(self):
+        deploy.prepare_beta(self.archive(), NEW)
+        self.history = "ahead"
+        deploy.sync_beta(self.env)
+        self.assertEqual((self.writes, self.probes), (0, 0))
+        self.assertIn("already serves a newer commit", Path("summary").read_text())
+
+    def test_beta_repeats_the_same_commit_and_replaces_a_diverged_one(self):
+        deploy.prepare_beta(self.archive(), NEW)
+        self.history = "diverged"
+        deploy.sync_beta(self.env)
+        self.history = "identical"
+        deploy.sync_beta(self.env)
+        self.assertEqual(self.writes, 2)
+
+    def test_beta_rejects_an_unknown_history(self):
+        deploy.prepare_beta(self.archive(), NEW)
+        self.history = None
+        self.assertRaisesRegex(deploy.DeployError, "compare", deploy.sync_beta, self.env)
+        self.assertEqual(self.writes, 0)
+
+    def test_beta_requires_an_existing_marker(self):
+        deploy.prepare_beta(self.archive(), NEW)
+        self.markers["stage"] = None
+        self.assertRaisesRegex(deploy.DeployError, deploy.MARKER, deploy.sync_beta, self.env)
+        self.assertEqual((self.actions, self.probes), ([], 0))
+
+    def test_beta_rejects_a_bad_archive(self):
+        for name, data, reason in [("build/version.txt", LIVE[0], "commit"), ("build/sw.js", b"", "service worker"),
+                                   ("outside", b"x", "under build"), (f"build/{deploy.MARKER}", b"x", "marker")]:
+            shutil.rmtree("build", ignore_errors=True)
+            with self.subTest(name):
+                self.assertRaisesRegex(deploy.DeployError, reason, deploy.prepare_beta,
+                                       self.archive(**{name: data}), NEW)
+        self.assertRaisesRegex(deploy.DeployError, "full commit SHA", deploy.prepare_beta, self.archive(), "master")
+
+    def test_beta_reports_failed_public_verification(self):
+        deploy.prepare_beta(self.archive(), NEW)
+        self.run.side_effect = lambda *a: b"unavailable521" if self.writes else self.command(*a)
+        self.assertRaisesRegex(deploy.DeployError, "public verification failed", deploy.sync_beta, self.env)
         self.assertEqual(self.writes, 1)
 
 
