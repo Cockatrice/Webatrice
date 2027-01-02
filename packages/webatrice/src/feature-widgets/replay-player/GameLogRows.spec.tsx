@@ -48,7 +48,7 @@ describe('GameLogRows render stability', () => {
 
     expect(renderSender.mock.calls.map(([name]) => name)).toEqual(['Alice', 'Bob']);
     expect(screen.getByText('first').closest('div')).toHaveClass('bg-transparent');
-    expect(screen.getByText('second').closest('div')).toHaveClass('bg-black/15');
+    expect(screen.getByText('second').closest('div')).toHaveClass('bg-text-primary/5');
 
     rerender(<GameLogRows {...props} messages={[first, second, third]} />);
 
@@ -59,7 +59,7 @@ describe('GameLogRows render stability', () => {
 
     expect(renderSender).toHaveBeenCalledTimes(3);
     expect(screen.getByText('second').closest('div')).toHaveClass('bg-transparent');
-    expect(screen.getByText('first').closest('div')).toHaveClass('bg-black/15');
+    expect(screen.getByText('first').closest('div')).toHaveClass('bg-text-primary/5');
   });
 
   it('adds only the new line when a full log moves on, and drops old ones fifty at a time', () => {

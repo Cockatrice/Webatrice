@@ -42,7 +42,7 @@ export interface DetailTarget {
 }
 
 export function detailTargetKey(target: DetailTarget): string {
-  return target.scryfallId ?? `name:${target.name}`;
+  return target.scryfallId || `name:${target.name}`;
 }
 
 export async function fetchScryfallDetail(

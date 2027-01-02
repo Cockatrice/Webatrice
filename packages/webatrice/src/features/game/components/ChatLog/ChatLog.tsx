@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MessageSquare } from 'lucide-react';
 import { games } from '@cockatrice/datatrice';
 
 import { PlayerLink, useMentionCompleter } from '@app/components';
@@ -24,9 +23,8 @@ import { formatElapsed, useGameLog } from './useGameLog';
  * the game screen sidebar. Reads its gameId from `useGameId()` context
  * so both mount sites just render `<ChatLog />` — no prop threading.
  *
- * Event lines are rendered with per-token styling (card names, player
- * names, numbers each get their own accent color) and alternating row
- * backgrounds so consecutive log lines are visually separable.
+ * The replay preview shares the same rows. Only the full log supplies
+ * card previews and, outside a replay, interactive player names.
  */
 export interface ChatLogProps {
   onReveal?: () => void;
@@ -118,14 +116,14 @@ function ChatLogView({ onReveal, visible }: ChatLogProps) {
       {/* Header — label on the left, elapsed timer on the right. Timer
            hides when there's no active game (lobby chat renders with no
            gameId while the game hasn't started yet). */}
-      <div className="shrink-0 flex items-center justify-between gap-2 px-3 py-2 text-[10px] uppercase tracking-widest text-text-muted">
-        <h2 id={headingId} className="flex items-center gap-1">
-          <MessageSquare size={11} aria-hidden /> {t('ChatLog.heading')}
+      <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-2 text-text-secondary">
+        <h2 id={headingId} className="text-[11px] font-semibold uppercase tracking-wider">
+          {t('ChatLog.heading')}
         </h2>
         {gameId != null && !readOnly && (
           <span
             data-testid="game-log-timer"
-            className="tabular-nums normal-case tracking-normal"
+            className="text-xs tabular-nums"
           >
             {formatElapsed(displaySeconds)}
           </span>
@@ -140,7 +138,7 @@ function ChatLogView({ onReveal, visible }: ChatLogProps) {
         aria-relevant="additions"
         aria-labelledby={headingId}
         onScroll={handleMessagesScroll}
-        className="scrollable flex-1 min-h-0 overflow-y-auto py-1 text-xs [overflow-anchor:none]"
+        className="scrollable min-h-0 flex-1 overflow-y-auto pb-1 text-xs [overflow-anchor:none]"
       >
         <div>
           {messages.length === 0 && (
@@ -180,10 +178,11 @@ function ChatLogView({ onReveal, visible }: ChatLogProps) {
             title={inputTitle}
             aria-disabled={inputDisabled}
             className={[
-              'w-full bg-bg-base border border-border-subtle rounded-md px-3 py-1.5 text-xs',
+              'w-full rounded-ui-sm border border-border-control bg-bg-sunken px-3 py-2 text-[13px] leading-snug',
               'text-text-primary placeholder:text-text-muted focus:outline-hidden',
               GAME_FOCUS_RING,
-              'focus:border-accent disabled:opacity-50 disabled:cursor-not-allowed board-motion transition-colors',
+              'focus:border-accent disabled:border-border-subtle disabled:bg-bg-base disabled:cursor-not-allowed',
+              'board-motion transition-colors',
             ].join(' ')}
           />
           {mention.popup}

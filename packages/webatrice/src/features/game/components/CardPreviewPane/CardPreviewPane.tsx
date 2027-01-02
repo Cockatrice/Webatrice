@@ -4,6 +4,7 @@ import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, X } from 'lucide-rea
 import { CardRelatedLinks, IconButton, ManaSymbols, Segmented, SymbolText } from '@app/components';
 import { cx } from '@app/utils';
 
+import { GAME_FOCUS_RING } from '../ui/focusRing';
 import { CARD_CORNER_RADIUS } from '../ui/SeatCard/cardSize';
 import PreviewCardImage from '../ui/PreviewCardImage/PreviewCardImage';
 import { useCardPreviewPane, type PreviewMode } from './useCardPreviewPane';
@@ -13,10 +14,6 @@ const MODES: ReadonlyArray<{ mode: PreviewMode; key: string }> = [
   { mode: 'text', key: 'modeDescription' },
   { mode: 'both', key: 'modeBoth' },
 ];
-
-const IMAGE_VH: Record<PreviewMode, number> = { image: 42, both: 28, text: 0 };
-const TEXT_VH: Record<PreviewMode, number> = { image: 0, both: 22, text: 42 };
-const imageHeight = (mode: PreviewMode) => `min(${IMAGE_VH[mode]}vh, calc(100cqw * 102 / 72))`;
 
 export default function CardPreviewPane() {
   const { t } = useTranslation();
@@ -29,10 +26,13 @@ export default function CardPreviewPane() {
     <section
       aria-label={t('CardPreviewPane.label')}
       data-testid="card-preview-pane"
-      className="flex shrink-0 flex-col gap-1.5 border-b border-border-subtle px-2 pb-2 pt-1.5 [container-type:inline-size]"
+      className={cx(
+        'flex flex-col gap-1.5 border-b border-border-subtle px-2 pb-2 pt-1.5 [container-type:inline-size]',
+        pane.hidden || pane.isPopupOpen ? 'shrink-0' : 'min-h-[11rem]',
+      )}
     >
       <div className="flex h-7 shrink-0 items-center gap-1">
-        <h2 className="mr-auto truncate text-[10px] font-semibold uppercase tracking-widest text-text-muted">
+        <h2 className="mr-auto truncate px-1 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
           {t('CardPreviewPane.title')}
         </h2>
         <IconButton
@@ -42,7 +42,7 @@ export default function CardPreviewPane() {
           active={pane.isPopupOpen}
           label={pane.isPopupOpen ? t('CardPreviewPane.closePreview') : t('CardPreviewPane.openPreview')}
         >
-          {pane.isPopupOpen ? <X size={12} /> : <ExternalLink size={12} />}
+          {pane.isPopupOpen ? <X size={14} /> : <ExternalLink size={14} />}
         </IconButton>
         <IconButton
           size="sm"
@@ -51,7 +51,7 @@ export default function CardPreviewPane() {
           aria-expanded={!pane.hidden}
           label={pane.hidden ? t('CardPreviewPane.show') : t('CardPreviewPane.hide')}
         >
-          {pane.hidden ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+          {pane.hidden ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
         </IconButton>
       </div>
       {!pane.hidden && (
@@ -60,17 +60,27 @@ export default function CardPreviewPane() {
           value={mode}
           onChange={pane.setMode}
           items={MODES.map(({ mode: m, key }) => ({ value: m, label: t(`CardPreviewPane.${key}`) }))}
-          className="board-motion self-start [&>button]:px-2 [&>button]:py-0.5 [&>button]:text-[11px]"
+          className={cx(
+            'board-motion max-w-full shrink-0 self-start [&>button]:px-2 [&>button]:py-0.5 [&>button]:wrap-anywhere',
+            'forced-colors:[&>button[aria-checked=true]]:underline',
+          )}
         />
       )}
       {!pane.hidden && (
-        <div className="flex min-h-0 flex-col items-center gap-2">
+        <div className={cx(
+          'flex min-h-0 flex-col gap-2',
+          // Reserve the same slot through loading and clearing. Let it shrink for the log.
+          !pane.isPopupOpen && mode === 'image' && 'h-[min(42vh,100cqw*7/5)]',
+          !pane.isPopupOpen && mode === 'text' && 'h-[32vh]',
+          !pane.isPopupOpen && mode === 'both' && 'h-[44vh]',
+          mode === 'both' && '@min-[28rem]:flex-row',
+        )}>
           {pane.isPopupOpen ? (
             <button
               type="button"
               onClick={pane.togglePopup}
               className={cx(
-                'flex h-20 w-full flex-col items-center justify-center gap-1 rounded-ui border border-dashed border-accent/40',
+                'flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-ui border border-dashed border-accent/40',
                 'bg-accent/5 p-2 text-center text-[11px] text-text-muted hover:bg-accent/10 board-motion transition-colors',
                 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
               )}
@@ -80,112 +90,89 @@ export default function CardPreviewPane() {
               <span className="italic">{t('CardPreviewPane.previewInWindow')}</span>
               <span className="text-[10px] uppercase tracking-widest text-accent">{t('CardPreviewPane.bringBack')}</span>
             </button>
+          ) : !activeCard ? (
+            <div className="flex flex-1 items-center justify-center rounded-ui bg-bg-sunken/40 p-2 text-center text-xs text-text-muted">
+              {t('CardPreviewPane.hoverToPreview')}
+            </div>
           ) : (
             <>
               {showImage && (
-                activeCard ? (
+                <div className="flex min-h-0 min-w-0 flex-[1.2] items-center justify-center [container-type:size]">
                   <PreviewCardImage
                     src={pane.imageUrl}
                     onError={pane.onImageError}
-                    name={activeCard?.name}
-                    className="shrink-0 shadow-md"
-                    style={{
-                      height: imageHeight(mode),
-                      aspectRatio: '72 / 102',
-                      borderRadius: CARD_CORNER_RADIUS,
-                      imageRendering: '-webkit-optimize-contrast',
-                    }}
+                    name={activeCard.name}
+                    className="h-[min(100cqh,100cqw*7/5)] shrink-0 shadow-md data-sideways:h-[min(100cqh,100cqw*5/7)]"
+                    style={{ borderRadius: CARD_CORNER_RADIUS, imageRendering: '-webkit-optimize-contrast' }}
                   />
-                ) : (
-                  <div
-                    className={cx(
-                      'flex h-20 w-full shrink-0 items-center justify-center rounded-ui border border-dashed border-border-subtle',
-                      'bg-bg-sunken/60 p-2 text-center text-[11px] italic text-text-muted',
-                    )}
-                  >
-                    {t('CardPreviewPane.hoverToPreview')}
-                  </div>
-                )
+                </div>
               )}
               {showText && (
-                activeCard ? (
-                  <div
-                    className={cx(
-                      'flex w-full shrink-0 flex-col gap-1.5 overflow-y-auto',
-                      'rounded-ui border border-border-subtle',
-                      'bg-bg-sunken/60 p-2 text-[11.5px] text-text-primary',
-                    )}
-                    style={{ maxHeight: `${TEXT_VH[mode]}vh` }}
-                  >
-                    {pane.previousInStack && (
-                      <button
-                        type="button"
-                        onClick={pane.back}
-                        className={cx(
-                          'inline-flex items-center gap-1 self-start text-[11px] font-medium text-text-secondary hover:text-text-primary',
-                          'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
-                        )}
-                        title={t('CardPreviewPane.backTo', { name: pane.previousInStack.name })}
-                      >
-                        <ChevronLeft size={12} aria-hidden />
-                        <span className="max-w-[14rem] truncate">{t('CardPreviewPane.backTo', { name: pane.previousInStack.name })}</span>
-                      </button>
-                    )}
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-[13px] font-semibold leading-tight">{text.name}</span>
-                      {text.mana && (
-                        <span className="shrink-0">
-                          <ManaSymbols cost={text.mana} size={14} />
-                        </span>
+                <div
+                  ref={pane.descriptionRef}
+                  role="group"
+                  aria-label={t('CardPreviewPane.modeDescription')}
+                  tabIndex={0}
+                  className={cx(
+                    'scrollable flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 wrap-anywhere',
+                    'rounded-ui border border-border-subtle bg-bg-sunken/60 p-2 text-xs text-text-primary',
+                    GAME_FOCUS_RING,
+                  )}
+                >
+                  {pane.previousInStack && (
+                    <button
+                      type="button"
+                      onClick={pane.back}
+                      className={cx(
+                        'inline-flex max-w-full items-center gap-1 self-start font-medium text-text-secondary hover:text-text-primary',
+                        'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent',
                       )}
-                    </div>
-                    {text.type && <div className="italic text-text-secondary">{text.type}</div>}
-                    {text.oracle && (
-                      <div className="whitespace-pre-line leading-snug">
-                        <SymbolText text={text.oracle} />
-                      </div>
-                    )}
-                    {text.flavor && (
-                      <div className="whitespace-pre-line border-t border-border-subtle pt-1.5 italic leading-snug text-text-muted">
-                        {text.flavor}
-                      </div>
-                    )}
-                    {!override && hoveredCard?.annotation && (
-                      <div className="italic text-text-secondary">{hoveredCard.annotation}</div>
-                    )}
-                    {(text.pt || text.loyalty) && (
-                      <div className="text-right font-semibold tabular-nums">{text.pt ?? text.loyalty}</div>
-                    )}
-                    {!override && !text.pt && !text.loyalty && hoveredCard?.pt && (
-                      <div className="text-right font-semibold tabular-nums">{hoveredCard.pt}</div>
-                    )}
-                    {pane.detailFetchState === 'loading' && (
-                      <div className="italic text-text-muted">{t('CardPreviewPane.loading')}</div>
-                    )}
-                    {detail && (
-                      <CardRelatedLinks
-                        faces={detail.card_faces}
-                        allParts={detail.all_parts}
-                        parentName={detail.name}
-                        parentTypeLine={text.type || detail.type_line}
-                        currentFaceName={text.name}
-                        onNavigate={pane.navigate}
-                      />
+                      title={t('CardPreviewPane.backTo', { name: pane.previousInStack.name })}
+                    >
+                      <ChevronLeft size={12} aria-hidden />
+                      <span className="truncate">{t('CardPreviewPane.backTo', { name: pane.previousInStack.name })}</span>
+                    </button>
+                  )}
+                  <div className="flex flex-wrap items-start justify-between gap-1">
+                    <span className="text-[13px] font-semibold leading-tight">{text.name}</span>
+                    {text.mana && (
+                      <ManaSymbols cost={text.mana} size={14} className="max-w-full flex-wrap" />
                     )}
                   </div>
-                ) : (
-                  mode === 'text' && (
-                    <div
-                      className={cx(
-                        'flex h-20 w-full shrink-0 items-center justify-center',
-                        'rounded-ui border border-dashed border-border-subtle',
-                        'bg-bg-sunken/60 p-2 text-center text-[11px] italic text-text-muted',
-                      )}
-                    >
-                      {t('CardPreviewPane.hoverToPreview')}
+                  {text.type && <div className="italic text-text-secondary">{text.type}</div>}
+                  {text.oracle && (
+                    <div className="whitespace-pre-line leading-snug">
+                      <SymbolText text={text.oracle} />
                     </div>
-                  )
-                )
+                  )}
+                  {text.flavor && (
+                    <div className="whitespace-pre-line border-t border-border-subtle pt-1.5 italic leading-snug text-text-muted">
+                      {text.flavor}
+                    </div>
+                  )}
+                  {!override && hoveredCard?.annotation && (
+                    <div className="italic text-text-secondary">{hoveredCard.annotation}</div>
+                  )}
+                  {(text.pt || text.loyalty) && (
+                    <div className="text-right font-semibold tabular-nums">{text.pt ?? text.loyalty}</div>
+                  )}
+                  {!override && !text.pt && !text.loyalty && hoveredCard?.pt && (
+                    <div className="text-right font-semibold tabular-nums">{hoveredCard.pt}</div>
+                  )}
+                  {pane.detailFetchState === 'loading' && (
+                    <div className="italic text-text-muted">{t('CardPreviewPane.loading')}</div>
+                  )}
+                  {detail && (
+                    <CardRelatedLinks
+                      faces={detail.card_faces}
+                      allParts={detail.all_parts}
+                      parentName={detail.name}
+                      parentTypeLine={text.type || detail.type_line}
+                      currentFaceName={text.name}
+                      onNavigate={pane.navigate}
+                    />
+                  )}
+                </div>
               )}
             </>
           )}

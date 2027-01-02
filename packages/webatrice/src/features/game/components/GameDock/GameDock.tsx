@@ -110,7 +110,8 @@ export default function GameDock({ collapsed, tab, onCollapse, onSelectTab }: Ga
         role="tabpanel"
         aria-labelledby={tabId(id)}
         hidden={!shown}
-        className={cx('min-h-0 flex-1 flex-col', shown && 'flex')}
+        // Leave room for the heading, composer and about five lines, even with Both selected.
+        className={cx('min-h-[clamp(9rem,35%,14.5rem)] flex-1 flex-col', shown && 'flex')}
       >
         {children}
       </div>
@@ -122,7 +123,7 @@ export default function GameDock({ collapsed, tab, onCollapse, onSelectTab }: Ga
     players: (
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-3 py-2">
-          <h2 className="mr-auto text-[10px] font-semibold uppercase tracking-widest text-text-muted">{t('GameDock.players')}</h2>
+          <h2 className="mr-auto text-[11px] font-semibold uppercase tracking-wider text-text-secondary">{t('GameDock.players')}</h2>
           {!readOnly && gameId != null && <GameInviteControls gameId={gameId} />}
           {!readOnly && <GameMenu className={MENU_BUTTON_CLASS} />}
         </div>
@@ -131,7 +132,7 @@ export default function GameDock({ collapsed, tab, onCollapse, onSelectTab }: Ga
     ),
     spectators: (
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <h2 className="shrink-0 px-3 py-2 text-[10px] font-semibold uppercase tracking-widest text-text-muted">
+        <h2 className="shrink-0 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
           {t('GameDock.tab.spectators')}
         </h2>
         <PlayerList kind="spectators" />
@@ -191,23 +192,26 @@ export default function GameDock({ collapsed, tab, onCollapse, onSelectTab }: Ga
               aria-selected={on}
               aria-controls={panelId(id)}
               tabIndex={on ? 0 : -1}
-              title={compact ? tabLabel(id) : undefined}
+              title={tabLabel(id)}
               onClick={() => onSelectTab(id)}
               onKeyDown={(e) => onTabKeyDown(e, index)}
               className={cx(
-                'flex h-8 items-center gap-1.5 whitespace-nowrap rounded-ui-sm px-2 text-[12.5px] font-medium',
+                'relative flex h-8 min-w-0 items-center gap-1.5 rounded-ui-sm px-2 text-[12.5px] font-medium',
                 'board-motion transition-colors',
-                on ? 'bg-bg-elevated text-text-primary' : 'text-text-secondary hover:bg-bg-elevated/60',
+                on && 'forced-colors:after:-bottom-1 forced-colors:after:border-b-[3px]',
+                on
+                  ? 'bg-accent/15 text-accent after:absolute after:inset-x-1 after:-bottom-1.5 after:border-b-2 after:border-current'
+                  : 'text-text-secondary hover:bg-bg-elevated/60',
                 GAME_FOCUS_RING,
               )}
             >
-              {compact && <Icon size={15} aria-hidden />}
-              <span className={cx(compact && 'sr-only')}>{t(`GameDock.tab.${id}`)}</span>
+              {compact && <Icon size={17} className="shrink-0" aria-hidden />}
+              <span className={compact ? 'sr-only' : 'truncate'}>{t(`GameDock.tab.${id}`)}</span>
               {counts[id] > 0 && (
                 <span
                   className={cx(
-                    'rounded-full px-1.5 text-[10px] font-semibold',
-                    on ? 'bg-accent text-on-accent' : 'bg-bg-elevated text-text-muted',
+                    'rounded-full px-1.5 text-[11px] font-semibold tabular-nums',
+                    on ? 'bg-accent text-on-accent' : 'bg-bg-elevated text-text-secondary',
                   )}
                 >
                   {counts[id]}
@@ -230,7 +234,7 @@ export default function GameDock({ collapsed, tab, onCollapse, onSelectTab }: Ga
       aria-label={t('GameDock.label')}
       className={cx(
         'flex h-full w-full min-h-0 flex-col border-l border-border-subtle bg-bg-surface',
-        collapsed ? 'items-center' : 'overflow-hidden',
+        collapsed ? 'items-center' : 'overflow-y-auto',
       )}
     >
       {collapsed ? rail : (
