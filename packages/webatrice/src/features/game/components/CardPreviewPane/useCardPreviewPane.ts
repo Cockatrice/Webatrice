@@ -99,14 +99,12 @@ export function useCardPreviewPane() {
     setOverrideStack([]);
   }, [hoveredKey]);
 
-  const activeCard: NamedCard | null = override ?? (hoveredCard
-    ? { name: hoveredCard.name, scryfallId: hoveredCard.scryfallId }
-    : null);
-  const previousInStack: NamedCard | null = overrideStack.length > 1
-    ? overrideStack[overrideStack.length - 2]
-    : overrideStack.length === 1 && hoveredCard
-      ? { name: hoveredCard.name, scryfallId: hoveredCard.scryfallId }
-      : null;
+  // "View related cards" can open a card with nothing hovered, so the first one opened may have nothing behind it.
+  const trail: NamedCard[] = hoveredCard
+    ? [{ name: hoveredCard.name, scryfallId: hoveredCard.scryfallId }, ...overrideStack]
+    : overrideStack;
+  const activeCard = trail.at(-1) ?? null;
+  const previousInStack = trail.at(-2) ?? null;
 
   const descriptionRef = useRef<HTMLDivElement>(null);
   // For a pressed link or Back button that is about to go. Focus would fall back to the battlefield, where Tab is Next Phase.
@@ -119,7 +117,7 @@ export function useCardPreviewPane() {
     keepFocus();
     setOverrideStack((stack) => [...stack, next]);
   }, [keepFocus]);
-  const isLastBack = overrideStack.length === 1;
+  const isLastBack = trail.length === 2;
   const back = useCallback(() => {
     if (isLastBack) {
       keepFocus();
