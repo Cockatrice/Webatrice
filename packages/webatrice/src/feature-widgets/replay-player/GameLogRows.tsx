@@ -9,18 +9,21 @@ import { chunkLog, type LogChunk } from './logChunks';
 import { logRowKey } from './logRowKey';
 
 const TONE_CLASS: Record<LogTone, string> = {
-  turn: 'text-success font-semibold',
-  phase: 'text-sky-400 light:text-sky-700',
-  system: 'text-rose-400 light:text-rose-700 italic',
-  action: 'text-text-primary/85',
+  turn: 'bg-accent-soft text-accent font-semibold',
+  phase: 'text-text-primary font-medium',
+  system: 'text-text-secondary italic',
+  action: 'text-text-primary',
 };
 
 const SEGMENT_CLASS: Record<LogSegment['kind'], string> = {
   plain: '',
-  player: 'font-semibold text-text-primary',
-  card: 'italic text-accent hover:text-accent-hover cursor-pointer underline decoration-dotted underline-offset-2',
-  number: 'font-semibold text-cyan-300 light:text-cyan-700 tabular-nums',
+  player: 'font-semibold',
+  card: 'text-text-link hover:text-accent-hover cursor-pointer underline decoration-dotted underline-offset-2 hover:decoration-solid',
+  number: 'font-semibold text-info tabular-nums',
 };
+
+const ROW_CLASS = 'mx-1.5 rounded-ui-sm px-1.5 py-1 leading-snug wrap-anywhere';
+const STAMP_CLASS = 'mr-1.5 whitespace-nowrap text-[11px] font-normal not-italic tabular-nums text-text-muted';
 
 export function formatElapsedSeconds(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));
@@ -31,7 +34,7 @@ export function formatElapsedSeconds(totalSeconds: number): string {
 }
 
 function stripeClass(index: number): string {
-  return index % 2 === 0 ? 'bg-transparent' : 'bg-black/15';
+  return index % 2 === 0 ? 'bg-transparent' : 'bg-text-primary/5';
 }
 
 function formatWallClock(ms: number): string {
@@ -78,7 +81,7 @@ const GameLogRowContent = memo(function GameLogRowContent({
     const formatted = m.descriptor ? formatLogDescriptor(m.descriptor, t) : { text: m.message, segments: m.segments };
     return (
       <>
-        {stamp && <span className="text-text-muted font-normal not-italic tabular-nums mr-1.5">{stamp}</span>}
+        {stamp && <span className={STAMP_CLASS}>{stamp}</span>}
         {formatted.segments && formatted.segments.length > 0
           ? formatted.segments.map((seg, si) => (
             seg.kind === 'card' ? (
@@ -112,7 +115,7 @@ const GameLogRowContent = memo(function GameLogRowContent({
 
   return (
     <>
-      {stamp && <span className="text-text-muted font-normal tabular-nums mr-1.5">{stamp}</span>}
+      {stamp && <span className={STAMP_CLASS}>{stamp}</span>}
       <span className="font-semibold text-accent">
         {senderName && renderSender ? renderSender(senderName) : name}:
       </span>{' '}
@@ -157,14 +160,14 @@ const GameLogChunk = memo(function GameLogChunk({
               key={logRowKey(m)}
               data-tone={tone}
               data-log-kind={m.descriptor?.kind}
-              className={['px-3 py-0.5 leading-snug break-words', TONE_CLASS[tone], stripe].join(' ')}
+              className={[ROW_CLASS, TONE_CLASS[tone], tone === 'turn' ? '' : stripe].join(' ')}
             >
               {content}
             </div>
           );
         }
         return (
-          <div key={logRowKey(m)} className={['px-3 py-0.5 text-text-primary leading-snug break-words', stripe].join(' ')}>
+          <div key={logRowKey(m)} className={[ROW_CLASS, 'text-text-primary', stripe].join(' ')}>
             {content}
           </div>
         );

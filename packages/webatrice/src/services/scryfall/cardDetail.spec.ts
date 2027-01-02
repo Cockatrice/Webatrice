@@ -93,5 +93,6 @@ describe('detailTargetKey', () => {
   it('keys a target by id, else by name', () => {
     expect(detailTargetKey({ name: 'X', scryfallId: 'id' })).toBe('id');
     expect(detailTargetKey({ name: 'X' })).toBe('name:X');
+    expect(detailTargetKey({ name: 'X', scryfallId: '' })).toBe('name:X');
   });
 });

@@ -119,7 +119,7 @@ IDs P*, G* and D* in 26–31 are progress on LONG-017, not claims to close that 
 | GAME-029 | Turns: Reverse turn order | P2 | Complete (was Missing) | `parity/17a-game-actions` | Reverse-turn menu action and shortcut delivered. |
 | GAME-030 | Board view: Manual player-view rotation | P3 | Complete (was Missing) | `parity/17a-game-actions` | Clockwise/counterclockwise view rotation delivered. |
 | GAME-031 | Shortcuts: Core gameplay shortcut coverage and customization | P3 | Complete | audit baseline | Catalogue expanded in `parity/17c-shortcuts`; deck shortcuts and reserved New Deck binding fixed in `parity/31-deck-i18n-a11y`. |
-| GAME-032 | Live log/chat: Gameplay event log and game chat | P3 | Complete | audit baseline | Structured entries and lobby split in `parity/r3-log-lobby`. Sidebar overflow at 720p and card-link colour are deferred to the UI rework. |
+| GAME-032 | Live log/chat: Gameplay event log and game chat | P3 | Complete | audit baseline | Structured entries and lobby split in `parity/r3-log-lobby`. The sidebar reserves room for the log at 720p. Card names use the theme link colour and stay under the pointer while previews load. See [sidebar layout checks](../packages/webatrice/layout-tests/specs/game-sidebar.layout.spec.ts). |
 | GAME-033 | Invitations: Invite a specific user from the live game | P3 | Complete (was Partial) | `parity/16-game-lobby` | Invite and copy `cockatrice://joingame` link; links in chat join. |
 
 ### Replay, settings, accessibility, moderation and desktop/browser tooling

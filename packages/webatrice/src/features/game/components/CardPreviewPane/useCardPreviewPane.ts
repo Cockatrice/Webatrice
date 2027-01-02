@@ -1,5 +1,5 @@
 import { useGameCardImage } from '../../hooks/useGameCardImage';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { detailTargetKey, fetchScryfallDetail, type ScryfallDetail } from '@app/services';
 
@@ -122,6 +122,12 @@ export function useCardPreviewPane() {
   const [detail, setDetail] = useState<ScryfallDetail | null>(null);
   const [detailFetchState, setDetailFetchState] = useState<DetailFetchState>('idle');
   const activeKey = activeCard ? detailTargetKey(activeCard) : null;
+  const descriptionRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (descriptionRef.current) {
+      descriptionRef.current.scrollTop = 0;
+    }
+  }, [activeKey]);
 
   const popupPayload = activeCard
     ? { name: activeCard.name, scryfallId: activeCard.scryfallId, imageUri: !override ? hoveredCard?.imageUri : undefined }
@@ -176,6 +182,7 @@ export function useCardPreviewPane() {
     back,
     detail,
     detailFetchState,
+    descriptionRef,
     isPopupOpen,
     togglePopup,
     imageUrl: image.src,
