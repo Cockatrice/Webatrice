@@ -147,7 +147,10 @@ describe('useCardFocus', () => {
   it('previews a card on keyboard focus only, and never a face-down one', () => {
     const { preview } = renderZone();
     focus('2');
-    expect(preview.setFocusedCard).toHaveBeenLastCalledWith({ name: 'Bears' });
+    expect(preview.setFocusedCard).toHaveBeenLastCalledWith({ name: 'Bears' }, true);
+    focus('1');
+    focus('2');
+    expect(preview.setFocusedCard).toHaveBeenLastCalledWith({ name: 'Bears' }, false);
     act(() => card('2').blur());
     expect(preview.setFocusedCard).toHaveBeenLastCalledWith(null);
 
@@ -157,7 +160,7 @@ describe('useCardFocus', () => {
     expect(preview.setFocusedCard).not.toHaveBeenCalled();
 
     focus('3');
-    expect(preview.setFocusedCard).toHaveBeenLastCalledWith(null);
+    expect(preview.setFocusedCard).toHaveBeenLastCalledWith(null, false);
   });
 
   it('zooms the focused card while Z is held', () => {

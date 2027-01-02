@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { PreviewMode } from '../CardPreviewPane/useCardPreviewPane';
 import type { PreviewCard } from '../ui/CardPreviewContext';
@@ -35,6 +35,9 @@ export function useCardPreviewPopup(
   mode: PreviewMode,
   detail: CardPreviewDetail | null,
   fetchState: CardPreviewFetchState,
+  // Names what is displayed. An action the popup sends from any other
+  // view arrived too late and is dropped.
+  view: string,
   // Called when the popup posts a `navigate` message (user clicked a
   // related-card link there). The main window forwards it into its
   // sidebar override so the fetch + broadcast cycle keeps both
@@ -67,13 +70,15 @@ export function useCardPreviewPopup(
   // renders the same view (image / text / both) with the same fetched
   // Scryfall record. Fires on any of these changing so the popup
   // reflects user toggles immediately and text-mode transitions
-  // (loading → loaded → not-found) update in real time.
+  // (loading → loaded → not-found) update in real time. Every new card
+  // is a new view, so this also follows the `card` message that clears
+  // this state in the popup.
   useEffect(() => {
     if (!isOpen) {
       return;
     }
-    postCardPreviewMessage({ kind: 'mode', mode, detail, fetchState, previousName });
-  }, [mode, detail, fetchState, previousName, isOpen]);
+    postCardPreviewMessage({ kind: 'mode', mode, detail, fetchState, previousName, view });
+  }, [mode, detail, fetchState, previousName, view, isOpen]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -85,7 +90,11 @@ export function useCardPreviewPopup(
     const ticker = window.setInterval(() => {
       postCardPreviewMessage({ kind: 'heartbeat' });
     }, HEARTBEAT_INTERVAL_MS);
-    return () => window.clearInterval(ticker);
+    return () => {
+      window.clearInterval(ticker);
+      // Leaving the game or collapsing the sidebar can leave the popup open with nothing to update it.
+      postCardPreviewMessage({ kind: 'card', card: null });
+    };
   }, [isOpen]);
 
   // Listen for the popup's `close`, `navigate`, and `back` broadcasts.
@@ -93,12 +102,14 @@ export function useCardPreviewPopup(
   // re-bind whenever the caller passes a fresh function identity.
   const onNavigateRef = useRef(onNavigate);
   const onBackRef = useRef(onBack);
-  useEffect(() => {
+  const viewRef = useRef(view);
+  // Layout effects, so no message can arrive between what is displayed
+  // and what it is checked against.
+  useLayoutEffect(() => {
     onNavigateRef.current = onNavigate;
-  }, [onNavigate]);
-  useEffect(() => {
     onBackRef.current = onBack;
-  }, [onBack]);
+    viewRef.current = view;
+  }, [onNavigate, onBack, view]);
   useEffect(() => {
     if (!isOpen) {
       return;
@@ -107,6 +118,8 @@ export function useCardPreviewPopup(
       if (msg.kind === 'close') {
         popupRef.current = null;
         setIsOpen(false);
+      } else if ((msg.kind === 'navigate' || msg.kind === 'back') && msg.view !== viewRef.current) {
+        return;
       } else if (msg.kind === 'navigate') {
         onNavigateRef.current?.(msg.target);
       } else if (msg.kind === 'back') {

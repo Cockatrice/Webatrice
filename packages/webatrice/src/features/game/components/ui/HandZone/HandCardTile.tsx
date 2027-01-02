@@ -1,6 +1,7 @@
 import type { HTMLAttributes, MouseEvent, PointerEvent } from 'react';
 import { ZoneName } from '@cockatrice/sockatrice';
 
+import { makeCardKey } from '../../../utils/CardRegistry/CardRegistryContext';
 import { CARD_CORNER_RADIUS } from '../SeatCard/cardSize';
 import Card from '../SeatCard/SeatCard';
 import { GAME_FOCUS_RING } from '../focusRing';
@@ -53,7 +54,12 @@ export default function HandCardTile({
         borderRadius: CARD_CORNER_RADIUS,
       }}
     >
-      <Card name={card.name} scryfallId={scryfallId} pt={pt} />
+      <Card
+        name={card.name}
+        scryfallId={scryfallId}
+        pt={pt}
+        previewSource={makeCardKey(ownerId, ZoneName.HAND, Number(card.id))}
+      />
     </div>
   );
 }

@@ -1,35 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { gameCommands, openHarness, settle, startGame } from '../fixtures/harness';
+import { answerCards, gameCommands, openHarness, settle, startGame } from '../fixtures/harness';
 
 const dockLayout = (page: Page) => page.getByTestId('right-panel').evaluate((dock) =>
   ['[role="tablist"]', '[role="log"]', 'form', ':scope > :last-child'].map((selector) => {
     const { top, height } = dock.querySelector(selector)!.getBoundingClientRect();
     return [top, height];
   }));
-
-/** Answers card lookups after the harness's own stub, so call it once the harness is open. */
-async function answerCards(page: Page, details: (name: string) => object) {
-  const card = (name: string) => ({ id: name, name, type_line: 'Sorcery', ...details(name) });
-  const headers = {
-    'access-control-allow-origin': '*',
-    'access-control-allow-methods': 'GET, POST',
-    'access-control-allow-headers': 'content-type',
-  };
-  await page.route('https://api.scryfall.com/cards/**', (route) => {
-    const url = new URL(route.request().url());
-    if (url.searchParams.get('format') === 'image') {
-      return route.fallback();
-    }
-    if (route.request().method() === 'OPTIONS') {
-      return route.fulfill({ status: 204, headers });
-    }
-    const json = url.pathname.endsWith('/collection')
-      ? { data: route.request().postDataJSON().identifiers.map(({ name }: { name: string }) => card(name)) }
-      : card(url.searchParams.get('exact') ?? url.pathname.split('/').at(-1)!);
-    return route.fulfill({ json, headers });
-  });
-}
 
 /** Goes back with keys alone. F6 leaves cards and the battlefield, where Tab changes the phase. */
 async function walkBackTo(page: Page, target: Locator) {

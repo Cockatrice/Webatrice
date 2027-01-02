@@ -41,6 +41,7 @@ import PendingTargetAnnouncer from './components/ui/PendingTargetAnnouncer/Pendi
 import { GameDialogActionsProvider } from './components/ui/GameDialogActionsContext';
 import { GameIdProvider } from './components/ui/GameIdContext';
 import { CardPreviewProvider } from './components/ui/CardPreviewContext';
+import { BoardPreviewSync } from './components/ui/BoardPreviewSync';
 import { SeatShortcutsProvider } from './components/ui/SeatShortcutsContext';
 import { GameSelectionProvider } from './components/ui/GameSelectionContext';
 import { ActiveSeatDragProvider } from './components/ui/SeatDragContext';
@@ -367,6 +368,7 @@ export function GameBoard({ gameId: boardGameId, footer, onLeave }: GameBoardPro
                     </DndContext>
                   </CardScaleProvider>
                   <BigCardPreview />
+                  <BoardPreviewSync store={previewStore} />
                 </GameSelectionProvider>
               </SeatShortcutsProvider>
             </CardPreviewProvider>

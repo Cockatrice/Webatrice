@@ -72,6 +72,18 @@ describe('useHoverZoomTarget', () => {
     expect(result.current).toBeNull();
   });
 
+  it('stays dismissed when the card under the pointer changes', () => {
+    const { result, rerender } = renderTarget(BOLT);
+    act(() => vi.advanceTimersByTime(HOVER_ZOOM_DELAY_MS));
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+    });
+    expect(result.current).toBeNull();
+    rerender({ zoom: { ...BOLT, card: { ...BOLT.card, pt: '4/4' } } });
+    act(() => vi.advanceTimersByTime(HOVER_ZOOM_DELAY_MS + HOVER_ZOOM_GRACE_MS));
+    expect(result.current).toBeNull();
+  });
+
   it('hides on a click or drag and stays hidden for that card', () => {
     const { result, rerender } = renderTarget(BOLT);
     act(() => vi.advanceTimersByTime(HOVER_ZOOM_DELAY_MS));

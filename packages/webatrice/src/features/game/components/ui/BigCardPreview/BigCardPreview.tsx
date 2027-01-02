@@ -26,19 +26,22 @@ export function BigCardPreview() {
   const anchor = useBigPreviewAnchor();
   const layout = useFloatingPreviewLayout(anchor, ZOOM_CHROME);
   const { openBigPreview } = useCardPreviewActions();
-  const [detail, setDetail] = useState<ScryfallDetail | null>(null);
+  const [fetched, setFetched] = useState<{ key: string; detail: ScryfallDetail | null } | null>(null);
 
   const hoverKey = card ? detailTargetKey(card) : null;
+  const detail = fetched?.key === hoverKey ? fetched.detail : null;
 
   useEffect(() => {
-    if (!card) {
-      setDetail(null);
+    if (!card || !hoverKey) {
       return;
     }
-    setDetail(null);
     const controller = new AbortController();
     fetchScryfallDetail(card.scryfallId, card.name, controller.signal)
-      .then((d) => setDetail(d))
+      .then((d) => {
+        if (!controller.signal.aborted) {
+          setFetched({ key: hoverKey, detail: d });
+        }
+      })
       .catch((e) => {
         if ((e as { name?: string })?.name === 'AbortError') {
           return;

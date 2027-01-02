@@ -1,11 +1,13 @@
 import { ZoneName } from '@cockatrice/sockatrice';
 import type { ServerInfo_Card } from '@cockatrice/sockatrice/generated';
 
+import { makeCardKey, type CardKey } from '../../utils/CardRegistry/CardRegistryContext';
+
 export interface StackSummaryItem {
   key: string;
   playerId: number;
   playerName: string | undefined;
-  card: { name: string; scryfallId: string; annotation?: string };
+  card: { name: string; scryfallId: string; annotation?: string; source: CardKey };
 }
 
 interface StackSeat {
@@ -31,6 +33,7 @@ export function summarizeStack(seats: readonly StackSeat[]): StackSummaryItem[] 
           name: card?.name ?? '',
           scryfallId: card?.providerId ?? '',
           annotation: card?.annotation || undefined,
+          source: makeCardKey(playerId, ZoneName.STACK, id),
         },
       });
     }

@@ -54,7 +54,8 @@ function useFinePointer(): boolean {
 export function useHoverZoomTarget(zoom: HoverZoom | null): HoverZoom | null {
   const finePointer = useFinePointer();
   const [shown, setShown] = useState<HoverZoom | null>(null);
-  const [dismissed, setDismissed] = useState<HoverZoom | null>(null);
+  // By anchor: a card that changes under the pointer stays dismissed.
+  const [dismissed, setDismissed] = useState<PreviewAnchor | null>(null);
   const [pressed, setPressed] = useState(false);
   const visible = useRef(false);
   const hiddenAt = useRef(Number.NEGATIVE_INFINITY);
@@ -78,7 +79,7 @@ export function useHoverZoomTarget(zoom: HoverZoom | null): HoverZoom | null {
     if (!zoom) {
       return;
     }
-    const dismiss = () => setDismissed(zoom);
+    const dismiss = () => setDismissed(zoom.anchor);
     window.addEventListener('pointerdown', dismiss, true);
     window.addEventListener('wheel', dismiss, { capture: true, passive: true });
     window.addEventListener('keydown', dismiss, true);
@@ -89,7 +90,7 @@ export function useHoverZoomTarget(zoom: HoverZoom | null): HoverZoom | null {
     };
   }, [zoom]);
 
-  const active = finePointer && !pressed && zoom != null && zoom !== dismissed ? zoom : null;
+  const active = finePointer && !pressed && zoom != null && zoom.anchor !== dismissed ? zoom : null;
 
   useEffect(() => {
     if (!active) {
@@ -112,5 +113,6 @@ export function useHoverZoomTarget(zoom: HoverZoom | null): HoverZoom | null {
     return () => clearTimeout(timer);
   }, [active]);
 
-  return shown;
+  // `shown` catches up after the paint, so it only says that a zoom is open. Its card can already be hidden or changed.
+  return shown && active;
 }

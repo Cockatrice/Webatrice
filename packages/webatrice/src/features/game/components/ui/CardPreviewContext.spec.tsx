@@ -8,6 +8,7 @@ import {
   useCardInfoRequest,
   useCardPreview,
   useCardPreviewActions,
+  type BoardCardFace,
   type CardPreviewStore,
 } from './CardPreviewContext';
 
@@ -111,6 +112,151 @@ describe('createCardPreviewStore', () => {
     expect(onRequest).toHaveBeenCalledTimes(1);
   });
 
+  describe('cards on the board', () => {
+    const SOURCE = '1-table-10';
+    const ogre = { ...OGRE, scryfallId: 'ogre-id', source: SOURCE };
+    const OGRE_FACE = { name: ogre.name, scryfallId: 'ogre-id' };
+    const anchor = { left: 10, top: 20, right: 82, bottom: 122 };
+
+    function board() {
+      const faces = new Map<string, BoardCardFace>([[SOURCE, OGRE_FACE]]);
+      const store = createCardPreviewStore((source) => faces.get(source));
+      const become = (face: BoardCardFace, source = SOURCE) => {
+        faces.set(source, face);
+        store.refreshBoardCards();
+      };
+      return { store, faces, become };
+    }
+
+    it('hides the hovered card and its zoom, and shows what it is once it is turned up under the pointer', () => {
+      const { store, become } = board();
+      store.setHoveredCard(ogre, anchor);
+      store.openBigPreview(BOLT);
+      become(null);
+      expect([store.getPreviewCard(), store.getHoverZoom(), store.getBigPreviewCard()]).toEqual([null, null, BOLT]);
+      become({ name: 'Bears', scryfallId: 'bears-id' });
+      const bears = { name: 'Bears', scryfallId: 'bears-id', source: SOURCE };
+      expect([store.getPreviewCard(), store.getHoverZoom()]).toEqual([bears, { card: bears, anchor }]);
+    });
+
+    it('believes the game, not the name it is given, however a hidden card is previewed', () => {
+      const { store, become } = board();
+      become(null);
+      const pick = store.getPreviewPick();
+      store.setHoveredCard(ogre, anchor);
+      store.setFocusedCard(ogre);
+      store.openBigPreview(ogre);
+      store.showCardInfo(ogre);
+      expect([store.getPreviewCard(), store.getHoverZoom(), store.getBigPreviewCard(), store.getCardInfoRequest()])
+        .toEqual([null, null, null, null]);
+      expect(store.getPreviewPick()).toBe(pick);
+      become({ name: 'Bears' });
+      expect([store.getPreviewCard()?.name, store.getHoverZoom()?.card.name, store.getBigPreviewCard()?.name])
+        .toEqual(['Bears', 'Bears', 'Bears']);
+    });
+
+    it('forgets a hidden card once the pointer has left it, but keeps a visible one', () => {
+      const { store, become } = board();
+      store.setHoveredCard(ogre, anchor);
+      store.endHover();
+      expect(store.getPreviewCard()).toBe(ogre);
+      become(null);
+      become(OGRE_FACE);
+      expect(store.getPreviewCard()).toBeNull();
+      store.setHoveredCard(ogre, anchor);
+      become(null);
+      store.endHover();
+      become(OGRE_FACE);
+      expect(store.getPreviewCard()).toBeNull();
+      expect(store.getBoardSources()).toEqual([]);
+    });
+
+    it('falls back to the hovered card when the focused one is hidden', () => {
+      const { store, become } = board();
+      store.setHoveredCard(BOLT);
+      store.setFocusedCard(ogre);
+      become(null);
+      expect(store.getPreviewCard()).toBe(BOLT);
+      become(OGRE_FACE);
+      expect(store.getPreviewCard()).toEqual({ ...OGRE_FACE, source: SOURCE });
+    });
+
+    it('forgets a card once it has left, and one that had already left', () => {
+      const { store, become, faces } = board();
+      store.setHoveredCard(ogre, anchor);
+      become(undefined);
+      expect([store.getPreviewCard(), store.getHoverZoom(), store.getBoardSources()]).toEqual([null, null, []]);
+      become(OGRE_FACE);
+      expect(store.getPreviewCard()).toBeNull();
+      faces.delete(SOURCE);
+      store.setFocusedCard(ogre);
+      become(OGRE_FACE);
+      expect(store.getPreviewCard()).toBeNull();
+    });
+
+    it('answers a card-info request with the card as it is when Card info opens', () => {
+      const { store, become } = board();
+      const ask = () => {
+        store.showCardInfo(ogre);
+        return store.getCardInfoRequest()!;
+      };
+      const first = ask();
+      become(null);
+      expect(store.consumeCardInfoRequest(first)).toBeNull();
+      become(OGRE_FACE);
+      const second = ask();
+      become({ name: 'Bears' });
+      expect(store.consumeCardInfoRequest(second)).toEqual({ name: 'Bears', source: SOURCE });
+    });
+
+    it('updates power, toughness and notes, and stays quiet when nothing shown changes', () => {
+      const { store, become } = board();
+      // The board fills in the printed power and toughness, which the game doesn't send.
+      store.setHoveredCard({ ...ogre, imageUri: 'art' });
+      const listener = vi.fn();
+      store.subscribe(listener);
+      become({ ...OGRE_FACE });
+      expect(listener).not.toHaveBeenCalled();
+      expect(store.getPreviewCard()).toMatchObject({ pt: '2/2' });
+      become({ ...OGRE_FACE, pt: '5/5', annotation: 'Goaded' });
+      expect(store.getPreviewCard()).toEqual({ ...ogre, imageUri: 'art', pt: '5/5', annotation: 'Goaded' });
+      expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the printed power and toughness when only the note changes', () => {
+      const { store, become } = board();
+      store.setHoveredCard(ogre);
+      become({ ...OGRE_FACE, annotation: 'Goaded' });
+      expect(store.getPreviewCard()).toEqual({ ...ogre, annotation: 'Goaded' });
+      become({ ...OGRE_FACE, annotation: 'Goaded', pt: '5/5' });
+      become({ ...OGRE_FACE, pt: '5/5' });
+      expect(store.getPreviewCard()).toEqual({ ...ogre, annotation: undefined, pt: '5/5' });
+    });
+
+    it('counts a new pick only when the player previews another card, an identical copy included', () => {
+      const { store, become, faces } = board();
+      const COPY = '1-table-11';
+      faces.set(COPY, OGRE_FACE);
+      const picks = (change: () => void) => {
+        const before = store.getPreviewPick();
+        change();
+        return store.getPreviewPick() - before;
+      };
+      expect(picks(() => store.setHoveredCard(ogre))).toBe(1);
+      expect(picks(() => store.setHoveredCard({ ...ogre }))).toBe(0);
+      expect(picks(() => store.setFocusedCard({ ...ogre, source: COPY }))).toBe(1);
+      expect(picks(() => store.setFocusedCard(null))).toBe(0);
+      expect(picks(() => store.setFocusedCard({ ...ogre, source: COPY }, true))).toBe(0);
+      expect(picks(() => become({ name: 'Bears' }, COPY))).toBe(0);
+      expect(picks(() => store.setHoveredCard(BOLT))).toBe(0);
+      store.setFocusedCard(null);
+      expect(store.getPreviewCard()).toBe(BOLT);
+      // Shown so far only because the focused card went away.
+      expect(picks(() => store.setHoveredCard({ ...BOLT }))).toBe(1);
+      expect(picks(() => store.setHoveredCard({ ...BOLT }))).toBe(0);
+      expect(picks(() => store.setHoveredCard(null))).toBe(0);
+    });
+  });
 });
 
 describe('CardPreviewContext hooks', () => {

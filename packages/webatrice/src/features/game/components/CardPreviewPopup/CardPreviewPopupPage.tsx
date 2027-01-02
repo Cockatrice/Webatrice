@@ -43,8 +43,10 @@ export default function CardPreviewPopupPage() {
   const [card, setCard] = useState<PreviewCard | null>(null);
   const [mode, setMode] = useState<PreviewMode>('image');
   const [detail, setDetail] = useState<CardPreviewDetail | null>(null);
+  const shownCard = useRef<PreviewCard | null>(null);
   const [fetchState, setFetchState] = useState<CardPreviewFetchState>('idle');
   const [previousName, setPreviousName] = useState<string | undefined>(undefined);
+  const [view, setView] = useState<string | null>(null);
   const [connected, setConnected] = useState<boolean>(false);
   const lastHeardRef = useRef<number>(Date.now());
 
@@ -54,11 +56,20 @@ export default function CardPreviewPopupPage() {
       setConnected(true);
       if (msg.kind === 'card') {
         setCard(msg.card);
+        // The new card's text and Back come in the next message. Don't show the last card's meanwhile.
+        if (msg.card?.name !== shownCard.current?.name || msg.card?.scryfallId !== shownCard.current?.scryfallId) {
+          setDetail(null);
+          setFetchState('idle');
+          setPreviousName(undefined);
+          setView(null);
+        }
+        shownCard.current = msg.card;
       } else if (msg.kind === 'mode') {
         setMode(msg.mode);
         setDetail(msg.detail);
         setFetchState(msg.fetchState);
         setPreviousName(msg.previousName);
+        setView(msg.view);
       }
       // 'heartbeat' just refreshes lastHeardRef; 'close' is a main-window
       // signal not relevant here (the popup owns its own close behaviour).
@@ -221,7 +232,7 @@ export default function CardPreviewPopupPage() {
                 // broadcast will refresh the button label / hide it.
                 <button
                   type="button"
-                  onClick={() => postCardPreviewMessage({ kind: 'back' })}
+                  onClick={() => postCardPreviewMessage({ kind: 'back', view })}
                   className={[
                     'self-start inline-flex items-center gap-1',
                     'text-xs font-medium text-text-secondary',
@@ -295,6 +306,7 @@ export default function CardPreviewPopupPage() {
                     postCardPreviewMessage({
                       kind: 'navigate',
                       target: { name: next.name, scryfallId: next.scryfallId },
+                      view,
                     })
                   }
                 />

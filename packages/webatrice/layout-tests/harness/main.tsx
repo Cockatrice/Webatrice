@@ -5,7 +5,7 @@ import { create } from '@bufbuild/protobuf';
 import type { Middleware } from '@reduxjs/toolkit';
 import { games, rooms, server } from '@cockatrice/datatrice';
 import {
-  Event_GameStateChangedSchema, Event_NotifyUser_NotificationType, Event_NotifyUserSchema, Event_RoomSaySchema,
+  Event_FlipCardSchema, Event_GameStateChangedSchema, Event_NotifyUser_NotificationType, Event_NotifyUserSchema, Event_RoomSaySchema,
   Event_UserMessageSchema, ServerInfo_DeckStorage_FolderSchema, ServerInfo_PlayerPropertiesSchema,
   ServerInfo_User_UserLevelFlag as Level,
 } from '@cockatrice/sockatrice/generated';
@@ -22,6 +22,7 @@ import { currentMaxExpandedChats, dispatchChatDock } from '@app/hooks';
 import { REPLAY_LIBRARY_ROOT, ReplayFileDTO } from '@app/services';
 import { CLIENT_CONFIG, CLIENT_OPTIONS } from '../../src/clientConfig';
 import AppShell from '../../src/AppShell';
+import CardPreviewPopupPage from '../../src/features/game/components/CardPreviewPopup/CardPreviewPopupPage';
 import { connected31State, connectedWithRoomsState, disconnectedState } from '../../src/__test-utils__/storeFixtures';
 import type { LayoutWindow } from '../fixtures/harness';
 import { buildLayoutGame } from './fixture';
@@ -153,6 +154,8 @@ layoutWindow.layoutHarness = {
   startGame: () => undefined,
   resync: () => undefined,
   setTurn: () => undefined,
+  flipCard: () => undefined,
+  discard: () => undefined,
   gameCommands: [],
   gameCalls: [],
   acceptLastCommand: () => undefined,
@@ -268,6 +271,13 @@ function ServerEvents() {
     };
     layoutHarness.setTurn = (activePlayerId, activePhase) =>
       changeState({ gameStarted: true, activePlayerId, activePhase });
+    layoutHarness.flipCard = (cardId, faceDown, zoneName = ZoneName.TABLE) => dispatch(games.Actions.cardFlipped({
+      gameId: 1, playerId: 1, data: create(Event_FlipCardSchema, { zoneName, cardId, faceDown }),
+    }));
+    layoutHarness.discard = (fromZone, fromCardId) => dispatch(games.Actions.cardMovedBetweenZones({
+      gameId: 1, fromPlayerId: 1, fromZone, fromCardId, toPlayerId: 1, toZone: ZoneName.GRAVE,
+      card: makeCard({ id: fromCardId, name: 'Discarded' }),
+    }));
     layoutHarness.say = (message) => dispatch(rooms.Actions.roomSayReceived({
       roomId: 1, message: { ...create(Event_RoomSaySchema, { name: 'arrival', message }), timeReceived: Date.now() },
     }));
@@ -304,7 +314,8 @@ function ServerEvents() {
   return null;
 }
 
-createRoot(document.getElementById('root')!).render(
+// The app's own entry makes the same choice, in boot.tsx.
+createRoot(document.getElementById('root')!).render(window.location.hash === '#/card-preview-popup' ? <CardPreviewPopupPage /> : (
   <DatatriceProvider extensions={extensions} preloadedState={state} additionalMiddleware={[keepSession]}>
     <WebClientProvider config={CLIENT_CONFIG} options={CLIENT_OPTIONS}>
       <AppTheme>
@@ -318,5 +329,5 @@ createRoot(document.getElementById('root')!).render(
         </Suspense>
       </AppTheme>
     </WebClientProvider>
-  </DatatriceProvider>,
-);
+  </DatatriceProvider>
+));
