@@ -1,5 +1,30 @@
 # @cockatrice/datatrice
 
+## 5.1.0
+
+### Minor Changes
+
+- 37e2c32: Fixed “Cannot find module 'redux'” type errors from React Redux when npm installs Datatrice with `--install-strategy=nested`.
+
+  `redux` is now a required peer dependency, which npm installs by default. Other package managers may ask you to add it, even if you don't use React. `@cockatrice/datatrice/react` needs Redux 5, as React Redux 9 does. Projects that only use the core library can keep an existing Redux 3 or 4, because Datatrice now takes its Redux types from Redux Toolkit.
+
+- c80676f: TypeScript libraries can now re-export the `Actions` and `Selectors` of `server`, `rooms` and `games` with their inferred types, without error TS2883. Update both packages together for the complete fix. Existing types and runtime code are unchanged.
+
+  New type exports:
+
+  - `@cockatrice/sockatrice/types`: `AdminCommandName`, `CommandFailure`, `LocalLoginFailure`, `LoginSuccessContext`, `ModeratorCommandName`, `PendingActivationContext` and `StatusEnum`. `CommandFailure` and `StatusEnum` are types only here. Use `WebsocketTypes` for their values.
+  - `@cockatrice/datatrice`: `EventTime`, `JoinedGames`, `JoinedRooms`, `PrivateMessage`, `RoomsStateMessages`, `RoomsStateRooms`, `RoomsStateSortGamesBy`, `RoomsStateSortUsersBy`, `ServerLatency` and `ServerStateSortUsersBy`.
+
+### Patch Changes
+
+- 0b27706: The game log now names the player whose zone a card enters or leaves. It only reports a change of control when a card moves between players’ battlefields.
+- c4fc872: The game log says "1 counter" or "2 cards" in place of "counter(s)" and "card(s)". Looking at the bottom cards of a library is no longer logged as looking at the top, and the sideboard is named instead of "custom zone 'sb'". When a card leaves another player's hand, graveyard or sideboard, the log now says whose it was.
+- 5dc774a: Keep cards in open library views at their correct positions after draws, moves and reorders. Discard old positions after shuffling, taking a mulligan or conceding. Keep read-only reveals separate so they cannot replace an open library or change which card a position refers to.
+- db7c705: Moved development, CI and releases to Node.js 26. The core libraries still support Node.js 20.19.0 and later.
+- 5d3f675: Updated the `typescript-eslint` development dependency to 8.79.0 across all three packages.
+- 2356e44: Built the published library types with TypeScript 7. The types themselves are unchanged and still work with TypeScript 6.
+- 76bddef: Switched development typechecks, the library declaration script and the app’s translation checks to TypeScript 7.
+
 ## 5.0.0
 
 ### Major Changes

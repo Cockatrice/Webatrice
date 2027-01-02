@@ -1,5 +1,25 @@
 # @cockatrice/sockatrice
 
+## 5.1.0
+
+### Minor Changes
+
+- 5430eaf: Use `WebClient.protobuf.hasPendingZoneChange` to check whether a command could still change a card's position. This includes batched commands and actions taken as a judge.
+- c80676f: TypeScript libraries can now re-export the `Actions` and `Selectors` of `server`, `rooms` and `games` with their inferred types, without error TS2883. Update both packages together for the complete fix. Existing types and runtime code are unchanged.
+
+  New type exports:
+
+  - `@cockatrice/sockatrice/types`: `AdminCommandName`, `CommandFailure`, `LocalLoginFailure`, `LoginSuccessContext`, `ModeratorCommandName`, `PendingActivationContext` and `StatusEnum`. `CommandFailure` and `StatusEnum` are types only here. Use `WebsocketTypes` for their values.
+  - `@cockatrice/datatrice`: `EventTime`, `JoinedGames`, `JoinedRooms`, `PrivateMessage`, `RoomsStateMessages`, `RoomsStateRooms`, `RoomsStateSortGamesBy`, `RoomsStateSortUsersBy`, `ServerLatency` and `ServerStateSortUsersBy`.
+
+### Patch Changes
+
+- db7c705: Moved development, CI and releases to Node.js 26. The core libraries still support Node.js 20.19.0 and later.
+- 5d3f675: Updated the `typescript-eslint` development dependency to 8.79.0 across all three packages.
+- dc03ea4: Use DOMPurify’s own types when initializing the server message sanitizer. The HTML allowlist and link handling are unchanged.
+- 2356e44: Built the published library types with TypeScript 7. The types themselves are unchanged and still work with TypeScript 6.
+- 76bddef: Switched development typechecks, the library declaration script and the app’s translation checks to TypeScript 7.
+
 ## 5.0.0
 
 ### Major Changes
