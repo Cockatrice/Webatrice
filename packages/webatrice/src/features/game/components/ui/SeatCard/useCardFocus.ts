@@ -38,8 +38,15 @@ export interface CardFocusProps {
 
 export const ZOOM_KEY = 'z';
 
+let leavingZone = false;
+
 export function focusPastZone(from: HTMLElement, backwards: boolean): void {
-  tabStopPast(from, backwards)?.focus();
+  leavingZone = true;
+  try {
+    tabStopPast(from, backwards)?.focus();
+  } finally {
+    leavingZone = false;
+  }
 }
 
 function tabStopPast(from: HTMLElement, backwards: boolean): HTMLElement | undefined {
@@ -216,8 +223,9 @@ export function useCardFocus<C extends { id: string }>({
           pointerFocus.current = false;
           return;
         }
-        // Focus comes from nowhere when a dialog that has closed, or another window, gives it back.
-        setFocusedCard(previewOf(card), event.relatedTarget == null);
+        // Focus comes from nowhere when a dialog that has closed, or another window, gives it back. F6 can also start
+        // from nowhere, but there the player chose to move.
+        setFocusedCard(previewOf(card), event.relatedTarget == null && !leavingZone);
         onKeyboardFocus?.(true);
       },
       onBlur: (event) => {

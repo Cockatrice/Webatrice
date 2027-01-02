@@ -136,8 +136,13 @@ export function createCardPreviewStore(faceOf?: (source: CardKey) => BoardCardFa
     if (!slot.card || !was || !face || was.name !== face.name || was.scryfallId !== face.scryfallId) {
       return fill({ name: '', source: slot.source });
     }
-    const { pt, annotation } = face;
-    return was.pt === pt && was.annotation === annotation ? slot : { ...slot, face, card: { ...slot.card, pt, annotation } };
+    if (was.pt === face.pt && was.annotation === face.annotation) {
+      return slot;
+    }
+    // Only what changed: the board filled in the printed power and toughness, which the game doesn't send.
+    const pt = was.pt === face.pt ? slot.card.pt : face.pt;
+    const annotation = was.annotation === face.annotation ? slot.card.annotation : face.annotation;
+    return { ...slot, face, card: { ...slot.card, pt, annotation } };
   };
 
   const change = (update: () => Slot | null, picks = true) => {

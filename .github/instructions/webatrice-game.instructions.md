@@ -102,8 +102,9 @@ Card info, its pop-out and both zooms read one small store ([CardPreviewContext.
 - **A card that has left is forgotten**, and doesn't come back with the next resync. It has left when its zone no longer lists it, or when its owner, or the player it is attached to, has no seat.
 - **Everything else has no `source` and stays as it was shown**: names in the log, piles, card views and reveals.
 - **Desktop differs.** Its card info keeps the last card, even after that card is turned face down. We clear it so a hidden card's name doesn't stay on screen. Peek still only writes to the log.
-- **Related cards and Back go with the card they came from** (`previewOrigin`: that copy, under that name). A card opened by itself, from a menu, the turn bar or a reveal, stays until the player previews another one. A preview that only ends, and focus that only comes back, don't count (`getPreviewPick`).
-- **Card text belongs to the card it was requested for.** Key it to the card, as Card info and the zoom do, because an answer can arrive after the card has changed. The pop-out clears its text and Back with every new card, and a link pressed in it counts only if the main window still shows that card.
+- **Related cards and Back go with the card they came from** (`previewOrigin`: that copy, under that name). A card opened by itself, from a menu, the turn bar or a reveal, stays until the player previews another one. A preview that only ends, and focus that only comes back from a dialog or another window, don't count (`getPreviewPick`).
+- **Card text belongs to the card it was requested for.** Key it to the card, as Card info and the zoom do, because an answer can arrive after the card has changed. The pop-out clears its text and Back with every new card.
+- **Related links and Back in the pop-out echo the `view` they were shown in.** Each card, name and step of history gets a new id, and the main window ignores any other. Don't compare cards instead: two copies can share a printing. Keep the id opaque, so it can't carry a hidden card's name.
 
 ## Message log
 

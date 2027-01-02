@@ -304,6 +304,24 @@ describe('a hidden or departed card is never previewed again from what was remem
       expect(pane()).not.toHaveTextContent('opt-id');
     });
 
+    it('gives way to the card F6 reaches after a click on nothing took the focus away', async () => {
+      await openGame();
+      const user = userEvent.setup();
+      await user.click(chip());
+      await user.unhover(chip());
+      await shows('Text of opt-id');
+      await act(async () => (document.activeElement as HTMLElement).blur());
+      expect(document.body).toHaveFocus();
+      for (let i = 0; i < 20 && !document.activeElement?.closest('[data-card-id]'); i++) {
+        await act(async () => (document.activeElement as HTMLElement).blur());
+        await user.keyboard('{F6}');
+      }
+      const reached = document.activeElement!.closest<HTMLElement>('[data-card-id]')!;
+      expect(reached).not.toBeNull();
+      await shows({ 10: 'Text of ogre-id', 20: 'Text of forest-id', 30: 'Text of opt-id' }[reached.dataset.cardId!]!);
+      expect(reached.dataset.cardId).not.toBe('30');
+    });
+
     it.each([[false], [true]])('stays when its menu gives focus back and focus then leaves the card (older hover: %s)', async (older) => {
       relate();
       await openGame();

@@ -3,11 +3,10 @@ import userEvent from '@testing-library/user-event';
 
 import { deferCardImageLookup } from '../../__test-utils__/cardImageLookup';
 import { CardPreviewProvider, createCardPreviewStore, type BoardCardFace } from '../ui/CardPreviewContext';
-import { useCardPreviewPopup } from '../CardPreviewPopup/useCardPreviewPopup';
 import CardPreviewPane from './CardPreviewPane';
 
 vi.mock('../CardPreviewPopup/useCardPreviewPopup', () => ({
-  useCardPreviewPopup: vi.fn(() => ({ isOpen: false, toggle: vi.fn() })),
+  useCardPreviewPopup: () => ({ isOpen: false, toggle: vi.fn() }),
 }));
 
 vi.mock('../../services/cardImages', async (importOriginal) => ({
@@ -244,19 +243,6 @@ describe('CardPreviewPane', () => {
       await waitFor(() => expect(pane()).toHaveTextContent('Text of Bears'));
       watch.disconnect();
       expect(seen.filter((text) => text.includes('Ogre'))).toEqual([]);
-    });
-
-    it('takes a link from the pop-out only for the card it still shows', async () => {
-      const store = open();
-      const follow = (from: string) => act(() => vi.mocked(useCardPreviewPopup).mock.lastCall![4]!({ name: 'Token' }, from));
-      act(() => store.setHoveredCard({ name: 'Opt', scryfallId: 'opt' }));
-      act(() => store.setFocusedCard({ name: 'Ogre', scryfallId: 'ogre', source: SOURCE }));
-      act(() => store.become(null));
-      follow('ogre');
-      expect(pane()).toHaveTextContent('Opt');
-      expect(pane()).not.toHaveTextContent('Token');
-      follow('opt');
-      expect(pane()).toHaveTextContent('Token');
     });
 
     it('keeps a card opened by itself when previews end or focus comes back, and replaces it with a new one', async () => {

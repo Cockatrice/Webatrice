@@ -210,6 +210,12 @@ for (const older of [false, true]) {
     await expect(page.getByRole('menu')).toHaveCount(0);
     await expect(card).toBeFocused();
     await expect(description).toContainText('Sapling');
+    // A dialog that closes gives focus back to the card too.
+    await page.keyboard.press('m');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(card).toBeFocused();
+    await expect(description).toContainText('Sapling');
     // Through the chat. F6 passes the hand, where focusing a card previews that one instead.
     await page.keyboard.press('Shift+Enter');
     for (let i = 0; i < 15 && !await description.evaluate((el) => el === document.activeElement, null, { timeout: 5_000 }); i++) {
@@ -222,5 +228,98 @@ for (const older of [false, true]) {
     await card.focus();
     await expect(description).toContainText(NAME);
     await expect(description).not.toContainText('Back to');
+  });
+}
+
+test('a link or Back pressed late in the pop-out never acts on what is shown by then', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openHarness(page, { lobby: true, players: 2, busyStack: true, previewMode: 'text' });
+  const all_parts = [{ id: 'Sapling', name: 'Sapling', component: 'token' }];
+  await answerCards(page, (name) => (name.startsWith('Soldier') ? { all_parts } : {}));
+  await startGame(page);
+  const opening = page.waitForEvent('popup');
+  await page.getByTestId('card-preview-pane').getByRole('button', { name: 'Open preview in a separate window' }).click();
+  const popup = await opening;
+  await expect(popup.getByText(EMPTY)).toBeVisible({ timeout: 60_000 });
+  // Holds what the pop-out sends until it is let go.
+  await popup.evaluate(() => {
+    const send = BroadcastChannel.prototype.postMessage;
+    const gate = { closed: false, held: [] as unknown[], open: () => {
+      gate.closed = false;
+      const channel = new BroadcastChannel('webatrice-card-preview');
+      gate.held.splice(0).forEach((message) => send.call(channel, message));
+      channel.close();
+    } };
+    Object.assign(window, { gate });
+    BroadcastChannel.prototype.postMessage = function hold(message: { kind: string }) {
+      if (gate.closed && message.kind !== 'close') {
+        gate.held.push(message);
+      } else {
+        send.call(this, message);
+      }
+    };
+  });
+  const hold = () => popup.evaluate(() => {
+    (window as unknown as { gate: { closed: boolean } }).gate.closed = true;
+  });
+  const release = async () => {
+    expect(await popup.evaluate(() => {
+      const { gate } = window as unknown as { gate: { held: unknown[]; open: () => void } };
+      const count = gate.held.length;
+      gate.open();
+      return count;
+    })).toBe(1);
+    await settle(page);
+  };
+  const link = popup.getByRole('button', { name: 'Sapling' });
+  const back = popup.getByRole('button', { name: /^Back to/ });
+  const copies = page.locator('[data-battlefield-owner="1"]').getByRole('option', { name: /^Soldier Token/ });
+
+  await copies.last().hover();
+  await copies.first().focus();
+  await expect(link).toBeVisible();
+  await hold();
+  await link.click();
+  await flip(page, await idOf(copies.first()), true);
+  await release();
+  // Scryfall's name for a token leaves out "Token".
+  const soldier = popup.getByText('Soldier', { exact: true });
+  await expect(soldier).toBeVisible();
+  await expect(back).toHaveCount(0);
+
+  await link.click();
+  await expect(back).toHaveText('Back to Soldier Token');
+  await hold();
+  await back.click();
+  await page.locator('.turn-stack').getByRole('button', { name: 'Opt' }).click();
+  await release();
+  await expect(popup.getByText('Opt', { exact: true }).first()).toBeVisible();
+  await expect(soldier).toHaveCount(0);
+  await back.click();
+  await expect(back).toHaveCount(0);
+  await expect(popup.getByText('Opt', { exact: true }).first()).toBeVisible();
+});
+
+for (const where of ['main', 'body'] as const) {
+  test(`F6 after a click on nothing (${where}) previews the card it reaches`, { tag: '@smoke' }, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await openHarness(page, { players: 2, busyStack: true, previewMode: 'text' });
+    const description = page.getByTestId('card-preview-pane').getByRole('group', { name: 'Description' });
+    await page.locator('.turn-stack').getByRole('button', { name: 'Opt' }).click();
+    if (where === 'main') {
+      await page.getByTestId('turn-bar-active').click();
+    } else {
+      // An empty stretch of the top bar.
+      const { width, height } = (await page.getByRole('banner').boundingBox())!;
+      await page.getByRole('banner').click({ position: { x: width * 0.6, y: height / 2 } });
+    }
+    expect(await page.evaluate(() => document.activeElement!.localName)).toBe(where);
+    await expect(description).toContainText('Opt');
+    await page.keyboard.press('F6');
+    const reached = page.locator('[data-card-id]:focus');
+    await expect(reached).toHaveCount(1);
+    const name = (await reached.getAttribute('aria-label'))!.split(/[,.(]/)[0].trim();
+    await expect(description).toContainText(name);
+    await expect(description).not.toContainText('Opt');
   });
 }

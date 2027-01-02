@@ -4,7 +4,6 @@ import { ChevronLeft } from 'lucide-react';
 
 
 import { CardRelatedLinks, ManaSymbols, SymbolText } from '@app/components';
-import { detailTargetKey } from '@app/services';
 import { useGameCardImage } from '../../hooks/useGameCardImage';
 import type { PreviewMode } from '../CardPreviewPane/useCardPreviewPane';
 import type { PreviewCard } from '../ui/CardPreviewContext';
@@ -47,6 +46,7 @@ export default function CardPreviewPopupPage() {
   const shownCard = useRef<PreviewCard | null>(null);
   const [fetchState, setFetchState] = useState<CardPreviewFetchState>('idle');
   const [previousName, setPreviousName] = useState<string | undefined>(undefined);
+  const [view, setView] = useState<string | null>(null);
   const [connected, setConnected] = useState<boolean>(false);
   const lastHeardRef = useRef<number>(Date.now());
 
@@ -61,6 +61,7 @@ export default function CardPreviewPopupPage() {
           setDetail(null);
           setFetchState('idle');
           setPreviousName(undefined);
+          setView(null);
         }
         shownCard.current = msg.card;
       } else if (msg.kind === 'mode') {
@@ -68,6 +69,7 @@ export default function CardPreviewPopupPage() {
         setDetail(msg.detail);
         setFetchState(msg.fetchState);
         setPreviousName(msg.previousName);
+        setView(msg.view);
       }
       // 'heartbeat' just refreshes lastHeardRef; 'close' is a main-window
       // signal not relevant here (the popup owns its own close behaviour).
@@ -230,7 +232,7 @@ export default function CardPreviewPopupPage() {
                 // broadcast will refresh the button label / hide it.
                 <button
                   type="button"
-                  onClick={() => postCardPreviewMessage({ kind: 'back' })}
+                  onClick={() => postCardPreviewMessage({ kind: 'back', view })}
                   className={[
                     'self-start inline-flex items-center gap-1',
                     'text-xs font-medium text-text-secondary',
@@ -304,7 +306,7 @@ export default function CardPreviewPopupPage() {
                     postCardPreviewMessage({
                       kind: 'navigate',
                       target: { name: next.name, scryfallId: next.scryfallId },
-                      from: detailTargetKey(card),
+                      view,
                     })
                   }
                 />

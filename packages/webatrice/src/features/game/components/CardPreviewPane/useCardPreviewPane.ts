@@ -1,6 +1,6 @@
 import { isFocusLost } from '../../hooks/useFocusHome';
 import { useGameCardImage } from '../../hooks/useGameCardImage';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent } from 'react';
 
 import { detailTargetKey, fetchScryfallDetail, type ScryfallDetail } from '@app/services';
 
@@ -49,6 +49,11 @@ interface Override {
   /** The previewed card it was reached from, which it goes away with. Null for a card the player opened by itself. */
   from: string | null;
 }
+// The pop-out can outlive a game and even a reload, so an id from before must never match again.
+const viewPrefix = Math.random().toString(36).slice(2);
+let views = 0;
+const newView = () => `${viewPrefix}-${++views}`;
+
 type DetailFetchState = 'idle' | 'loading' | 'loaded' | 'not-found';
 
 export interface PreviewText {
@@ -143,6 +148,8 @@ export function useCardPreviewPane() {
     return stack.every(isCurrent) ? stack : stack.filter(isCurrent);
   }, [pick, origin]);
   const [allOverrides, setOverrides] = useState<Override[]>([]);
+  // A new id for every card, name or step of history, even when it looks the same or has been shown before.
+  const view = useMemo(newView, [pick, origin, allOverrides]);
   // Filtered while drawing too, so a card reached from one that was just hidden is never shown, even once.
   const overrideStack = currentOverrides(allOverrides).map((entry) => entry.card);
   const override = overrideStack.length > 0 ? overrideStack[overrideStack.length - 1] : null;
@@ -196,12 +203,8 @@ export function useCardPreviewPane() {
     mode,
     detail,
     detailFetchState,
-    // The popup can send a link pressed just as its card was hidden or replaced.
-    (target, from) => {
-      if (from === activeKey) {
-        navigate(target);
-      }
-    },
+    view,
+    navigate,
     previousInStack?.name,
     back,
   );

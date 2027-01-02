@@ -223,6 +223,16 @@ describe('createCardPreviewStore', () => {
       expect(listener).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps the printed power and toughness when only the note changes', () => {
+      const { store, become } = board();
+      store.setHoveredCard(ogre);
+      become({ ...OGRE_FACE, annotation: 'Goaded' });
+      expect(store.getPreviewCard()).toEqual({ ...ogre, annotation: 'Goaded' });
+      become({ ...OGRE_FACE, annotation: 'Goaded', pt: '5/5' });
+      become({ ...OGRE_FACE, pt: '5/5' });
+      expect(store.getPreviewCard()).toEqual({ ...ogre, annotation: undefined, pt: '5/5' });
+    });
+
     it('counts a new pick only when the player previews another card, an identical copy included', () => {
       const { store, become, faces } = board();
       const COPY = '1-table-11';

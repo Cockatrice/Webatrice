@@ -53,7 +53,7 @@ describe('CardPreviewPopupPage text', () => {
   it('drops the last card\'s text with the card, even before the new text is sent', () => {
     const { container } = render(<CardPreviewPopupPage />);
     send({ kind: 'card', card: { name: 'Ogre', scryfallId: 'ogre' } });
-    send({ kind: 'mode', mode: 'text', detail: { name: 'Ogre', oracle_text: 'Ogre text' }, fetchState: 'loaded' });
+    send({ kind: 'mode', mode: 'text', detail: { name: 'Ogre', oracle_text: 'Ogre text' }, fetchState: 'loaded', view: 'v1' });
     send({ kind: 'card', card: { name: 'Ogre', scryfallId: 'ogre', imageUri: 'other' } });
     expect(container).toHaveTextContent('Ogre text');
     send({ kind: 'card', card: { name: 'Bears', scryfallId: 'bears' } });
@@ -62,16 +62,16 @@ describe('CardPreviewPopupPage text', () => {
     expect(container).not.toHaveTextContent('Bears');
   });
 
-  it('drops Back and Loading with the last card, and names the card a link was pressed on', () => {
+  it('drops Back and Loading with the last card, and names the view a link was pressed in', () => {
     const { container } = render(<CardPreviewPopupPage />);
     const all_parts = [{ id: 'token', name: 'Token', component: 'token' }];
     send({ kind: 'card', card: { name: 'Ogre', scryfallId: 'ogre' } });
-    send({ kind: 'mode', mode: 'text', detail: { name: 'Ogre', all_parts }, fetchState: 'loading', previousName: 'Secret' });
+    send({ kind: 'mode', mode: 'text', detail: { name: 'Ogre', all_parts }, fetchState: 'loading', previousName: 'Secret', view: 'v1' });
     expect(container).toHaveTextContent('CardPreviewPane.backTo');
     expect(container).toHaveTextContent('CardPreviewPane.loading');
     fireEvent.click(screen.getByRole('button', { name: 'Token' }));
     expect(postCardPreviewMessage).toHaveBeenLastCalledWith({
-      kind: 'navigate', target: expect.objectContaining({ name: 'Token' }), from: 'ogre',
+      kind: 'navigate', target: expect.objectContaining({ name: 'Token' }), view: 'v1',
     });
     send({ kind: 'card', card: { name: 'Night Ogre', scryfallId: 'ogre' } });
     expect(container).not.toHaveTextContent('CardPreviewPane.backTo');

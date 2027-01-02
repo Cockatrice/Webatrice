@@ -34,18 +34,22 @@ export type CardPreviewMessage =
       // undefined when there's nowhere to go back to. The popup uses
       // this to render its "← Back to {name}" affordance.
       previousName?: string;
+      // Names what is displayed: this card on the board, under this name,
+      // reached this way. Opaque, and never used twice.
+      view: string;
     }
   | { kind: 'heartbeat' }
   | { kind: 'close' }
   // Popup → main: user clicked a related-card link in the popup's
   // text pane. Main window applies it as the sidebar override so the
-  // fetch + broadcast cycle updates both surfaces. `from` is the key of the
-  // card the popup was showing: the main window may have moved on since.
-  | { kind: 'navigate'; target: { name: string; scryfallId?: string }; from: string | null }
+  // fetch + broadcast cycle updates both surfaces. `view` echoes the
+  // view the link was shown in: the main window ignores it once that
+  // view has gone.
+  | { kind: 'navigate'; target: { name: string; scryfallId?: string }; view: string | null }
   // Popup → main: user clicked the back affordance in the popup.
   // Main window pops its override stack, which triggers the usual
-  // fetch + broadcast so both surfaces revert together.
-  | { kind: 'back' };
+  // fetch + broadcast so both surfaces revert together. `view` as above.
+  | { kind: 'back'; view: string | null };
 
 // Subset of the sidebar's ScryfallDetail — just the fields the popup
 // text panel needs. Kept structural (no import from ScryfallDetail)
