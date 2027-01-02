@@ -4,6 +4,7 @@ import { ZoneName } from '@cockatrice/sockatrice';
 import { useMergedRefs } from '@app/hooks';
 
 import { usePlayerSeatContext } from '../PlayerBoard/PlayerSeatContext';
+import { makeCardKey } from '../../../utils/CardRegistry/CardRegistryContext';
 import { useSeatCardFocus } from '../PlayerBoard/useSeatCardFocus';
 import { cardLabel } from '../SeatCard/cardLabel';
 import { GAME_FOCUS_RING } from '../focusRing';
@@ -147,6 +148,7 @@ export default function StackColumn() {
                   // — usually "Owner: <name>" — so the caster stays
                   // visible while the spell sits on the stack.
                   annotation={c.annotation}
+                  previewSource={makeCardKey(playerId, ZoneName.STACK, Number(c.id))}
                 />
               </div>
             );

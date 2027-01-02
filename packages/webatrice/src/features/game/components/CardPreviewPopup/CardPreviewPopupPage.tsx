@@ -4,6 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 
 
 import { CardRelatedLinks, ManaSymbols, SymbolText } from '@app/components';
+import { detailTargetKey } from '@app/services';
 import { useGameCardImage } from '../../hooks/useGameCardImage';
 import type { PreviewMode } from '../CardPreviewPane/useCardPreviewPane';
 import type { PreviewCard } from '../ui/CardPreviewContext';
@@ -43,6 +44,7 @@ export default function CardPreviewPopupPage() {
   const [card, setCard] = useState<PreviewCard | null>(null);
   const [mode, setMode] = useState<PreviewMode>('image');
   const [detail, setDetail] = useState<CardPreviewDetail | null>(null);
+  const detailKey = useRef<string | null>(null);
   const [fetchState, setFetchState] = useState<CardPreviewFetchState>('idle');
   const [previousName, setPreviousName] = useState<string | undefined>(undefined);
   const [connected, setConnected] = useState<boolean>(false);
@@ -54,6 +56,12 @@ export default function CardPreviewPopupPage() {
       setConnected(true);
       if (msg.kind === 'card') {
         setCard(msg.card);
+        // The new card's text comes in a later message. Don't show the last card's meanwhile.
+        const key = msg.card && detailTargetKey(msg.card);
+        if (key !== detailKey.current) {
+          detailKey.current = key;
+          setDetail(null);
+        }
       } else if (msg.kind === 'mode') {
         setMode(msg.mode);
         setDetail(msg.detail);

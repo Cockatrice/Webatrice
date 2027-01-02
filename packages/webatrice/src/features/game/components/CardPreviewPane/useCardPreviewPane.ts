@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FocusEv
 
 import { detailTargetKey, fetchScryfallDetail, type ScryfallDetail } from '@app/services';
 
-import { useCardInfoRequest, useCardPreview, type PreviewCard } from '../ui/CardPreviewContext';
+import { useCardInfoRequest, useCardPreview, usePreviewPick, type PreviewCard } from '../ui/CardPreviewContext';
 import { useCardPreviewPopup } from '../CardPreviewPopup/useCardPreviewPopup';
 
 export type PreviewMode = 'image' | 'text' | 'both';
@@ -41,6 +41,14 @@ function readPersistedPreviewMode(): PreviewMode {
 }
 
 type NamedCard = { name: string; scryfallId?: string };
+/** A card opened in place of the previewed one. */
+interface Override {
+  card: NamedCard;
+  /** The preview pick it was opened on. Another pick replaces it. */
+  pick: number;
+  /** The previewed card it was reached from, which it goes away with. Null for a card the player opened by itself. */
+  from: string | null;
+}
 type DetailFetchState = 'idle' | 'loading' | 'loaded' | 'not-found';
 
 export interface PreviewText {
@@ -128,12 +136,19 @@ export function useCardPreviewPane() {
     });
   }, []);
 
-  const [overrideStack, setOverrideStack] = useState<NamedCard[]>([]);
-  const override = overrideStack.length > 0 ? overrideStack[overrideStack.length - 1] : null;
+  const pick = usePreviewPick();
   const hoveredKey = hoveredCard ? detailTargetKey(hoveredCard) : null;
+  const currentOverrides = useCallback((stack: Override[]) => {
+    const isCurrent = (entry: Override) => entry.pick === pick && (entry.from === null || entry.from === hoveredKey);
+    return stack.every(isCurrent) ? stack : stack.filter(isCurrent);
+  }, [pick, hoveredKey]);
+  const [allOverrides, setOverrides] = useState<Override[]>([]);
+  // Filtered while drawing too, so a card reached from one that was just hidden is never shown, even once.
+  const overrideStack = currentOverrides(allOverrides).map((entry) => entry.card);
+  const override = overrideStack.length > 0 ? overrideStack[overrideStack.length - 1] : null;
   useEffect(() => {
-    setOverrideStack([]);
-  }, [hoveredKey]);
+    setOverrides(currentOverrides);
+  }, [currentOverrides]);
 
   const activeCard: NamedCard | null = override ?? (hoveredCard
     ? { name: hoveredCard.name, scryfallId: hoveredCard.scryfallId }
@@ -144,20 +159,29 @@ export function useCardPreviewPane() {
       ? { name: hoveredCard.name, scryfallId: hoveredCard.scryfallId }
       : null;
 
-  const navigate = useCallback((next: NamedCard) => {
-    setOverrideStack((stack) => [...stack, next]);
-  }, []);
+  const navigate = useCallback((card: NamedCard) => {
+    setOverrides((all) => {
+      const stack = currentOverrides(all);
+      const from = stack.length > 0 ? stack[stack.length - 1].from : hoveredKey;
+      // The popup can send a link pressed just as its card was hidden.
+      return stack.length > 0 || hoveredKey !== null ? [...stack, { card, pick, from }] : stack;
+    });
+  }, [currentOverrides, pick, hoveredKey]);
   const back = useCallback(() => {
-    setOverrideStack((stack) => stack.slice(0, -1));
-  }, []);
+    setOverrides((all) => currentOverrides(all).slice(0, -1));
+  }, [currentOverrides]);
   useCardInfoRequest(useCallback(
-    (card: PreviewCard) => navigate({ name: card.name, scryfallId: card.scryfallId }),
-    [navigate],
+    ({ name, scryfallId }: PreviewCard) =>
+      setOverrides((all) => [...currentOverrides(all), { card: { name, scryfallId }, pick, from: null }]),
+    [currentOverrides, pick],
   ));
 
-  const [detail, setDetail] = useState<ScryfallDetail | null>(null);
-  const [detailFetchState, setDetailFetchState] = useState<DetailFetchState>('idle');
+  const [fetched, setFetched] = useState<{ key: string; detail: ScryfallDetail | null } | null>(null);
   const activeKey = activeCard ? detailTargetKey(activeCard) : null;
+  const needsDetail = !hidden && mode !== 'image' && activeKey !== null;
+  const answer = needsDetail && fetched?.key === activeKey ? fetched : null;
+  const detail = answer?.detail ?? null;
+  const detailFetchState: DetailFetchState = !needsDetail ? 'idle' : !answer ? 'loading' : detail ? 'loaded' : 'not-found';
   const { descriptionRef, ...descriptionFocus } = useDescriptionFocus();
   useLayoutEffect(() => {
     if (descriptionRef.current) {
@@ -179,25 +203,21 @@ export function useCardPreviewPane() {
   );
 
   useEffect(() => {
-    const needsDetail = !hidden && (mode === 'text' || mode === 'both');
     if (!needsDetail || !activeCard) {
-      setDetail(null);
-      setDetailFetchState('idle');
       return;
     }
-    setDetail(null);
-    setDetailFetchState('loading');
     const controller = new AbortController();
     fetchScryfallDetail(activeCard.scryfallId, activeCard.name, controller.signal)
       .then((d) => {
-        setDetail(d);
-        setDetailFetchState(d ? 'loaded' : 'not-found');
+        if (!controller.signal.aborted) {
+          setFetched({ key: activeKey, detail: d });
+        }
       })
       .catch((e) => {
-        if ((e as { name?: string })?.name === 'AbortError') {
+        if (controller.signal.aborted || (e as { name?: string })?.name === 'AbortError') {
           return;
         }
-        setDetailFetchState('not-found');
+        setFetched({ key: activeKey, detail: null });
       });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when the card identity (`activeKey`) changes

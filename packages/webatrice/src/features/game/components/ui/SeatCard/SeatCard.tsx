@@ -5,6 +5,7 @@ import { usePreference } from '@app/hooks';
 import { CardImage } from '@app/components';
 import { useGameCardImage } from '../../../hooks/useGameCardImage';
 import { CARD_BACK_URL, CARD_CORNER_RADIUS, CARD_HEIGHT, CARD_WIDTH } from './cardSize';
+import type { CardKey } from '../../../utils/CardRegistry/CardRegistryContext';
 import { anchorOf, useCardPreviewActions } from '../CardPreviewContext';
 import { type AttachmentLabelEdge, counterLetter } from './cardLabel';
 import { counterColorForId, counterTextColorForId } from './counterColors';
@@ -15,6 +16,8 @@ interface Props {
   name: string;
   /** Keep floating previews clear of a containing control, such as the library count. */
   previewAnchor?: typeof anchorOf;
+  /** Set for a hand, battlefield or stack card, so its preview follows the card. */
+  previewSource?: CardKey;
   scryfallId?: string;
   /** Power/toughness pill rendered in the bottom-right — e.g. `"2/2"`
    *  for creatures/vehicles, or a modified value like `"3/4"` when
@@ -52,7 +55,7 @@ interface Props {
 
 function Card({
   name, scryfallId, pt, basePT, annotation, id, faceDown, tapped, attachmentEdge, counters, imageUri,
-  previewAnchor = anchorOf,
+  previewAnchor = anchorOf, previewSource,
 }: Props) {
   // Cockatrice's rule (card_item.cpp): PT is orange when face-down or
   // when the current PT differs from the printed base; otherwise white.
@@ -114,7 +117,7 @@ function Card({
         if (faceDown) {
           return;
         }
-        setHoveredCard({ name, scryfallId, imageUri, pt, annotation }, previewAnchor(e.currentTarget));
+        setHoveredCard({ name, scryfallId, imageUri, pt, annotation, source: previewSource }, previewAnchor(e.currentTarget));
       }}
       onMouseLeave={endHover}
       // Press-and-hold middle mouse to zoom the card (image + full
@@ -131,7 +134,7 @@ function Card({
           return;
         }
         e.preventDefault();
-        openBigPreview({ name, scryfallId, imageUri }, previewAnchor(e.currentTarget));
+        openBigPreview({ name, scryfallId, imageUri, source: previewSource }, previewAnchor(e.currentTarget));
         const handleUp = (ev: MouseEvent) => {
           if (ev.button !== 1) {
             return;

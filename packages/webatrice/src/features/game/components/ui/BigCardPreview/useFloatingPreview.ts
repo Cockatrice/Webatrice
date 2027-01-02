@@ -112,5 +112,6 @@ export function useHoverZoomTarget(zoom: HoverZoom | null): HoverZoom | null {
     return () => clearTimeout(timer);
   }, [active]);
 
-  return shown;
+  // `shown` catches up after the paint, so it only says that a zoom is open. Its card can already be hidden or changed.
+  return shown && active;
 }

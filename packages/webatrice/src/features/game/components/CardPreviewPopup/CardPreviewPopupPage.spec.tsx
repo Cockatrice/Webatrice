@@ -46,3 +46,19 @@ describe('CardPreviewPopupPage image', () => {
       .toHaveAttribute('src', 'https://cards.scryfall.io/large/front/r/e/resolved-id.jpg'));
   });
 });
+
+describe('CardPreviewPopupPage text', () => {
+  const send = (msg: CardPreviewMessage) => act(() => channel.handler?.(msg));
+
+  it('drops the last card\'s text with the card, even before the new text is sent', () => {
+    const { container } = render(<CardPreviewPopupPage />);
+    send({ kind: 'card', card: { name: 'Ogre', scryfallId: 'ogre' } });
+    send({ kind: 'mode', mode: 'text', detail: { name: 'Ogre', oracle_text: 'Ogre text' }, fetchState: 'loaded' });
+    send({ kind: 'card', card: { name: 'Ogre', scryfallId: 'ogre', imageUri: 'other' } });
+    expect(container).toHaveTextContent('Ogre text');
+    send({ kind: 'card', card: { name: 'Bears', scryfallId: 'bears' } });
+    expect(container).not.toHaveTextContent('Ogre');
+    send({ kind: 'card', card: null });
+    expect(container).not.toHaveTextContent('Bears');
+  });
+});

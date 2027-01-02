@@ -85,7 +85,11 @@ export function useCardPreviewPopup(
     const ticker = window.setInterval(() => {
       postCardPreviewMessage({ kind: 'heartbeat' });
     }, HEARTBEAT_INTERVAL_MS);
-    return () => window.clearInterval(ticker);
+    return () => {
+      window.clearInterval(ticker);
+      // Leaving the game or collapsing the sidebar can leave the popup open with nothing to update it.
+      postCardPreviewMessage({ kind: 'card', card: null });
+    };
   }, [isOpen]);
 
   // Listen for the popup's `close`, `navigate`, and `back` broadcasts.

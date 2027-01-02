@@ -17,6 +17,10 @@ export type LayoutWindow = typeof window & {
     startGame: () => void;
     resync: (variant?: 'revealed' | 'hidden' | 'largeHand') => void;
     setTurn: (playerId: number, phase: number) => void;
+    /** Turns one of our battlefield cards over. The name stays in the store, as it does from a server. */
+    flipCard: (cardId: number, faceDown: boolean) => void;
+    /** Puts one of our cards in our graveyard. */
+    discard: (zone: string, cardId: number) => void;
     gameCommands: string[];
     /** The same commands with what they carried. */
     gameCalls: [name: string, ...args: unknown[]][];

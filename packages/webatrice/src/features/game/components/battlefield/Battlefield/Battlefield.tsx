@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ZoneName } from '@cockatrice/sockatrice';
 import { useAnimationPreference, useMergedRefs, useSnapGridVisible } from '@app/hooks';
 
+import { makeCardKey } from '../../../utils/CardRegistry/CardRegistryContext';
 import { seatCardKey } from '../../../utils/selection';
 import ContextMenu from '../../context-menus/ContextMenu/ContextMenu';
 import { PlaymatArt, usePlayerPlaymat } from '../../PlayerPlaymat';
@@ -505,6 +506,7 @@ export default function Battlefield() {
                     annotation={c.annotation}
                     counters={c.counters}
                     imageUri={resolveFaceImageUri(c.name)}
+                    previewSource={makeCardKey(c.ownerPlayerId ?? playerId, ZoneName.TABLE, Number(c.id))}
                   />
                 </div>
               );

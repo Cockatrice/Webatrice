@@ -188,6 +188,67 @@ describe('CardPreviewPane', () => {
     });
   });
 
+  describe('a board card that is hidden', () => {
+    const SOURCE = '1-table-10';
+    const answers = new Map<string, (detail: object) => void>();
+
+    function open() {
+      answers.clear();
+      // Answers even after the request is cancelled, as one already on its way can.
+      vi.stubGlobal('fetch', vi.fn((url: string) => new Promise((resolve) => {
+        answers.set(new URL(url).pathname.split('/').at(-1)!, (detail) => resolve(new Response(JSON.stringify(detail))));
+      })));
+      window.localStorage.setItem('webatrice.cardPreviewMode', 'text');
+      const store = createCardPreviewStore();
+      render(<CardPreviewProvider store={store}><CardPreviewPane /></CardPreviewProvider>);
+      return store;
+    }
+    const pane = () => screen.getByTestId('card-preview-pane');
+    const answer = async (id: string, name: string) => {
+      await waitFor(() => expect(answers.has(id)).toBe(true));
+      await act(async () => answers.get(id)!({
+        id, name, oracle_text: `Text of ${name}`, all_parts: [{ id: 'token', name: 'Token', component: 'token' }],
+      }));
+    };
+
+    it('ignores its text when that arrives late, before or after another card is shown', async () => {
+      const store = open();
+      act(() => store.setHoveredCard({ name: 'Ogre', scryfallId: 'ogre', source: SOURCE }));
+      await waitFor(() => expect(answers.has('ogre')).toBe(true));
+      act(() => store.updateBoardCard(SOURCE, null));
+      await answer('ogre', 'Ogre');
+      expect(pane()).toHaveTextContent('CardPreviewPane.hoverToPreview');
+      act(() => store.updateBoardCard(SOURCE, { name: 'Bears', scryfallId: 'bears' }));
+      await answer('bears', 'Bears');
+      await waitFor(() => expect(pane()).toHaveTextContent('Text of Bears'));
+      expect(pane()).not.toHaveTextContent('Ogre');
+    });
+
+    it('never draws one card with the text of another', async () => {
+      const store = open();
+      act(() => store.setHoveredCard({ name: 'Ogre', scryfallId: 'ogre', source: SOURCE }));
+      await answer('ogre', 'Ogre');
+      await waitFor(() => expect(pane()).toHaveTextContent('Text of Ogre'));
+      const seen: string[] = [];
+      const watch = new MutationObserver(() => seen.push(pane().textContent!));
+      watch.observe(pane(), { childList: true, subtree: true, characterData: true });
+      act(() => store.updateBoardCard(SOURCE, { name: 'Bears', scryfallId: 'bears' }));
+      await answer('bears', 'Bears');
+      await waitFor(() => expect(pane()).toHaveTextContent('Text of Bears'));
+      watch.disconnect();
+      expect(seen.filter((text) => text.includes('Ogre'))).toEqual([]);
+    });
+
+    it('moves focus from its related link to the chosen view', async () => {
+      const store = open();
+      act(() => store.setHoveredCard({ name: 'Ogre', scryfallId: 'ogre', source: SOURCE }));
+      await answer('ogre', 'Ogre');
+      (await screen.findByRole('button', { name: 'Token' })).focus();
+      act(() => store.updateBoardCard(SOURCE, null));
+      expect(screen.getByRole('radio', { name: 'CardPreviewPane.modeDescription' })).toHaveFocus();
+    });
+  });
+
   it('hides and shows the card info, remembering the choice', () => {
     window.localStorage.removeItem('webatrice.cardPreviewHidden');
     render(

@@ -93,6 +93,16 @@ A regression on either side silently breaks its corresponding click-through path
 
 Press-and-hold-without-motion as an alternative activation path was attempted via dnd-kit's combined `{ distance, delay, tolerance }` constraint but surfaces a latent double-`handleStart` bug (the delay-timer's `setTimeout` is never cleared when motion activates first). Implementing press-and-hold requires a custom sensor — deferred until requested.
 
+## Card previews
+
+Card info, its pop-out and both zooms read one small store ([CardPreviewContext.tsx](../../packages/webatrice/src/features/game/components/ui/CardPreviewContext.tsx)), so hovering or focusing a card never redraws the board.
+
+- **A card on the board gives its `source`.** Hand, battlefield and stack cards, and the stack in the turn bar, pass their card key. [BoardPreviewSync](../../packages/webatrice/src/features/game/components/ui/BoardPreviewSync.tsx) watches just those cards. It hides the preview while the card is face down, updates it when the card becomes another card or printing, and forgets it once the card leaves its zone, its seat or the game. A forgotten card doesn't come back with the next resync. The key names the card's owner, which for an attached card may not be the seat showing it.
+- **Everything else has no `source` and stays as it was shown**: names in the log, piles, card views and reveals.
+- **Desktop differs.** Its card info keeps the last card, even after that card is turned face down. We clear it so a hidden card's name doesn't stay on screen. Peek still only writes to the log.
+- **Related cards and Back go with the card they came from.** A card opened by itself, from a menu, the stack or a reveal, stays until the player previews another (`getPreviewPick`).
+- **Card text belongs to the card it was requested for.** Key it to the card, as Card info and the zoom do, because an answer can arrive after the card has changed.
+
 ## Message log
 
 Formatters in [messageLog.ts](../../packages/webatrice/src/store/game/messageLog.ts) mirror desktop `message_log_widget.cpp` — each `format*` function corresponds to a `log*` slot. Returning `null` means "desktop doesn't log this case" (e.g. same-zone table reorders). Preserve the null semantics when adding new formatters; callers rely on it to suppress lines.

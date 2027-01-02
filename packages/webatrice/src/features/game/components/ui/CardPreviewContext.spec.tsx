@@ -111,6 +111,71 @@ describe('createCardPreviewStore', () => {
     expect(onRequest).toHaveBeenCalledTimes(1);
   });
 
+  describe('cards on the board', () => {
+    const SOURCE = '1-table-10';
+    const ogre = { ...OGRE, scryfallId: 'ogre-id', source: SOURCE };
+    const anchor = { left: 10, top: 20, right: 82, bottom: 122 };
+
+    it('hides the hovered card and its zoom while face down, and nothing else', () => {
+      const store = createCardPreviewStore();
+      store.setHoveredCard(ogre, anchor);
+      store.openBigPreview(BOLT);
+      const zoom = store.getHoverZoom();
+      store.updateBoardCard(SOURCE, null);
+      expect([store.getPreviewCard(), store.getHoverZoom(), store.getBigPreviewCard()]).toEqual([null, null, BOLT]);
+      store.updateBoardCard(SOURCE, { name: ogre.name, scryfallId: 'ogre-id' });
+      expect([store.getPreviewCard(), store.getHoverZoom()]).toEqual([ogre, zoom]);
+      expect(store.getHoverZoom()).toBe(zoom);
+    });
+
+    it('falls back to the hovered card when the focused one is hidden', () => {
+      const store = createCardPreviewStore();
+      store.setHoveredCard(BOLT);
+      store.setFocusedCard(ogre);
+      store.updateBoardCard(SOURCE, null);
+      expect(store.getPreviewCard()).toBe(BOLT);
+    });
+
+    it('shows a card that is previewed again after it was hidden and turned up unwatched', () => {
+      const store = createCardPreviewStore();
+      store.setHoveredCard(ogre);
+      store.updateBoardCard(SOURCE, null);
+      store.setHoveredCard(BOLT);
+      expect(store.getBoardSources()).toEqual([]);
+      store.setHoveredCard({ ...ogre });
+      expect(store.getPreviewCard()).toEqual(ogre);
+    });
+
+    it('updates the card, with its zoom, when it becomes another and forgets it once it has left', () => {
+      const store = createCardPreviewStore();
+      store.setHoveredCard(ogre, anchor);
+      store.updateBoardCard(SOURCE, { name: 'Bears', scryfallId: 'bears-id' });
+      const bears = { name: 'Bears', scryfallId: 'bears-id', source: SOURCE };
+      expect(store.getPreviewCard()).toEqual(bears);
+      expect(store.getHoverZoom()).toEqual({ card: bears, anchor });
+      store.updateBoardCard(SOURCE, undefined);
+      expect([store.getPreviewCard(), store.getHoverZoom(), store.getBoardSources()]).toEqual([null, null, []]);
+      store.updateBoardCard(SOURCE, { name: 'Bears' });
+      expect(store.getPreviewCard()).toBeNull();
+    });
+
+    it('counts only the player choosing another card as a new pick, and stays quiet when nothing shown changes', () => {
+      const store = createCardPreviewStore();
+      store.setHoveredCard(ogre);
+      const pick = store.getPreviewPick();
+      const listener = vi.fn();
+      store.subscribe(listener);
+      store.updateBoardCard(SOURCE, { name: ogre.name, scryfallId: 'ogre-id', pt: '5/5' });
+      expect(listener).not.toHaveBeenCalled();
+      store.updateBoardCard(SOURCE, { name: 'Bears' });
+      store.updateBoardCard(SOURCE, null);
+      expect(store.getPreviewPick()).toBe(pick);
+      store.setHoveredCard(BOLT);
+      expect(store.getPreviewPick()).toBe(pick + 1);
+      store.setHoveredCard({ ...BOLT });
+      expect(store.getPreviewPick()).toBe(pick + 1);
+    });
+  });
 });
 
 describe('CardPreviewContext hooks', () => {
