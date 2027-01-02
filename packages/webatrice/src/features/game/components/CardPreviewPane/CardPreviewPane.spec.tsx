@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { deferCardImageLookup } from '../../__test-utils__/cardImageLookup';
 import { CardPreviewProvider, createCardPreviewStore } from '../ui/CardPreviewContext';
@@ -65,6 +66,126 @@ describe('CardPreviewPane', () => {
     expect(within(modes).getByRole('radio', { name: 'CardPreviewPane.modeBoth' })).toBeChecked();
     expect(window.localStorage.getItem('webatrice.cardPreviewMode')).toBe('both');
     expect(screen.getAllByText('CardPreviewPane.hoverToPreview').length).toBeGreaterThan(0);
+  });
+
+  describe('following related cards', () => {
+    const PARTS: Record<string, string | undefined> = { Opt: 'Sapling', Sapling: 'Seedling' };
+    const description = () => screen.getByRole('group', { name: 'CardPreviewPane.modeDescription' });
+    const back = () => screen.queryByRole('button', { name: 'CardPreviewPane.backTo' });
+    const link = (name: string) => screen.findByRole('button', { name });
+
+    function open() {
+      vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+        const name = ['Opt', 'Sapling', 'Seedling'].find((known) => String(url).includes(known))!;
+        const part = PARTS[name];
+        return new Response(JSON.stringify({ id: name, name, all_parts: part ? [{ id: part, name: part, component: 'token' }] : [] }));
+      }));
+      window.localStorage.setItem('webatrice.cardPreviewMode', 'text');
+      const store = createCardPreviewStore();
+      render(
+        <CardPreviewProvider store={store}>
+          <button type="button">Outside</button>
+          <CardPreviewPane />
+        </CardPreviewProvider>,
+      );
+      const user = userEvent.setup();
+      const press = async (button: HTMLElement) => {
+        for (let i = 0; i < 10 && document.activeElement !== button; i++) {
+          await user.tab();
+        }
+        expect(button).toHaveFocus();
+        await user.keyboard('{Enter}');
+      };
+      return { store, press };
+    }
+
+    it('keeps focus on Back until the hovered card is reached, then moves it to the description', async () => {
+      const { store, press } = open();
+      act(() => store.setHoveredCard({ name: 'Opt' }));
+      await press(await link('Sapling'));
+      expect(description()).toHaveFocus();
+      await press(await link('Seedling'));
+      expect(description()).toHaveFocus();
+      await press(back()!);
+      await link('Seedling');
+      expect(back()).toHaveFocus();
+      await press(back()!);
+      await link('Sapling');
+      expect(back()).not.toBeInTheDocument();
+      expect(description()).toHaveFocus();
+    });
+
+    it('moves focus to the description when Back reaches the first card opened with nothing hovered', async () => {
+      const { store, press } = open();
+      act(() => store.showCardInfo({ name: 'Opt' }));
+      await press(await link('Sapling'));
+      await press(await link('Seedling'));
+      await press(back()!);
+      await link('Seedling');
+      expect(back()).toHaveFocus();
+      await press(back()!);
+      await link('Sapling');
+      expect(back()).not.toBeInTheDocument();
+      expect(description()).toHaveFocus();
+    });
+
+    it('moves focus from a link to the description when another card is previewed', async () => {
+      const { store, press } = open();
+      act(() => store.setHoveredCard({ name: 'Opt' }));
+      await press(await link('Sapling'));
+      (await link('Seedling')).focus();
+      act(() => store.setHoveredCard({ name: 'Seedling' }));
+      expect(description()).toHaveFocus();
+      await waitFor(() => expect(screen.queryByText('CardPreviewPane.loading')).not.toBeInTheDocument());
+      expect(description()).toHaveFocus();
+    });
+
+    it('moves focus from Back to the description when another card is previewed', async () => {
+      const { store, press } = open();
+      act(() => store.setHoveredCard({ name: 'Opt' }));
+      await press(await link('Sapling'));
+      await link('Seedling');
+      back()!.focus();
+      act(() => store.setHoveredCard({ name: 'Sapling' }));
+      expect(back()).not.toBeInTheDocument();
+      expect(description()).toHaveFocus();
+      // The new card's link loads later and leaves focus alone.
+      await link('Seedling');
+      expect(description()).toHaveFocus();
+    });
+
+    it('moves focus to the chosen view when the preview clears', async () => {
+      const { store } = open();
+      act(() => store.setHoveredCard({ name: 'Opt' }));
+      (await link('Sapling')).focus();
+      act(() => store.setHoveredCard(null));
+      expect(screen.getByRole('radio', { name: 'CardPreviewPane.modeDescription' })).toHaveFocus();
+      act(() => store.setHoveredCard({ name: 'Opt' }));
+      await link('Sapling');
+      expect(screen.getByRole('radio', { name: 'CardPreviewPane.modeDescription' })).toHaveFocus();
+    });
+
+    it('leaves focus outside the description alone', async () => {
+      const { store } = open();
+      const outside = screen.getByRole('button', { name: 'Outside' });
+      outside.focus();
+      act(() => store.showCardInfo({ name: 'Opt' }));
+      // Some browsers don't focus a button when it is clicked.
+      fireEvent.click(await link('Sapling'));
+      await link('Seedling');
+      expect(outside).toHaveFocus();
+      fireEvent.click(back()!);
+      await link('Sapling');
+      expect(back()).not.toBeInTheDocument();
+      expect(outside).toHaveFocus();
+
+      (await link('Sapling')).focus();
+      outside.focus();
+      act(() => store.setHoveredCard({ name: 'Seedling' }));
+      expect(outside).toHaveFocus();
+      act(() => store.setHoveredCard(null));
+      expect(outside).toHaveFocus();
+    });
   });
 
   it('hides and shows the card info, remembering the choice', () => {
