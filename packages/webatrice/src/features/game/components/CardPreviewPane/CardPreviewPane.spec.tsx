@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { deferCardImageLookup } from '../../__test-utils__/cardImageLookup';
 import { CardPreviewProvider, createCardPreviewStore } from '../ui/CardPreviewContext';
@@ -65,6 +66,39 @@ describe('CardPreviewPane', () => {
     expect(within(modes).getByRole('radio', { name: 'CardPreviewPane.modeBoth' })).toBeChecked();
     expect(window.localStorage.getItem('webatrice.cardPreviewMode')).toBe('both');
     expect(screen.getAllByText('CardPreviewPane.hoverToPreview').length).toBeGreaterThan(0);
+  });
+
+  it('moves focus to the description only when the pressed link or Back button goes', async () => {
+    const parts: Record<string, string> = { Opt: 'Sapling', Sapling: 'Seedling' };
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const name = Object.keys(parts).find((known) => String(url).includes(known)) ?? 'Seedling';
+      return new Response(JSON.stringify({ id: name, name, all_parts: [{ id: parts[name], name: parts[name], component: 'token' }] }));
+    }));
+    window.localStorage.setItem('webatrice.cardPreviewMode', 'text');
+    const user = userEvent.setup();
+    hover({ name: 'Opt' });
+    const press = async (name: string) => {
+      const button = await screen.findByRole('button', { name });
+      for (let i = 0; i < 10 && document.activeElement !== button; i++) {
+        await user.tab();
+      }
+      expect(button).toHaveFocus();
+      await user.keyboard('{Enter}');
+    };
+    const description = () => screen.getByRole('group', { name: 'CardPreviewPane.modeDescription' });
+
+    await press('Sapling');
+    expect(description()).toHaveFocus();
+    await press('Seedling');
+    expect(description()).toHaveFocus();
+    await user.tab();
+    const back = screen.getByRole('button', { name: 'CardPreviewPane.backTo' });
+    expect(back).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(back).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(back).not.toBeInTheDocument();
+    expect(description()).toHaveFocus();
   });
 
   it('hides and shows the card info, remembering the choice', () => {

@@ -108,12 +108,24 @@ export function useCardPreviewPane() {
       ? { name: hoveredCard.name, scryfallId: hoveredCard.scryfallId }
       : null;
 
+  const descriptionRef = useRef<HTMLDivElement>(null);
+  // For a pressed link or Back button that is about to go. Focus would fall back to the battlefield, where Tab is Next Phase.
+  const keepFocus = useCallback(() => {
+    if (descriptionRef.current?.contains(document.activeElement)) {
+      descriptionRef.current.focus({ preventScroll: true });
+    }
+  }, []);
   const navigate = useCallback((next: NamedCard) => {
+    keepFocus();
     setOverrideStack((stack) => [...stack, next]);
-  }, []);
+  }, [keepFocus]);
+  const isLastBack = overrideStack.length === 1;
   const back = useCallback(() => {
+    if (isLastBack) {
+      keepFocus();
+    }
     setOverrideStack((stack) => stack.slice(0, -1));
-  }, []);
+  }, [isLastBack, keepFocus]);
   useCardInfoRequest(useCallback(
     (card: PreviewCard) => navigate({ name: card.name, scryfallId: card.scryfallId }),
     [navigate],
@@ -122,7 +134,6 @@ export function useCardPreviewPane() {
   const [detail, setDetail] = useState<ScryfallDetail | null>(null);
   const [detailFetchState, setDetailFetchState] = useState<DetailFetchState>('idle');
   const activeKey = activeCard ? detailTargetKey(activeCard) : null;
-  const descriptionRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (descriptionRef.current) {
       descriptionRef.current.scrollTop = 0;
